@@ -129,6 +129,7 @@
   var REGION04 = (typeof module !== 'undefined' && module.exports) ? require('./board-gold-04.js') : root.CGP_GOLD_REGION04;
   var WOOD_DATA = (typeof module !== 'undefined' && module.exports) ? require('./board-wood.js') : root.CGP_WOOD_BOARD;
   var WATER_DATA = (typeof module !== 'undefined' && module.exports) ? require('./board-water.js') : root.CGP_WATER_BOARD;
+  var FIRE_DATA = (typeof module !== 'undefined' && module.exports) ? require('./board-fire.js') : root.CGP_FIRE_BOARD;
   /**
    * 金島長地圖（總覽座標 1080×5400，左上為原點，由下往上走）：四張 1080×1350 背景由上到下為
    * 第四區（y 0）、第三區（1350）、第二區（2700）、第一區（4050）。格子的 gx、gy 為總覽座標；x、y 為所在背景圖內 0～1。
@@ -293,6 +294,42 @@
       regions: WATER_SCENES, tiles: tiles, npcSpots: WATER_DATA.npcSpots };
   }
   if (waterOn) BOARDS.water = buildWater();
+  /**
+   * 火島（2026-11-28 第 0 批骨架；計畫 docs/fire/FIRE_ISLAND_PLAN.md）：比照水島 4 張場景。
+   * FIRE_OPEN＝false：還沒開放給孩子；預覽用 window.__cgpFireOpen 或這台裝置 localStorage「cgp-fire-trial」＝1。
+   * S1、S2 是正式圖；S3、S4 正式圖到之前先用第 A 節草圖（draft03／draft04），座標也是草圖座標。
+   */
+  var FIRE_OPEN = false;
+  var fireTrial = false;
+  try { fireTrial = !FIRE_OPEN && !!(root.localStorage && root.localStorage.getItem('cgp-fire-trial') === '1'); } catch (e) { fireTrial = false; }
+  var fireOn = !!FIRE_DATA && waterOn && (FIRE_OPEN || !!flagRoot.__cgpFireOpen || fireTrial) && !flagRoot.__cgpFireClosed;
+  var FIRE_SCENES = [['fire-01', '港口村莊', 0, 20, 'images/fire/map/scene01.webp'], ['fire-02', '山坡農園', 21, 40, 'images/fire/map/scene02.webp'],
+    ['fire-03', '火山峭壁', 41, 65, 'images/fire/map/draft03.webp'], ['fire-04', '秘密基地', 66, 100, 'images/fire/map/draft04.webp']].map(function (r) {
+    return { id: r[0], name: r[1], from: r[2], to: r[3], stripY: 0, available: true, background: { webp: r[4], jpg: r[4] }, size: { width: 1080, height: 1350 } };
+  });
+  // 火島格子類型（主線格 5、30、55、80、90 底層為一般格；危險格 hazard：停在格上才觸發）
+  var FIRE_TYPES = (function () {
+    var o = { 100: 'end' }, add = function (type, list) { list.forEach(function (n) { o[n] = type; }); };
+    add('chest', [3, 12, 19, 33, 42, 52, 68, 78, 88, 97]);
+    add('chance', [9, 17, 22, 35, 40, 49, 57, 64, 70, 83, 95, 99]);
+    add('fate', [11, 20, 39, 51, 66, 74, 92]);
+    add('minigame', [7, 15, 24, 37, 47, 62, 72, 93]);   // 2026-11-24 家長確認
+    add('hazard', [27, 44, 59, 76, 86]);   // 2026-11-24 家長追加：熔岩危險格
+    return o;
+  })();
+  /** 熔岩危險格：停在格上才觸發；有防護罩自動擋住（用掉 1 個），沒有就後退 2 格（落點不觸發事件） */
+  var HAZARD_BACK = 2;
+  var HAZARD_TEXT = { 'lava-stream': '一道岩漿小溪流過路面！', 'lava-fissure': '岩縫裡的岩漿流過路面！', rockfall: '上面有落石滾下來！',
+    'lava-fountain': '岩漿噴泉噴出來，溢到走道上了！', 'steam-valve': '蒸氣閥「噗——」地噴出熱氣！' };
+  function buildFire() {
+    var tiles = FIRE_DATA.tiles.map(function (t) {
+      return { n: t.n, id: t.id, regionId: t.regionId, gx: t.gx, gy: t.gy, x: t.gx / 1080, y: t.gy / 1350, type: t.n === 0 ? 'start' : (FIRE_TYPES[t.n] || 'normal'),
+        hazard: FIRE_DATA.hazards[String(t.n)] || undefined };
+    });
+    return { id: 'fire', name: '火島', goalName: '火箭發射台', totalTiles: 100, world: { width: 1080, height: 1350 }, scenes: true,
+      regions: FIRE_SCENES, tiles: tiles, npcSpots: FIRE_DATA.npcSpots };
+  }
+  if (fireOn) BOARDS.fire = buildFire();
   if (!waterOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'water'; });   // 水島還沒開放：商店先不賣潛水艇
   function registerBoard(id, board) { board.id = id; BOARDS[id] = board; return board; }
   /** 下一座已開放的島（沒有其他已開放的島時回傳 null＝留在原島繞下一輪） */
@@ -765,6 +802,21 @@
         ev.cart = true;   // 介面：先問「上車！」再前進
         var next = this._resolveTile(childId, depth + 1);
         if (next.type !== 'normal' && next.type !== 'start') ev.then = next;
+      }
+    } else if (tile.type === 'hazard') {
+      ev.title = '🌋 熔岩危險！';
+      ev.hazard = tile.hazard || 'lava-stream';
+      var hz = HAZARD_TEXT[ev.hazard] || '前面有危險！';
+      if (p.bag.shield > 0) {
+        p.bag.shield--;
+        ev.shielded = true;
+        ev.text = hz + '\n🛡️ 防護罩擋住了！（用掉 1 個防護罩）';
+        this._logItem(childId, 'use', 'shield', 1, '背包', '擋住熔岩危險格');
+      } else {
+        for (var hb = 0; hb < HAZARD_BACK && p.pos > 0; hb++) { p.pos--; ev.backPath.push(p.pos); }
+        p.tileId = this.getBoard(childId).tiles[p.pos].id;
+        this._found = (this._found || 0) + this._collectAt(childId, ev.backPath);
+        ev.text = hz + '\n先往後退 ' + ev.backPath.length + ' 格，等安全了再前進。';
       }
     } else if (tile.type === 'fate') {
       ev.title = '🔮 命運卡';
@@ -1810,7 +1862,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

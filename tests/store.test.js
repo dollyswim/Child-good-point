@@ -3613,3 +3613,32 @@ test('神祕寶箱跟著孩子換島（2026-11-28）：舊島還沒撿的寶箱�
   const tiles = store.getBoard(a.id).tiles;
   assert.ok(list.every(c => c.island === 'wood' && c.n >= 12 && c.tileId === tiles[c.n].id), '放在現在這座島前方還沒走到的格子');
 });
+
+test('火島骨架（2026-11-28）：預設不開放；預覽時 101 格、4 個場景、格子類型與熔岩危險格（防護罩擋住／沒有就後退 2 格）', () => {
+  assert.equal(G.FIRE_OPEN, false, '還沒開放給孩子');
+  assert.ok(!G.BOARDS.fire, '沒有預覽旗標時不會出現火島');
+  const fb = G.buildFire();
+  assert.equal(fb.tiles.length, 101);
+  assert.deepEqual(fb.regions.map(r => [r.id, r.from, r.to]), [['fire-01', 0, 20], ['fire-02', 21, 40], ['fire-03', 41, 65], ['fire-04', 66, 100]]);
+  const of = (t) => fb.tiles.filter(x => x.type === t).map(x => x.n);
+  assert.deepEqual(of('hazard'), [27, 44, 59, 76, 86]);
+  assert.deepEqual(of('minigame'), [7, 15, 24, 37, 47, 62, 72, 93]);
+  [5, 30, 55, 80, 90].forEach(n => assert.equal(fb.tiles[n].type, 'normal', '主線格底層是一般格：' + n));
+  [26, 28, 43, 45, 58, 60, 75, 77, 85, 87].forEach(n => assert.equal(fb.tiles[n].type, 'normal', '危險格前後是一般格：' + n));
+  assert.equal(fb.tiles[59].hazard, 'rockfall');
+  // 掛上火島，測危險格
+  const { store, a, push } = p3Store();
+  G.registerBoard('fire', fb);
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'fire'; store.setPlayerTile(a.id, 25); p.bag.d6 = 3; p.bag.shield = 1;
+    push(1.5 / 6);
+    let r = store.rollDice(a.id, 'd6');
+    assert.deepEqual([r.event.type, r.event.shielded, p.pos, p.bag.shield], ['hazard', true, 27, 0], '防護罩擋住、留在原地');
+    store.setPlayerTile(a.id, 25);
+    push(1.5 / 6);
+    r = store.rollDice(a.id, 'd6');
+    assert.deepEqual([r.event.type, r.event.backPath, p.pos], ['hazard', [26, 25], 25], '沒有防護罩：後退 2 格');
+    assert.match(r.event.text, /岩漿小溪[\s\S]*往後退 2 格/);
+  } finally { delete G.BOARDS.fire; }
+});

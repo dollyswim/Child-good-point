@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.28-266';
+  var APP_VERSION = '2026.11.28-267';
   var store;
   try {
     store = new CGP.Store();
@@ -997,7 +997,7 @@
   var TILE_ART = { start: 'images/tiles/start.webp', chest: 'images/tiles/chest.webp', chance: 'images/tiles/chance.webp',
     minigame: 'images/tiles/minigame.webp', fate: 'images/tiles/fate.webp', boundary: 'images/tiles/door.webp', end: 'images/tiles/finish.webp' }; // 區域終點：礦場木門；全島終點（第 100 格）：終點旗
   /** 圖未到前的暫代表情符號（新格子類型先放這裡，圖到貨後改放進 TILE_ART） */
-  var TILE_EMOJI = {};
+  var TILE_EMOJI = { hazard: '🌋' };   // 2026-11-28 火島熔岩危險格（圖到之前）
   function tileArt(type, cls) {
     if (TILE_ART[type]) return '<span class="tile-art ' + (cls || '') + '"><img src="' + TILE_ART[type] + '" alt="" aria-hidden="true" width="192" height="192" decoding="async" draggable="false"></span>';
     return TILE_EMOJI[type] ? '<span class="tile-emoji ' + (cls || '') + '" aria-hidden="true">' + TILE_EMOJI[type] + '</span>' : '';
@@ -1010,7 +1010,7 @@
   }
 
   // ---------- 金島第一區地圖（背景＋格子＋事件圖示＋角色，同一個座標容器） ----------
-  var TILE_LABEL = { chest: '寶箱', chance: '機會', fate: '命運', minigame: '小遊戲：抓住星星', boundary: '區域終點：礦場木門', end: '全島終點：金冠城堡' };
+  var TILE_LABEL = { chest: '寶箱', chance: '機會', fate: '命運', minigame: '小遊戲：抓住星星', hazard: '熔岩危險格：停在這裡會被岩漿或落石逼退', boundary: '區域終點：礦場木門', end: '全島終點：金冠城堡' };
 
   /** 目前區域（第一區）的參考尺寸與背景 */
   function regionOf(board, tile) {
@@ -2404,6 +2404,12 @@
     (function add(e) {
       if (!e || e.type === 'normal' || e.type === 'start') return;
       var lines = String(e.text || '').split('\n').filter(Boolean), c;
+      if (e.type === 'hazard') {   // 2026-11-28 火島熔岩危險格
+        cards.push({ theme: 'block', img: e.shielded ? 'images/items/shield.webp' : 'images/fire/lava/vent_warn.webp', title: '熔岩危險｜' + (e.shielded ? '防護罩擋住了' : '往後退'),
+          lines: ['洛洛：「小心！」'].concat(lines) });
+        add(e.then);
+        return;
+      }
       if (e.type === 'fate') {
         var block = e.card === 'roadblock' && !e.shielded, m = block && /^路障：(.*)（(.*)）$/.exec(lines[0] || '');
         if (m) lines = [m[1], m[2]];
@@ -3865,7 +3871,13 @@
     }).join('');
     // 2026-11-18 家長：有了試玩模式，各關的小預覽按鈕拿掉；試玩用「測試」孩子（⭐1000、不受每日上限）
     var testers = store.getChildren().filter(function (c) { return c.tester; });
-    var preview = GAME.WATER_OPEN ? '' : '<section class="card water-preview"><h2>🧪 水島試玩模式（只限這台裝置）</h2>' +
+    var firePreview = GAME.FIRE_OPEN ? '' : '<section class="card water-preview" data-testid="fire-preview"><h2>🌋 火島預覽（施工中，只限這台裝置）</h2>' +
+      '<p class="muted small">打開後這台裝置的火島會開放：水島通關後下一擲出發到火島。目前可以走全部 100 格（S3、S4 先用草圖），劇情還沒做。孩子如果也用這台裝置，預覽期間也看得到火島。</p>' +
+      '<button type="button" class="btn block' + (GAME.FIRE_TRIAL ? '' : ' primary') + '" data-action="fire-trial">' + (GAME.FIRE_TRIAL ? '關閉火島預覽' : '打開火島預覽') + '</button>' +
+      (GAME.FIRE_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
+        '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="fire-teleport" data-id="' + h(c.id) + '">🌋 傳送「' + h(c.name) + '」到火島第 0 格</button>'; }).join('') + '</div>' : '') +
+      '</section>';
+    var preview = GAME.WATER_OPEN ? firePreview : '<section class="card water-preview"><h2>🧪 水島試玩模式（只限這台裝置）</h2>' +
       '<p class="muted small">打開後這台裝置的水島會開放。建立「測試」孩子（送 ⭐1000、不受每日擲骰與道具上限、不用先結算），傳送到水島第 0 格，就能從頭玩到結尾。孩子如果也用這台裝置，試玩期間他們也看得到水島；試完請關掉並刪除測試孩子。</p>' +
       '<button type="button" class="btn block' + (GAME.WATER_TRIAL ? '' : ' primary') + '" data-action="water-trial">' + (GAME.WATER_TRIAL ? '關閉水島試玩模式' : '打開水島試玩模式') + '</button>' +
       (GAME.WATER_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
@@ -4523,6 +4535,27 @@
               store.save();
             }
             location.reload();
+          });
+          break;
+        }
+        case 'fire-trial': {   // 火島預覽：只存在這台裝置；切換後重新載入
+          var fOn = GAME.FIRE_TRIAL;
+          confirmThen(fOn ? '關閉火島預覽？\n還在火島的孩子會回到金島起點。' : '打開火島預覽？\n只有這台裝置看得到火島（施工中）。', fOn ? '關閉' : '打開', false, function () {
+            try { if (fOn) localStorage.removeItem('cgp-fire-trial'); else localStorage.setItem('cgp-fire-trial', '1'); } catch (err) { toast('這台裝置無法儲存設定', 'neg'); return; }
+            if (fOn) {
+              store.getChildren().forEach(function (c) { var fp = store.getPlayer(c.id); if (fp.island === 'fire') { fp.island = 'gold'; fp.pendingRoll = null; fp.storyAsk = null; store.setPlayerTile(c.id, 0); } });
+              store.save();
+            }
+            location.reload();
+          });
+          break;
+        }
+        case 'fire-teleport': {
+          var fc = store.getChild(el.getAttribute('data-id'));
+          if (!fc || !fc.tester || !GAME.BOARDS.fire) break;
+          confirmThen('把「' + fc.name + '」傳送到火島第 0 格？\n（預覽用；會改這個孩子目前的冒險位置）', '傳送', true, function () {
+            var tp = store.getPlayer(fc.id); tp.island = 'fire'; tp.pendingRoll = null; tp.storyAsk = null; store.setPlayerTile(fc.id, 0); store.save();
+            toast('🌋 ' + fc.name + ' 已在火島起點', 'pos'); render();
           });
           break;
         }

@@ -989,6 +989,30 @@ async function main() {
     await c.close();
   }
 
+  // ---------- 2026-11-28 火島骨架（預覽）：場景地圖、熔岩危險格先跳視窗再後退；沒開預覽時不會出現 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire'; s.setPlayerTile(a.id, 25); p.bag.d6 = 3; p.bag.shield = 0; s.save(); return a.id; });
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.match(await q.locator('.map-strip source').first().getAttribute('srcset'), /fire\/map\/scene02\.webp/, 'S2 山坡農園的正式圖');
+    assert.equal(await q.locator('.mtile[data-n="27"] .tile-emoji').innerText(), '🌋');
+    await q.evaluate(() => { window.__cgpStore.random = () => 1.5 / 6; });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#confirm[open] [data-testid=event]', { timeout: 15000 });
+    assert.match(await q.locator('#confirm .ev').innerText(), /遇到小麻煩！[\s\S]*停在第 27 格[\s\S]*熔岩危險｜往後退[\s\S]*小心！[\s\S]*岩漿小溪/);
+    assert.ok((await q.locator('#pawn').getAttribute('data-tile')).endsWith('-027'), '視窗出現時還在第 27 格');
+    if (SHOT_DIR) await q.locator('#confirm .ev').screenshot({ path: path.join(SHOT_DIR, 'fire-hazard.png') });
+    await q.click('#confirm [data-yes]');
+    await q.waitForFunction(() => document.querySelector('#pawn').getAttribute('data-tile').endsWith('-025'), null, { timeout: 10000 });
+    console.log('✔ 火島骨架（預覽）：S2 正式圖、熔岩危險格先跳視窗再後退 2 格');
+    await c.close();
+  }
+
   // ---------- 水島（2026-11-17；預設未開放，water: true 才開）：入島、漁夫迎接、必要關卡、鯊魚、燈籠魚、萊莫、通關回金島 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
