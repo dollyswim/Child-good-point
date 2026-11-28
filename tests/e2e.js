@@ -705,9 +705,12 @@ async function main() {
     await q.waitForSelector('#confirm[open]', { timeout: 10000 });
     const msg = await q.locator('#confirm').innerText();
     assert.match(msg, /命運卡[\s\S]*往回退了 2 格/);
-    assert.match(msg, /停在第 12 格/);
+    assert.match(msg, /停在第 14 格/, '2026-11-28：先在命運格跳出視窗，還沒倒退');
+    assert.equal(await q.locator('#pawn').getAttribute('data-tile'), 'gold-01-014', '視窗出現時角色還在第 14 格');
     await q.click('#confirm [data-yes]');
-    assert.equal(await q.locator('[data-testid=pos]').innerText(), '12 / 100');
+    await q.waitForFunction(() => document.querySelector('#pawn') && document.querySelector('#pawn').getAttribute('data-tile') === 'gold-01-012', null, { timeout: 10000 });
+    await q.waitForFunction(() => document.querySelector('[data-testid=pos]') && document.querySelector('[data-testid=pos]').innerText === '12 / 100', null, { timeout: 10000 });
+    assert.equal(await q.locator('#confirm[open]').count(), 0, '倒退後不再跳第二次視窗');
     assert.equal(await q.locator('#pawn').getAttribute('data-tile'), 'gold-01-012');
     // 擲 2 → 第 14 格命運格 → 特殊任務：讚美與感謝（0.3）
     await q.evaluate(() => { const seq = [1.5 / 6, 0.3]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0); });
@@ -1295,9 +1298,10 @@ async function main() {
     const close = async () => { await q.click('#confirm [data-yes]'); await q.waitForSelector('#confirm[open]', { state: 'detached', timeout: 3000 }).catch(() => {}); };
     // 1. 命運卡後退：第 12 格擲 2 → 第 14 格 → 往回退 2 格
     let t = await roll(12, [1.5 / 6, 0.8, 0.9]);
-    assert.match(t, /命運卡出現！[\s\S]*擲出 2・停在第 12 格[\s\S]*命運卡｜往回退[\s\S]*往回退了 2 格[\s\S]*繼續冒險！/);
+    assert.match(t, /命運卡出現！[\s\S]*擲出 2・停在第 14 格[\s\S]*命運卡｜往回退[\s\S]*往回退了 2 格[\s\S]*繼續冒險！/);
     assert.ok(await q.locator('#confirm .ev.ev-fate .ev-card.ev-fate').count());
     await shot('fate'); await close();
+    await q.waitForFunction(() => { const d = document.querySelector('.dice-btn.d6'); return d && !d.disabled && document.querySelector('#pawn').getAttribute('data-tile').endsWith('-012'); }, null, { timeout: 10000 });   // 2026-11-28：關掉視窗後才倒退，等倒退完
     // 2. 路障：第 10 格擲 1 → 第 11 格
     t = await roll(10, [0.5 / 6, 0.95, 0.4]);
     assert.match(t, /遇到小麻煩！[\s\S]*停在第 11 格[\s\S]*命運卡｜路障[\s\S]*這次沒有影響，下次繼續前進/);

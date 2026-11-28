@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.28-264';
+  var APP_VERSION = '2026.11.28-265';
   var store;
   try {
     store = new CGP.Store();
@@ -2280,6 +2280,7 @@
     var isDie = kind === 'd6' || kind === 'd12' || kind === 'magic';
     var res, pr = null;
     var towerBefore = goldMaxOf(store.getPlayer(childId));   // 走過第 80 格的那一次播放通電動畫
+    var backShown = false;   // 命運卡後退：視窗已經在倒退前顯示過
     ui.busy = true;
     app.querySelectorAll('.dice-btn, .map-shop, .item-btn').forEach(function (b) { b.disabled = true; });
     try {
@@ -2337,11 +2338,14 @@
         await hopAlong(child, ev.extraPath);
       }
       // 命運卡後退（可能是礦車載到命運格後的連鎖事件）
+      // 2026-11-28 家長回報：先跳出命運卡視窗說明「往回退」，按「繼續冒險！」後角色才倒退（原本先倒退才跳視窗）
       var back = ev && ev.backPath && ev.backPath.length ? ev : (ev && ev.then && ev.then.backPath && ev.then.backPath.length ? ev.then : null);
       if (back) {
-        toast('🔮 ' + back.text, 'neg');
-        await sleep(500);
+        if (!reduceMotion) { try { await pawnPlay('surprised'); } catch (e0) { /* 演出失敗不影響 */ } }
+        await eventPopup((isDie ? '擲出 ' + res.value + '・' : '') + '停在第 ' + back.tile + ' 格', eventCards(res.event, res.found));
+        await sleep(200);
         await hopAlong(child, back.backPath);
+        backShown = true;
       }
     } finally { ui.busy = false; ui.pawnHold = null; ui.ride = false; if (store.getPlayer(childId).tutorial === 'move') setTimeout(function () { coachAfterMove(childId, 0); }, 1500); }
     render();
@@ -2371,7 +2375,7 @@
       }
     }
     await towerIntro(child);
-    var react = pawnReaction(res);
+    var react = backShown ? null : pawnReaction(res);
     if (react) { ui.busy = true; document.body.classList.add('pawn-acting'); try { await pawnPlay(react); } finally { ui.busy = false; document.body.classList.remove('pawn-acting'); } }   // 角色先反應，再顯示事件說明（pawn-acting：動作中，骰子暫停）
     var head = kind === 'skates' ? '🛼 前進 3 格' : kind === 'wings' ? '🪽 飛行翼' : kind === 'door' ? '🚪 傳送門'
       : kind === 'beluga' ? '🐳 小白鯨往前游了 ' + res.value + ' 格' : kind === 'submarine' ? '🚤 潛水艇'   // 2026-11-18 家長：小白鯨不說「擲出」
@@ -2384,6 +2388,7 @@
     if (clearEv) { await mapFireworks(); showClear(child, clearEv); return; }
     var mgEv = ev && ev.minigame ? ev : (ev && ev.then && ev.then.minigame ? ev.then : null);
     if (mgEv) { openMinigame(childId, head + '・停在第 ' + store.getPlayer(childId).pos + ' 格'); return; }
+    if (backShown) { toast('🔮 退回到第 ' + store.getPlayer(childId).pos + ' 格', 'neg'); return; }   // 命運卡視窗已經在倒退前顯示過
     var cards = eventCards(res.event, res.found);   // 2026-11-09：一般冒險事件改用卡片式視窗（內容與原本文字相同）
     if (cards.length) eventPopup(head.replace(/^\S+\s/, '') + '・停在第 ' + store.getPlayer(childId).pos + ' 格', cards);
     else toast(head + '，停在第 ' + store.getPlayer(childId).pos + ' 格');   // 一般移動：維持小提示，不另外跳視窗
@@ -2439,9 +2444,12 @@
       '<button type="button" class="ev-btn" data-yes>繼續冒險！</button></div>';
     var btn = confirmEl.querySelector('[data-yes]');
     btn.onclick = function () { btn.disabled = true; confirmEl.close(); };   // 事件效果在顯示前已完成，這裡只關閉
-    confirmEl.addEventListener('close', function done() { confirmEl.removeEventListener('close', done); confirmEl.classList.remove('ev-modal'); });
+    var closed = new Promise(function (resolve) {   // 回傳 Promise：關閉視窗後才繼續（命運卡後退用）
+      confirmEl.addEventListener('close', function done() { confirmEl.removeEventListener('close', done); confirmEl.classList.remove('ev-modal'); resolve(); });
+    });
     confirmEl.oncancel = null;
     if (typeof confirmEl.showModal === 'function') confirmEl.showModal(); else confirmEl.setAttribute('open', '');
+    return closed;
   }
 
   /** 冒險大廳：成就（徽章先用表情符號；點一下看說明與達成日期） */
