@@ -1320,6 +1320,18 @@
     var to = nextIsland(p.island);
     return to ? { island: to, name: BOARDS[to].name } : null;
   };
+  /**
+   * 木島 → 水島（2026-11-28 家長回報修正）：木島結局溜滑梯演完就直接到水島第 0 格，
+   * 不再先回到木島第 100 格、等下一次擲骰才出發（原本會看到兩次溜滑梯）。
+   * @returns {{ island, name }|null}
+   */
+  Store.prototype.slideToWater = function (childId) {
+    var p = this.getPlayer(childId), board = this.getBoard(childId);
+    if (p.island !== 'wood' || p.pendingRoll || board.tiles[p.pos].type !== 'end' || nextIsland('wood') !== 'water') return null;
+    var dest = this._startNext(childId);
+    this.save();
+    return dest;
+  };
   /** 搭專機：直接到下一座島的起點（第 0 格），原島進度照舊保存 */
   Store.prototype.takeFlight = function (childId) {
     this._requirePlay(childId);

@@ -956,6 +956,35 @@ async function main() {
     console.log('✔ 木島正式地圖與樹洞結局：100 格與背景、小精靈站位、第 100 格對話 → 5 張第一人稱滑梯 → 木島冒險完成、獎勵不重複、第二次可略過；回金島過場可略過');
   }
 
+  // ---------- 2026-11-28 家長回報：木島結局溜完滑梯直接到水島（不再回木島第 100 格、不再播第二次滑梯） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFastEnding = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => {
+      const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id);
+      const p = s.getPlayer(a.id); p.island = 'wood'; s.setPlayerTile(a.id, 99);
+      ['ore', 'rail', 'tower', 'pinecone', 'flowers', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
+      p.bag.d6 = 3; s.save(); return a.id;
+    });
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.evaluate(() => { window.__cgpStore.random = () => 0.5 / 6; });   // 擲 1 → 第 100 格
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#wood-ending', { timeout: 15000 });
+    for (let k = 0; k < 3; k++) { await q.waitForSelector('#wood-ending [data-we-next]:not([hidden])'); await q.click('#wood-ending [data-we-next]'); }
+    await q.waitForSelector('[data-testid=wood-end-card]', { timeout: 15000 });
+    assert.match(await q.locator('[data-testid=wood-end-card]').innerText(), /溜滑梯會帶你直接滑到「水島」/);
+    const rolls0 = await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.d6, kid);
+    await q.click('[data-we-ok]');
+    await q.waitForSelector('[data-testid=water-open-card]', { timeout: 15000 });
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.island, p.pos, p.bag.d6]; }, kid), ['water', 0, rolls0], '直接在水島第 0 格，不用再擲骰');
+    console.log('✔ 木島 → 水島：溜完滑梯直接到水島（不回木島第 100 格、不重播滑梯）');
+    await c.close();
+  }
+
   // ---------- 水島（2026-11-17；預設未開放，water: true 才開）：入島、漁夫迎接、必要關卡、鯊魚、燈籠魚、萊莫、通關回金島 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });

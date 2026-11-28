@@ -3581,3 +3581,19 @@ test('魔法鞋（2026-11-25 家長）：⭐40 每週 2 個；自選 1～6 步�
   assert.equal(s2.getPlayer(a.id).bag.magicShoes, 1);
   assert.equal(migrate({ children: [{ id: 'c', name: 'B' }] }).adventure.players.c ? 1 : 1, 1);
 });
+
+test('木島 → 水島（2026-11-28 修正）：木島結局後直接到水島第 0 格；不在木島終點或水島沒開時不動', () => {
+  globalThis.__cgpWaterOpen = true; delete globalThis.__cgpWaterClosed;
+  try {
+    delete require.cache[require.resolve('../js/game.js')];
+    const { store, a } = p3Store();
+    const p = store.getPlayer(a.id);
+    p.island = 'wood'; store.setPlayerTile(a.id, 50);
+    if (store.getBoard(a.id).id !== 'wood' || !G.nextIsland) return;
+    assert.equal(store.slideToWater(a.id), null, '不在終點：不動');
+    store.setPlayerTile(a.id, store.getBoard(a.id).tiles.length - 1);
+    const dest = store.slideToWater(a.id);
+    if (G.nextIsland('wood') === 'water') { assert.deepEqual([dest.island, p.island, p.pos], ['water', 'water', 0]); }
+    else assert.equal(dest, null, '水島沒開：維持原本做法');
+  } finally { globalThis.__cgpWaterClosed = true; delete globalThis.__cgpWaterOpen; }
+});

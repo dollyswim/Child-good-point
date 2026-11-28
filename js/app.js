@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.25-262';
+  var APP_VERSION = '2026.11.28-263';
   var store;
   try {
     store = new CGP.Store();
@@ -2807,6 +2807,7 @@
   function woodEnding(child, ev) {
     return new Promise(function (resolve) {
       var fast = window.__cgpFastEnding ? 0.08 : 1;   // 自動測試：縮短時間
+      var toWater = GAME.waterOn && GAME.nextIsland && GAME.nextIsland('wood') === 'water';
       var still = reduceMotion, FRAME = (still ? 900 : 1700) * fast, repeat = ev.clear.count > 1;
       var ready = preloadImages(WOOD_SLIDES.concat(['images/wood/region04.webp', 'images/wood/elf.webp']));
       var el = document.createElement('div');
@@ -2824,10 +2825,15 @@
         var first = ev.clear.first;
         el.innerHTML = islandCard({ testid: 'wood-end-card', badge: BADGE_IMG.woodClear1, title: '木島冒險完成！', quote: '「神祕的樹洞隧道，<br>究竟會通往什麼地方呢？」',
           first: first, chest: 1, chestName: '神祕寶箱', ach: '木島通關', soon: true,
-          next: ev.clear.next ? '下次出發會先回到「' + h(ev.clear.next) + '」繼續冒險。' : '下次出發會從木島起點開始新的一輪。', ok: 'data-we-ok' });
+          next: toWater ? '溜滑梯會帶你直接滑到「' + h(ev.clear.next) + '」！' : ev.clear.next ? '下次出發會先回到「' + h(ev.clear.next) + '」繼續冒險。' : '下次出發會從木島起點開始新的一輪。', ok: 'data-we-ok' });
         el.classList.add('done');
-        el.querySelector('[data-we-ok]').onclick = function () {
-          el.remove(); document.body.classList.remove('pawn-acting'); render(); announceAchievements(child.id, ['woodClear1']); resolve();   // 「木島通關」卡片上已經顯示，劇場不重複演出
+        el.querySelector('[data-we-ok]').onclick = async function () {
+          var dest = toWater ? store.slideToWater(child.id) : null;   // 2026-11-28：溜完滑梯直接到水島，不再回木島第 100 格
+          el.remove(); document.body.classList.remove('pawn-acting');
+          if (dest) {
+            try { await waterOpening(child, dest, !!store.getPlayer(child.id).water.welcomed); await waterWelcome(child); } catch (err) { /* 演出失敗也已經在水島 */ }
+          }
+          render(); announceAchievements(child.id, ['woodClear1']); resolve();   // 「木島通關」卡片上已經顯示，劇場不重複演出
         };
       }
       function talk(i, noPortrait) {
