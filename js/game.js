@@ -487,6 +487,10 @@
     var p = this.getPlayer(childId), today = this.today(), self = this;
     var tiles = this.getBoard(childId).tiles, last = tiles.length - 2;
     var placed = 0;
+    // 2026-11-28 家長：換島時，還沒撿的神祕寶箱跟著孩子到現在這座島（原本會留在舊島，還佔住「最多 2 個」的名額）
+    this.data.adventure.mapChests.forEach(function (c) {
+      if (c.childId === childId && c.island !== p.island) { c.island = p.island; c.tileId = ''; c.n = 0; c.hinted = false; placed++; }
+    });
     this.data.adventure.mapChests.forEach(function (c) {
       if (c.childId !== childId || c.tileId || c.island !== p.island) return;
       if (c.source === 'overflow' && !(today > c.createdDate)) return;

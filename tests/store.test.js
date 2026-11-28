@@ -3597,3 +3597,19 @@ test('木島 → 水島（2026-11-28 修正）：木島結局後直接到水島�
     else assert.equal(dest, null, '水島沒開：維持原本做法');
   } finally { globalThis.__cgpWaterClosed = true; delete globalThis.__cgpWaterOpen; }
 });
+
+test('神祕寶箱跟著孩子換島（2026-11-28）：舊島還沒撿的寶箱，下次冒險出現在現在這座島', () => {
+  const { store, a } = p3Store();
+  store._addMapChest(a.id, 'milestone');
+  store._addMapChest(a.id, 'milestone');
+  assert.equal(store.placeMapChests(a.id), 2);
+  assert.equal(store.getMapChests(a.id).length, 2);
+  const p = store.getPlayer(a.id);
+  p.island = 'wood'; store.setPlayerTile(a.id, 10);
+  assert.equal(store.getMapChests(a.id).length, 0, '還沒重新放置');
+  store.placeMapChests(a.id);
+  const list = store.getMapChests(a.id);
+  assert.equal(list.length, 2, '兩個都搬到木島');
+  const tiles = store.getBoard(a.id).tiles;
+  assert.ok(list.every(c => c.island === 'wood' && c.n >= 12 && c.tileId === tiles[c.n].id), '放在現在這座島前方還沒走到的格子');
+});
