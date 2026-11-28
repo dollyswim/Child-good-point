@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.28-263';
+  var APP_VERSION = '2026.11.28-264';
   var store;
   try {
     store = new CGP.Store();
@@ -2824,7 +2824,7 @@
       function finish() {
         var first = ev.clear.first;
         el.innerHTML = islandCard({ testid: 'wood-end-card', badge: BADGE_IMG.woodClear1, title: '木島冒險完成！', quote: '「神祕的樹洞隧道，<br>究竟會通往什麼地方呢？」',
-          first: first, chest: 1, chestName: '神祕寶箱', ach: '木島通關', soon: true,
+          first: first, chest: 1, chestName: '神祕寶箱', ach: '木島通關', soon: !toWater,   // 2026-11-28：要直接滑到水島時，不再寫「下一座島還在準備中」
           next: toWater ? '溜滑梯會帶你直接滑到「' + h(ev.clear.next) + '」！' : ev.clear.next ? '下次出發會先回到「' + h(ev.clear.next) + '」繼續冒險。' : '下次出發會從木島起點開始新的一輪。', ok: 'data-we-ok' });
         el.classList.add('done');
         el.querySelector('[data-we-ok]').onclick = async function () {

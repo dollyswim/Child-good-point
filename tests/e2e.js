@@ -977,6 +977,7 @@ async function main() {
     for (let k = 0; k < 3; k++) { await q.waitForSelector('#wood-ending [data-we-next]:not([hidden])'); await q.click('#wood-ending [data-we-next]'); }
     await q.waitForSelector('[data-testid=wood-end-card]', { timeout: 15000 });
     assert.match(await q.locator('[data-testid=wood-end-card]').innerText(), /溜滑梯會帶你直接滑到「水島」/);
+    assert.doesNotMatch(await q.locator('[data-testid=wood-end-card]').innerText(), /還在準備中/, '要去水島時不寫「下一座島還在準備中」');
     const rolls0 = await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.d6, kid);
     await q.click('[data-we-ok]');
     await q.waitForSelector('[data-testid=water-open-card]', { timeout: 15000 });
