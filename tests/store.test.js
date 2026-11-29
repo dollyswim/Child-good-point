@@ -3642,3 +3642,44 @@ test('火島骨架（2026-11-28）：預設不開放；預覽時 101 格、4 個
     assert.match(r.event.text, /岩漿小溪[\s\S]*往後退 2 格/);
   } finally { delete G.BOARDS.fire; }
 });
+
+test('火島第 1、2 批劇情（2026-11-29）：第 5 格經過就觸發（不擋路）、第 30 格走到就停、完成各 ⭐3；故事進度可存回、重置任務會清掉沿路短句與黑塊', () => {
+  assert.deepEqual([G.STORIES.otis.island, G.STORIES.otis.tile, !!G.STORIES.otis.gate], ['fire', 5, false]);
+  assert.deepEqual([G.STORIES.farm.island, G.STORIES.farm.tile, G.STORIES.farm.gate], ['fire', 30, true]);
+  const fb = G.buildFire();
+  const { store, a, push } = p3Store();
+  G.registerBoard('fire', fb);
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'fire'; store.setPlayerTile(a.id, 2); p.bag.d12 = 5;
+    assert.deepEqual(p.fire, { seen: {} }, '舊存檔補上火島進度');
+    push(5.5 / 12);   // 擲出 6：經過第 5 格不會停
+    let r = store.rollDice(a.id, 'd12');
+    assert.equal(p.pos, 8, '第 5 格不擋路');
+    assert.equal(store.waterGate(a.id), 30, '前方的關卡是第 30 格');
+    store.setPlayerTile(a.id, 25);
+    push(11.5 / 12);   // 擲出 12：走到第 30 格就停
+    r = store.rollDice(a.id, 'd12');
+    assert.equal(p.pos, 30, '走到第 30 格就停，剩下步數作廢');
+    assert.equal(store.waterTaskHere(a.id), 'farm');
+    assert.throws(() => store.rollDice(a.id, 'd12'), /先完成「受損的農田」/);
+    const before = store.getStarBalance(a.id);
+    store.setFireFlag(a.id, 'block', true);
+    assert.equal(store.completeStory(a.id, 'farm'), true);
+    assert.equal(store.completeStory(a.id, 'otis'), true);
+    assert.equal(store.getStarBalance(a.id) - before, 6, '兩個任務各 ⭐3');
+    assert.equal(store.waterTaskHere(a.id), null, '完成後可以往前');
+    assert.throws(() => store.setFireFlag(a.id, 'nope', true), /沒有這個火島紀錄/);
+    store.setFireFlag(a.id, 'intro', true);
+    assert.equal(store.markFireNote(a.id, 'n2'), true);
+    assert.equal(store.markFireNote(a.id, 'n2'), false, '同一輪不重播');
+    // 存檔重新載入：火島進度保留
+    const q = migrate(JSON.parse(JSON.stringify(store.data))).adventure.players[a.id];
+    assert.deepEqual([q.fire.intro, q.fire.block, q.fire.seen.n2], [true, true, true]);
+    // 重置任務：沿路短句、黑塊重來；洛洛登場只播一次
+    p.storyAsk = 'fire';
+    assert.equal(store.answerStoryReset(a.id, true), true);
+    assert.deepEqual(p.fire, { intro: true, seen: {}, block: false });
+    assert.ok(!p.story.farm && !p.story.otis);
+  } finally { delete G.BOARDS.fire; }
+});

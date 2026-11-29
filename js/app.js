@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.29-268';
+  var APP_VERSION = '2026.11.29-269';
   var store;
   try {
     store = new CGP.Store();
@@ -261,6 +261,10 @@
         var mp = store.getPlayer(mc.id);
         if (mp.island === 'water' && !window.__cgpNoStory && store.canPlayToday(mc.id) && (!mp.water.welcomed || store.storyResetOffer(mc.id))) {   // 水島：漁夫迎接＋重置任務詢問
           ui.busy = true; waterWelcome(mc).then(function () { ui.busy = false; render(); }, function () { ui.busy = false; });
+          return;
+        }
+        if (mp.island === 'fire' && !window.__cgpNoStory && store.canPlayToday(mc.id) && !mp.fire.intro) {   // 火島：洛洛登場（只播一次）
+          ui.busy = true; FIRE.fireWelcome(mc).then(function () { ui.busy = false; render(); }, function () { ui.busy = false; });
           return;
         }
         if (!storyResetAsk(mc)) towerIntro(mc);
@@ -1194,6 +1198,15 @@
         lantern: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '燈籠魚', img: 'images/water/npc/anglerfish.webp', iw: 640, ih: 640, w: 100 }, hint: '燈籠魚的東西掉了一地……走到第 56 格幫牠找！' },
         blanket: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/water/npc/monster_confused.webp', iw: 640, ih: 640, w: 200 }, hint: '門裡有人在翻箱倒櫃……走到第 100 格看看！' }
       }
+    },
+    // 2026-11-29 火島第 1、2 批（js/fire.js）：第 5 格奧提斯（地圖上不提示，經過才觸發）、第 30 格米斯站在農田旁（走到就停）
+    fire: {
+      rel: true,
+      guide: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 90 },
+      spots: {
+        otis: { type: 'fire', hide: true, guide: [0, 0], cam: [-120, 40], hint: '' },   // 鏡頭偏左：奧提斯的門在第 5 格左邊，別被左下角商店擋住
+        farm: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '米斯', img: 'images/fire/npc/mis_worried.webp', iw: 640, ih: 640, w: 90 }, hint: '農夫米斯好像很煩惱……走到第 30 格看看！' }
+      }
     }
   };
   /** 劇情座標換算成長地圖座標 */
@@ -1247,7 +1260,7 @@
   /** 還沒完成的劇情：導遊站在劇情地點（頭上有「！」），點他會提示要去哪一格 */
   function storyDecor(board, player, scene) {
     var cfg = ISLAND_STORY[board.id];
-    return storyOpen(board, player).filter(function (id) { return id !== 'meal' && (!scene || board.tiles[GAME.STORIES[id].tile].regionId === scene.id); }).map(function (id) {   // 齒輪小屋自己畫（houseDecor）
+    return storyOpen(board, player).filter(function (id) { return id !== 'meal' && !cfg.spots[id].hide && (!scene || board.tiles[GAME.STORIES[id].tile].regionId === scene.id); }).map(function (id) {   // 齒輪小屋自己畫（houseDecor）
       var sp = cfg.spots[id], g = storyXY(board, id, sp.guide), gd = sp.npc || cfg.guide;
       var lever = sp.lever ? storyXY(board, id, sp.lever) : null;
       return '<div class="story-guide ' + gd.cls + '" data-tap="guide" data-story="' + id + '" style="left:' + g.x.toFixed(1) + 'px;top:' + g.y.toFixed(1) + 'px;width:' + gd.w + 'px;z-index:' + Math.round(g.y / 6) + '" role="img" aria-label="' + gd.label + '（需要幫忙）">' +
@@ -1765,10 +1778,10 @@
   async function runStory(child, id) {
     var board = store.getBoard(child.id), cfg = ISLAND_STORY[board.id], sp = cfg && cfg.spots[id], world = document.getElementById('map-world');
     var guide = document.querySelector('.story-guide[data-story="' + id + '"]');
-    if (sp && sp.type === 'water') {   // 水島：任務視窗自己完成資料寫入（鯊魚過關會移到第 49 格）
+    if (sp && (sp.type === 'water' || sp.type === 'fire')) {   // 水島、火島：任務視窗自己完成資料寫入（鯊魚過關會移到第 49 格）
       if (ui.busy && !runStory.inMove) return;
       ui.busy = true; document.body.classList.add('pawn-acting', 'story-on');
-      try { if (guide && ui.cam) { var wc = storyXY(board, id, sp.cam); ui.cam.cx = wc.x; ui.cam.cy = wc.y; applyCam(true); await sleep(reduceMotion ? 50 : 600); } await waterTask(child, id, sp, guide); }
+      try { if ((guide || sp.type === 'fire') && ui.cam) { var wc = storyXY(board, id, sp.cam); ui.cam.cx = wc.x; ui.cam.cy = wc.y; applyCam(true); await sleep(reduceMotion ? 50 : 600); } if (sp.type === 'fire') await FIRE.fireTask(child, id); else await waterTask(child, id, sp, guide); }
       finally { ui.busy = false; document.body.classList.remove('pawn-acting', 'story-on'); }
       render();
       return;
@@ -1815,6 +1828,7 @@
     var player = store.getPlayer(child.id);
     var board = store.getBoard(child.id);
     if (board.id === 'water') setTimeout(function () { waterPreload(board, player); }, 800);
+    if (board.id === 'fire') setTimeout(function () { FIRE.firePreload(board, player); }, 800);   // 火島第 1、2 批的角色與物件圖（不在 SHELL）
     if (board.id === 'gold') setTimeout(function () { GEAR.preload(board, player); }, 800);   // 齒輪小屋：第 45 格起先下載餐廳圖   // 2026-11-18：先在背景下載前方會用到的圖
     // 水島（多場景）：一次只顯示一個場景。顯示哪個場景：移動演出中的位置 → 家長／孩子切換瀏覽的場景 → 角色所在場景
     var hold = ui.pawnHold && ui.pawnHold.childId === child.id ? ui.pawnHold.n : null;
@@ -1878,7 +1892,7 @@
       '<div class="map-world" id="map-world" style="width:' + W + 'px;height:' + H + 'px" data-w="' + W + '" data-h="' + H + '"' + (scene ? ' data-scene="' + scene.id + '"' : '') + '>' +
       mapStrips(board, scene) +
       towerDecor(board, player) +
-      storyDecor(board, player, scene) + GEAR.houseDecor(board, player) + pilotDecor(child, board) + waterDecor(child, board, player, scene) +
+      storyDecor(board, player, scene) + GEAR.houseDecor(board, player) + pilotDecor(child, board) + waterDecor(child, board, player, scene) + FIRE.fireDecor(child, board, player, scene) +
       tiles +
       store.getMapChests(child.id).filter(function (c) { return inScene(c.n); }).map(function (c) {
         var cp = worldXY(region, board.tiles[c.n]);
@@ -1942,6 +1956,11 @@
     waterNotes = WATER.waterNotes, waterWelcome = WATER.waterWelcome, waterTask = WATER.waterTask, callBeluga = WATER.callBeluga,
     WATER_TRIP = WATER.WATER_TRIP, FOLK_THANKS = WATER.FOLK_THANKS, waterEnding = WATER.waterEnding, waterOpening = WATER.waterOpening,
     waterLeave = WATER.waterLeave, openFishMinigame = WATER.openFishMinigame;
+  // ---------- 火島劇情在 js/fire.js（2026-11-29 第 1、2 批）----------
+  var FIRE = window.CGPFire({
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages,
+    get reduceMotion() { return reduceMotion; }
+  });
   // ---------- 火島小遊戲「熔岩跳跳路」在 js/lava.js（2026-11-22）----------
   var LAVA = window.CGPLava({ store: store, h: h, toast: toast, render: render, charIdOf: charIdOf, talkPortrait: talkPortrait, defaultChar: GAME.DEFAULT_CHARACTER, lavaStars: GAME.LAVA_STARS });
   // ---------- 金島第 53 格：齒輪小屋「吃飯好行為大挑戰」在 js/gear-house.js（2026-11-19）----------
@@ -2330,7 +2349,7 @@
       if (res.travel) {   // 通關後前往下一座島：換成新島嶼的地圖，從起點出發
         if (res.travel.island === 'wood') { await flightScene(child, { from: '金島', island: 'wood', name: res.travel.name }); }   // 沒按專機按鈕、直接擲骰：一樣搭專機過去
         else if (res.travel.island === 'water') { await waterOpening(child, res.travel, !!store.getPlayer(childId).water.welcomed); await waterWelcome(child); }   // 木島 → 水島：滑出樹洞、漁夫迎接
-        else if (fromIsland === 'water') { await waterLeave(child, res.travel); }   // 水島 → 下一座島（目前回金島）：小白鯨送行
+        else if (fromIsland === 'water') { await waterLeave(child, res.travel); if (res.travel.island === 'fire') await FIRE.fireWelcome(child); }   // 水島 → 下一座島：去火島＝漁夫划船，上岸後洛洛登場（只播一次）
         else if (fromIsland === 'wood' && res.travel.island === 'gold') { await returnScene(child, res.travel); }   // 木島 → 暫時回金島：穿過樹洞隧道
         else { toast('🛶 出發前往' + res.travel.name + '！', 'pos'); render(); await sleep(500); }   // 其他（木島 → 水島的開場由水島負責，見 docs/WOOD_TO_WATER_HANDOFF.md）
       } else if (res.lap) {   // 從終點回到起點開始新的一輪
@@ -2386,9 +2405,10 @@
       ui.busy = false; document.body.classList.remove('pawn-acting');
     }
     var visited = [].concat(res.path || [], (ev && ev.extraPath) || [], (ev && ev.backPath) || [], (ev && ev.then && ev.then.extraPath) || []);
-    var inWater = store.getPlayer(childId).island === 'water';
+    var inWater = store.getPlayer(childId).island === 'water', inFire = store.getPlayer(childId).island === 'fire';
     if (inWater) await waterNotes(child, visited);   // 水島：沿路短對話（經過就播）
-    if (!res.travel || inWater) {   // 這次走過的格子有還沒完成的劇情：依序演出（換島那一步不演；水島入島那一擲也要演）
+    if (inFire) await FIRE.fireNotes(child, visited);   // 火島：沿路短句（經過就播）
+    if (!res.travel || inWater || inFire) {   // 這次走過的格子有還沒完成的劇情：依序演出（換島那一步不演；水島入島那一擲也要演）
       var sboard = store.getBoard(childId), sids = storyOpen(sboard, store.getPlayer(childId));
       for (var si = 0; si < sids.length; si++) {
         if (visited.indexOf(GAME.STORIES[sids[si]].tile) >= 0) { await runStory(child, sids[si]); render(); }
@@ -3606,6 +3626,7 @@
     if (bag.rerollTicket) btn('rerollTicket', 'item-info', '命運重骰券', '×' + bag.rerollTicket + '・擲骰後可用', false);
     if (bag.airplane) btn('airplane', 'item-info', '呼叫專機', '×' + bag.airplane + '・其他島嶼開放後', false);
     if (bag.goldenKey) btn('goldenKey', 'item-info', '黃金鑰匙', '×' + bag.goldenKey + '・開神祕寶箱', false);
+    if (player.island === 'fire' && player.fire && player.fire.block) btn('blackBlock', 'item-info', '奇怪的黑塊', '故事物品', false);   // 2026-11-29 火島第 30 格撿到
     var games = st.quota.games ? '<p class="medal-on">🎮 再來 3 次：今天還有 ' + st.quota.rolls + ' 次擲骰、' + st.quota.games + ' 次小遊戲</p>' : '';
     return games + (list.length ? '<section class="item-bar" data-testid="item-bar"><h3 class="item-bar-title">🎒 背包道具</h3>' + list.join('') + '</section>' : '');
   }
@@ -3613,6 +3634,7 @@
     shield: '🛡️ 防護罩：停在命運格抽到「往回退」或「路障」時會自動用掉 1 個：擋住往回退；推開路障還能前進 1 格。不用手動使用。',
     rerollTicket: '🎲 命運重骰券：擲骰後會先問你要不要重擲；重擲以新的點數為準，同一次只能用 1 張。',
     airplane: '✈️ 呼叫專機：可以直接飛到其他島嶼的入口，其他島嶼開放後才能使用。',
+    blackBlock: '⬛ 奇怪的黑塊：在火島受損的農田裡找到的。邊緣平平的，好像被切過一樣……說不定以後用得到。（故事物品，不能使用）',
     get goldenKey() { return '🔑 黃金鑰匙：打開地圖上撿到的神祕寶箱。累計得分每 +' + store.scalePoints(500) + ' 點送 1 把，星星商店也有賣。'; }   // 2026-11-24 跟著家庭點數尺度
   };
 
@@ -3655,7 +3677,8 @@
     pineHide: { name: '松果躲躲', img: 'images/wood/leaf_pinecone.webp', note: '地圖上使用' },
     chest: { name: '一般寶箱', img: 'images/tiles/chest.webp', open: true },
     giftMysteryChest: { name: '神祕寶箱', img: 'images/items/mystery_chest.webp', open: true },
-    mysteryChest: { name: '神祕寶箱（要鑰匙）', img: 'images/items/mystery_chest.webp', open: true }
+    mysteryChest: { name: '神祕寶箱（要鑰匙）', img: 'images/items/mystery_chest.webp', open: true },
+    blackBlock: { name: '奇怪的黑塊', img: 'images/fire/items/black_block.webp', note: '故事物品' }   // 火島第 30 格（不能使用）
   };
 
 

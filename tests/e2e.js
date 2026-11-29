@@ -1016,6 +1016,78 @@ async function main() {
     await c.close();
   }
 
+  // ---------- 2026-11-29 火島第 1、2 批劇情：洛洛登場、沿路短句、第 5 格奧提斯（經過就觸發）、第 30 格找黑塊（走到就停） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire'; s.setPlayerTile(a.id, 0); p.bag.d6 = 5; s.save(); return a.id; });
+    /** 一句一句點完對話，回傳每句的「誰：台詞」 */
+    async function talkThrough(n) {
+      const got = [];
+      for (let i = 0; i < n; i++) {
+        await q.waitForSelector('#water-talk [data-talk]', { timeout: 15000 });
+        got.push(await q.locator('#water-talk .we-who').innerText() + '：' + await q.locator('#water-talk .we-line').innerText());
+        if (SHOT_DIR && i === 0) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-talk-' + n + '.png') });
+        await q.locator('#water-talk [data-talk]').last().click();
+        await q.waitForFunction((t) => { const el = document.querySelector('#water-talk .we-line'); return !el || el.textContent !== t; }, got[i].split('：').slice(1).join('：'), { timeout: 5000 }).catch(() => {});
+      }
+      return got;
+    }
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal(await q.locator('.fire-lolo').count(), 1, '洛洛站在港口岩石上');
+    const intro = await talkThrough(6);
+    assert.equal(intro[0], '洛洛：奇怪……今天又冒黑煙了！');
+    assert.match(intro[5], /^洛洛：我正想去火山那邊調查看看！你要去嗎？/);
+    assert.match(intro[1], /^小安：你好，我看到你一直在觀察火山/);
+    await q.waitForFunction(() => !document.querySelector('.fire-lolo'));
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).fire.intro, kid), true, '洛洛登場只播一次');
+    // 第 1 → 5 格：沿路短句 3 句，接著奧提斯（經過就觸發）
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 1); s.save(); s.random = () => 3.5 / 6; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    const stars0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    await q.click('.dice-btn.d6');
+    const notes = await talkThrough(3);
+    assert.deepEqual(notes, ['洛洛：這裡是港口村，大家都住在白色的房子裡喔！', '小安：大家走路的時候，都會抬頭看一下火山耶。', '洛洛：最近黑煙和巨響變多了，大家都有點擔心。']);
+    await q.waitForSelector('#fire-otis', { timeout: 10000 });
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-otis.png') });
+    const otis = await talkThrough(3);
+    assert.deepEqual(otis, ['小安：咦？剛剛是不是有人在看我們？', '洛洛：那是奧提斯爺爺，他習慣一個人住，不太喜歡跟人說話。', '小安：原來如此，繼續往前走吧！']);
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.otis, kid, { timeout: 10000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid) - stars0, 3, '奧提斯 ⭐3');
+    // 第 28 格擲出 6：走到第 30 格就停 → 米斯、魯莫 → 找黑塊 → 收進背包
+    await q.waitForFunction(() => !document.querySelector('#water-talk') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 28); s.save(); s.random = () => 5.5 / 6; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal(await q.locator('.story-guide[data-story="farm"]').count(), 1, '米斯站在農田旁（頭上有！）');
+    assert.equal(await q.locator('.story-guide[data-story="otis"]').count(), 0);
+    await q.click('.dice-btn.d6');
+    assert.deepEqual(await talkThrough(1), ['洛洛：前面的田好像發生了什麼事耶……我們去問問農夫吧！']);
+    const farm = await talkThrough(6);
+    assert.equal(farm[0], '米斯：可惡！到底是誰！');
+    assert.equal(farm[3], '魯莫：昨天我在田附近看到岩石巨怪的腳印！');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, kid), 30, '走到第 30 格就停');
+    await q.waitForSelector('#fire-find');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-find.png') });
+    await q.click('[data-testid=ff-volcanic_rock]');
+    assert.match(await q.locator('.ff-say').innerText(), /普通的火山石[\s\S]*再找找看/);
+    await q.click('[data-testid=ff-black_block]');
+    assert.match(await q.locator('.ff-say').innerText(), /邊緣平平的……好像被切過一樣！/);
+    await q.click('[data-ff-ok]');
+    const after = await talkThrough(4);
+    assert.equal(after[3], '米斯：好吧……你們要小心一點，說不定牠會攻擊你們。');
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.farm, kid, { timeout: 10000 });
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.fire.block, window.__cgpStore.getStarBalance(cid)]; }, kid), [true, stars0 + 6]);
+    await q.waitForFunction(() => !document.querySelector('#water-talk') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
+    await q.evaluate(() => { const d = document.querySelector('#confirm[open] [data-yes]'); if (d) d.click(); });
+    assert.match(await q.locator('[data-testid=item-bar]').innerText(), /奇怪的黑塊[\s\S]*故事物品/, '背包裡有故事物品');
+    console.log('✔ 火島第 1、2 批劇情：洛洛登場、沿路短句、奧提斯 ⭐3、第 30 格找黑塊 ⭐3＋故事物品');
+    await c.close();
+  }
+
   // ---------- 水島（2026-11-17；預設未開放，water: true 才開）：入島、漁夫迎接、必要關卡、鯊魚、燈籠魚、萊莫、通關回金島 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });

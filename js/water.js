@@ -1166,7 +1166,8 @@
       belugaAct: belugaAct, waterArrivalAssets: waterArrivalAssets, WATER_NPC: WATER_NPC, waterPreload: waterPreload, waterDecor: waterDecor,
       waterNotes: waterNotes, waterWelcome: waterWelcome, waterTask: waterTask, callBeluga: callBeluga,
       WATER_TRIP: WATER_TRIP, FOLK_THANKS: FOLK_THANKS, waterEnding: waterEnding, waterOpening: waterOpening,
-      waterLeave: waterLeave, openFishMinigame: openFishMinigame
+      waterLeave: waterLeave, openFishMinigame: openFishMinigame,
+      talkSeq: talkSeq   // 2026-11-29 火島劇情（js/fire.js）共用同一種對話框
     };
   };
 })();

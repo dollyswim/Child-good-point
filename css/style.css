@@ -2864,3 +2864,26 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .mtile.mt-pick { outline: 4px solid #b98cff; outline-offset: 2px; border-radius: 10px; animation: pick-glow 1.2s ease-in-out infinite; }
 @keyframes pick-glow { 50% { outline-color: #ffd75e; } }
 @media (prefers-reduced-motion: reduce) { .mtile.mt-pick { animation: none; } }
+/* 火島劇情（2026-11-29 第 1、2 批，js/fire.js） */
+.fire-lolo { cursor: default; }
+.fire-otis { position: absolute; width: 120px; transform: translate(-50%, -100%); pointer-events: none; animation: port-in .3s ease-out; transition: opacity .4s; }
+.fire-otis img { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 4px rgba(40, 20, 10, .4)); }
+.fire-otis.slam { animation: otis-slam .5s ease-out; }
+.fire-otis.bye { opacity: 0; }
+@keyframes otis-slam { 20% { transform: translate(-50%, -100%) rotate(-3deg); } 45% { transform: translate(-50%, -100%) rotate(2.5deg); } 70% { transform: translate(-50%, -100%) rotate(-1deg); } }
+.fire-find { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(40, 20, 10, .55); }
+.ff-box { width: min(94vw, 440px); box-sizing: border-box; display: grid; gap: 10px; padding: 16px; border-radius: 20px; background: #fff8ea; border: 3px solid #b7773d; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.ff-box h2 { margin: 0; text-align: center; color: #8a4f12; font-size: 1.2rem; }
+.ff-say { margin: 0; min-height: 3em; text-align: center; font-weight: 700; color: #5a3517; }
+.ff-field { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .12), transparent 45%), repeating-linear-gradient(170deg, #8a5a35 0 22px, #7a4d2c 22px 44px), #7d4f2e; box-shadow: inset 0 0 30px rgba(40, 20, 5, .5); }
+.ff-item { position: absolute; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), opacity .4s; }
+.ff-item img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 4px rgba(30, 15, 5, .5)); }
+.ff-item.nope { animation: ff-nope .4s ease-out; }
+@keyframes ff-nope { 25% { transform: translate(-58%, -50%); } 50% { transform: translate(-42%, -50%); } 75% { transform: translate(-54%, -50%); } }
+.fire-find.got .ff-item:not(.found) { opacity: .25; }
+.ff-item.found { z-index: 2; transform: translate(-50%, -50%) scale(1.6); }
+.ff-item.found img { animation: ff-flash .9s ease-out; }
+@keyframes ff-flash { 30% { filter: drop-shadow(0 0 18px #ffe58a) brightness(1.8); } }
+.ff-acts:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .fire-otis, .fire-otis.slam, .ff-item.nope, .ff-item.found img { animation: none; } .ff-item { transition: none; } }

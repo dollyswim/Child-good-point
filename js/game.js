@@ -364,6 +364,8 @@
     if (!p.islandClears || typeof p.islandClears !== 'object') p.islandClears = {};   // 金島以外的通關次數（金島沿用 goldClears）
     if (!p.story || typeof p.story !== 'object') p.story = {};   // 劇情完成日期 { ore, rail, tower, pinecone, flowers, invite, party }
     if (!p.gearHouse || typeof p.gearHouse !== 'object') p.gearHouse = { plays: 0 };   // 齒輪小屋：plays＝玩過幾局、giftDone＝拿過神祕寶箱的日期、chestDate＝最近一次拿一般寶箱的日期
+    if (!p.fire || typeof p.fire !== 'object') p.fire = {};   // 火島故事進度（2026-11-29）：intro、seen（沿路短句）、block（奇怪的黑塊）
+    if (!p.fire.seen || typeof p.fire.seen !== 'object') p.fire.seen = {};
     if (!p.water || typeof p.water !== 'object') p.water = {};   // 水島故事進度：seen（沿路對話）、bucket（魚桶）、bottle（牛奶瓶）、welcomed、bossStage、folkMet（看過結尾昏倒的火島居民；重置任務會清掉）
     // 位置以穩定格子 ID 為準；舊存檔只有整數格號時對應到同號的格子（第 n 格 → gold-01-00n）
     var board = BOARDS[p.island] || GOLD;
@@ -1570,7 +1572,10 @@
     // 2026-11-16 水島「深海失落的寶藏」：6 個必要關卡（走到就停、剩下步數作廢，完成前不能往前）
     memo: { island: 'water', tile: 8, name: '神祕藏寶圖', gate: true }, potion: { island: 'water', tile: 16, name: '漁夫的潛水藥水', gate: true },
     feed: { island: 'water', tile: 34, name: '餵小白鯨', gate: true }, shark: { island: 'water', tile: 48, name: '大鯊魚攔路', gate: true },
-    lantern: { island: 'water', tile: 56, name: '燈籠魚找東西', gate: true }, blanket: { island: 'water', tile: 100, name: '萊莫的小被被', gate: true }
+    lantern: { island: 'water', tile: 56, name: '燈籠魚找東西', gate: true }, blanket: { island: 'water', tile: 100, name: '萊莫的小被被', gate: true },
+    // 2026-11-29 火島第 1、2 批（docs/fire/BATCH1_2_STORYBOARD.md）：otis＝第 5 格奧提斯只開了一道門縫（經過就觸發）、
+    // farm＝第 30 格受損的農田（走到就停、完成才能往前；找出奇怪的黑塊）
+    otis: { island: 'fire', tile: 5, name: '奧提斯的門縫' }, farm: { island: 'fire', tile: 30, name: '受損的農田', gate: true }
   };
   /** 某座島的劇情代號（依 STORIES 的順序） */
   function storiesOf(island) { return Object.keys(STORIES).filter(function (k) { return STORIES[k].island === island; }); }
@@ -1608,6 +1613,7 @@
       storiesOf(p.island).forEach(function (id) { delete p.story[id]; });
       if (p.island === 'gold') { p.maxReached = p.pos || 0; p.towerIntro = false; }   // 能源塔看「走到過第幾格」，一起歸零才會再沒電
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
+      if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, seen: {}, block: false };   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -1686,11 +1692,12 @@
   };
   // ---------- 水島（2026-11-16 家長決定的規則；計畫 docs/water/WATER_ISLAND_PLAN.md） ----------
   /** 前方（不含目前這格）第一個還沒完成的水島關卡格號；不是水島或都完成了回傳 -1 */
+  /** 走到就停的關卡（gate）：水島 6 關、火島第 30 格（2026-11-29 起各島通用） */
+  function gatesOf(island) { return storiesOf(island).filter(function (k) { return STORIES[k].gate; }); }
   Store.prototype.waterGate = function (childId) {
     var p = this.getPlayer(childId);
-    if (p.island !== 'water') return -1;
     var best = -1;
-    storiesOf('water').forEach(function (id) {
+    gatesOf(p.island).forEach(function (id) {
       var t = STORIES[id].tile;
       if (!p.story[id] && t > p.pos && (best < 0 || t < best)) best = t;
     });
@@ -1699,8 +1706,7 @@
   /** 停在還沒完成的水島關卡上：回傳劇情代號（要先完成才能前進），否則 null */
   Store.prototype.waterTaskHere = function (childId) {
     var p = this.getPlayer(childId);
-    if (p.island !== 'water') return null;
-    var id = storiesOf('water').filter(function (k) { return STORIES[k].tile === p.pos && !p.story[k]; })[0];
+    var id = gatesOf(p.island).filter(function (k) { return STORIES[k].tile === p.pos && !p.story[k]; })[0];
     return id || null;
   };
   Store.prototype._requireNoWaterTask = function (childId) {
@@ -1720,6 +1726,20 @@
     if (!w.seen || typeof w.seen !== 'object') w.seen = {};
     if (w.seen[id]) return false;
     w.seen[id] = true;
+    this.save();
+    return true;
+  };
+  // ---------- 火島故事進度（2026-11-29）：intro＝第 0 格洛洛登場看過、seen＝沿路短句、block＝背包裡的故事物品「奇怪的黑塊」 ----------
+  Store.prototype.setFireFlag = function (childId, key, val) {
+    if (['intro', 'block'].indexOf(key) < 0) throw new Error('沒有這個火島紀錄');
+    this.getPlayer(childId).fire[key] = !!val;
+    this.save();
+  };
+  /** 火島沿路短句看過了：同一輪不再播（重置任務後會再播） */
+  Store.prototype.markFireNote = function (childId, id) {
+    var f = this.getPlayer(childId).fire;
+    if (f.seen[id]) return false;
+    f.seen[id] = true;
     this.save();
     return true;
   };

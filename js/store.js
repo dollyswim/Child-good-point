@@ -487,6 +487,11 @@
               if (w.seen && typeof w.seen === 'object') Object.keys(w.seen).forEach(function (k) { if (/^[a-z0-9]{1,16}$/.test(k) && w.seen[k]) seen[k] = true; });
               return { seen: seen, bucket: !!w.bucket, bottle: !!w.bottle, welcomed: !!w.welcomed, rulesSeen: !!w.rulesSeen, bossStage: Math.max(0, Math.min(3, toInt(w.bossStage, 0))), folkMet: !!w.folkMet, fishCaught: Math.max(0, Math.min(99, toInt(w.fishCaught, 0))) };   // fishCaught：2026-11-19 第 34 格撈魚累積   // folkMet：2026-11-18 看過結尾的火島居民
             })(),
+            fire: (function () {   // 火島故事進度（2026-11-29）：洛洛登場、沿路短句、奇怪的黑塊
+              var f = p.fire && typeof p.fire === 'object' ? p.fire : {}, seen = {};
+              if (f.seen && typeof f.seen === 'object') Object.keys(f.seen).forEach(function (k) { if (/^[a-z0-9]{1,16}$/.test(k) && f.seen[k]) seen[k] = true; });
+              return { intro: !!f.intro, seen: seen, block: !!f.block };
+            })(),
             // 齒輪小屋（2026-11-19；2026-11-23 補上：之前重新載入會被洗掉，神祕寶箱可能重複給）
             gearHouse: (function () {
               var g = p.gearHouse && typeof p.gearHouse === 'object' ? p.gearHouse : {}, day = function (d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined; };
