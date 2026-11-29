@@ -4,6 +4,6 @@
 | lolo_telescope.jpg | ✅ 審查通過 | 去白底；**手臂和頭之間圈住的白底一併去掉**（家長同意）；統一亮度、大小 |
 | lolo_happy.jpg | ✅ 審查通過 | 去白底；統一亮度、大小 |
 | lolo_worried.jpg | ✅ 審查通過 | 去白底；統一亮度、大小 |
-| mis_worried.jpg | ✅ 審查通過 | 去白底；統一亮度、大小 |
-| mis_upset.jpg | ✅ 審查通過 | 去白底；統一亮度、大小 |
+| mis_worried.jpg | ✅ 審查通過 | 已去背 → mis_worried_cut.png（2026-11-29 家長要求：葉子和莖之間圈住的白底、外緣白邊都去掉）；換上時再統一亮度、大小 |
+| mis_upset.jpg | ✅ 審查通過 | 已去背 → mis_upset_cut.png（手叉腰和身體之間的白底、外緣白邊都去掉）；換上時再統一亮度、大小 |
 | 奧提斯 2、魯莫 2、田間物件 5 | 等待中 | 提示詞見 docs/fire/ART_BATCH1_2_PROMPTS.md |
