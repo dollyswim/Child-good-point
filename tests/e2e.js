@@ -1078,7 +1078,7 @@ async function main() {
       const off = await q.evaluate(([x, y]) => { const l = document.querySelector('.ff-lens').getBoundingClientRect(); return Math.hypot(l.x + l.width / 2 - x, l.y + l.height / 2 - y); }, [x, y]);
       if (off > 3) {   // 放大鏡沒對準：先點離它最遠的角落把放大鏡移開，再點它（放大鏡移過去），最後在放大鏡正中央點它
         const a = await q.locator('.ff-art').boundingBox();
-        await q.mouse.click(x - a.x > a.width / 2 ? a.x + 4 : a.x + a.width - 4, y - a.y > a.height / 2 ? a.y + 4 : a.y + a.height - 4);
+        await q.mouse.click(x - a.x > a.width / 2 ? a.x + 12 : a.x + a.width - 12, y - a.y > a.height / 2 ? a.y + 12 : a.y + a.height - 12);   // 角落是圓角：往內 12px 才點得到田地
         await q.mouse.click(x, y);
       }
       await q.mouse.click(x, y);
