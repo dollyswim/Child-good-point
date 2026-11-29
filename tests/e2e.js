@@ -1083,6 +1083,8 @@ async function main() {
       }
       await q.mouse.click(x, y);
     }
+    await q.waitForFunction(() => new Promise((r) => { const a = document.querySelector('.ff-art').getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => { const b = document.querySelector('.ff-art').getBoundingClientRect(); r(a.x === b.x && a.y === b.y && a.width === b.width); })); }), null, { timeout: 5000, polling: 100 });   // 面板進場動畫結束再量位置
+    await q.waitForTimeout(300);
     await lensTap('volcanic_rock');
     await q.waitForSelector('.ff-look:not([hidden])');
     assert.match(await q.locator('.ff-look-say').innerText(), /普通的火山石/);
