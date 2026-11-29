@@ -10,4 +10,10 @@
 | otis_close.jpg | ✅ 審查通過 | 已去背 → otis_close_cut.png（動作線周圍白點、外緣白邊已去掉） |
 | rumo_unsure.jpg | ✅ 審查通過 | 已去背 → rumo_unsure_cut.png（舉起的手臂和頭之間、繩子和褲子之間圈住的白底、外緣白邊都去掉，眼白保留） |
 | rumo_sorry.jpg | ✅ 審查通過（第 55 格之後道歉用） | 已去背 → rumo_sorry_cut.png（兩邊手肘和身體之間、繩子和褲子之間圈住的白底、外緣白邊都去掉） |
-| 田間物件 5 | 等待中 | 提示詞見 docs/fire/ART_BATCH1_2_PROMPTS.md |
+| item_black_block.jpg | ✅ 審查通過 | 已去背 → item_black_block_cut.png |
+| item_round_stone.jpg | ✅ 審查通過 | 已去背 → item_round_stone_cut.png |
+| item_dirt_clod.jpg | ✅ 審查通過 | 已去背 → item_dirt_clod_cut.png |
+| item_volcanic_rock.jpg | ✅ 審查通過 | 已去背 → item_volcanic_rock_cut.png |
+| item_broken_crop.jpg | ✅ 審查通過 | 已去背 → item_broken_crop_cut.png（藤蔓之間圈住的白底去掉；掉落的葡萄是分開的小塊，保留） |
+
+**第 1、2 批美術全部到齊（2026-11-29）。**
