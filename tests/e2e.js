@@ -1103,7 +1103,14 @@ async function main() {
     await q.waitForFunction(() => !document.querySelector('#water-talk') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
     await q.evaluate(() => { const d = document.querySelector('#confirm[open] [data-yes]'); if (d) d.click(); });
     assert.match(await q.locator('[data-testid=item-bar]').innerText(), /奇怪的黑塊[\s\S]*故事物品/, '背包裡有故事物品');
-    console.log('✔ 火島第 1、2 批劇情：洛洛登場、沿路短句、奧提斯 ⭐3、第 30 格找黑塊 ⭐3＋故事物品');
+    // 家長試玩 #find-test：直接開放大鏡找黑塊，不寫存檔
+    await q.goto(url + '#find-test'); await q.reload();
+    await q.waitForSelector('.fire-find-panel .ff-lens');
+    await q.waitForTimeout(800);
+    await lensTap('black_block');
+    await q.click('.ff-look:not([hidden]) [data-ff-ok]');
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('party-shade'));
+    console.log('✔ 火島第 1、2 批劇情：洛洛登場、沿路短句、奧提斯 ⭐3、第 30 格找黑塊 ⭐3＋故事物品；#find-test 試玩');
     await c.close();
   }
 
