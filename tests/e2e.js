@@ -1074,7 +1074,7 @@ async function main() {
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-find.png') });
     /** 點一下東西：第一下放大鏡移過去，第二下在放大鏡裡點它（放大鏡正中央＝它的真實位置） */
     async function lensTap(id) {
-      const b = await q.locator('[data-testid=ff-' + id + ']').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      const b = await q.locator('.ff-art > .ff-scene [data-testid=ff-' + id + ']:not(.got)').first().boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
       const off = await q.evaluate(([x, y]) => { const l = document.querySelector('.ff-lens').getBoundingClientRect(); return Math.hypot(l.x + l.width / 2 - x, l.y + l.height / 2 - y); }, [x, y]);
       if (off > 3) {   // 放大鏡沒對準：先點離它最遠的角落把放大鏡移開，再點它（放大鏡移過去），最後在放大鏡正中央點它
         const a = await q.locator('.ff-art').boundingBox();
@@ -1091,9 +1091,18 @@ async function main() {
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-look.png') });
     await q.click('[data-ff-back]');
     assert.equal(await q.locator('.ff-look').isHidden(), true, '再找找：回到田裡');
+    assert.equal(await q.locator('.ff-art > .ff-scene .ff-item').count(), 10, '田裡 10 樣東西');
+    assert.equal(await q.locator('.ff-art > .ff-scene [data-testid=ff-black_block]').count(), 3, '其中 3 塊黑塊');
+    for (let n = 1; n <= 2; n++) {   // 前兩塊：收起來，繼續找
+      await lensTap('black_block');
+      await q.waitForSelector('.ff-look:not([hidden]) [data-ff-back]');
+      assert.match(await q.locator('.ff-look-say').innerText(), new RegExp('邊緣平平的……好像被切過一樣！還有 ' + (3 - n) + ' 塊'));
+      assert.equal(await q.locator('[data-testid=ff-count]').innerText(), '黑塊 ' + n + ' / 3');
+      await q.click('[data-ff-back]');
+    }
     await lensTap('black_block');
     await q.waitForSelector('.ff-look:not([hidden]) [data-ff-ok]');
-    assert.match(await q.locator('.ff-look-say').innerText(), /邊緣平平的……好像被切過一樣！/);
+    assert.match(await q.locator('.ff-look-say').innerText(), /找到 3 塊了！/);
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-look-ok.png') });
     await q.click('[data-ff-ok]');
     const after = await talkThrough(4);
@@ -1107,8 +1116,7 @@ async function main() {
     await q.goto(url + '#find-test'); await q.reload();
     await q.waitForSelector('.fire-find-panel .ff-lens');
     await q.waitForTimeout(800);
-    await lensTap('black_block');
-    await q.click('.ff-look:not([hidden]) [data-ff-ok]');
+    for (let n = 1; n <= 3; n++) { await lensTap('black_block'); await q.click('.ff-look:not([hidden]) ' + (n < 3 ? '[data-ff-back]' : '[data-ff-ok]')); }
     await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('party-shade'));
     console.log('✔ 火島第 1、2 批劇情：洛洛登場、沿路短句、奧提斯 ⭐3、第 30 格找黑塊 ⭐3＋故事物品；#find-test 試玩');
     await c.close();

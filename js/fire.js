@@ -170,26 +170,50 @@
      * - 拖著放大鏡看田裡；點放大鏡裡的東西 → 再放大仔細端詳（點錯溫和提示、不扣分、不計時）
      * - 端詳到奇怪的黑塊：閃一下 →「邊緣平平的……好像被切過一樣！」→ 收進背包
      */
-    var FIELD_BG = { src: 'images/fire/map/scene02.webp', size: 225, x: 71.7, y: 48.5 };   // 地圖座標 x 430～910、y 480～840（4:3），中間那片受損的田
-    var FIELD_SPOTS = [[24, 34], [44, 26], [66, 26], [84, 36], [34, 48], [56, 44], [74, 58], [54, 66]];   // 都在田裡（不在石板路、岩石上）
-    var LENS = { d: 0.42, zoom: 2.3 };   // 放大鏡直徑＝畫面寬度 42%、放大 2.3 倍
+    // 2026-11-29 家長第二次調整：放大鏡縮小一半、田裡 10 樣東西（可以重複）、黑塊要找到 3 塊才完成、東西再小一點
+    // 背景：新背景（docs/fire/FIND_BG_PROMPT.md，Gemini）到貨前，先用 S2 地圖那片受損的田；到貨後把 FIELD_BG 換成整張圖、FIELD_AREA 放寬
+    var FIELD_BG = { src: 'images/fire/map/scene02.webp', size: 225, x: 71.7, y: 48.5 };   // 地圖座標 x 430～910、y 480～840（4:3）
+    var FIELD_AREA = [[20, 90, 22, 48], [32, 90, 48, 60], [46, 88, 60, 72]];   // 可以放東西的範圍 [x0, x1, y0, y1]（畫面百分比；避開石板路、岩石、岩漿）
+    var FIELD_COUNT = 10, BLOCK_GOAL = 3;
+    var LENS = { d: 0.21, zoom: 2.3 };   // 放大鏡直徑＝畫面寬度 21%、放大 2.3 倍
+    /** 這一局的 10 樣東西：黑塊 3 塊＋其他 4 種各 1 樣＋隨機再 3 樣；位置隨機、互相不重疊、稍微轉個角度 */
+    function fieldLayout() {
+      var decoys = FIELD_ITEMS.filter(function (it) { return !it.ok; }), list = [];
+      for (var b = 0; b < BLOCK_GOAL; b++) list.push(FIELD_ITEMS[0]);
+      list = list.concat(decoys);
+      while (list.length < FIELD_COUNT) list.push(decoys[Math.floor(Math.random() * decoys.length)]);
+      for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = list[i]; list[i] = list[j]; list[j] = t; }
+      var weight = FIELD_AREA.map(function (r) { return (r[1] - r[0]) * (r[3] - r[2]); }), total = weight.reduce(function (m, v) { return m + v; }, 0);
+      function pick() {
+        var u = Math.random() * total, k = 0;
+        while (u > weight[k]) { u -= weight[k]; k++; }
+        var r = FIELD_AREA[k];
+        return [r[0] + Math.random() * (r[1] - r[0]), r[2] + Math.random() * (r[3] - r[2])];
+      }
+      var gap = 9, spots = [];
+      for (var tries = 0; spots.length < list.length; tries++) {
+        if (tries > 400) { gap -= 1; tries = 0; spots = []; }   // 擠不下就把間距放小一點重排
+        var c = pick();
+        if (spots.every(function (o) { return Math.hypot(o[0] - c[0], (o[1] - c[1]) * 0.75) >= gap; })) spots.push(c);
+      }
+      return list.map(function (it, k) { return { it: it, x: spots[k][0], y: spots[k][1], rot: Math.round(Math.random() * 60 - 30), got: false }; });
+    }
     function findBlock() {
-      var spots = FIELD_SPOTS.slice();
-      for (var i = spots.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
+      var items = fieldLayout(), found = 0;
       var P = A.partyPanel({ title: '🔎 找出奇怪的黑塊', sub: '拖著放大鏡看看田裡，覺得怪怪的東西，在放大鏡裡點一下仔細看' }, null, 'water-panel fire-find-panel');
       var bg = 'background-image:url(' + FIELD_BG.src + ');background-size:' + FIELD_BG.size + '% auto;background-position:' + FIELD_BG.x + '% ' + FIELD_BG.y + '%';
       function scene(real) {
-        return '<div class="ff-scene" style="' + bg + '">' + FIELD_ITEMS.map(function (it, k) {
-          return '<span class="ff-item"' + (real ? ' data-ff="' + it.id + '" data-testid="ff-' + it.id + '"' : '') + ' style="left:' + spots[k][0] + '%;top:' + spots[k][1] + '%">' +
-            '<img src="' + I + it.id + '.webp" alt="" draggable="false"></span>';
+        return '<div class="ff-scene" style="' + bg + '">' + items.map(function (o, k) {
+          return '<span class="ff-item" data-k="' + k + '"' + (real ? ' data-ff="' + o.it.id + '" data-testid="ff-' + o.it.id + '"' : '') + ' style="left:' + o.x.toFixed(1) + '%;top:' + o.y.toFixed(1) + '%;--rot:' + o.rot + 'deg">' +
+            '<img src="' + I + o.it.id + '.webp" alt="" draggable="false"></span>';
         }).join('') + '</div>';
       }
       var art = P.art;
       art.classList.add('ff-art');
       art.setAttribute('role', 'application'); art.setAttribute('aria-label', '田裡的東西：拖著放大鏡找找看');
       art.innerHTML = scene(true) + '<div class="ff-lens" aria-hidden="true"><div class="ff-lens-in">' + scene(false) + '</div></div><div class="ff-look" hidden></div>';
-      P.tools.innerHTML = '<p class="ff-say" aria-live="polite">田裡有一個東西看起來怪怪的，和石頭不一樣，找找看！</p>';
-      var lens = art.querySelector('.ff-lens'), lensIn = lens.querySelector('.ff-scene'), look = art.querySelector('.ff-look'), say = P.tools.querySelector('.ff-say');
+      P.tools.innerHTML = '<p class="ff-say" aria-live="polite">田裡藏著 ' + BLOCK_GOAL + ' 塊奇怪的東西，和石頭不一樣，找找看！</p><span class="party-count ff-count" data-testid="ff-count">黑塊 0 / ' + BLOCK_GOAL + '</span>';
+      var lens = art.querySelector('.ff-lens'), lensIn = lens.querySelector('.ff-scene'), look = art.querySelector('.ff-look'), say = P.tools.querySelector('.ff-say'), count = P.tools.querySelector('.ff-count');
       var lx = 50, ly = 50;
       function dims() { var W = art.clientWidth, H = art.clientHeight; return { W: W, H: H, r: W * LENS.d / 2 }; }
       function place() {
@@ -198,16 +222,17 @@
         lensIn.style.width = D.W + 'px'; lensIn.style.height = D.H + 'px';
         lensIn.style.transform = 'translate(' + (D.r - x * Z) + 'px,' + (D.r - y * Z) + 'px) scale(' + Z + ')';
       }
-      /** 點在放大鏡裡：換算回田裡的真實位置，看有沒有點到東西 */
+      /** 點在放大鏡裡：換算回田裡的真實位置，看有沒有點到東西（已經收起來的黑塊不算） */
       function hitInLens(px, py) {
         var D = dims(), x = lx / 100 * D.W, y = ly / 100 * D.H;
         if (Math.hypot(px - x, py - y) > D.r) return null;
-        var rx = x + (px - x) / LENS.zoom, ry = y + (py - y) / LENS.zoom, best = null, bd = 1e9;
-        FIELD_ITEMS.forEach(function (it, k) {
-          var d = Math.hypot(spots[k][0] / 100 * D.W - rx, spots[k][1] / 100 * D.H - ry);
-          if (d < D.W * 0.045 && d < bd) { bd = d; best = it; }
+        var rx = x + (px - x) / LENS.zoom, ry = y + (py - y) / LENS.zoom, best = -1, bd = 1e9;
+        items.forEach(function (o, k) {
+          if (o.got) return;
+          var d = Math.hypot(o.x / 100 * D.W - rx, o.y / 100 * D.H - ry);
+          if (d < D.W * 0.035 && d < bd) { bd = d; best = k; }
         });
-        return { item: best };
+        return { k: best };
       }
       place();
       window.addEventListener('resize', place);
@@ -218,7 +243,7 @@
         art.addEventListener('pointerdown', function (e) {
           if (busy) return;
           var p = pt(e), hit = hitInLens(p.x, p.y);
-          if (hit && hit.item) { inspect(hit.item); return; }
+          if (hit && hit.k >= 0) { inspect(hit.k); return; }
           var D = dims();
           if (hit) drag = { dx: lx / 100 * D.W - p.x, dy: ly / 100 * D.H - p.y };   // 抓著放大鏡拖
           else { drag = { dx: 0, dy: 0 }; moveTo(p.x, p.y); }                       // 點放大鏡外面：放大鏡移過去
@@ -227,17 +252,24 @@
         art.addEventListener('pointermove', function (e) { if (!drag) return; var p = pt(e); moveTo(p.x + drag.dx, p.y + drag.dy); });
         art.addEventListener('pointerup', function () { drag = null; });
         art.addEventListener('pointercancel', function () { drag = null; });
-        /** 仔細端詳：東西再放大到畫面中間 */
-        function inspect(it) {
+        /** 仔細端詳：東西再放大到畫面中間；黑塊收起來（田裡和放大鏡裡都拿掉），找到 3 塊才完成 */
+        function inspect(k) {
+          var o = items[k], it = o.it, last = false;
           busy = true; drag = null;
+          if (it.ok) {
+            o.got = true; found++; last = found >= BLOCK_GOAL;
+            art.querySelectorAll('.ff-item[data-k="' + k + '"]').forEach(function (el) { el.classList.add('got'); });
+            count.textContent = '黑塊 ' + found + ' / ' + BLOCK_GOAL;
+          }
+          var msg = !it.ok ? it.hint : last ? '找到 ' + BLOCK_GOAL + ' 塊了！邊緣都平平的……好像被切過一樣！' : '邊緣平平的……好像被切過一樣！還有 ' + (BLOCK_GOAL - found) + ' 塊！';
+          var btn = !it.ok ? '<button type="button" class="btn" data-ff-back>🔎 再找找</button>'
+            : last ? '<button type="button" class="btn primary" data-ff-ok>🎒 收進背包</button>' : '<button type="button" class="btn primary" data-ff-back>👍 收起來，繼續找</button>';
           look.hidden = false;
-          look.innerHTML = '<div class="ff-look-item' + (it.ok ? ' ok' : '') + '"><img src="' + I + it.id + '.webp" alt="' + it.name + '" draggable="false"></div>' +
-            '<p class="ff-look-say">' + (it.ok ? '邊緣平平的……好像被切過一樣！' : it.hint) + '</p>' +
-            '<button type="button" class="btn ' + (it.ok ? 'primary' : '') + '" data-ff-' + (it.ok ? 'ok' : 'back') + '>' + (it.ok ? '🎒 收進背包' : '🔎 再找找') + '</button>';
-          say.textContent = it.ok ? '找到奇怪的黑塊了！' : '不是它……田裡還有一個怪怪的東西，再找找看！';
-          var b = look.querySelector('button');
-          b.onclick = function () {
-            if (it.ok) { window.removeEventListener('resize', place); P.shade.remove(); resolve(); return; }
+          look.innerHTML = '<div class="ff-look-item' + (it.ok ? ' ok' : '') + '"><img src="' + I + it.id + '.webp" alt="' + it.name + '" draggable="false" style="--rot:' + o.rot + 'deg"></div>' +
+            '<p class="ff-look-say">' + msg + '</p>' + btn;
+          say.textContent = !it.ok ? '不是它……再找找看！' : last ? '奇怪的黑塊全部找到了！' : '找到 ' + found + ' 塊了，田裡還有！';
+          look.querySelector('button').onclick = function () {
+            if (last) { window.removeEventListener('resize', place); P.shade.remove(); resolve(); return; }
             look.hidden = true; look.innerHTML = ''; busy = false;
           };
         }
