@@ -114,13 +114,15 @@
      * 地圖上門開一條縫、奧提斯探頭 → 門「砰」地關上 → 對話 3 句。
      * 嚴格禁止：門後亮光、鑰匙、機械聲、石門影子、洛洛若有所思（只用家長定稿的圖與台詞）。
      */
+    // 2026-11-29 家長：奧提斯從地圖上第 5 格旁那棟房子的藍門探頭（S1 地圖座標：門寬約 45、門底 y≈923）。
+    // 探頭圖和關門圖都是 640×640、門框右緣在 523/640、門底在 617/640 → 寬 150 時，門框右緣對齊地圖門的右緣
+    var OTIS_DOOR = { x: 384, y: 930, w: 150 };
     async function fireOtis(child) {
-      var board = store.getBoard(child.id), s = board.npcSpots && board.npcSpots['5'], world = document.getElementById('map-world');
-      var el = null;
-      if (s && world) {
+      var world = document.getElementById('map-world'), el = null;
+      if (world) {
         el = document.createElement('div');
         el.className = 'fire-otis'; el.id = 'fire-otis'; el.setAttribute('aria-hidden', 'true');
-        el.style.left = s[0] + 'px'; el.style.top = s[1] + 'px'; el.style.zIndex = 1400;
+        el.style.left = OTIS_DOOR.x + 'px'; el.style.top = OTIS_DOOR.y + 'px'; el.style.width = OTIS_DOOR.w + 'px'; el.style.zIndex = Math.round(OTIS_DOOR.y / 6) + 1;
         el.innerHTML = '<img src="' + FIRE_NPC.otisPeek + '" alt="" draggable="false">';
         world.appendChild(el);
         await sleep(A.reduceMotion ? 600 : 1600);
@@ -162,40 +164,83 @@
       ]);
       fireDone(child, 'farm');
     }
-    /** 田裡找出奇怪的黑塊：5 樣東西隨機擺放；點錯溫和提示、不扣分、不計時；點對黑塊放大閃一下 */
-    var FIELD_SPOTS = [[24, 28], [72, 24], [48, 52], [22, 78], [74, 76]];
+    /**
+     * 田裡找出奇怪的黑塊（2026-11-29 家長改版：比照燈籠魚找東西，但不是黑暗場景，改用放大鏡）
+     * - 背景：山坡農園地圖裡那片受損的田（scene02 局部）；5 樣東西縮小散在田裡（位置隨機）
+     * - 拖著放大鏡看田裡；點放大鏡裡的東西 → 再放大仔細端詳（點錯溫和提示、不扣分、不計時）
+     * - 端詳到奇怪的黑塊：閃一下 →「邊緣平平的……好像被切過一樣！」→ 收進背包
+     */
+    var FIELD_BG = { src: 'images/fire/map/scene02.webp', size: 225, x: 71.7, y: 48.5 };   // 地圖座標 x 430～910、y 480～840（4:3），中間那片受損的田
+    var FIELD_SPOTS = [[24, 34], [44, 26], [66, 26], [84, 36], [34, 48], [56, 44], [74, 58], [54, 66]];   // 都在田裡（不在石板路、岩石上）
+    var LENS = { d: 0.42, zoom: 2.3 };   // 放大鏡直徑＝畫面寬度 42%、放大 2.3 倍
     function findBlock() {
-      return new Promise(function (resolve) {
-        var spots = FIELD_SPOTS.slice();
-        for (var i = spots.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
-        var el = document.createElement('div');
-        el.className = 'fire-find'; el.id = 'fire-find'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '找出奇怪的黑塊');
-        el.innerHTML = '<div class="ff-box"><h2>🔎 找找看</h2><p class="ff-say" aria-live="polite">田裡有一個東西看起來怪怪的，和石頭不一樣，找找看！</p>' +
-          '<div class="ff-field">' + FIELD_ITEMS.map(function (it, k) {
-            return '<button type="button" class="ff-item" data-ff="' + it.id + '" data-testid="ff-' + it.id + '" style="left:' + spots[k][0] + '%;top:' + spots[k][1] + '%" aria-label="' + it.name + '">' +
-              '<img src="' + I + it.id + '.webp" alt="" draggable="false"></button>';
-          }).join('') + '</div><div class="ff-acts"></div></div>';
-        document.body.appendChild(el);
-        var say = el.querySelector('.ff-say'), done = false;
-        el.addEventListener('click', function (e) {
-          var b = e.target.closest('[data-ff]');
-          if (!b || done) return;
-          var it = FIELD_ITEMS.filter(function (x) { return x.id === b.getAttribute('data-ff'); })[0];
-          if (!it.ok) {
-            say.textContent = it.hint + '再找找看！';
-            b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
-            return;
-          }
-          done = true;
-          el.classList.add('got');
-          b.classList.add('found');
-          say.textContent = '邊緣平平的……好像被切過一樣！';
-          setTimeout(function () {
-            var acts = el.querySelector('.ff-acts');
-            acts.innerHTML = '<button type="button" class="btn primary block" data-ff-ok>🎒 收進背包</button>';
-            acts.querySelector('[data-ff-ok]').onclick = function () { el.remove(); resolve(); };
-          }, A.reduceMotion ? 100 : 900);
+      var spots = FIELD_SPOTS.slice();
+      for (var i = spots.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
+      var P = A.partyPanel({ title: '🔎 找出奇怪的黑塊', sub: '拖著放大鏡看看田裡，覺得怪怪的東西，在放大鏡裡點一下仔細看' }, null, 'water-panel fire-find-panel');
+      var bg = 'background-image:url(' + FIELD_BG.src + ');background-size:' + FIELD_BG.size + '% auto;background-position:' + FIELD_BG.x + '% ' + FIELD_BG.y + '%';
+      function scene(real) {
+        return '<div class="ff-scene" style="' + bg + '">' + FIELD_ITEMS.map(function (it, k) {
+          return '<span class="ff-item"' + (real ? ' data-ff="' + it.id + '" data-testid="ff-' + it.id + '"' : '') + ' style="left:' + spots[k][0] + '%;top:' + spots[k][1] + '%">' +
+            '<img src="' + I + it.id + '.webp" alt="" draggable="false"></span>';
+        }).join('') + '</div>';
+      }
+      var art = P.art;
+      art.classList.add('ff-art');
+      art.setAttribute('role', 'application'); art.setAttribute('aria-label', '田裡的東西：拖著放大鏡找找看');
+      art.innerHTML = scene(true) + '<div class="ff-lens" aria-hidden="true"><div class="ff-lens-in">' + scene(false) + '</div></div><div class="ff-look" hidden></div>';
+      P.tools.innerHTML = '<p class="ff-say" aria-live="polite">田裡有一個東西看起來怪怪的，和石頭不一樣，找找看！</p>';
+      var lens = art.querySelector('.ff-lens'), lensIn = lens.querySelector('.ff-scene'), look = art.querySelector('.ff-look'), say = P.tools.querySelector('.ff-say');
+      var lx = 50, ly = 50;
+      function dims() { var W = art.clientWidth, H = art.clientHeight; return { W: W, H: H, r: W * LENS.d / 2 }; }
+      function place() {
+        var D = dims(), x = lx / 100 * D.W, y = ly / 100 * D.H, Z = LENS.zoom;
+        lens.style.left = (x - D.r) + 'px'; lens.style.top = (y - D.r) + 'px'; lens.style.width = lens.style.height = (2 * D.r) + 'px';
+        lensIn.style.width = D.W + 'px'; lensIn.style.height = D.H + 'px';
+        lensIn.style.transform = 'translate(' + (D.r - x * Z) + 'px,' + (D.r - y * Z) + 'px) scale(' + Z + ')';
+      }
+      /** 點在放大鏡裡：換算回田裡的真實位置，看有沒有點到東西 */
+      function hitInLens(px, py) {
+        var D = dims(), x = lx / 100 * D.W, y = ly / 100 * D.H;
+        if (Math.hypot(px - x, py - y) > D.r) return null;
+        var rx = x + (px - x) / LENS.zoom, ry = y + (py - y) / LENS.zoom, best = null, bd = 1e9;
+        FIELD_ITEMS.forEach(function (it, k) {
+          var d = Math.hypot(spots[k][0] / 100 * D.W - rx, spots[k][1] / 100 * D.H - ry);
+          if (d < D.W * 0.045 && d < bd) { bd = d; best = it; }
         });
+        return { item: best };
+      }
+      place();
+      window.addEventListener('resize', place);
+      return new Promise(function (resolve) {
+        var drag = null, busy = false;
+        function pt(e) { var R = art.getBoundingClientRect(); return { x: e.clientX - R.left, y: e.clientY - R.top }; }
+        function moveTo(x, y) { var D = dims(); lx = Math.max(0, Math.min(100, x / D.W * 100)); ly = Math.max(0, Math.min(100, y / D.H * 100)); place(); }
+        art.addEventListener('pointerdown', function (e) {
+          if (busy) return;
+          var p = pt(e), hit = hitInLens(p.x, p.y);
+          if (hit && hit.item) { inspect(hit.item); return; }
+          var D = dims();
+          if (hit) drag = { dx: lx / 100 * D.W - p.x, dy: ly / 100 * D.H - p.y };   // 抓著放大鏡拖
+          else { drag = { dx: 0, dy: 0 }; moveTo(p.x, p.y); }                       // 點放大鏡外面：放大鏡移過去
+          try { art.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能點 */ }
+        });
+        art.addEventListener('pointermove', function (e) { if (!drag) return; var p = pt(e); moveTo(p.x + drag.dx, p.y + drag.dy); });
+        art.addEventListener('pointerup', function () { drag = null; });
+        art.addEventListener('pointercancel', function () { drag = null; });
+        /** 仔細端詳：東西再放大到畫面中間 */
+        function inspect(it) {
+          busy = true; drag = null;
+          look.hidden = false;
+          look.innerHTML = '<div class="ff-look-item' + (it.ok ? ' ok' : '') + '"><img src="' + I + it.id + '.webp" alt="' + it.name + '" draggable="false"></div>' +
+            '<p class="ff-look-say">' + (it.ok ? '邊緣平平的……好像被切過一樣！' : it.hint) + '</p>' +
+            '<button type="button" class="btn ' + (it.ok ? 'primary' : '') + '" data-ff-' + (it.ok ? 'ok' : 'back') + '>' + (it.ok ? '🎒 收進背包' : '🔎 再找找') + '</button>';
+          say.textContent = it.ok ? '找到奇怪的黑塊了！' : '不是它……田裡還有一個怪怪的東西，再找找看！';
+          var b = look.querySelector('button');
+          b.onclick = function () {
+            if (it.ok) { window.removeEventListener('resize', place); P.shade.remove(); resolve(); return; }
+            look.hidden = true; look.innerHTML = ''; busy = false;
+          };
+        }
       });
     }
 

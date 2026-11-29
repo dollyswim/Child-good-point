@@ -1070,12 +1070,29 @@ async function main() {
     assert.equal(farm[0], '米斯：可惡！到底是誰！');
     assert.equal(farm[3], '魯莫：昨天我在田附近看到岩石巨怪的腳印！');
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, kid), 30, '走到第 30 格就停');
-    await q.waitForSelector('#fire-find');
+    await q.waitForSelector('.fire-find-panel .ff-lens');
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-find.png') });
-    await q.click('[data-testid=ff-volcanic_rock]');
-    assert.match(await q.locator('.ff-say').innerText(), /普通的火山石[\s\S]*再找找看/);
-    await q.click('[data-testid=ff-black_block]');
-    assert.match(await q.locator('.ff-say').innerText(), /邊緣平平的……好像被切過一樣！/);
+    /** 點一下東西：第一下放大鏡移過去，第二下在放大鏡裡點它（放大鏡正中央＝它的真實位置） */
+    async function lensTap(id) {
+      const b = await q.locator('[data-testid=ff-' + id + ']').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      const off = await q.evaluate(([x, y]) => { const l = document.querySelector('.ff-lens').getBoundingClientRect(); return Math.hypot(l.x + l.width / 2 - x, l.y + l.height / 2 - y); }, [x, y]);
+      if (off > 3) {   // 放大鏡沒對準：先點離它最遠的角落把放大鏡移開，再點它（放大鏡移過去），最後在放大鏡正中央點它
+        const a = await q.locator('.ff-art').boundingBox();
+        await q.mouse.click(x - a.x > a.width / 2 ? a.x + 4 : a.x + a.width - 4, y - a.y > a.height / 2 ? a.y + 4 : a.y + a.height - 4);
+        await q.mouse.click(x, y);
+      }
+      await q.mouse.click(x, y);
+    }
+    await lensTap('volcanic_rock');
+    await q.waitForSelector('.ff-look:not([hidden])');
+    assert.match(await q.locator('.ff-look-say').innerText(), /普通的火山石/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-look.png') });
+    await q.click('[data-ff-back]');
+    assert.equal(await q.locator('.ff-look').isHidden(), true, '再找找：回到田裡');
+    await lensTap('black_block');
+    await q.waitForSelector('.ff-look:not([hidden]) [data-ff-ok]');
+    assert.match(await q.locator('.ff-look-say').innerText(), /邊緣平平的……好像被切過一樣！/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-look-ok.png') });
     await q.click('[data-ff-ok]');
     const after = await talkThrough(4);
     assert.equal(after[3], '米斯：好吧……你們要小心一點，說不定牠會攻擊你們。');

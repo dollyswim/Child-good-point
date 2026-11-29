@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.29-269';
+  var APP_VERSION = '2026.11.29-270';
   var store;
   try {
     store = new CGP.Store();
@@ -1204,7 +1204,7 @@
       rel: true,
       guide: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 90 },
       spots: {
-        otis: { type: 'fire', hide: true, guide: [0, 0], cam: [-120, 40], hint: '' },   // 鏡頭偏左：奧提斯的門在第 5 格左邊，別被左下角商店擋住
+        otis: { type: 'fire', hide: true, guide: [0, 0], cam: [-260, -40], hint: '' },   // 鏡頭對準第 5 格左邊那棟房子的藍門（奧提斯從那裡探頭）
         farm: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '米斯', img: 'images/fire/npc/mis_worried.webp', iw: 640, ih: 640, w: 90 }, hint: '農夫米斯好像很煩惱……走到第 30 格看看！' }
       }
     }
@@ -1958,7 +1958,7 @@
     waterLeave = WATER.waterLeave, openFishMinigame = WATER.openFishMinigame;
   // ---------- 火島劇情在 js/fire.js（2026-11-29 第 1、2 批）----------
   var FIRE = window.CGPFire({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages, partyPanel: partyPanel,
     get reduceMotion() { return reduceMotion; }
   });
   // ---------- 火島小遊戲「熔岩跳跳路」在 js/lava.js（2026-11-22）----------
