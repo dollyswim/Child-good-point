@@ -1001,6 +1001,9 @@ async function main() {
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
     assert.match(await q.locator('.map-strip source').first().getAttribute('srcset'), /fire\/map\/scene02\.webp/, 'S2 山坡農園的正式圖');
     assert.equal(await q.locator('.mtile[data-n="27"] .tile-emoji').innerText(), '🌋');
+    // 2026-11-29 家長：還沒走到的場景不能先看（目前在 S2、最遠第 25 格 → ▶ 不能按，◀ 可以回 S1）
+    assert.equal(await q.locator('.scene-nav [data-scene-go="1"]').isDisabled(), true, '還沒走到 S3，不能先看');
+    assert.equal(await q.locator('.scene-nav [data-scene-go="-1"]').isDisabled(), false);
     await q.evaluate(() => { window.__cgpStore.random = () => 1.5 / 6; });
     await q.click('.dice-btn.d6');
     await q.waitForSelector('#confirm[open] [data-testid=event]', { timeout: 15000 });
@@ -2946,27 +2949,31 @@ async function main() {
     await cr.close();
   }
 
-  // ---------- 2026-11-25 魔法鞋：自選 1～6 步、預告落點、任務格擋住、不占擲骰與前進道具次數 ----------
+  // ---------- 2026-11-29 魔法鞋改版：在地圖上點前後 3 格內發亮的格子（像傳送門）、任務格擋住往前、不占前進道具次數 ----------
   {
     const cm = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block' });
     const q = await cm.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
     await q.goto(url);
     const id = await q.evaluate(() => { const s = window.__cgpStore; const a = s.addChild({ name: '小樂' }); const it = s.addItem({ kind: 'bonus', name: '大', points: 100 }); s.recordItem(a.id, it.id); s.settleToday(a.id);
-      s.getPlayer(a.id).bag.magicShoes = 1; s.setPlayerTile(a.id, 0); s.random = () => 0; s.save(); return a.id; });
+      const p = s.getPlayer(a.id); p.bag.magicShoes = 1; s.setPlayerTile(a.id, 3); s.random = () => 0; s.save(); return a.id; });
     await q.goto(url + '#map-' + id); await q.waitForSelector('#pawn');
     await q.click('.item-btn[data-kind=magicShoes]');
-    await q.waitForSelector('#confirm[open] [data-testid=shoes-pick]');
-    const txt = await q.locator('[data-testid=shoes-pick]').innerText();
-    assert.match(txt, /要走幾步[\s\S]*3 步[\s\S]*第 3 格\n❓ 機會[\s\S]*5 步[\s\S]*第 5 格\n🎁 寶箱[\s\S]*6 步[\s\S]*走不到[\s\S]*礦工求助/);
-    assert.equal(await q.locator('.shoes-opt[data-steps="6"]').isDisabled(), true, '任務格擋住');
-    if (SHOT_DIR) await q.locator('[data-testid=shoes-pick]').screenshot({ path: path.join(SHOT_DIR, 'magic-shoes.png') });
+    await q.waitForSelector('.map-view.picking');
+    assert.match(await q.locator('.map-page').innerText(), /魔法鞋：點地圖上發亮的格子/);
+    assert.deepEqual(await q.$$eval('.mtile.mt-pick', (els) => els.map((e) => +e.dataset.n).sort((x, y) => x - y)), [1, 2, 4, 5], '往後 1、2 格，往前到第 5 格任務格');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'magic-shoes-pick.png') });
     const moves0 = await q.evaluate((cid) => window.__cgpStore.getItemLimitsToday(cid).move, id);
-    await q.click('.shoes-opt[data-steps="4"]');   // 第 4 格一般格（第 3 格機會卡可能再前進，不好驗證）
-    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 4, id, { timeout: 15000 });
+    // 點第 1 格（往後 2 格）
+    const box = await q.locator('.mtile[data-n="1"]').boundingBox();
+    await q.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await q.waitForSelector('#confirm[open]');
+    assert.match(await q.locator('#confirm').innerText(), /魔法鞋往後走到第 1 格/);
+    await q.click('#confirm [data-yes]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 1, id, { timeout: 15000 });
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.magicShoes, id), 0);
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getItemLimitsToday(cid).move, id), moves0, '不占前進道具次數');
-    console.log('✔ 魔法鞋：選步數視窗預告落點、任務格擋住、走到指定格、不占前進道具次數');
+    console.log('✔ 魔法鞋：地圖上點前後 3 格內發亮的格子、任務格擋住往前、可以往後、不占前進道具次數');
     await cm.close();
   }
 

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.28-267';
+  var APP_VERSION = '2026.11.29-268';
   var store;
   try {
     store = new CGP.Store();
@@ -1836,6 +1836,7 @@
     var noRolls = store.getRollsLeft(child.id) <= 0;
     var pending = player.pendingRoll;
     var picking = ui.doorPick === child.id;
+    var shoeTargets = picking && ui.pickKind === 'shoes' ? store.magicShoesOptions(child.id).targets : null;
     function act(kind, label, count, disabled, note) {
       return '<button class="dice-btn ' + kind + '" data-action="' + (kind === 'skates' ? 'use-skates' : 'roll') + '" data-kind="' + kind + '"' +
         (disabled ? ' disabled' : '') + '>' + itemArt(kind, 'dice-icon') + '<b>' + label + '</b><small>背包 ×' + count + (note || '') + '</small></button>';
@@ -1843,7 +1844,7 @@
     var lim = store.getItemLimitsToday(child.id);
     var ended = store.isAdventureEnded(child.id);
     var reason = ended ? '🏁 今天的冒險已經結束了，明天見！' : !canPlay ? '🔒 今日冒險還沒出發，先回任務頁按「進入今日冒險」'
-      : picking ? (ui.pickKind === 'sub' ? '🚤 潛水艇：點地圖上的格子選擇要開到哪裡（可以用 ◀ ▶ 換場景）' : '🚪 傳送門：點地圖上的格子選擇要去的地方')
+      : picking ? (ui.pickKind === 'shoes' ? '👟 魔法鞋：點地圖上發亮的格子（前後 3 格內）' : ui.pickKind === 'sub' ? '🚤 潛水艇：點地圖上的格子選擇要開到哪裡（可以用 ◀ ▶ 換場景）' : '🚪 傳送門：點地圖上的格子選擇要去的地方')
       : store.waterTaskHere(child.id) ? '⭐ 先完成「' + GAME.STORIES[store.waterTaskHere(child.id)].name + '」才能繼續前進：點擲骰或地圖上的角色開始'
       : atEnd ? (board.tiles[player.pos].type === 'end' ? '🏁 已抵達' + (board.goalName || '終點') + '、通關' + board.name + '！' + (store.flightReady(child.id) ? '飛行員阿翔在城堡旁等你，點他搭「飛行者」前往「' + store.flightReady(child.id).name + '」' : GAME.nextIsland(player.island) ? '下次出發前往「' + GAME.BOARDS[GAME.nextIsland(player.island)].name + '」' : '下次出發從起點開始新的一輪') : '🚪 已抵達目前開放區域的終點！下次出發從起點開始新的一輪')
         : noRolls ? '今天的 ' + limit + ' 次骰子用完了，明天再來！' + (lim.move && (bag.skates || bag.wings) ? '（前進道具今天還可以用 ' + lim.move + ' 次）' : '')
@@ -1857,8 +1858,9 @@
       // 疊放順序：越靠畫面下方（越近）的格子在越上層，避免後方石板蓋住前方格子的事件圖示
       // 寶物磁鐵吸走的寶箱：這一輪顯示成普通石板（新的一輪或換島回來會重新放滿）
       var shown = t.type === 'chest' && player.looted.indexOf(t.id) >= 0 ? 'normal' : t.type;
+      var pickable = shoeTargets && shoeTargets.indexOf(t.n) >= 0;   // 魔法鞋可以去的格子發亮
       var sw = t.id === TOWER_SWITCH_ID && board.id === 'gold' && goldMaxOf(player) < TOWER_LIT_AT;   // 能源開關（通電前）
-      return '<div class="mtile mt-' + shown + (shown !== t.type ? ' looted' : '') + (sw ? ' mt-switch' : '') + (t.id === player.tileId ? ' here' : '') + '" data-n="' + t.n + '" data-tile="' + t.id + '" style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px;z-index:' + Math.round(t.gy / 6) + '"' +
+      return '<div class="mtile mt-' + shown + (shown !== t.type ? ' looted' : '') + (pickable ? ' mt-pick' : '') + (sw ? ' mt-switch' : '') + (t.id === player.tileId ? ' here' : '') + '" data-n="' + t.n + '" data-tile="' + t.id + '" style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px;z-index:' + Math.round(t.gy / 6) + '"' +
         (sw ? ' title="能源開關：走到這裡幫能源塔充電"' : TILE_LABEL[shown] ? ' title="' + TILE_LABEL[shown] + '"' : '') + '>' + tileArt(shown, 'mtile-icon') +
         (sw ? '<span class="switch-ico" aria-hidden="true">⚡</span>' : '') + '</div>';
     }).join('');
@@ -1887,12 +1889,12 @@
       '</div>' +
       '<div class="map-ctrl"><button type="button" data-map="in" aria-label="放大">＋</button><button type="button" data-map="out" aria-label="縮小">－</button>' +
       '<button type="button" data-map="follow" aria-label="回到角色位置">🎯</button></div>' +
-      (scene ? sceneNav(board, scene) : '') +
+      (scene ? sceneNav(board, scene, sceneMaxIdx(board, player, picking)) : '') +
       '<button type="button" class="map-shop' + (shopCall ? ' call' : '') + '" data-action="open-shop"' + (canPlay ? '' : ' disabled') + ' aria-label="星星商店">' + SHOP_ART + '<b>商店</b>' + (shopCall ? '<i class="shop-call">先到商店買骰子！</i>' : '') + '</button>' +
       '<div class="dice-overlay" id="dice-overlay" hidden><div class="die-face" id="die-face">?</div></div>' +
       '</section>' +
       '<p class="map-hint">' + reason + '</p>' +
-      (picking ? '<button type="button" class="btn block" data-action="cancel-door">' + (ui.pickKind === 'sub' ? '取消潛水艇' : '取消傳送門') + '</button>' : '') +
+      (picking ? '<button type="button" class="btn block" data-action="cancel-door">' + (ui.pickKind === 'sub' ? '取消潛水艇' : ui.pickKind === 'shoes' ? '取消魔法鞋' : '取消傳送門') + '</button>' : '') +
       (canPlay && pending ? '<button type="button" class="btn primary block" data-action="roll" data-kind="' + pending.die + '">🎲 已擲出 ' + pending.value + '，點這裡繼續</button>' : '') +
       (player.medalArmed ? '<p class="medal-on">🥇 好運金牌已啟用：下一個寶箱升級成神祕寶箱、機會格效果 2 次</p>' : '') +
       (canPlay && store.getPendingMinigame(child.id) ? '<button type="button" class="btn primary block mg-resume" data-action="play-minigame">🎮 今天的小遊戲還沒玩完，點這裡開始</button>' : '') +
@@ -1914,10 +1916,18 @@
   }
 
   /** 水島（多場景）：◀ ▶ 瀏覽其他場景（只看不移動；角色移動時會自動回到角色所在場景） */
-  function sceneNav(board, scene) {
+  function sceneNav(board, scene, maxIdx) {
     var i = board.regions.indexOf(scene), n = board.regions.length;
+    if (maxIdx == null) maxIdx = n - 1;
     return '<div class="scene-nav"><button type="button" data-scene-go="-1" aria-label="上一個場景"' + (i ? '' : ' disabled') + '>◀</button>' +
-      '<span>' + (i + 1) + ' / ' + n + '</span><button type="button" data-scene-go="1" aria-label="下一個場景"' + (i < n - 1 ? '' : ' disabled') + '>▶</button></div>';
+      '<span>' + (i + 1) + ' / ' + n + '</span><button type="button" data-scene-go="1" aria-label="下一個場景"' + (i < Math.min(n - 1, maxIdx) ? '' : ' disabled') +
+      (i < n - 1 && i >= maxIdx ? ' title="還沒走到的地方，走到了才看得到"' : '') + '>▶</button></div>';
+  }
+  /** 2026-11-29 家長：場景切換只能看已經走到過的場景（選格子的道具例外，要能看到目的地） */
+  function sceneMaxIdx(board, player, picking) {
+    if (picking) return board.regions.length - 1;
+    var far = Math.max(player.pos, player.maxReached || 0);
+    return board.regions.indexOf(regionOf(board, board.tiles[Math.min(far, board.tiles.length - 1)]));
   }
   // ---------- 水島：劇情、任務、撈魚小遊戲都在 js/water.js（2026-11-19 拆出，行為不變）----------
   var WATER = window.CGPWater({
@@ -2056,7 +2066,7 @@
     view.querySelectorAll('[data-scene-go]').forEach(function (btn) {
       btn.onclick = function () {
         var board = store.getBoard(child.id), cur = board.regions.findIndex(function (r) { return r.id === world.dataset.scene; });
-        var idx = Math.max(0, Math.min(board.regions.length - 1, cur + Number(btn.getAttribute('data-scene-go'))));
+        var idx = Math.max(0, Math.min(sceneMaxIdx(board, store.getPlayer(child.id), ui.doorPick === child.id), cur + Number(btn.getAttribute('data-scene-go'))));
         var home = board.regions.indexOf(regionOf(board, board.tiles[store.getPlayer(child.id).pos]));
         ui.sceneView = idx === home ? null : { childId: child.id, idx: idx };
         if (ui.cam) ui.cam.manual = idx !== home;
@@ -2229,6 +2239,16 @@
     if (!hit) return;
     var n = Number(hit.dataset.n), p = store.getPlayer(child.id), end = store.getBoard(child.id).tiles.length - 1;
     if (n === p.pos) { toast('你已經在這一格了'); return; }
+    if (ui.pickKind === 'shoes') {   // 魔法鞋：前後 3 格內
+      var so = store.magicShoesOptions(child.id);
+      if (so.targets.indexOf(n) < 0) { toast(n > p.pos && n - p.pos <= 3 && so.reason ? '這次往前最多 ' + so.forwardMax + ' 格：' + so.reason : '魔法鞋只能走到前後 3 格內發亮的格子', 'neg'); return; }
+      var sl = TILE_LABEL[hit.className.match(/mt-(\w+)/)[1]];
+      confirmThen('用 👟 魔法鞋' + (n > p.pos ? '往前' : '往後') + '走到第 ' + n + ' 格' + (sl ? '（' + sl + '）' : '') + '？', '出發', false, function () {
+        ui.doorPick = null; ui.pickKind = null;
+        setTimeout(function () { playMove(child.id, 'magicShoes', n); }, 0);
+      });
+      return;
+    }
     if (ui.pickKind === 'sub') {   // 水島潛水艇：第 25～99 格、不能跳過還沒完成的關卡
       var g = store.waterGate(child.id);
       if (n < 25 || n >= end) { toast('潛水艇只能開到第 25～' + (end - 1) + ' 格', 'neg'); return; }
@@ -2298,7 +2318,7 @@
         res = store.commitRoll(childId);
       } else if (kind === 'skates') { res = store.useSkates(childId); toast('🛼 溜冰鞋前進 3 格！', 'pos'); }
       else if (kind === 'wings') { res = store.useWings(childId); toast('🪽 飛行翼起飛！', 'pos'); }
-      else if (kind === 'magicShoes') { res = store.useMagicShoes(childId, arg); toast('👟 魔法鞋前進 ' + arg + ' 步！', 'pos'); }
+      else if (kind === 'magicShoes') { res = store.useMagicShoes(childId, arg); toast('👟 魔法鞋' + (res.back ? '往後' : '往前') + '走 ' + res.value + ' 格！', 'pos'); }
       else if (kind === 'door') { res = store.useDoor(childId, arg); toast('🚪 傳送門傳送到第 ' + arg + ' 格！', 'pos'); }
       else if (kind === 'beluga') { res = store.belugaRide(childId); toast('🐳 小白鯨載你游了 ' + res.value + ' 格！' + (res.ridesLeft ? '' : '牠游累了，明天再載你。'), 'pos'); }
       else if (kind === 'submarine') { res = store.useSubmarine(childId, arg); toast('🚤 潛水艇開到第 ' + arg + ' 格！', 'pos'); }
@@ -3571,7 +3591,7 @@
     if (bag.magicDice) btn('magicDice', 'roll', '神奇骰子', magicUsed ? '今天已用・×' + bag.magicDice : '×' + bag.magicDice + '・不占次數', busy || magicUsed);
     var lim = store.getItemLimitsToday(child.id);   // 前進類合計每天 5 次、傳送門每天 1 次
     var inWater = player.island === 'water';
-    if (bag.magicShoes && !inWater) { var shUsed = store._usesToday(child.id, ['magicShoes']) >= store.getLimits(child.id).shoes; btn('magicShoes', 'pick-shoes', '魔法鞋', shUsed ? '今天已用・×' + bag.magicShoes : '×' + bag.magicShoes + '・選步數', busy || shUsed); }
+    if (bag.magicShoes && !inWater) { var shUsed = store._usesToday(child.id, ['magicShoes']) >= store.getLimits(child.id).shoes; btn('magicShoes', 'pick-shoes', '魔法鞋', shUsed ? '今天已用・×' + bag.magicShoes : '×' + bag.magicShoes + '・選格子', busy || shUsed); }
     if (bag.wings && !inWater) btn('wings', 'use-item', '飛行翼 +20', '×' + bag.wings + (lim.move ? '・今天剩 ' + lim.move + ' 次' : '・今天已用完'), busy || !lim.move);
     if (inWater && player.story.feed) btn('callShell', 'call-beluga', '呼喚貝殼', '叫小白鯨出來玩', st.pending || st.picking);
     if (bag.submarine && inWater) btn('submarine', 'pick-sub', '潛水艇', '×' + bag.submarine + (player.pos < 25 ? '・潛到海裡才能用' : lim.sub ? '・今天剩 ' + lim.sub + ' 次' : '・今天已用完'), busy || !lim.sub || player.pos < 25);
@@ -3595,24 +3615,6 @@
     airplane: '✈️ 呼叫專機：可以直接飛到其他島嶼的入口，其他島嶼開放後才能使用。',
     get goldenKey() { return '🔑 黃金鑰匙：打開地圖上撿到的神祕寶箱。累計得分每 +' + store.scalePoints(500) + ' 點送 1 把，星星商店也有賣。'; }   // 2026-11-24 跟著家庭點數尺度
   };
-
-  /** 魔法鞋：選 1～6 步（每個按鈕預告落在哪一格、什麼格子；走不到的變灰） */
-  var SHOE_TILE = { chest: '🎁 寶箱', chance: '❓ 機會', fate: '🔮 命運', minigame: '🎮 小遊戲', hazard: '🌋 危險', end: '🏁 終點', boundary: '🚪 區域終點', normal: '一般格', start: '起點' };
-  function pickShoes(childId) {
-    var opt = store.magicShoesOptions(childId);
-    confirmEl.innerHTML = '<div class="confirm-box shoes-box" data-testid="shoes-pick"><h2>👟 魔法鞋：要走幾步？</h2>' +
-      '<p class="muted small">看看地圖，選一個想停的格子。不占擲骰和溜冰鞋次數。</p><div class="shoes-grid">' + opt.previews.map(function (v) {
-        var ok = v.steps <= opt.max;
-        return '<button type="button" class="shoes-opt" data-steps="' + v.steps + '"' + (ok ? '' : ' disabled') + '><b>' + v.steps + ' 步</b><small>' +
-          (ok ? '第 ' + v.n + ' 格<br>' + (SHOE_TILE[v.type] || '一般格') : '走不到') + '</small></button>';
-      }).join('') + '</div>' + (opt.max < 6 && opt.reason ? '<p class="muted small">最多 ' + opt.max + ' 步：' + h(opt.reason) + '</p>' : '') +
-      '<div class="modal-actions"><button type="button" class="btn" data-no>先不用</button></div></div>';
-    confirmEl.querySelector('[data-no]').onclick = function () { confirmEl.close(); };
-    confirmEl.querySelectorAll('[data-steps]').forEach(function (b) {
-      b.onclick = function () { confirmEl.close(); playMove(childId, 'magicShoes', Number(b.getAttribute('data-steps'))); };
-    });
-    if (!confirmEl.open) confirmEl.showModal();
-  }
 
   /** 冒險寶物商店：用生活點數兌換冒險寶物（每週 3 件、同款持有 2 件） */
   function treasurePanel(child) {
@@ -4810,9 +4812,9 @@
           break;
         }
         case 'pick-door': ui.doorPick = childId; ui.pickKind = 'door'; render(); break;
-        case 'pick-shoes': pickShoes(childId); break;
+        case 'pick-shoes': ui.doorPick = childId; ui.pickKind = 'shoes'; render(); break;   // 2026-11-29：魔法鞋改成在地圖上選格子
         case 'pick-sub': ui.doorPick = childId; ui.pickKind = 'sub'; render(); break;
-        case 'cancel-door': ui.doorPick = null; ui.pickKind = null; render(); break;
+        case 'cancel-door': ui.doorPick = null; ui.pickKind = null; ui.sceneView = null; render(); break;   // 取消時回到角色所在場景（還沒走到的場景不能停留）
         case 'beluga-ride': playMove(childId, 'beluga'); break;
         case 'call-beluga': callBeluga(); break;
         case 'activate-medal':

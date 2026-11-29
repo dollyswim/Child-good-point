@@ -3549,37 +3549,37 @@ test('星星商店（2026-11-25 家長）：神奇骰子 ⭐50 每週 2 顆、�
   assert.deepEqual([store.shopWeeklyLeft(a.id, 'magicDice'), store.shopWeeklyLeft(a.id, 'wings')], [2, 1]);
 });
 
-test('魔法鞋（2026-11-25 家長）：⭐40 每週 2 個；自選 1～6 步、不占擲骰與前進道具次數、每天 1 個；任務格與終點擋住；落點照常觸發；存檔保留', () => {
+test('魔法鞋（2026-11-29 改版）：⭐40 每週 2 個；在前後 3 格內選一格（往前或往後）、不占擲骰與前進道具次數、每天 1 個；任務格擋住往前；落點照常觸發；存檔保留', () => {
   const { store, a, push, storage } = p3Store();
   store._ledger(a.id, 200, '測試');
   store.buyItem(a.id, 'magicShoes'); store.buyItem(a.id, 'magicShoes');
   assert.throws(() => store.buyItem(a.id, 'magicShoes'), /每週最多買 2 個/);
   const p = store.getPlayer(a.id);
-  assert.equal(p.bag.magicShoes, 2);
-  store.setPlayerTile(a.id, 0);
-  const opt = store.magicShoesOptions(a.id);
-  assert.equal(opt.max, 5, '第 5 格的任務「礦工求助」還沒完成：最遠到第 5 格');
-  assert.match(opt.reason, /礦工求助/);
-  assert.deepEqual(opt.previews.map(v => [v.n, v.type]), [[1, 'normal'], [2, 'normal'], [3, 'chance'], [4, 'normal'], [5, 'chest'], [6, null]]);
-  assert.throws(() => store.useMagicShoes(a.id, 7), /1～6/);
-  assert.throws(() => store.useMagicShoes(a.id, 6), /最多只能走 5 步/);
+  p.story.ore = '2026-11-01';   // 第 5 格任務已完成
+  store.setPlayerTile(a.id, 10);
+  assert.deepEqual(store.magicShoesOptions(a.id).targets, [7, 8, 9, 11, 12, 13]);
+  assert.throws(() => store.useMagicShoes(a.id, 14), /前後 3 格/);
   const lim0 = store.getItemLimitsToday(a.id).move;
-  push(0.1, 0.0);                                             // 第 5 格寶箱：⭐3
-  const r = store.useMagicShoes(a.id, 5);
-  assert.deepEqual(r.path, [1, 2, 3, 4, 5]);
-  assert.equal(r.event.type, 'chest');
-  assert.equal(p.pos, 5);
+  push(0.1, 0.0);
+  const r = store.useMagicShoes(a.id, 12);                    // 第 12 格寶箱
+  assert.deepEqual([r.path, r.back, p.pos, r.event.type], [[11, 12], false, 12, 'chest']);
   assert.equal(store.getItemLimitsToday(a.id).move, lim0, '不占前進道具次數');
-  assert.equal(store.getTodayRollCount ? store.getTodayRollCount(a.id) : 0, 0, '不占擲骰次數');
-  assert.throws(() => store.useMagicShoes(a.id, 2), /每天只能用 1 個/);
-  // 終點：最多到終點
-  const end = store.getBoard(a.id).tiles.length - 1;
-  store.setPlayerTile(a.id, end - 2);
-  assert.equal(store.magicShoesOptions(a.id).max, 2);
+  assert.throws(() => store.useMagicShoes(a.id, 13), /每天只能用 1 個/);
+  // 隔天：往後走
+  store.getLimits = () => Object.assign({}, require('../js/store.js').DEFAULT_LIMITS, { shoes: 5 });
+  const r2 = store.useMagicShoes(a.id, 9);                    // 第 9 格機會
+  assert.deepEqual([r2.path, r2.back, r2.event.type], [[11, 10, 9], true, 'chance']);
+  assert.ok(p.maxReached >= 12, '往後不會改最遠紀錄');
+  // 任務格擋住往前：第 5 格任務還沒完成
+  delete p.story.ore; store.setPlayerTile(a.id, 3); p.bag.magicShoes = 1;
+  const o = store.magicShoesOptions(a.id);
+  assert.deepEqual([o.targets, o.forwardMax], [[1, 2, 4, 5], 2]);
+  assert.match(o.reason, /礦工求助/);
+  assert.throws(() => store.useMagicShoes(a.id, 6), /往前最多 2 格/);
   // 存檔保留
+  store.save();
   const s2 = new Store({ storage, seed: false, now: () => store.now() });
   assert.equal(s2.getPlayer(a.id).bag.magicShoes, 1);
-  assert.equal(migrate({ children: [{ id: 'c', name: 'B' }] }).adventure.players.c ? 1 : 1, 1);
 });
 
 test('木島 → 水島（2026-11-28 修正）：木島結局後直接到水島第 0 格；不在木島終點或水島沒開時不動', () => {

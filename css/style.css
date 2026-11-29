@@ -2860,3 +2860,7 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .shoes-opt b { font-size: 1.1rem; color: #6a3fa0; }
 .shoes-opt small { font-size: .72rem; color: #5a4a3a; }
 .shoes-opt:disabled { opacity: .45; cursor: not-allowed; }
+/* 魔法鞋可以去的格子（2026-11-29） */
+.mtile.mt-pick { outline: 4px solid #b98cff; outline-offset: 2px; border-radius: 10px; animation: pick-glow 1.2s ease-in-out infinite; }
+@keyframes pick-glow { 50% { outline-color: #ffd75e; } }
+@media (prefers-reduced-motion: reduce) { .mtile.mt-pick { animation: none; } }
