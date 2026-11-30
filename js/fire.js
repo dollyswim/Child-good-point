@@ -44,7 +44,7 @@
     }
 
     // 2026-11-30 家長：洛洛原本站在第 1 格旁的預留空地（x 360、y 1250），太靠左下角、被商店按鈕擋住 → 移到起點畫面的正中間（港口大岩石右邊）
-    var LOLO_SPOT = [450, 1120];
+    var LOLO_SPOT = [328, 1153];   // 2026-11-30 家長畫的位置：港口大岩石上面
     /** 地圖裝飾：洛洛還沒登場前，站在第 1 格旁港口的大岩石上拿望遠鏡看火山 */
     function fireDecor(child, board, player, scene) {
       if (board.id !== 'fire' || player.fire.intro || (scene && scene.id !== 'fire-01')) return '';
