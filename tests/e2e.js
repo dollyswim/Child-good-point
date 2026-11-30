@@ -1000,7 +1000,8 @@ async function main() {
       s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire'; s.setPlayerTile(a.id, 25); p.bag.d6 = 3; p.bag.shield = 0; s.save(); return a.id; });
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
     assert.match(await q.locator('.map-strip source').first().getAttribute('srcset'), /fire\/map\/scene02\.webp/, 'S2 山坡農園的正式圖');
-    assert.equal(await q.locator('.mtile[data-n="27"] .tile-emoji').innerText(), '🌋');
+    assert.match(await q.locator('.mtile[data-n="27"] .tile-art img').getAttribute('src'), /hazard_lava\.webp/, '岩漿流過的格子：岩漿圖示');
+    assert.ok(await q.locator('.mtile[data-n="27"]').evaluate((el) => el.classList.contains('slab-fire-02')), '格子換成這張地圖的色系');
     // 2026-11-29 家長：還沒走到的場景不能先看（目前在 S2、最遠第 25 格 → ▶ 不能按，◀ 可以回 S1）
     assert.equal(await q.locator('.scene-nav [data-scene-go="1"]').isDisabled(), true, '還沒走到 S3，不能先看');
     assert.equal(await q.locator('.scene-nav [data-scene-go="-1"]').isDisabled(), false);
@@ -3592,7 +3593,7 @@ async function main() {
     assert.deepEqual(await got(), [], '第 60 格還不下載');
     await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.pos = 75; p.tileId = window.CGPGame.BOARDS.wood.tiles[75].id; s.save(); }, id);
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);
-    await q.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /images\/water\/scene01_v2/.test(e.name)), null, { timeout: 5000 });
+    await q.waitForFunction(() => ['scene01_v2', 'fish/jelly_v3'].every((f) => performance.getEntriesByType('resource').some((e) => e.name.indexOf('images/water/' + f) >= 0)), null, { timeout: 8000 }).catch(() => {});   // 背景下載有先後，等最後一張也開始再檢查
     const list = await got();
     for (const f of ['trip/f1_exit.webp', 'scene01_v2.webp', 'npc/fisherman.webp', 'items/fish_bucket.webp', 'task/memo_map.webp', 'fish/clown.webp', 'fish/jelly_v3.webp']) assert.ok(list.includes(f), '第 75 格預先下載 ' + f + '（實際：' + list.join(' ') + '）');
     await c.close();

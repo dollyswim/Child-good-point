@@ -2894,3 +2894,21 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .ff-look-say { margin: 0; color: #fff6dd; font-weight: 800; font-size: 1.05rem; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
 .ff-say { margin: 0; text-align: center; font-weight: 700; color: #5a3517; }
 @media (prefers-reduced-motion: reduce) { .fire-otis, .fire-otis.slam, .ff-look-item, .ff-look-item img, .ff-look-item.ok img { animation: none; } }
+
+/* 每張地圖一種格子色系（2026-11-30 家長）：一般格、危險格的石板換成該地圖路面的顏色 */
+.mtile.slab-gold-01::before { background-image: url(../images/tiles/slab/gold-01.webp); }
+.mtile.slab-gold-02::before { background-image: url(../images/tiles/slab/gold-02.webp); }
+.mtile.slab-gold-03::before { background-image: url(../images/tiles/slab/gold-03.webp); }
+.mtile.slab-gold-04::before { background-image: url(../images/tiles/slab/gold-04.webp); }
+.mtile.slab-wood-01::before { background-image: url(../images/tiles/slab/wood-01.webp); }
+.mtile.slab-wood-02::before { background-image: url(../images/tiles/slab/wood-02.webp); }
+.mtile.slab-wood-03::before { background-image: url(../images/tiles/slab/wood-03.webp); }
+.mtile.slab-wood-04::before { background-image: url(../images/tiles/slab/wood-04.webp); }
+.mtile.slab-water-01::before { background-image: url(../images/tiles/slab/water-01.webp); }
+.mtile.slab-water-02::before { background-image: url(../images/tiles/slab/water-02.webp); }
+.mtile.slab-water-03::before { background-image: url(../images/tiles/slab/water-03.webp); }
+.mtile.slab-water-04::before { background-image: url(../images/tiles/slab/water-04.webp); }
+.mtile.slab-fire-01::before { background-image: url(../images/tiles/slab/fire-01.webp); }
+.mtile.slab-fire-02::before { background-image: url(../images/tiles/slab/fire-02.webp); }
+.mtile.slab-fire-03::before { background-image: url(../images/tiles/slab/fire-03.webp); }
+.mtile.slab-fire-04::before { background-image: url(../images/tiles/slab/fire-04.webp); }

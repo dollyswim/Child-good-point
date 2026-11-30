@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.30-274';
+  var APP_VERSION = '2026.11.30-275';
   var store;
   try {
     store = new CGP.Store();
@@ -1003,8 +1003,13 @@
   var TILE_ART = { start: 'images/tiles/start.webp', chest: 'images/tiles/chest.webp', chance: 'images/tiles/chance.webp',
     minigame: 'images/tiles/minigame.webp', fate: 'images/tiles/fate.webp', boundary: 'images/tiles/door.webp', end: 'images/tiles/finish.webp' }; // 區域終點：礦場木門；全島終點（第 100 格）：終點旗
   /** 圖未到前的暫代表情符號（新格子類型先放這裡，圖到貨後改放進 TILE_ART） */
+  /** 每張地圖一種格子色系（images/tiles/slab/<區域>.webp：石板圖依各地圖路面顏色重新上色，2026-11-30）；只換一般格與危險格，事件格維持原本的顏色 */
+  var SLAB_REGIONS = ['gold-01', 'gold-02', 'gold-03', 'gold-04', 'wood-01', 'wood-02', 'wood-03', 'wood-04', 'water-01', 'water-02', 'water-03', 'water-04', 'fire-01', 'fire-02', 'fire-03', 'fire-04'];
   var TILE_EMOJI = { hazard: '🌋' };   // 2026-11-28 火島熔岩危險格（圖到之前）
-  function tileArt(type, cls) {
+  // 2026-11-30 家長：火島危險格依種類換圖示（第 59 格落石＝石頭；岩漿流過的格子＝岩漿）；蒸氣閥（第 86 格）先維持 🌋
+  var HAZARD_ART = { rockfall: 'images/fire/tiles/hazard_rock.webp', 'lava-stream': 'images/fire/tiles/hazard_lava.webp', 'lava-fissure': 'images/fire/tiles/hazard_lava.webp', 'lava-fountain': 'images/fire/tiles/hazard_lava.webp' };
+  function tileArt(type, cls, tile) {
+    if (type === 'hazard' && tile && HAZARD_ART[tile.hazard]) return '<span class="tile-art ' + (cls || '') + '"><img src="' + HAZARD_ART[tile.hazard] + '" alt="" aria-hidden="true" width="192" height="192" decoding="async" draggable="false"></span>';
     if (TILE_ART[type]) return '<span class="tile-art ' + (cls || '') + '"><img src="' + TILE_ART[type] + '" alt="" aria-hidden="true" width="192" height="192" decoding="async" draggable="false"></span>';
     return TILE_EMOJI[type] ? '<span class="tile-emoji ' + (cls || '') + '" aria-hidden="true">' + TILE_EMOJI[type] + '</span>' : '';
   }
@@ -1876,8 +1881,9 @@
       var shown = t.type === 'chest' && player.looted.indexOf(t.id) >= 0 ? 'normal' : t.type;
       var pickable = shoeTargets && shoeTargets.indexOf(t.n) >= 0;   // 魔法鞋可以去的格子發亮
       var sw = t.id === TOWER_SWITCH_ID && board.id === 'gold' && goldMaxOf(player) < TOWER_LIT_AT;   // 能源開關（通電前）
-      return '<div class="mtile mt-' + shown + (shown !== t.type ? ' looted' : '') + (pickable ? ' mt-pick' : '') + (sw ? ' mt-switch' : '') + (t.id === player.tileId ? ' here' : '') + '" data-n="' + t.n + '" data-tile="' + t.id + '" style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px;z-index:' + Math.round(t.gy / 6) + '"' +
-        (sw ? ' title="能源開關：走到這裡幫能源塔充電"' : TILE_LABEL[shown] ? ' title="' + TILE_LABEL[shown] + '"' : '') + '>' + tileArt(shown, 'mtile-icon') +
+      var slab = (shown === 'normal' || shown === 'hazard') && SLAB_REGIONS.indexOf(t.regionId) >= 0 ? ' slab-' + t.regionId : '';   // 2026-11-30 家長：一般格的石板換成這張地圖的色系
+      return '<div class="mtile mt-' + shown + slab + (shown !== t.type ? ' looted' : '') + (pickable ? ' mt-pick' : '') + (sw ? ' mt-switch' : '') + (t.id === player.tileId ? ' here' : '') + '" data-n="' + t.n + '" data-tile="' + t.id + '" style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px;z-index:' + Math.round(t.gy / 6) + '"' +
+        (sw ? ' title="能源開關：走到這裡幫能源塔充電"' : TILE_LABEL[shown] ? ' title="' + TILE_LABEL[shown] + '"' : '') + '>' + tileArt(shown, 'mtile-icon', t) +
         (sw ? '<span class="switch-ico" aria-hidden="true">⚡</span>' : '') + '</div>';
     }).join('');
     var pp = worldXY(region, board.tiles[shownN]), pawnShown = inScene(shownN);
