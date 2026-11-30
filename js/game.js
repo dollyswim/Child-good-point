@@ -1050,6 +1050,8 @@
     { id: 'lavaKing', cat: 'collect', icon: '👑', name: '熔岩王者', desc: '「熔岩跳跳路」第一次正常通過熔岩王者路', check: function (s, c) { return !!(s.getPlayer(c).lavaBest || {}).king; } }
   ];
   if (BOARDS.fire || flagRoot.__cgpFireOpen) ACHIEVEMENTS.push.apply(ACHIEVEMENTS, LAVA_ACH);
+  // 2026-11-30 火島第 3 批：第 55 格向岩石巨怪道歉、取名「咚咚」（火島開放後才出現）
+  if (BOARDS.fire || flagRoot.__cgpFireOpen) ACHIEVEMENTS.push({ id: 'dongdongFriend', cat: 'adventure', icon: '🪨', name: '咚咚的朋友', desc: '在火山峭壁向岩石巨怪道歉，幫牠取名「咚咚」', check: function (s, c) { return !!s.getPlayer(c).fire.friend; } });
   /** 「抓住星星」單局最多抓到幾顆 */
   /** 落葉找松果單局最佳成績：key＝caught（找到的松果）或 squirrels（翻到的松鼠）；含封存結轉 */
   function bestLeaf(s, c, key) {
@@ -1575,7 +1577,9 @@
     lantern: { island: 'water', tile: 56, name: '燈籠魚找東西', gate: true }, blanket: { island: 'water', tile: 100, name: '萊莫的小被被', gate: true },
     // 2026-11-29 火島第 1、2 批（docs/fire/BATCH1_2_STORYBOARD.md）：otis＝第 5 格奧提斯只開了一道門縫（經過就觸發）、
     // farm＝第 30 格受損的農田（走到就停、完成才能往前；找出奇怪的黑塊）
-    otis: { island: 'fire', tile: 5, name: '奧提斯的門縫' }, farm: { island: 'fire', tile: 30, name: '受損的農田', gate: true }
+    otis: { island: 'fire', tile: 5, name: '奧提斯的門縫' }, farm: { island: 'fire', tile: 30, name: '受損的農田', gate: true },
+    // 2026-11-30 火島第 3 批（docs/fire/BATCH3_STORYBOARD.md）：第 55 格岩石巨怪的石頭村莊（四幕，走到就停）
+    dongdong: { island: 'fire', tile: 55, name: '岩石巨怪的石頭村莊', gate: true }
   };
   /** 某座島的劇情代號（依 STORIES 的順序） */
   function storiesOf(island) { return Object.keys(STORIES).filter(function (k) { return STORIES[k].island === island; }); }
@@ -1613,7 +1617,7 @@
       storiesOf(p.island).forEach(function (id) { delete p.story[id]; });
       if (p.island === 'gold') { p.maxReached = p.pos || 0; p.towerIntro = false; }   // 能源塔看「走到過第幾格」，一起歸零才會再沒電
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
-      if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, seen: {}, block: false };   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false };   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -1731,7 +1735,7 @@
   };
   // ---------- 火島故事進度（2026-11-29）：intro＝第 0 格洛洛登場看過、seen＝沿路短句、block＝背包裡的故事物品「奇怪的黑塊」 ----------
   Store.prototype.setFireFlag = function (childId, key, val) {
-    if (['intro', 'block'].indexOf(key) < 0) throw new Error('沒有這個火島紀錄');
+    if (['intro', 'block', 'friend'].indexOf(key) < 0) throw new Error('沒有這個火島紀錄');   // friend＝第 55 格和咚咚當朋友（成就用，任務重置也保留）
     this.getPlayer(childId).fire[key] = !!val;
     this.save();
   };

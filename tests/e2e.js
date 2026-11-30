@@ -1126,6 +1126,70 @@ async function main() {
     await c.close();
   }
 
+  // ---------- 2026-11-30 火島第 3 批：沿路短句、第 55 格岩石巨怪四幕（偷看村莊、黑塊比一比、選怎麼問、取名）、咚咚的朋友 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire'; s.setPlayerTile(a.id, 50);
+      p.fire.intro = true; p.fire.block = true; p.story.otis = p.story.farm = s.today(); p.bag.d12 = 3; s.save(); return a.id; });
+    async function say(n) {   // 一句一句點完（點最後一個按鈕），回傳「誰：台詞」
+      const got = [];
+      for (let i = 0; i < n; i++) {
+        await q.waitForSelector('#water-talk [data-talk]', { timeout: 15000 });
+        const t = await q.locator('#water-talk .we-line').innerText();
+        got.push(await q.locator('#water-talk .we-who').innerText() + '：' + t);
+        await q.locator('#water-talk [data-talk]').last().click();
+        await q.waitForFunction((t) => { const el = document.querySelector('#water-talk .we-line'); return !el || el.textContent !== t; }, t, { timeout: 5000 }).catch(() => {});
+      }
+      return got;
+    }
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal(await q.locator('.story-guide[data-story="dongdong"]').count(), 1, '岩石巨怪站在第 55 格旁（頭上有！）');
+    const stars0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    await q.evaluate(() => { window.__cgpStore.random = () => 4.5 / 12; });
+    await q.click('.dice-btn.d12');
+    assert.deepEqual(await say(2), ['小安：牠真的在堆石頭……難道是要丟到農田裡？', '洛洛：記得喔，我們是來問清楚的，不是來抓壞蛋的。']);
+    await q.waitForSelector('#fire-village');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, kid), 55, '走到第 55 格就停');
+    const act1 = await say(6);
+    assert.equal(act1[2], '小安：你為什麼要把石頭丟到農田裡呢？');
+    assert.ok(act1.every((l) => l.indexOf('咚咚：') !== 0), '取名前不叫咚咚');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-dd-act1.png') });
+    await say(3);
+    await q.waitForSelector('[data-testid=fv-houses]');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-dd-peek.png') });
+    for (const sp of ['houses', 'field', 'alone']) { await q.click('[data-testid=fv-' + sp + ']'); await say(1); }
+    assert.deepEqual(await say(2), ['洛洛：牠不是在做武器……牠在堆一座村莊。', '小安：牠好像……很想跟大家住在一起。']);
+    await say(1);
+    await q.waitForSelector('[data-testid=fv-block]');
+    await q.waitForTimeout(400);
+    const bb = await q.locator('[data-testid=fv-block]').boundingBox(), sb = await q.locator('.fv-stone').boundingBox();
+    await q.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await q.mouse.down();
+    await q.mouse.move(sb.x + sb.width / 2 - 10, sb.y + sb.height / 2, { steps: 8 }); await q.mouse.up();
+    await q.waitForSelector('.fv-cmp.paired');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-dd-compare.png') });
+    const act3 = await say(3);
+    assert.equal(act3[2], '小安：難道，在農田裡丟怪石頭的並不是岩石巨怪？');
+    // 第四幕：先選逼問 → 洛洛提醒 → 回到選項
+    await q.waitForSelector('#water-talk [data-talk]');
+    await q.locator('#water-talk [data-talk]').first().click();
+    assert.deepEqual(await say(1), ['洛洛：等等，我們剛剛就是這樣嚇到牠的……換個方式問吧。']);
+    await say(1);   // 這次選「先關心牠，再溫柔地問問看」
+    const act4 = await say(10);
+    assert.equal(act4[2], '岩石巨怪：（岩石巨怪搖搖頭，把一顆自己的石頭和黑塊放在一起，比給你們看）');
+    assert.equal(act4[7], '洛洛：你走路會發出咚咚咚的聲音……我們可以叫你「咚咚」嗎？');
+    assert.equal(act4[8], '咚咚：（巨怪回頭，歪著頭，輕輕點了點頭）');
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.dongdong, kid, { timeout: 10000 });
+    assert.deepEqual(await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [p.fire.friend, s.getStarBalance(cid), !!document.getElementById('fire-village')]; }, kid), [true, stars0 + 3, false]);
+    assert.ok(await q.evaluate((cid) => window.__cgpStore.getAchievements(cid).some((a) => a.id === 'dongdongFriend' && a.done), kid), '成就「咚咚的朋友」');
+    console.log('✔ 火島第 3 批：沿路短句、第 55 格四幕（偷看石頭村莊、黑塊比一比、選怎麼問、取名咚咚）⭐3、咚咚的朋友');
+    await c.close();
+  }
+
   // ---------- 水島（2026-11-17；預設未開放，water: true 才開）：入島、漁夫迎接、必要關卡、鯊魚、燈籠魚、萊莫、通關回金島 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });

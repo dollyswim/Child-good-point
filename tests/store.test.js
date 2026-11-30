@@ -3679,7 +3679,32 @@ test('火島第 1、2 批劇情（2026-11-29）：第 5 格經過就觸發（不
     // 重置任務：沿路短句、黑塊重來；洛洛登場只播一次
     p.storyAsk = 'fire';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.fire, { intro: true, seen: {}, block: false });
+    assert.deepEqual(p.fire, { intro: true, friend: false, seen: {}, block: false });
     assert.ok(!p.story.farm && !p.story.otis);
+  } finally { delete G.BOARDS.fire; }
+});
+
+test('火島第 3 批（2026-11-30）：第 55 格走到就停、⭐3、「咚咚的朋友」成就；朋友紀錄在任務重置後保留', () => {
+  assert.deepEqual([G.STORIES.dongdong.island, G.STORIES.dongdong.tile, G.STORIES.dongdong.gate], ['fire', 55, true]);
+  const fb = G.buildFire();
+  const { store, a, push } = p3Store();
+  G.registerBoard('fire', fb);
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'fire'; store.setPlayerTile(a.id, 50); p.bag.d12 = 3;
+    p.story.farm = '2026-11-06';
+    push(11.5 / 12);
+    store.rollDice(a.id, 'd12');
+    assert.equal(p.pos, 55, '走到第 55 格就停');
+    assert.equal(store.waterTaskHere(a.id), 'dongdong');
+    assert.throws(() => store.rollDice(a.id, 'd12'), /先完成「岩石巨怪的石頭村莊」/);
+    const before = store.getStarBalance(a.id);
+    store.setFireFlag(a.id, 'friend', true);
+    assert.equal(store.completeStory(a.id, 'dongdong'), true);
+    assert.equal(store.getStarBalance(a.id) - before, 3);
+    p.storyAsk = 'fire';
+    store.answerStoryReset(a.id, true);
+    assert.equal(p.fire.friend, true, '任務重置：朋友紀錄保留（成就不會消失）');
+    assert.ok(!p.story.dongdong);
   } finally { delete G.BOARDS.fire; }
 });

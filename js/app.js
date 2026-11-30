@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.30-278';
+  var APP_VERSION = '2026.11.30-279';
   var store;
   try {
     store = new CGP.Store();
@@ -1212,7 +1212,8 @@
       guide: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 90 },
       spots: {
         otis: { type: 'fire', hide: true, guide: [0, 0], cam: [-260, -40], hint: '' },   // 鏡頭對準第 5 格左邊那棟房子的藍門（奧提斯從那裡探頭）
-        farm: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '米斯', img: 'images/fire/npc/mis_worried.webp', iw: 640, ih: 640, w: 90 }, hint: '農夫米斯好像很煩惱……走到第 30 格看看！' }
+        farm: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '米斯', img: 'images/fire/npc/mis_worried.webp', iw: 640, ih: 640, w: 90 }, hint: '農夫米斯好像很煩惱……走到第 30 格看看！' },
+        dongdong: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '岩石巨怪', img: 'images/fire/npc/dongdong_stack.webp', iw: 640, ih: 640, w: 130 }, hint: '峭壁上有個大大的身影在堆石頭……走到第 55 格看看！' }
       }
     }
   };
@@ -1966,7 +1967,7 @@
     waterLeave = WATER.waterLeave, openFishMinigame = WATER.openFishMinigame;
   // ---------- 火島劇情在 js/fire.js（2026-11-29 第 1、2 批）----------
   var FIRE = window.CGPFire({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages, partyPanel: partyPanel,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages, partyPanel: partyPanel, announceAchievements: announceAchievements,
     get reduceMotion() { return reduceMotion; }
   });
   // ---------- 火島小遊戲「熔岩跳跳路」在 js/lava.js（2026-11-22）----------
@@ -2583,6 +2584,7 @@
     .forEach(function (id) { BADGE_IMG[id] = 'images/badges/badge_' + id + '.webp'; });
   BADGE_IMG.woodClear1 = 'images/badges/badge_woodClear1v2.webp';
   ['waterHero', 'fish20', 'fish90'].forEach(function (id) { BADGE_IMG[id] = 'images/badges/badge_' + id + '.webp'; });   // 2026-11-19 家長 Gemini 圖（去外圍白底、256×256）；水島圖不放進 SHELL
+  BADGE_IMG.dongdongFriend = 'images/badges/badge_dongdongFriend.webp';   // 2026-11-30 火島第 3 批（家長 Gemini 圖，去外圍白底）；火島圖不放 SHELL
   ['lavaEasy', 'lavaHard', 'lavaKing'].forEach(function (id) { BADGE_IMG[id] = 'images/badges/badge_' + id + '.webp'; });   // 2026-11-24 熔岩跳跳路三關徽章（家長 Gemini 圖，紫框；火島開放後才出現，不放 SHELL）
   BADGE_IMG.waterClear1 = 'images/badges/badge_waterClear1.webp';   // 2026-11-17 家長提供（沉船＋小白鯨＋星星旗）；水島圖不放進 SHELL，第一次用到才下載   // 2026-11-13 換上家長提供的專屬圖（換檔名讓圖片快取立刻生效）
   /** 主徽章挑選：越高階／越稀有分數越高（只影響演出，不影響成就條件） */

@@ -2921,3 +2921,29 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .map-view.otis-shake { animation: otis-shake .4s ease-out; }
 @keyframes otis-shake { 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -2px 0; } 80% { translate: 2px 0; } }
 @media (prefers-reduced-motion: reduce) { .fire-otis-door.in, .otis-bang i, .map-view.otis-shake { animation: none; } }
+/* 火島第 55 格：岩石巨怪的石頭村莊（2026-11-30 第 3 批，js/fire.js） */
+.fire-village { position: fixed; inset: 0; z-index: 65; display: grid; justify-items: center; align-content: start; padding: calc(env(safe-area-inset-top) + 14px) 12px 0; background: rgba(40, 22, 30, .82); }
+.fire-village.shake .fv-box { animation: otis-shake .4s ease-out; }
+.fv-box { width: min(94vw, 440px); display: grid; gap: 6px; }
+.fv-scene { position: relative; width: 100%; aspect-ratio: 1600 / 1194; border-radius: 16px; overflow: hidden; background: #5a4256 center / cover no-repeat; box-shadow: 0 8px 22px rgba(0, 0, 0, .4); }
+.fv-giant { position: absolute; left: 62%; top: 76%; width: 34%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(30, 15, 25, .45)); pointer-events: none; }
+.fv-giant.bump { animation: fv-bump .35s ease-out; }
+@keyframes fv-bump { 40% { transform: translate(-50%, -100%) scale(1.04, .96); } }
+.fv-inset { position: absolute; left: 4%; bottom: 4%; width: 38%; aspect-ratio: 1; border-radius: 14px; background: rgba(255, 248, 234, .92); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); display: grid; place-items: center; animation: port-in .3s ease-out; }
+.fv-inset[hidden] { display: none; }
+.fv-inset img { width: 92%; height: 92%; object-fit: contain; }
+.fv-pair { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.fv-pair img { width: 46%; height: auto; }
+.fv-play { position: absolute; inset: 0; }
+.fv-play:empty { pointer-events: none; }
+.fv-spot { position: absolute; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 3px dashed rgba(255, 236, 160, .95); background: rgba(255, 236, 160, .18); cursor: pointer; animation: pick-glow 1.2s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.fv-spot.seen { animation: none; border-style: solid; border-color: rgba(140, 230, 140, .9); background: rgba(140, 230, 140, .15); }
+.fv-spot.seen::after { content: "✓"; position: absolute; right: -4px; top: -6px; width: 22px; height: 22px; border-radius: 50%; background: #3aa65a; color: #fff; font-weight: 900; display: grid; place-items: center; font-size: 14px; }
+.fv-cmp { position: absolute; inset: 0; background: rgba(40, 22, 30, .45); }
+.fv-stone { position: absolute; left: 68%; top: 50%; width: 30%; transform: translate(-50%, -50%); transition: left .5s, width .5s; }
+.fv-block { position: absolute; left: 22%; top: 55%; width: 22%; margin: -11% 0 0 -11%; cursor: grab; touch-action: none; filter: drop-shadow(0 0 8px rgba(255, 236, 160, .9)); transition: left .5s, top .5s, width .5s; }
+.fv-cmp.paired .fv-block { left: 34%; top: 50%; width: 30%; margin: -15% 0 0 -15%; filter: drop-shadow(0 0 14px #ffe58a); }
+.fv-cmp.paired .fv-stone { left: 68%; width: 34%; }
+.fv-say { margin: 0; min-height: 1.4em; text-align: center; color: #fff6dd; font-weight: 800; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
+.fire-dongdong { cursor: default; }
+@media (prefers-reduced-motion: reduce) { .fv-giant.bump, .fv-spot, .fv-inset, .fire-village.shake .fv-box { animation: none; } }

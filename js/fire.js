@@ -14,8 +14,12 @@
       loloTelescope: N + 'lolo_telescope.webp', loloHappy: N + 'lolo_happy.webp', loloWorried: N + 'lolo_worried.webp',
       misWorried: N + 'mis_worried.webp', misUpset: N + 'mis_upset.webp',
       otisPeek: N + 'otis_peek.webp', otisClose: N + 'otis_close.webp',
-      rumoUnsure: N + 'rumo_unsure.webp', rumoSorry: N + 'rumo_sorry.webp'
+      rumoUnsure: N + 'rumo_unsure.webp', rumoSorry: N + 'rumo_sorry.webp',
+      // 2026-11-30 第 3 批：咚咚（岩石巨怪）6 個姿勢
+      ddStack: N + 'dongdong_stack.webp', ddSad: N + 'dongdong_sad.webp', ddFix: N + 'dongdong_fix.webp',
+      ddShake: N + 'dongdong_shake.webp', ddNod: N + 'dongdong_nod.webp', ddLead: N + 'dongdong_lead.webp'
     };
+    var VILLAGE = { bg: 'images/fire/task/stone_village.webp', up: I + 'statue_up.webp', fallen: I + 'statue_fallen.webp', stone: I + 'dongdong_stone.webp', block: I + 'black_block.webp' };
     // 第 30 格田裡的東西（ok＝要找的奇怪黑塊；hint＝點錯時的溫和提示）
     var FIELD_ITEMS = [
       { id: 'black_block', name: '奇怪的黑塊', ok: true },
@@ -24,30 +28,40 @@
       { id: 'dirt_clod', name: '土塊', hint: '這是土塊，一捏就碎了。' },
       { id: 'broken_crop', name: '斷掉的葡萄藤', hint: '這是被砸斷的葡萄藤……好可憐。' }
     ];
-    var ALL_ART = ['images/fire/map/otis_door.webp'].concat(Object.keys(FIRE_NPC).filter(function (k) { return k !== 'otisPeek' && k !== 'otisClose'; }).map(function (k) { return FIRE_NPC[k]; })).concat(FIELD_ITEMS.map(function (it) { return I + it.id + '.webp'; }));
+    var ALL_ART = ['images/fire/map/otis_door.webp'].concat(Object.keys(FIRE_NPC).filter(function (k) { return k !== 'otisPeek' && k !== 'otisClose' && k.indexOf('dd') !== 0; }).map(function (k) { return FIRE_NPC[k]; })).concat(FIELD_ITEMS.map(function (it) { return I + it.id + '.webp'; }));
+
+    var BATCH3_ART = ['ddStack', 'ddSad', 'ddFix', 'ddShake', 'ddNod', 'ddLead'].map(function (k) { return FIRE_NPC[k]; }).concat([VILLAGE.bg, VILLAGE.up, VILLAGE.fallen, VILLAGE.stone]);
 
     function line(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
     var WHO = {
       lolo: function (k) { return { who: '洛洛', img: FIRE_NPC['lolo' + k] }; },
       mis: function (k) { return { who: '米斯', img: FIRE_NPC['mis' + k] }; },
       rumo: function (k) { return { who: '魯莫', img: FIRE_NPC['rumo' + k] }; },
+      // 咚咚不說話：對話框只放旁白（括號），頭像是牠的姿勢；取名前叫「岩石巨怪」
+      giant: function (k, named) { return { who: named ? '咚咚' : '岩石巨怪', img: FIRE_NPC['dd' + k] }; },
       me: function (child) { return { who: child.name, img: 'images/characters/v2/' + charIdOf(child) + '.webp', me: true }; }
     };
     function noStory() { return !!window.__cgpNoStory; }
 
     /** 火島圖片提前下載：在火島第 40 格以前，背景下載這兩批會用到的角色與物件（每張都很小） */
-    var preloaded = false;
+    var preloaded = false, preloaded3 = false;
     function firePreload(board, player) {
-      if (preloaded || !board || board.id !== 'fire' || player.pos > 40) return;
-      preloaded = true;
-      A.preloadImages(ALL_ART, 15000);
+      if (!board || board.id !== 'fire') return;
+      if (!preloaded && player.pos <= 40) { preloaded = true; A.preloadImages(ALL_ART, 15000); }
+      if (!preloaded3 && player.pos >= 33 && player.pos <= 65) { preloaded3 = true; A.preloadImages(BATCH3_ART, 15000); }   // 第 3 批：第 33 格起先下載
     }
 
     // 2026-11-30 家長：洛洛原本站在第 1 格旁的預留空地（x 360、y 1250），太靠左下角、被商店按鈕擋住 → 移到起點畫面的正中間（港口大岩石右邊）
     var LOLO_SPOT = [328, 1153];   // 2026-11-30 家長畫的位置：港口大岩石上面
     /** 地圖裝飾：洛洛還沒登場前，站在第 1 格旁港口的大岩石上拿望遠鏡看火山 */
     function fireDecor(child, board, player, scene) {
-      if (board.id !== 'fire' || (scene && scene.id !== 'fire-01')) return '';
+      if (board.id !== 'fire') return '';
+      if (scene && scene.id === 'fire-03') {   // 第 55 格完成後：咚咚站在金屬門前等大家（帶路）
+        var d = board.npcSpots && board.npcSpots['65'];
+        return player.story.dongdong && d ? '<div class="story-guide water-npc fire-dongdong" style="left:' + (d[0] - 40) + 'px;top:' + d[1] + 'px;width:120px;z-index:' + Math.round(d[1] / 6) + '" role="img" aria-label="咚咚在前面帶路">' +
+          '<img src="' + FIRE_NPC.ddLead + '" alt="" draggable="false"></div>' : '';
+      }
+      if (scene && scene.id !== 'fire-01') return '';
       var out = '';
       // 2026-11-30 家長：走到第 2 格以後，奧提斯家的門就開著、奧提斯在門後探頭（第 5 格事件完成才關上）
       if (!player.story.otis && player.pos >= 2) out += otisDoorHtml('');
@@ -97,7 +111,20 @@
       29: { id: 'n29', who: 'lolo', k: 'Worried', text: '前面的田好像發生了什麼事耶……我們去問問農夫吧！' },
       33: { id: 'n33', who: 'me', text: '哎呀，田裡被砸壞了……是誰做的呢？' },
       36: { id: 'n36', who: 'lolo', k: 'Telescope', text: '農夫們說的岩石巨怪，就住在上面的懸岩峭壁。' },   // 2026-11-29 家長修改
-      39: { id: 'n39', who: 'lolo', k: 'Happy', text: '就在那邊！我們去看看吧！' }   // 2026-11-29 家長修改
+      39: { id: 'n39', who: 'lolo', k: 'Happy', text: '就在那邊！我們去看看吧！' },   // 2026-11-29 家長修改
+      // 2026-11-30 第 3 批（第 41～54 格：先留住一點誤會，只聽到聲音、看到影子；第 55 格之後才叫「咚咚」）
+      41: { id: 'n41', who: 'lolo', k: 'Telescope', text: '這裡就是火山峭壁，岩石巨怪就住在這一帶。' },
+      43: { id: 'n43', who: 'me', text: '旁邊的岩漿瀑布好壯觀！路也越來越陡了。' },
+      46: { id: 'n46', who: 'me', text: '咦？遠遠的傳來「咚……咚……咚……」的聲音。' },
+      49: { id: 'n49', who: 'lolo', k: 'Worried', text: '你看那邊！有個好大的影子在搬石頭……' },
+      51: { id: 'n51', who: 'me', text: '牠真的在堆石頭……難道是要丟到農田裡？' },
+      53: { id: 'n53', who: 'lolo', k: 'Happy', text: '記得喔，我們是來問清楚的，不是來抓壞蛋的。' },
+      57: { id: 'n57', who: 'me', text: '咚咚指著地上……這裡也有一塊黑塊！' },
+      60: { id: 'n60', who: 'lolo', k: 'Worried', text: '這些碎片越往上越多，好像是從山上面來的。' },
+      63: { id: 'n63', who: 'me', text: '這些碎片跟岩石不一樣，也不像咚咚身上的石頭。' },
+      // 第 65 格：岩石後面的金屬門（經過就播、沒有星星；2026-11-30 家長選）。不提基地主人、伊格尼、火箭、火星
+      65: { id: 'n65', lines: [['lolo', 'Worried', '岩石後面……有一扇金屬門！'], ['me', '', '火山裡怎麼會有門？'], ['lolo', 'Happy', '我在火島住這麼久，從來不知道這裡有門……'],
+        ['giant', 'Lead', '（咚咚走到門邊，回頭等你們）'], ['me', '', '我們三個一起進去看看吧！']] }
     };
     /** 這次走過的格子有沒看過的沿路短句：依序播出 */
     async function fireNotes(child, visited) {
@@ -107,7 +134,8 @@
       for (var i = 0; i < list.length; i++) {
         var F = FIRE_NOTES[list[i]];
         if (!store.markFireNote(child.id, F.id)) continue;
-        await talkSeq([line(F.who === 'me' ? WHO.me(child) : WHO.lolo(F.k), F.text)]);
+        var rows = F.lines || [[F.who, F.k, F.text]];
+        await talkSeq(rows.map(function (r) { return line(r[0] === 'me' ? WHO.me(child) : r[0] === 'giant' ? WHO.giant(r[1], true) : WHO.lolo(r[1]), r[2]); }));
       }
     }
 
@@ -115,6 +143,7 @@
     async function fireTask(child, id) {
       if (id === 'otis') return fireOtis(child);
       if (id === 'farm') return fireFarm(child);
+      if (id === 'dongdong') return fireDongdong(child);
     }
     function fireDone(child, id) {
       var first = store.completeStory(child.id, id);
@@ -289,6 +318,140 @@
           };
         }
       });
+    }
+
+
+    // ---------- 第 55 格：岩石巨怪的石頭村莊（2026-11-30 第 3 批；台詞 docs/fire/BATCH3_STORYBOARD.md 家長定稿）----------
+    // 同一個場景四幕：誤會 → 偷看石頭村莊（點 3 個地方）→ 黑塊和石頭比一比（拖曳）→ 選怎麼問、道歉、取名。巨怪完全不說話，只有姿勢和括號旁白。
+    var VILLAGE_SPOTS = [   // 石頭村莊圖上可以點的 3 個地方（畫面百分比）
+      { id: 'houses', x: 27, y: 70, who: 'me', text: '這些小石頭排得好整齊，好像村子裡的大家。' },
+      { id: 'field', x: 30, y: 33, who: 'lolo', text: '還用葉子排成一塊一塊的農田耶！' },
+      { id: 'alone', x: 76, y: 25, who: 'me', text: '那邊有一個好遠好遠的……是牠自己嗎？' }
+    ];
+    function villageStage() {
+      var el = document.createElement('div');
+      el.className = 'fire-village'; el.id = 'fire-village'; el.setAttribute('aria-label', '岩石巨怪的石頭村莊');
+      el.innerHTML = '<div class="fv-box"><div class="fv-scene" style="background-image:url(' + VILLAGE.bg + ')">' +
+        '<img class="fv-giant" id="fv-giant" src="' + FIRE_NPC.ddStack + '" alt="岩石巨怪" draggable="false">' +
+        '<div class="fv-inset" id="fv-inset" hidden></div><div class="fv-play" id="fv-play"></div></div>' +
+        '<p class="fv-say" id="fv-say" aria-live="polite"></p></div>';
+      document.body.appendChild(el);
+      var giant = el.querySelector('#fv-giant'), inset = el.querySelector('#fv-inset'), play = el.querySelector('#fv-play'), say = el.querySelector('#fv-say');
+      return {
+        el: el, play: play,
+        pose: function (k) { giant.src = FIRE_NPC['dd' + k]; giant.classList.remove('bump'); void giant.offsetWidth; giant.classList.add('bump'); },
+        inset: function (html) { if (!html) { inset.hidden = true; inset.innerHTML = ''; return; } inset.hidden = false; inset.innerHTML = html; },
+        say: function (t) { say.textContent = t || ''; },
+        shake: function () { if (A.reduceMotion) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); },
+        close: function () { el.remove(); }
+      };
+    }
+    /** 第二幕互動：點石頭村莊的 3 個地方（都點過才繼續） */
+    function peekVillage(child, V) {
+      return new Promise(function (resolve) {
+        var seen = {};
+        V.say('點點看石頭村莊裡的 3 個地方（0 / 3）');
+        V.play.innerHTML = VILLAGE_SPOTS.map(function (sp) {
+          return '<button type="button" class="fv-spot" data-spot="' + sp.id + '" data-testid="fv-' + sp.id + '" style="left:' + sp.x + '%;top:' + sp.y + '%" aria-label="看看這裡"></button>';
+        }).join('');
+        var busy = false;
+        V.play.onclick = async function (e) {
+          var b = e.target.closest('[data-spot]');
+          if (!b || busy) return;
+          var sp = VILLAGE_SPOTS.filter(function (x) { return x.id === b.getAttribute('data-spot'); })[0];
+          busy = true;
+          await talkSeq([line(sp.who === 'me' ? WHO.me(child) : WHO.lolo('Happy'), sp.text)]);
+          busy = false;
+          if (!seen[sp.id]) { seen[sp.id] = true; b.classList.add('seen'); }
+          var n = Object.keys(seen).length;
+          V.say('點點看石頭村莊裡的 3 個地方（' + n + ' / 3）');
+          if (n >= VILLAGE_SPOTS.length) { V.play.onclick = null; V.play.innerHTML = ''; V.say(''); resolve(); }
+        };
+      });
+    }
+    /** 第三幕互動：把黑塊拖到巨怪的石頭旁邊比一比（點一下黑塊也會自己移過去） */
+    function compareBlock(V) {
+      return new Promise(function (resolve) {
+        V.say('把黑塊拖到石頭旁邊，比一比！');
+        V.play.innerHTML = '<div class="fv-cmp"><img class="fv-stone" src="' + VILLAGE.stone + '" alt="岩石巨怪的石頭" draggable="false">' +
+          '<img class="fv-block" id="fv-block" data-testid="fv-block" src="' + VILLAGE.block + '" alt="奇怪的黑塊" draggable="false"></div>';
+        var box = V.play.querySelector('.fv-cmp'), blk = V.play.querySelector('#fv-block'), stone = V.play.querySelector('.fv-stone');
+        var drag = null, done = false, moved = false;
+        function finish() {
+          if (done) return; done = true;
+          blk.style.transform = ''; box.classList.add('paired');
+          V.say('');
+          setTimeout(resolve, A.reduceMotion ? 200 : 1100);
+        }
+        function near() {
+          var a = blk.getBoundingClientRect(), b = stone.getBoundingClientRect();
+          return Math.hypot((a.x + a.width / 2) - (b.x + b.width / 2), (a.y + a.height / 2) - (b.y + b.height / 2)) < b.width * 0.9;
+        }
+        blk.addEventListener('pointerdown', function (e) {
+          if (done) return;
+          drag = { x: e.clientX, y: e.clientY }; moved = false;
+          try { blk.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能點 */ }
+          e.preventDefault();
+        });
+        blk.addEventListener('pointermove', function (e) {
+          if (!drag || done) return;
+          var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+          if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+          blk.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        });
+        function up() {
+          if (!drag || done) return;
+          drag = null;
+          if (!moved || near()) { finish(); return; }   // 點一下（沒拖）也算：自己移過去
+          blk.style.transform = '';
+          V.say('再靠近石頭一點，放在它旁邊！');
+        }
+        blk.addEventListener('pointerup', up);
+        blk.addEventListener('pointercancel', function () { drag = null; blk.style.transform = ''; });
+      });
+    }
+    async function fireDongdong(child) {
+      var me = WHO.me(child), V = villageStage();
+      var narr = function (k, text, named) { return line(WHO.giant(k, named), text); };
+      try {
+        // 第一幕｜先入為主的誤會
+        await sleep(A.reduceMotion ? 200 : 900);
+        await talkSeq([line(WHO.lolo('Worried'), '那就是岩石巨怪……牠堆了好多好多石頭。'), line(me, '該不會……是要拿去丟農田吧？'), line(me, '你為什麼要把石頭丟到農田裡呢？')]);
+        V.pose('Sad');
+        await talkSeq([narr('Sad', '（岩石巨怪轉過身，垂下頭，低低地「吼——」了一聲）'), line(WHO.lolo('Worried'), '哇！快躲起來！')]);
+        V.shake(); V.inset('<img src="' + VILLAGE.fallen + '" alt="倒下的兩個農夫小石像" draggable="false">');
+        await talkSeq([line({ who: '', img: '' }, '（嘩啦！躲進石縫時，撞倒了兩堆小石頭）')]);
+        // 第二幕｜發現巨怪真正在做的事
+        await talkSeq([line(me, '（小聲）牠……沒有追過來？')]);
+        V.pose('Fix'); V.inset('<img src="' + VILLAGE.up + '" alt="扶正的兩個農夫小石像" draggable="false">');
+        await talkSeq([narr('Fix', '（岩石巨怪慢慢走過去，小心地把倒下的石頭扶正）'), line(WHO.lolo('Happy'), '你看，那兩個小石像戴著草帽……好像米斯和魯莫！')]);
+        V.inset(''); V.pose('Stack');
+        await peekVillage(child, V);
+        await talkSeq([line(WHO.lolo('Worried'), '牠不是在做武器……牠在堆一座村莊。'), line(me, '牠好像……很想跟大家住在一起。')]);
+        // 第三幕｜回頭看證據
+        await talkSeq([line(me, '等等，我想起米斯田裡撿到的黑塊！')]);
+        await compareBlock(V);
+        await talkSeq([line(WHO.lolo('Happy'), '牠的石頭都圓圓的、粗粗的……'), line(me, '可是黑塊的邊邊平平的，還會發亮。'), line(me, '難道，在農田裡丟怪石頭的並不是岩石巨怪？')]);
+        V.play.innerHTML = '';
+        // 第四幕｜重新詢問、親自道歉、取名
+        for (;;) {
+          var how = await talkSeq([line(me, '要怎麼問牠呢？', { choices: [{ label: '直接逼問：石頭是不是你丟的？說實話！', val: 'force' }, { label: '先關心牠，再溫柔地問問看', val: 'kind', primary: true }] })]);
+          if (how === 'kind') break;
+          await talkSeq([line(WHO.lolo('Worried'), '等等，我們剛剛就是這樣嚇到牠的……換個方式問吧。')]);
+        }
+        await talkSeq([line(WHO.lolo('Happy'), '嘿，我從來沒看過有誰能把村子排得這麼可愛！'), line(WHO.lolo('Happy'), '你一定很喜歡這個村子……田裡的怪石頭，是你丟的嗎？')]);
+        V.pose('Shake'); V.inset('<span class="fv-pair"><img src="' + VILLAGE.stone + '" alt="" draggable="false"><img src="' + VILLAGE.block + '" alt="" draggable="false"></span>');
+        await talkSeq([narr('Shake', '（岩石巨怪搖搖頭，把一顆自己的石頭和黑塊放在一起，比給你們看）'), line(me, '真的不一樣耶！'),
+          line(me, '對不起，我們聽信傳聞，沒先問清楚就誤會你了。'), line(WHO.lolo('Worried'), '我也對不起你。那你知道這些黑塊是從哪裡來的嗎？')]);
+        V.inset(''); V.pose('Lead');
+        await talkSeq([narr('Lead', '（岩石巨怪指了指山路，轉身往上走：咚……咚……咚……）'), line(WHO.lolo('Happy'), '你走路會發出咚咚咚的聲音……我們可以叫你「咚咚」嗎？')]);
+        V.pose('Nod');
+        await talkSeq([narr('Nod', '（巨怪回頭，歪著頭，輕輕點了點頭）', true), line(me, '咚咚，謝謝你願意帶我們去找！')]);
+      } finally { V.close(); }
+      if (child.preview) return;
+      store.setFireFlag(child.id, 'friend', true);
+      fireDone(child, 'dongdong');
+      if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
     return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock };   // findBlock：家長試玩 #find-test
