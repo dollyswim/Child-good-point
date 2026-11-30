@@ -1155,8 +1155,8 @@ async function main() {
     assert.deepEqual(await say(2), ['小安：牠真的在堆石頭……難道是要丟到農田裡？', '洛洛：記得喔，我們是來問清楚的，不是來抓壞蛋的。']);
     await q.waitForSelector('#fire-village');
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, kid), 55, '走到第 55 格就停');
-    const act1 = await say(6);
-    assert.equal(act1[2], '小安：你為什麼要把石頭丟到農田裡呢？');
+    const act1 = await say(5);
+    assert.equal(act1[1], '小安：你為什麼要把石頭丟到農田裡呢？', '第 51 格已經起疑，第 55 格不重複「該不會……」');
     assert.ok(act1.every((l) => l.indexOf('咚咚：') !== 0), '取名前不叫咚咚');
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-dd-act1.png') });
     await say(3);

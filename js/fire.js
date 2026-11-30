@@ -428,7 +428,8 @@
       try {
         // 第一幕｜先入為主的誤會
         await sleep(A.reduceMotion ? 200 : 900);
-        await talkSeq([line(WHO.lolo('Worried'), '那就是岩石巨怪……牠堆了好多好多石頭。'), line(me, '該不會……是要拿去丟農田吧？'), line(me, '你為什麼要把石頭丟到農田裡呢？')]);
+        await talkSeq([line(WHO.lolo('Worried'), '那就是岩石巨怪……牠堆了好多好多石頭。'), line(me, '你為什麼要把石頭丟到農田裡呢？')   // 2026-11-30 家長：刪掉「該不會……是要拿去丟農田吧？」（和第 51 格重複）
+       ]);
         V.pose('Sad');
         await talkSeq([narr('Sad', '（岩石巨怪轉過身，垂下頭，低低地「吼——」了一聲）'), line(WHO.lolo('Worried'), '哇！快躲起來！')]);
         V.shake(); V.inset('<img src="' + VILLAGE.fallen + '" alt="倒下的兩個農夫小石像" draggable="false">');
