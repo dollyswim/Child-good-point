@@ -2756,6 +2756,7 @@ async function main() {
     await q.waitForSelector('#lv-level:text("熔岩王者路")');
     lay = await q.evaluate(() => window.__cgpLava.layout());
     assert.deepEqual(lay.map((r) => r.t), ['goal', 'steam', 'plat', 'plat', 'rock', 'rock', 'rock', 'start'], '王者路沒有中途安全區');
+    assert.equal(await q.locator('#lv-hearts').innerText(), '❤️❤️❤️❤️❤️', '王者路 5 次機會（2026-11-30 家長）');
     assert.equal(await q.locator('.lv-vent.one').count(), 6, '蒸氣孔一格一個');
     assert.ok(lay[2].sink.length === 3, '第 3 排平台會下沉');
     await q.evaluate(() => { window.__cgpLava.setTime(4.6); });   // 第 0 塊平台此時沉下去

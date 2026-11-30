@@ -43,11 +43,12 @@
       A.preloadImages(ALL_ART, 15000);
     }
 
+    // 2026-11-30 家長：洛洛原本站在第 1 格旁的預留空地（x 360、y 1250），太靠左下角、被商店按鈕擋住 → 移到起點畫面的正中間（港口大岩石右邊）
+    var LOLO_SPOT = [450, 1120];
     /** 地圖裝飾：洛洛還沒登場前，站在第 1 格旁港口的大岩石上拿望遠鏡看火山 */
     function fireDecor(child, board, player, scene) {
       if (board.id !== 'fire' || player.fire.intro || (scene && scene.id !== 'fire-01')) return '';
-      var s = board.npcSpots && board.npcSpots['1'];
-      if (!s) return '';
+      var s = LOLO_SPOT;
       return '<div class="story-guide water-npc fire-lolo" style="left:' + s[0] + 'px;top:' + s[1] + 'px;width:96px;z-index:' + Math.round(s[1] / 6) + '" role="img" aria-label="洛洛">' +
         '<img src="' + FIRE_NPC.loloTelescope + '" alt="" draggable="false"></div>';
     }

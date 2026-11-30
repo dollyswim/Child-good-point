@@ -1,5 +1,5 @@
 /* 親子集點 — 火島小遊戲《熔岩跳跳路》V1.0（2026-11-22 家長草稿；計畫 docs/fire/LAVA_GAME_PLAN.md）
- * 兩關：簡易版 6×6（落石）→ 可選困難版 6×8（落石、岩漿平台、地熱蒸氣）。每關 3 次機會，失敗 3 次由洛洛救援。
+ * 兩關：簡易版 6×6（落石）→ 可選困難版 6×8（落石、岩漿平台、地熱蒸氣）。每關 3 次機會，失敗 3 次由洛洛救援（王者路 5 次，2026-11-30）。
  * 結算 store.finishLava：簡易版救援 5、簡易版過關結束 10、困難版救援 10、兩關都過 15；整場只一次、只算一次每日小遊戲。
  * 美術圖到貨前用 CSS 圖形暫代（ART 裡填檔名即可換圖）。
  * app.js 呼叫 CGPLava(A) 時把共用工具傳進來。 */
@@ -27,7 +27,7 @@
         { t: 'plat', speed: 0.7, dir: 1, count: 3, loop: 10, base: 1.5, w: 2 }, { t: 'safe' },
         { t: 'rock', speed: 1.15, dir: -1, count: 3, loop: 10.5, base: 2 }, { t: 'rock', speed: 1.1, dir: 1, count: 3, loop: 10.5, base: 0 }, { t: 'start' }] },
       // 2026-11-24 家長：第 3 關「熔岩王者路」——沒有中途安全區、落石更快、平台只有 1.5 格（其中一排會下沉）、蒸氣一格一格像波浪噴
-      king: { name: '熔岩王者路', tip: '石板會下沉、蒸氣像波浪！', rows: [
+      king: { name: '熔岩王者路', tip: '石板會下沉、蒸氣像波浪！', lives: 5, rows: [   // 2026-11-30 家長：王者路 5 次機會
         { t: 'goal' }, { t: 'steam', wave: true },
         { t: 'plat', speed: 0.9, dir: -1, count: 3, loop: 8, base: 0, w: 1.5, sink: { period: 6, warn: 1, down: 1.6, gap: 2 } },
         { t: 'plat', speed: 0.85, dir: 1, count: 3, loop: 8, base: 1, w: 1.5 },
@@ -73,7 +73,7 @@
         field.className = 'lv-field lv-' + key; [].forEach.call(stage.querySelectorAll('.lv-field'), function (f) { f.remove(); }); stage.appendChild(field);
         root.querySelector('#lv-level').textContent = '🌋 ' + L.name;
         hooks.tip(demo ? '洛洛示範：看好時機再跳！' : L.tip);
-        var cell = 48, t = 0, last = 0, raf = 0, done = false, fails = 0, guardUntil = 0, rescue = false, paused = false;
+        var LIVES = L.lives || 3, cell = 48, t = 0, last = 0, raf = 0, done = false, fails = 0, guardUntil = 0, rescue = false, paused = false;
         var obs = [];   // { row, i, el }
         L.rows.forEach(function (row, r) {
           var lane = document.createElement('div');
@@ -97,7 +97,7 @@
         field.appendChild(me);
         // 玩家：row 第幾排、px 中心 x（格）；anim 跳躍補間
         var p = { row: R - 1, px: 2.5 }, anim = null;
-        function hearts() { root.querySelector('#lv-hearts').textContent = '❤️'.repeat(3 - fails) + '🤍'.repeat(fails); }
+        function hearts() { root.querySelector('#lv-hearts').textContent = '❤️'.repeat(Math.max(0, LIVES - fails)) + '🤍'.repeat(Math.min(fails, LIVES)); }
         hearts();
         function size() {
           var w = stage.clientWidth, hgt = stage.clientHeight;
@@ -124,13 +124,13 @@
           var msg = kind === 'rock' ? '咚！被落石撞到了' : kind === 'lava' ? '噗咻～掉進岩漿冒煙了' : kind === 'steam' ? '呼～被蒸氣吹回來了' : '平台把你帶出去了';
           me.classList.remove('bump'); void me.offsetWidth; me.classList.add('bump', 'k-' + kind);
           setTimeout(function () { me.classList.remove('k-rock', 'k-lava', 'k-steam', 'k-edge'); }, 500);
-          hooks.tip(msg + (fails < 3 ? '，還有 ' + (3 - fails) + ' 次機會' : ''));
+          hooks.tip(msg + (fails < LIVES ? '，還有 ' + (LIVES - fails) + ' 次機會' : ''));
           clearTimeout(hooks.tipT); hooks.tipT = setTimeout(function () { if (!rescue && !done) hooks.tip(L.tip); }, 2200);
           anim = { x: p.px, y: p.row, t0: performance.now() };
           p.row = safeBelow(p.row); p.px = Math.min(5.5, Math.max(0.5, Math.round(p.px - 0.5) + 0.5));
           guardUntil = performance.now() + GUARD_MS; me.classList.add('guard');
           setTimeout(function () { me.classList.remove('guard'); }, GUARD_MS);
-          if (fails >= 3) startRescue();
+          if (fails >= LIVES) startRescue();
         }
         function check() {
           var row = L.rows[p.row];
