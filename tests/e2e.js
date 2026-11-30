@@ -1050,14 +1050,16 @@ async function main() {
     await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 1); s.save(); s.random = () => 3.5 / 6; }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
     const stars0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    assert.equal(await q.locator('#fire-otis-door').count(), 0, '第 1 格：奧提斯的門還關著');
     await q.click('.dice-btn.d6');
     const notes = await talkThrough(3);
     assert.deepEqual(notes, ['洛洛：這裡是港口村，大家都住在白色的房子裡喔！', '小安：大家走路的時候，都會抬頭看一下火山耶。', '洛洛：最近黑煙和巨響變多了，大家都有點擔心。']);
-    await q.waitForSelector('#fire-otis', { timeout: 10000 });
+    await q.waitForSelector('#fire-otis-door', { timeout: 10000 });   // 2026-11-30：第 2 格起門就開著、奧提斯探頭
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-otis.png') });
     const otis = await talkThrough(3);
     assert.deepEqual(otis, ['小安：咦？剛剛是不是有人在看我們？', '洛洛：那是奧提斯爺爺，他習慣一個人住，不太喜歡跟人說話。', '小安：原來如此，繼續往前走吧！']);
     await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.otis, kid, { timeout: 10000 });
+    assert.equal(await q.locator('#fire-otis-door').count(), 0, '奧提斯「砰」地關門：蓋圖拿掉');
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid) - stars0, 3, '奧提斯 ⭐3');
     // 第 28 格擲出 6：走到第 30 格就停 → 米斯、魯莫 → 找黑塊 → 收進背包
     await q.waitForFunction(() => !document.querySelector('#water-talk') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });

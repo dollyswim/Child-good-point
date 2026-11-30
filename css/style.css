@@ -2866,12 +2866,6 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 @media (prefers-reduced-motion: reduce) { .mtile.mt-pick { animation: none; } }
 /* 火島劇情（2026-11-29 第 1、2 批，js/fire.js） */
 .fire-lolo { cursor: default; }
-.fire-otis { position: absolute; width: 120px; transform: translate(-50%, -100%); pointer-events: none; animation: port-in .3s ease-out; transition: opacity .4s; }
-.fire-otis img { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 4px rgba(40, 20, 10, .4)); }
-.fire-otis.slam { animation: otis-slam .5s ease-out; }
-.fire-otis.bye { opacity: 0; }
-@keyframes otis-slam { 20% { transform: translate(-50%, -100%) rotate(-3deg); } 45% { transform: translate(-50%, -100%) rotate(2.5deg); } 70% { transform: translate(-50%, -100%) rotate(-1deg); } }
-.fire-otis { width: 150px; }
 /* 第 30 格找出奇怪的黑塊：放大鏡版（2026-11-29 家長改版，比照燈籠魚找東西） */
 .fire-find-panel .party-art.ff-art { aspect-ratio: 4 / 3; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: grab; background: #8a5a35; }
 .ff-scene { position: absolute; inset: 0; background-repeat: no-repeat; }
@@ -2893,7 +2887,7 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 @keyframes ff-flash { 30% { filter: drop-shadow(0 0 22px #ffe58a) brightness(1.8); } }
 .ff-look-say { margin: 0; color: #fff6dd; font-weight: 800; font-size: 1.05rem; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
 .ff-say { margin: 0; text-align: center; font-weight: 700; color: #5a3517; }
-@media (prefers-reduced-motion: reduce) { .fire-otis, .fire-otis.slam, .ff-look-item, .ff-look-item img, .ff-look-item.ok img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fire-otis-door.in, .otis-bang i, .ff-look-item, .ff-look-item img, .ff-look-item.ok img { animation: none; } }
 
 /* 每張地圖一種格子色系（2026-11-30 家長）：一般格、危險格的石板換成該地圖路面的顏色 */
 .mtile.slab-gold-01::before { background-image: url(../images/tiles/slab/gold-01.webp); }
@@ -2912,3 +2906,18 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .mtile.slab-fire-02::before { background-image: url(../images/tiles/slab/fire-02.webp); }
 .mtile.slab-fire-03::before { background-image: url(../images/tiles/slab/fire-03.webp); }
 .mtile.slab-fire-04::before { background-image: url(../images/tiles/slab/fire-04.webp); }
+
+/* 奧提斯開門探頭（2026-11-30）：門口蓋圖＋「砰」關門 */
+.fire-otis-door { position: absolute; z-index: 2; pointer-events: none; transition: opacity .12s ease-in; }
+.fire-otis-door.in { animation: otis-open .9s ease-out; }
+.fire-otis-door.bye { opacity: 0; }
+@keyframes otis-open { from { opacity: 0; } }
+.otis-bang { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.otis-bang i { position: absolute; width: 22px; height: 5px; border-radius: 3px; background: #fff6dd; box-shadow: 0 0 0 2px rgba(90, 50, 20, .55); animation: otis-bang .6s ease-out both; }
+.otis-bang i:nth-child(1) { left: 18px; top: -34px; transform: rotate(-35deg); }
+.otis-bang i:nth-child(2) { left: 26px; top: -6px; transform: rotate(0deg); }
+.otis-bang i:nth-child(3) { left: 18px; top: 22px; transform: rotate(35deg); }
+@keyframes otis-bang { 0% { opacity: 0; width: 4px; } 30% { opacity: 1; } 100% { opacity: 0; width: 30px; } }
+.map-view.otis-shake { animation: otis-shake .4s ease-out; }
+@keyframes otis-shake { 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -2px 0; } 80% { translate: 2px 0; } }
+@media (prefers-reduced-motion: reduce) { .fire-otis-door.in, .otis-bang i, .map-view.otis-shake { animation: none; } }

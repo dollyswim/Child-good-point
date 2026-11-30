@@ -24,7 +24,7 @@
       { id: 'dirt_clod', name: '土塊', hint: '這是土塊，一捏就碎了。' },
       { id: 'broken_crop', name: '斷掉的葡萄藤', hint: '這是被砸斷的葡萄藤……好可憐。' }
     ];
-    var ALL_ART = Object.keys(FIRE_NPC).map(function (k) { return FIRE_NPC[k]; }).concat(FIELD_ITEMS.map(function (it) { return I + it.id + '.webp'; }));
+    var ALL_ART = ['images/fire/map/otis_door.webp'].concat(Object.keys(FIRE_NPC).filter(function (k) { return k !== 'otisPeek' && k !== 'otisClose'; }).map(function (k) { return FIRE_NPC[k]; })).concat(FIELD_ITEMS.map(function (it) { return I + it.id + '.webp'; }));
 
     function line(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
     var WHO = {
@@ -47,10 +47,22 @@
     var LOLO_SPOT = [328, 1153];   // 2026-11-30 家長畫的位置：港口大岩石上面
     /** 地圖裝飾：洛洛還沒登場前，站在第 1 格旁港口的大岩石上拿望遠鏡看火山 */
     function fireDecor(child, board, player, scene) {
-      if (board.id !== 'fire' || player.fire.intro || (scene && scene.id !== 'fire-01')) return '';
+      if (board.id !== 'fire' || (scene && scene.id !== 'fire-01')) return '';
+      var out = '';
+      // 2026-11-30 家長：走到第 2 格以後，奧提斯家的門就開著、奧提斯在門後探頭（第 5 格事件完成才關上）
+      if (!player.story.otis && player.pos >= 2) out += otisDoorHtml('');
+      if (player.fire.intro) return out;
       var s = LOLO_SPOT;
-      return '<div class="story-guide water-npc fire-lolo" style="left:' + s[0] + 'px;top:' + s[1] + 'px;width:96px;z-index:' + Math.round(s[1] / 6) + '" role="img" aria-label="洛洛">' +
+      return out + '<div class="story-guide water-npc fire-lolo" style="left:' + s[0] + 'px;top:' + s[1] + 'px;width:96px;z-index:' + Math.round(s[1] / 6) + '" role="img" aria-label="洛洛">' +
         '<img src="' + FIRE_NPC.loloTelescope + '" alt="" draggable="false"></div>';
+    }
+    /**
+     * 奧提斯開門探頭（2026-11-30 Codex 改 S1 原圖，只取門口那一塊當蓋圖 → 蓋在原本關著的門上，看不出接縫）
+     * 位置＝S1 地圖座標（x 359、y 770，128×202）；拿掉蓋圖＝門關上
+     */
+    var OTIS_PATCH = { src: 'images/fire/map/otis_door.webp', x: 359, y: 770, w: 128, h: 202 };
+    function otisDoorHtml(cls) {
+      return '<img class="fire-otis-door ' + cls + '" id="fire-otis-door" src="' + OTIS_PATCH.src + '" alt="" aria-hidden="true" draggable="false" style="left:' + OTIS_PATCH.x + 'px;top:' + OTIS_PATCH.y + 'px;width:' + OTIS_PATCH.w + 'px;height:' + OTIS_PATCH.h + 'px">';
     }
 
     /** 第 0 格：一上島就播洛洛登場（只播一次；獎勵：無） */
@@ -115,28 +127,30 @@
      * 地圖上門開一條縫、奧提斯探頭 → 門「砰」地關上 → 對話 3 句。
      * 嚴格禁止：門後亮光、鑰匙、機械聲、石門影子、洛洛若有所思（只用家長定稿的圖與台詞）。
      */
-    // 2026-11-29 家長：奧提斯從地圖上第 5 格旁那棟房子的藍門探頭（S1 地圖座標：門寬約 45、門底 y≈923）。
-    // 探頭圖和關門圖都是 640×640、門框右緣在 523/640、門底在 617/640 → 寬 150 時，門框右緣對齊地圖門的右緣
-    var OTIS_DOOR = { x: 384, y: 930, w: 150 };
+    // 2026-11-30 家長：第 2 格起門就開著、奧提斯探頭；走過第 5 格時鏡頭移過去，停 1.5 秒讓孩子看清楚 →「砰」關門（拿掉蓋圖、動作線、畫面一震）
     async function fireOtis(child) {
-      var world = document.getElementById('map-world'), el = null;
+      var world = document.getElementById('map-world'), el = document.getElementById('fire-otis-door');
       if (world) {
-        el = document.createElement('div');
-        el.className = 'fire-otis'; el.id = 'fire-otis'; el.setAttribute('aria-hidden', 'true');
-        el.style.left = OTIS_DOOR.x + 'px'; el.style.top = OTIS_DOOR.y + 'px'; el.style.width = OTIS_DOOR.w + 'px'; el.style.zIndex = Math.round(OTIS_DOOR.y / 6) + 1;
-        el.innerHTML = '<img src="' + FIRE_NPC.otisPeek + '" alt="" draggable="false">';
-        world.appendChild(el);
-        await sleep(A.reduceMotion ? 600 : 1600);
-        el.innerHTML = '<img src="' + FIRE_NPC.otisClose + '" alt="" draggable="false">';
-        el.classList.add('slam');
-        await sleep(A.reduceMotion ? 500 : 1000);
+        if (!el) {   // 一次就跳過第 2～5 格：現在才開門
+          world.insertAdjacentHTML('beforeend', otisDoorHtml('in'));
+          el = document.getElementById('fire-otis-door');
+          await sleep(A.reduceMotion ? 300 : 900);
+        }
+        await sleep(A.reduceMotion ? 800 : 1500);
+        el.classList.add('bye');
+        world.insertAdjacentHTML('beforeend', '<span class="otis-bang" id="otis-bang" aria-hidden="true" style="left:' + (OTIS_PATCH.x + 70) + 'px;top:' + (OTIS_PATCH.y + 90) + 'px"><i></i><i></i><i></i></span>');
+        var view = document.getElementById('map-view');
+        if (view && !A.reduceMotion) { view.classList.remove('otis-shake'); void view.offsetWidth; view.classList.add('otis-shake'); }
+        await sleep(A.reduceMotion ? 300 : 800);
+        el.remove();
+        var bang = document.getElementById('otis-bang'); if (bang) bang.remove();
+        if (view) view.classList.remove('otis-shake');
       }
       await talkSeq([
         line(WHO.me(child), '咦？剛剛是不是有人在看我們？'),
         line(WHO.lolo('Happy'), '那是奧提斯爺爺，他習慣一個人住，不太喜歡跟人說話。'),
         line(WHO.me(child), '原來如此，繼續往前走吧！')
       ]);
-      if (el) { el.classList.add('bye'); setTimeout(function () { el.remove(); }, 500); }
       fireDone(child, 'otis');
     }
 
