@@ -1152,7 +1152,7 @@ async function main() {
     const stars0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
     await q.evaluate(() => { window.__cgpStore.random = () => 4.5 / 12; });
     await q.click('.dice-btn.d12');
-    assert.deepEqual(await say(2), ['小安：牠真的在堆石頭……難道是要丟到農田裡？', '洛洛：記得喔，我們是來問清楚的，不是來抓壞蛋的。']);
+    assert.deepEqual(await say(1), ['洛洛：記得喔，我們是來問清楚的，不是來抓壞蛋的。'], '第 51 格那句已刪除');
     await q.waitForSelector('#fire-village');
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, kid), 55, '走到第 55 格就停');
     const act1 = await say(5);
