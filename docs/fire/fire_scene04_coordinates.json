@@ -1,0 +1,334 @@
+{
+  "schemaVersion": "fire-1.0",
+  "coordinateSystem": {
+    "origin": "top-left",
+    "xDirection": "right",
+    "yDirection": "down",
+    "unit": "px",
+    "sceneWidth": 1080,
+    "sceneHeight": 1350
+  },
+  "scenes": [
+    {
+      "sceneId": "fire-04",
+      "file": "fire_scene04.png",
+      "name": "秘密基地",
+      "from": 66,
+      "to": 100
+    }
+  ],
+  "tiles": [
+    {
+      "tile": 66,
+      "id": "fire-04-066",
+      "sceneId": "fire-04",
+      "x": 800.0,
+      "y": 1240.0
+    },
+    {
+      "tile": 67,
+      "id": "fire-04-067",
+      "sceneId": "fire-04",
+      "x": 728.75,
+      "y": 1242.17
+    },
+    {
+      "tile": 68,
+      "id": "fire-04-068",
+      "sceneId": "fire-04",
+      "x": 657.52,
+      "y": 1245.16
+    },
+    {
+      "tile": 69,
+      "id": "fire-04-069",
+      "sceneId": "fire-04",
+      "x": 586.28,
+      "y": 1247.75
+    },
+    {
+      "tile": 70,
+      "id": "fire-04-070",
+      "sceneId": "fire-04",
+      "x": 515.01,
+      "y": 1249.39
+    },
+    {
+      "tile": 71,
+      "id": "fire-04-071",
+      "sceneId": "fire-04",
+      "x": 443.73,
+      "y": 1249.28
+    },
+    {
+      "tile": 72,
+      "id": "fire-04-072",
+      "sceneId": "fire-04",
+      "x": 372.57,
+      "y": 1245.34
+    },
+    {
+      "tile": 73,
+      "id": "fire-04-073",
+      "sceneId": "fire-04",
+      "x": 304.88,
+      "y": 1225.31
+    },
+    {
+      "tile": 74,
+      "id": "fire-04-074",
+      "sceneId": "fire-04",
+      "x": 265,
+      "y": 1161
+    },
+    {
+      "tile": 75,
+      "id": "fire-04-075",
+      "sceneId": "fire-04",
+      "x": 245,
+      "y": 1090
+    },
+    {
+      "tile": 76,
+      "id": "fire-04-076",
+      "sceneId": "fire-04",
+      "x": 280,
+      "y": 1025,
+      "hazard": "lava-fountain"
+    },
+    {
+      "tile": 77,
+      "id": "fire-04-077",
+      "sceneId": "fire-04",
+      "x": 335,
+      "y": 975
+    },
+    {
+      "tile": 78,
+      "id": "fire-04-078",
+      "sceneId": "fire-04",
+      "x": 407,
+      "y": 970
+    },
+    {
+      "tile": 79,
+      "id": "fire-04-079",
+      "sceneId": "fire-04",
+      "x": 479,
+      "y": 975
+    },
+    {
+      "tile": 80,
+      "id": "fire-04-080",
+      "sceneId": "fire-04",
+      "x": 551,
+      "y": 979
+    },
+    {
+      "tile": 81,
+      "id": "fire-04-081",
+      "sceneId": "fire-04",
+      "x": 622,
+      "y": 970
+    },
+    {
+      "tile": 82,
+      "id": "fire-04-082",
+      "sceneId": "fire-04",
+      "x": 692,
+      "y": 950
+    },
+    {
+      "tile": 83,
+      "id": "fire-04-083",
+      "sceneId": "fire-04",
+      "x": 760,
+      "y": 924
+    },
+    {
+      "tile": 84,
+      "id": "fire-04-084",
+      "sceneId": "fire-04",
+      "x": 826,
+      "y": 887
+    },
+    {
+      "tile": 85,
+      "id": "fire-04-085",
+      "sceneId": "fire-04",
+      "x": 873,
+      "y": 832
+    },
+    {
+      "tile": 86,
+      "id": "fire-04-086",
+      "sceneId": "fire-04",
+      "x": 884,
+      "y": 766.84,
+      "hazard": "steam-valve"
+    },
+    {
+      "tile": 87,
+      "id": "fire-04-087",
+      "sceneId": "fire-04",
+      "x": 873.87,
+      "y": 696.3
+    },
+    {
+      "tile": 88,
+      "id": "fire-04-088",
+      "sceneId": "fire-04",
+      "x": 855.56,
+      "y": 627.44
+    },
+    {
+      "tile": 89,
+      "id": "fire-04-089",
+      "sceneId": "fire-04",
+      "x": 828.7,
+      "y": 561.49
+    },
+    {
+      "tile": 90,
+      "id": "fire-04-090",
+      "sceneId": "fire-04",
+      "x": 790,
+      "y": 505
+    },
+    {
+      "tile": 91,
+      "id": "fire-04-091",
+      "sceneId": "fire-04",
+      "x": 724,
+      "y": 470
+    },
+    {
+      "tile": 92,
+      "id": "fire-04-092",
+      "sceneId": "fire-04",
+      "x": 650,
+      "y": 466
+    },
+    {
+      "tile": 93,
+      "id": "fire-04-093",
+      "sceneId": "fire-04",
+      "x": 576,
+      "y": 474
+    },
+    {
+      "tile": 94,
+      "id": "fire-04-094",
+      "sceneId": "fire-04",
+      "x": 503,
+      "y": 468
+    },
+    {
+      "tile": 95,
+      "id": "fire-04-095",
+      "sceneId": "fire-04",
+      "x": 441.09,
+      "y": 434.87
+    },
+    {
+      "tile": 96,
+      "id": "fire-04-096",
+      "sceneId": "fire-04",
+      "x": 441.97,
+      "y": 369.32
+    },
+    {
+      "tile": 97,
+      "id": "fire-04-097",
+      "sceneId": "fire-04",
+      "x": 499.68,
+      "y": 327.7
+    },
+    {
+      "tile": 98,
+      "id": "fire-04-098",
+      "sceneId": "fire-04",
+      "x": 550.37,
+      "y": 279.05
+    },
+    {
+      "tile": 99,
+      "id": "fire-04-099",
+      "sceneId": "fire-04",
+      "x": 548.84,
+      "y": 208.72
+    },
+    {
+      "tile": 100,
+      "id": "fire-04-100",
+      "sceneId": "fire-04",
+      "x": 530.0,
+      "y": 140.0
+    }
+  ],
+  "npcSpots": [
+    {
+      "npc": "igni_rocket_core",
+      "tile": 80,
+      "sceneId": "fire-04",
+      "x": 400,
+      "y": 590,
+      "w": 260,
+      "h": 300,
+      "note": "伊格尼與火箭核心空地；保留伊格尼站位，背景沿路為科學儀器、無人機與機械手臂，最上方發射台保留一枚主火箭"
+    },
+    {
+      "npc": "repair_area",
+      "tile": 90,
+      "sceneId": "fire-04",
+      "x": 820,
+      "y": 250,
+      "w": 240,
+      "h": 200,
+      "note": "修復區平坦空地；控制台與管線在空地上方／外側"
+    },
+    {
+      "npc": "launch_pad",
+      "tile": 100,
+      "sceneId": "fire-04",
+      "x": 20,
+      "y": 50,
+      "w": 360,
+      "h": 300,
+      "note": "最上方主發射台與唯一主火箭；平台完整位於畫面內，其餘沿路設施為科學儀器、無人機與機械手臂"
+    }
+  ],
+  "safeZones": [
+    {
+      "sceneId": "all",
+      "x": 0,
+      "y": 1130,
+      "w": 180,
+      "h": 220
+    },
+    {
+      "sceneId": "all",
+      "x": 1000,
+      "y": 1170,
+      "w": 80,
+      "h": 180
+    }
+  ],
+  "coordinateChanges": [
+    {
+      "tile": 94,
+      "before": {
+        "x": 503,
+        "y": 466
+      },
+      "after": {
+        "x": 503,
+        "y": 468
+      },
+      "comparedWithTile": 97,
+      "distanceBeforePx": 138.34,
+      "distanceAfterPx": 140.34,
+      "reason": "拉開第 94 與 97 格的中心距離至 140px 以上。"
+    }
+  ]
+}

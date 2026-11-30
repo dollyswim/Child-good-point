@@ -297,14 +297,14 @@
   /**
    * 火島（2026-11-28 第 0 批骨架；計畫 docs/fire/FIRE_ISLAND_PLAN.md）：比照水島 4 張場景。
    * FIRE_OPEN＝false：還沒開放給孩子；預覽用 window.__cgpFireOpen 或這台裝置 localStorage「cgp-fire-trial」＝1。
-   * S1、S2 是正式圖；S3、S4 正式圖到之前先用第 A 節草圖（draft03／draft04），座標也是草圖座標。
+   * S1～S4 都是正式圖與正式座標（2026-11-30 S3、S4 換上）。
    */
   var FIRE_OPEN = false;
   var fireTrial = false;
   try { fireTrial = !FIRE_OPEN && !!(root.localStorage && root.localStorage.getItem('cgp-fire-trial') === '1'); } catch (e) { fireTrial = false; }
   var fireOn = !!FIRE_DATA && waterOn && (FIRE_OPEN || !!flagRoot.__cgpFireOpen || fireTrial) && !flagRoot.__cgpFireClosed;
   var FIRE_SCENES = [['fire-01', '港口村莊', 0, 20, 'images/fire/map/scene01.webp'], ['fire-02', '山坡農園', 21, 40, 'images/fire/map/scene02.webp'],
-    ['fire-03', '火山峭壁', 41, 65, 'images/fire/map/draft03.webp'], ['fire-04', '秘密基地', 66, 100, 'images/fire/map/draft04.webp']].map(function (r) {
+    ['fire-03', '火山峭壁', 41, 65, 'images/fire/map/scene03.webp'], ['fire-04', '秘密基地', 66, 100, 'images/fire/map/scene04.webp']].map(function (r) {
     return { id: r[0], name: r[1], from: r[2], to: r[3], stripY: 0, available: true, background: { webp: r[4], jpg: r[4] }, size: { width: 1080, height: 1350 } };
   });
   // 火島格子類型（主線格 5、30、55、80、90 底層為一般格；危險格 hazard：停在格上才觸發）

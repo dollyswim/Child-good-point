@@ -1,0 +1,237 @@
+{
+  "schemaVersion": "fire-1.0",
+  "coordinateSystem": {
+    "origin": "top-left",
+    "xDirection": "right",
+    "yDirection": "down",
+    "unit": "px",
+    "sceneWidth": 1080,
+    "sceneHeight": 1350
+  },
+  "scenes": [
+    {
+      "sceneId": "fire-03",
+      "file": "fire_scene03.png",
+      "name": "火山峭壁",
+      "from": 41,
+      "to": 65
+    }
+  ],
+  "tiles": [
+    {
+      "tile": 41,
+      "id": "fire-03-041",
+      "sceneId": "fire-03",
+      "x": 350.0,
+      "y": 1240.0
+    },
+    {
+      "tile": 42,
+      "id": "fire-03-042",
+      "sceneId": "fire-03",
+      "x": 419.08,
+      "y": 1220.13
+    },
+    {
+      "tile": 43,
+      "id": "fire-03-043",
+      "sceneId": "fire-03",
+      "x": 488.28,
+      "y": 1200.67
+    },
+    {
+      "tile": 44,
+      "id": "fire-03-044",
+      "sceneId": "fire-03",
+      "x": 557.17,
+      "y": 1180.13,
+      "hazard": "lava-fissure"
+    },
+    {
+      "tile": 45,
+      "id": "fire-03-045",
+      "sceneId": "fire-03",
+      "x": 621.62,
+      "y": 1158.71
+    },
+    {
+      "tile": 46,
+      "id": "fire-03-046",
+      "sceneId": "fire-03",
+      "x": 684.36,
+      "y": 1132.77
+    },
+    {
+      "tile": 47,
+      "id": "fire-03-047",
+      "sceneId": "fire-03",
+      "x": 743.1,
+      "y": 1098.79
+    },
+    {
+      "tile": 48,
+      "id": "fire-03-048",
+      "sceneId": "fire-03",
+      "x": 795.94,
+      "y": 1056.24
+    },
+    {
+      "tile": 49,
+      "id": "fire-03-049",
+      "sceneId": "fire-03",
+      "x": 837.98,
+      "y": 1003.11
+    },
+    {
+      "tile": 50,
+      "id": "fire-03-050",
+      "sceneId": "fire-03",
+      "x": 863.5,
+      "y": 940.44
+    },
+    {
+      "tile": 51,
+      "id": "fire-03-051",
+      "sceneId": "fire-03",
+      "x": 869.66,
+      "y": 873.04
+    },
+    {
+      "tile": 52,
+      "id": "fire-03-052",
+      "sceneId": "fire-03",
+      "x": 851.12,
+      "y": 808.24
+    },
+    {
+      "tile": 53,
+      "id": "fire-03-053",
+      "sceneId": "fire-03",
+      "x": 804.51,
+      "y": 760.32
+    },
+    {
+      "tile": 54,
+      "id": "fire-03-054",
+      "sceneId": "fire-03",
+      "x": 743.87,
+      "y": 729.81
+    },
+    {
+      "tile": 55,
+      "id": "fire-03-055",
+      "sceneId": "fire-03",
+      "x": 681.42,
+      "y": 703.12
+    },
+    {
+      "tile": 56,
+      "id": "fire-03-056",
+      "sceneId": "fire-03",
+      "x": 622.73,
+      "y": 669.39
+    },
+    {
+      "tile": 57,
+      "id": "fire-03-057",
+      "sceneId": "fire-03",
+      "x": 586.15,
+      "y": 615.08
+    },
+    {
+      "tile": 58,
+      "id": "fire-03-058",
+      "sceneId": "fire-03",
+      "x": 584.05,
+      "y": 547.31
+    },
+    {
+      "tile": 59,
+      "id": "fire-03-059",
+      "sceneId": "fire-03",
+      "x": 575.0,
+      "y": 480.0,
+      "hazard": "rockfall"
+    },
+    {
+      "tile": 60,
+      "id": "fire-03-060",
+      "sceneId": "fire-03",
+      "x": 510,
+      "y": 442
+    },
+    {
+      "tile": 61,
+      "id": "fire-03-061",
+      "sceneId": "fire-03",
+      "x": 445,
+      "y": 425
+    },
+    {
+      "tile": 62,
+      "id": "fire-03-062",
+      "sceneId": "fire-03",
+      "x": 395,
+      "y": 370
+    },
+    {
+      "tile": 63,
+      "id": "fire-03-063",
+      "sceneId": "fire-03",
+      "x": 425,
+      "y": 305
+    },
+    {
+      "tile": 64,
+      "id": "fire-03-064",
+      "sceneId": "fire-03",
+      "x": 490,
+      "y": 270
+    },
+    {
+      "tile": 65,
+      "id": "fire-03-065",
+      "sceneId": "fire-03",
+      "x": 565,
+      "y": 260
+    }
+  ],
+  "npcSpots": [
+    {
+      "npc": "dongdong",
+      "tile": 55,
+      "sceneId": "fire-03",
+      "x": 150,
+      "y": 590,
+      "w": 360,
+      "h": 260,
+      "note": "咚咚平台；不畫石頭村莊模型"
+    },
+    {
+      "npc": "hidden_metal_door",
+      "tile": 65,
+      "sceneId": "fire-03",
+      "x": 620,
+      "y": 120,
+      "w": 160,
+      "h": 200,
+      "note": "通往 S4 的鐵門完整露出，門檻接向同一岩台上的平坦空地；路尾向內彎入岩台。"
+    }
+  ],
+  "safeZones": [
+    {
+      "sceneId": "all",
+      "x": 0,
+      "y": 1130,
+      "w": 180,
+      "h": 220
+    },
+    {
+      "sceneId": "all",
+      "x": 1000,
+      "y": 1170,
+      "w": 80,
+      "h": 180
+    }
+  ]
+}
