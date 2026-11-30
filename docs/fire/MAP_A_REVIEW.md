@@ -23,3 +23,4 @@
 - **S1 港口村莊（2026-11-25 家長確認通過）**：`images/fire/map/scene01.webp`（1080×1350，未放 SHELL，火島開放時第一次用到才下載）；座標 `docs/fire/fire_scene01_coordinates.json` 與草圖一致。奧提斯家門已緊貼第 5 格旁空地（第 3 點完成）。尚未接進 App。
 - **S2 山坡農園（2026-11-25 家長確認通過）**：`images/fire/map/scene02.webp`；座標 `docs/fire/fire_scene02_coordinates.json` 與草圖一致。巨大火山佔上半部、第 27 格岩漿支流橫過路面、第 30 格空地東側受損農田。尚未接進 App。
 - **S3 火山峭壁（2026-11-28 第一次交件）**：座標、空地、第 44 格岩縫岩漿、金屬門、咚咚平台都合格；**第 59 格滾過路面的碎石太小**（手機上約 1～2 像素），家長決定請 Codex 只修這一處，同時可以開始畫 S4。
+- **S3 第二次交件（2026-11-30）**：只改第 59 格附近（其他像素、格子座標都和第一次一樣）；5 顆碎石放大、滾過路面，手機上看得清楚 → **審查通過**。家長決定**等 S4 到了一起換上**；正式圖與座標先放 `art_inbox/fire/map/`（`scene03.webp`、`fire_scene03_coordinates.json`），換上時把座標檔放進 `data/fire/`、重跑 `tools/gen_board_fire.py`、`FIRE_SCENES` 的 draft03 改成 scene03。
