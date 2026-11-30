@@ -10,21 +10,24 @@
 ---
 
 ## 1. 咚咚（岩石巨怪）6 張
-**角色設定**：走路「咚咚咚」的岩石巨怪，**完全不會說話**；溫柔、有點寂寞，**不能看起來兇或像頭目**。
+**角色設定**：走路「咚咚咚」的岩石巨怪，**完全不會說話**；溫柔、有點寂寞、憨憨的，**不能看起來兇或像頭目**。
+**體型（2026-11-30 家長指定）**：一塊一塊大石頭組成的魁梧石巨人——寬厚的肩膀、粗壯的石頭大手臂和大拳頭、頭小小的嵌在兩肩中間、短短的腿；**眼睛憨呆一點、沒有嘴巴**。
+> ⚠️ 家長給的參考圖是某款手機遊戲的角色，**不要把那張圖給 Gemini**，也不要寫遊戲或角色名稱；只用下面的文字描述體型，避免畫出別人的角色（例如發光的粉紅眼睛、同樣的臉）。
+
 **共同描述（每張都貼）**
-> 一隻可愛的岩石巨怪，身體是圓滾滾的深灰紫色玄武岩，表面有幾塊小青苔和細小裂紋，頭小小的、身體大大的，粗短的手腳像石頭堆成的，小小的溫柔圓眼睛，看起來很溫和、有點害羞，一點都不兇。霧面黏土質感的 3D 兒童遊戲角色，柔和明亮的攝影棚打光，全身、置中，純白背景，沒有陰影、沒有光暈、沒有文字。正方形 2000×2000。
-> A cute rock giant, a big round body made of dark grey-purple basalt with a few small moss patches and tiny cracks, a small head on a big body, short chunky arms and legs like stacked stones, small gentle round eyes, kind and a little shy, not scary at all. Matte clay-textured 3D children's game character, soft bright studio lighting, full body, centered, plain white background, no shadow, no glow, no text. Square 2000×2000.
+> 一隻可愛的岩石巨人，全身是一塊一塊圓角大石頭組成的，深灰紫色玄武岩，表面有幾塊小青苔和細小裂紋。魁梧的體型：寬厚的肩膀、兩隻粗壯的石頭大手臂和大大的石頭拳頭、小小的頭嵌在兩肩中間、短短的腿。臉上**沒有嘴巴**，只有兩顆圓圓的小眼睛，眼神憨憨呆呆的、有點迷糊，看起來很溫和、一點都不兇。霧面黏土質感的 3D 兒童遊戲角色，柔和明亮的攝影棚打光，全身、置中，純白背景，沒有陰影、沒有光暈、沒有文字。正方形 2000×2000。
+> A cute rock giant made of big rounded stone blocks, dark grey-purple basalt with a few small moss patches and tiny cracks. A bulky build: broad shoulders, two thick stone arms with big stone fists, a small head sitting low between the shoulders, short legs. **No mouth** on the face, just two small round eyes with a dopey, slightly dazed, goofy look; gentle and not scary at all. Matte clay-textured 3D children's game character, soft bright studio lighting, full body, centered, plain white background, no shadow, no glow, no text. Square 2000×2000.
 
 | 檔名 | 用在 | 中文 | English |
 |---|---|---|---|
 | dongdong_stack | 第一幕 | 背對畫面、稍微側身，雙手捧著一塊石頭，小心地疊到一小堆石頭上 | Seen from behind and slightly to the side, holding a stone with both hands, carefully stacking it on a small pile of stones |
-| dongdong_sad | 第一幕 | 低著頭、肩膀垂下，嘴巴微張像在低低地吼一聲，看起來很受傷、很難過（不是生氣） | Head down, shoulders drooping, mouth slightly open as if letting out a low sad growl, looking hurt and sad (not angry) |
+| dongdong_sad | 第一幕 | 低著頭、大肩膀垂下、兩隻大手垂在身邊，眼睛半垂、眉頭往下，看起來很受傷、很難過（不是生氣；沒有嘴巴，低吼由旁白和音效表現） | Head down, big shoulders drooping, arms hanging down, eyes half-lowered with sad brows, looking hurt and sad (not angry; no mouth) |
 | dongdong_fix | 第二幕 | 彎下腰，用大大的手指很小心地扶正一個戴草帽的小石像 | Bending down, very gently setting a tiny straw-hat stone figure upright with its big fingers |
-| dongdong_shake | 第四幕 | 正面，輕輕搖頭（頭微微歪向一邊、有一兩條表示搖頭的短弧線），表情委屈但溫和 | Facing forward, gently shaking its head (head tilted slightly, one or two short motion arcs), a wronged but gentle expression |
+| dongdong_shake | 第四幕 | 正面，輕輕搖頭（頭微微歪向一邊、有一兩條表示搖頭的短弧線），眼神委屈又憨憨的 | Facing forward, gently shaking its head (head tilted slightly, one or two short motion arcs), a wronged but gentle expression |
 | dongdong_nod | 第四幕取名 | 回頭看、歪著頭、輕輕點頭，表情開心又害羞 | Looking back over its shoulder, head tilted, gently nodding, happy and shy |
 | dongdong_lead | 第 56～65 格帶路 | 側身，一隻手指著前方的山路，像在說「這邊走」 | Side view, one arm pointing ahead along a path, as if saying "this way" |
 
-**禁止**：張大嘴咆哮、尖牙、紅眼睛、拿武器、舉起石頭作勢要丟、任何文字或對話框。
+**禁止**：嘴巴、牙齒、發光或紅色／粉紅色的眼睛、皺眉瞪人、握拳擺出要打人的姿勢、拿武器、舉起石頭作勢要丟、任何文字或對話框。
 
 ## 2. 第 55 格：石頭村莊場景（1 張）
 規格：**橫式 4:3，1600×1200**，不是白底，是完整場景；畫風和火島 S3 火山峭壁地圖一致（附 `images/fire/map/scene03.webp` 當參考）。
@@ -44,5 +47,5 @@
 
 ## 4. 成就徽章「咚咚的朋友」（1 張）
 規格：比照現有徽章（附 `images/badges/badge_waterHero.webp`、`badge_lavaKing.webp` 當參考），正方形，**透明或純白背景**，徽章本身沒有文字。
-> 一枚圓形的金色徽章，外圈是溫暖的火山橘紅色緞帶和小石頭裝飾，中間是可愛的岩石巨怪咚咚和小火山蜥蜴洛洛肩並肩、開心地笑，旁邊有一顆小愛心。霧面黏土質感 3D，和其他成就徽章同一種風格，沒有文字。
+> 一枚圓形的金色徽章，外圈是溫暖的火山橘紅色緞帶和小石頭裝飾，中間是可愛的岩石巨人咚咚（大石頭組成的魁梧身體、沒有嘴巴、憨憨的圓眼睛）和小火山蜥蜴洛洛肩並肩、開心地笑，旁邊有一顆小愛心。霧面黏土質感 3D，和其他成就徽章同一種風格，沒有文字。
 > A round golden badge with a warm volcanic orange-red ribbon and small stone decorations around the rim; in the center, the cute rock giant Dongdong and the little volcano lizard Lolo side by side, smiling happily, with a small heart. Matte clay-textured 3D, same style as the other achievement badges, no text.
