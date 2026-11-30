@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.30-279';
+  var APP_VERSION = '2026.11.30-281';
   var store;
   try {
     store = new CGP.Store();
@@ -2217,6 +2217,7 @@
       var t = board.tiles[path[i]], p = worldXY(regionOf(board, t), t);
       if (board.scenes) {   // 水島：走到另一個場景 → 淡出、換場景、淡入（約 0.4 秒，不多算格子）
         var wd = document.getElementById('map-world');
+        if (board.id === 'fire' && i > 0 && path[i - 1] === 65 && path[i] === 66) await FIRE.fireDoorStop(child);   // 火島：第 65 格金屬門的對話在 S3 播完才進 S4
         if (wd && wd.dataset.scene !== t.regionId) { await switchScene(child, path[i]); pawn = document.getElementById('pawn'); if (!pawn) return; }
         ui.pawnHold = { childId: child.id, n: path[i] };
       }

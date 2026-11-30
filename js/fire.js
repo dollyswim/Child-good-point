@@ -28,7 +28,7 @@
       { id: 'dirt_clod', name: '土塊', hint: '這是土塊，一捏就碎了。' },
       { id: 'broken_crop', name: '斷掉的葡萄藤', hint: '這是被砸斷的葡萄藤……好可憐。' }
     ];
-    var ALL_ART = ['images/fire/map/otis_door.webp'].concat(Object.keys(FIRE_NPC).filter(function (k) { return k !== 'otisPeek' && k !== 'otisClose' && k.indexOf('dd') !== 0; }).map(function (k) { return FIRE_NPC[k]; })).concat(FIELD_ITEMS.map(function (it) { return I + it.id + '.webp'; }));
+    var ALL_ART = ['images/fire/map/otis_door.webp', 'images/fire/task/field_find.webp'].concat(Object.keys(FIRE_NPC).filter(function (k) { return k !== 'otisPeek' && k !== 'otisClose' && k.indexOf('dd') !== 0; }).map(function (k) { return FIRE_NPC[k]; })).concat(FIELD_ITEMS.map(function (it) { return I + it.id + '.webp'; }));
 
     var BATCH3_ART = ['ddStack', 'ddSad', 'ddFix', 'ddShake', 'ddNod', 'ddLead'].map(function (k) { return FIRE_NPC[k]; }).concat([VILLAGE.bg, VILLAGE.up, VILLAGE.fallen, VILLAGE.stone]);
 
@@ -133,10 +133,22 @@
       var list = visited.filter(function (n, i) { return FIRE_NOTES[n] && visited.indexOf(n) === i; });
       for (var i = 0; i < list.length; i++) {
         var F = FIRE_NOTES[list[i]];
-        if (!store.markFireNote(child.id, F.id)) continue;
-        var rows = F.lines || [[F.who, F.k, F.text]];
-        await talkSeq(rows.map(function (r) { return line(r[0] === 'me' ? WHO.me(child) : r[0] === 'giant' ? WHO.giant(r[1], true) : WHO.lolo(r[1]), r[2]); }));
+        await playNote(child, F);
       }
+    }
+    async function playNote(child, F) {
+      if (!store.markFireNote(child.id, F.id)) return;
+      var rows = F.lines || [[F.who, F.k, F.text]];
+      await talkSeq(rows.map(function (r) { return line(r[0] === 'me' ? WHO.me(child) : r[0] === 'giant' ? WHO.giant(r[1], true) : WHO.lolo(r[1]), r[2]); }));
+    }
+    /**
+     * 2026-11-30 家長：第 65 格（S3 最後一格）金屬門的對話要在 S3 播完，才進第 4 張地圖。
+     * 移動時從第 65 格要走到第 66 格（換場景）之前呼叫：還沒看過就先停在第 65 格播完。
+     */
+    async function fireDoorStop(child) {
+      var p = store.getPlayer(child.id);
+      if (p.island !== 'fire' || noStory() || !FIRE_NOTES[65]) return;
+      await playNote(child, FIRE_NOTES[65]);
     }
 
     /** 火島任務入口（runStory 遇到火島時改走這裡）：每一關自己完成資料寫入 */
@@ -215,9 +227,9 @@
      * - 端詳到奇怪的黑塊：閃一下 →「邊緣平平的……好像被切過一樣！」→ 收進背包
      */
     // 2026-11-29 家長第二次調整：放大鏡縮小一半、田裡 10 樣東西（可以重複）、黑塊要找到 3 塊才完成、東西再小一點
-    // 背景：新背景（docs/fire/FIND_BG_PROMPT.md，Gemini）到貨前，先用 S2 地圖那片受損的田；到貨後把 FIELD_BG 換成整張圖、FIELD_AREA 放寬
-    var FIELD_BG = { src: 'images/fire/map/scene02.webp', size: 225, x: 71.7, y: 48.5 };   // 地圖座標 x 430～910、y 480～840（4:3）
-    var FIELD_AREA = [[20, 90, 22, 48], [32, 90, 48, 60], [46, 88, 60, 72]];   // 可以放東西的範圍 [x0, x1, y0, y1]（畫面百分比；避開石板路、岩石、岩漿）
+    // 背景：2026-11-30 換上家長 Gemini 新背景（docs/fire/FIND_BG_PROMPT.md）：整張都是熱鬧的田地，東西可以撒滿整張（留邊 6%）
+    var FIELD_BG = { src: 'images/fire/task/field_find.webp', size: 100, x: 50, y: 50 };
+    var FIELD_AREA = [[6, 94, 8, 92]];   // 可以放東西的範圍 [x0, x1, y0, y1]（畫面百分比）
     var FIELD_COUNT = 10, BLOCK_GOAL = 3;
     var LENS = { d: 0.21, zoom: 2.3 };   // 放大鏡直徑＝畫面寬度 21%、放大 2.3 倍
     /** 這一局的 10 樣東西：黑塊 3 塊＋其他 4 種各 1 樣＋隨機再 3 樣；位置隨機、互相不重疊、稍微轉個角度 */
@@ -340,7 +352,7 @@
       return {
         el: el, play: play,
         pose: function (k) { giant.src = FIRE_NPC['dd' + k]; giant.classList.remove('bump'); void giant.offsetWidth; giant.classList.add('bump'); },
-        inset: function (html) { if (!html) { inset.hidden = true; inset.innerHTML = ''; return; } inset.hidden = false; inset.innerHTML = html; },
+        inset: function (html, pos) { inset.className = 'fv-inset' + (pos ? ' ' + pos : ''); if (!html) { inset.hidden = true; inset.innerHTML = ''; return; } inset.hidden = false; inset.innerHTML = html; },
         say: function (t) { say.textContent = t || ''; },
         shake: function () { if (A.reduceMotion) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); },
         close: function () { el.remove(); }
@@ -440,10 +452,15 @@
           await talkSeq([line(WHO.lolo('Worried'), '等等，我們剛剛就是這樣嚇到牠的……換個方式問吧。')]);
         }
         await talkSeq([line(WHO.lolo('Happy'), '嘿，我從來沒看過有誰能把村子排得這麼可愛！'), line(WHO.lolo('Happy'), '你一定很喜歡這個村子……田裡的怪石頭，是你丟的嗎？')]);
-        V.pose('Shake'); V.inset('<span class="fv-pair"><img src="' + VILLAGE.stone + '" alt="" draggable="false"><img src="' + VILLAGE.block + '" alt="" draggable="false"></span>');
-        await talkSeq([narr('Shake', '（岩石巨怪搖搖頭，把一顆自己的石頭和黑塊放在一起，比給你們看）'), line(me, '真的不一樣耶！'),
-          line(me, '對不起，我們聽信傳聞，沒先問清楚就誤會你了。'), line(WHO.lolo('Worried'), '我也對不起你。那你知道這些黑塊是從哪裡來的嗎？')]);
-        V.inset(''); V.pose('Lead');
+        // 2026-11-30 家長：旁白「搖搖頭，把石頭和黑塊放在一起」出來之後，比較圖才出現，放在畫面中央（不要和咚咚疊在一起）
+        V.pose('Shake');
+        var cmpTalk = talkSeq([narr('Shake', '（岩石巨怪搖搖頭，把一顆自己的石頭和黑塊放在一起，比給你們看）'), line(me, '真的不一樣耶！')]);
+        await sleep(A.reduceMotion ? 100 : 700);
+        V.inset('<span class="fv-pair" data-testid="fv-pair"><img src="' + VILLAGE.stone + '" alt="咚咚的石頭" draggable="false"><img src="' + VILLAGE.block + '" alt="奇怪的黑塊" draggable="false"></span>', 'center');
+        await cmpTalk;
+        V.inset('');   // 2026-11-30 家長：「真的不一樣耶！」之後比較圖消失
+        await talkSeq([line(me, '對不起，我們聽信傳聞，沒先問清楚就誤會你了。'), line(WHO.lolo('Worried'), '我也對不起你。那你知道這些黑塊是從哪裡來的嗎？')]);
+        V.pose('Lead');
         await talkSeq([narr('Lead', '（岩石巨怪指了指山路，轉身往上走：咚……咚……咚……）'), line(WHO.lolo('Happy'), '你走路會發出咚咚咚的聲音……我們可以叫你「咚咚」嗎？')]);
         V.pose('Nod');
         await talkSeq([narr('Nod', '（巨怪回頭，歪著頭，輕輕點了點頭）', true), line(me, '咚咚，謝謝你願意帶我們去找！')]);
@@ -454,6 +471,6 @@
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock };   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, fireDoorStop: fireDoorStop };   // findBlock：家長試玩 #find-test
   };
 })();

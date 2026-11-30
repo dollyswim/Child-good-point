@@ -1179,14 +1179,34 @@ async function main() {
     await q.locator('#water-talk [data-talk]').first().click();
     assert.deepEqual(await say(1), ['洛洛：等等，我們剛剛就是這樣嚇到牠的……換個方式問吧。']);
     await say(1);   // 這次選「先關心牠，再溫柔地問問看」
-    const act4 = await say(10);
+    const act4a = await say(2);
+    await q.waitForSelector('#water-talk .we-line:text("岩石巨怪搖搖頭")');
+    assert.equal(await q.locator('[data-testid=fv-pair]').count(), 0, '旁白出來前還沒有比較圖');
+    await q.waitForSelector('.fv-inset.center [data-testid=fv-pair]');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-dd-pair.png') });
+    const act4b = await say(2);   // 旁白＋「真的不一樣耶！」
+    await q.waitForSelector('[data-testid=fv-pair]', { state: 'detached', timeout: 3000 });   // 「真的不一樣耶！」之後比較圖消失
+    assert.equal(await q.locator('#water-talk .we-line').innerText(), '對不起，我們聽信傳聞，沒先問清楚就誤會你了。', '比較圖消失後才接道歉');
+    const act4 = act4a.concat(act4b, await say(6));
     assert.equal(act4[2], '岩石巨怪：（岩石巨怪搖搖頭，把一顆自己的石頭和黑塊放在一起，比給你們看）');
     assert.equal(act4[7], '洛洛：你走路會發出咚咚咚的聲音……我們可以叫你「咚咚」嗎？');
     assert.equal(act4[8], '咚咚：（巨怪回頭，歪著頭，輕輕點了點頭）');
     await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.dongdong, kid, { timeout: 10000 });
     assert.deepEqual(await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [p.fire.friend, s.getStarBalance(cid), !!document.getElementById('fire-village')]; }, kid), [true, stars0 + 3, false]);
     assert.ok(await q.evaluate((cid) => window.__cgpStore.getAchievements(cid).some((a) => a.id === 'dongdongFriend' && a.done), kid), '成就「咚咚的朋友」');
-    console.log('✔ 火島第 3 批：沿路短句、第 55 格四幕（偷看石頭村莊、黑塊比一比、選怎麼問、取名咚咚）⭐3、咚咚的朋友');
+    // 第 65 格金屬門：從第 63 格擲到第 67 格 → 先停在 S3 第 65 格播完 5 句，才換到 S4
+    await q.waitForFunction(() => !document.querySelector('#water-talk') && !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
+    await q.evaluate(() => { const d = document.querySelector('#confirm[open] [data-yes]'); if (d) d.click(); });
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); s.setPlayerTile(cid, 63); p.fire.seen.n63 = true; s.save(); s.random = () => 3.5 / 12; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.click('.dice-btn.d12');
+    await q.waitForSelector('#water-talk [data-talk]', { timeout: 15000 });
+    assert.equal(await q.locator('#map-world').getAttribute('data-scene'), 'fire-03', '金屬門對話時還在第 3 張地圖');
+    assert.equal(await q.locator('#pawn').getAttribute('data-pos'), '65');
+    const door = await say(5);
+    assert.deepEqual([door[0], door[4]], ['洛洛：岩石後面……有一扇金屬門！', '小安：我們三個一起進去看看吧！']);
+    await q.waitForFunction(() => document.querySelector('#map-world').getAttribute('data-scene') === 'fire-04', null, { timeout: 10000 });
+    console.log('✔ 火島第 3 批：沿路短句、第 55 格四幕（偷看石頭村莊、黑塊比一比、選怎麼問、取名咚咚）⭐3、咚咚的朋友；第 65 格金屬門在 S3 播完才進 S4');
     await c.close();
   }
 

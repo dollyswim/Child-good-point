@@ -2947,3 +2947,4 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fv-say { margin: 0; min-height: 1.4em; text-align: center; color: #fff6dd; font-weight: 800; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
 .fire-dongdong { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .fv-giant.bump, .fv-spot, .fv-inset, .fire-village.shake .fv-box { animation: none; } }
+.fv-inset.center { left: 50%; top: 50%; bottom: auto; width: 62%; aspect-ratio: 2 / 1; transform: translate(-50%, -50%); z-index: 2; }   /* 第四幕：石頭和黑塊比較圖放畫面中央 */
