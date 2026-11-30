@@ -1106,6 +1106,7 @@ async function main() {
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-look-ok.png') });
     await q.click('[data-ff-ok]');
     const after = await talkThrough(4);
+    assert.equal(after[0], '小安：這些黑塊的邊邊都好平……真的是石頭嗎？');
     assert.equal(after[3], '米斯：好吧……你們要小心一點，說不定牠會攻擊你們。');
     await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.farm, kid, { timeout: 10000 });
     assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.fire.block, window.__cgpStore.getStarBalance(cid)]; }, kid), [true, stars0 + 6]);

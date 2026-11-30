@@ -157,7 +157,7 @@
       store.setFireFlag(child.id, 'block', true);
       toast('🎒 「奇怪的黑塊」收進背包了！（故事物品）', 'pos');
       await talkSeq([
-        line(WHO.me(child), '這個黑塊的邊邊好平……真的是石頭嗎？'),
+        line(WHO.me(child), '這些黑塊的邊邊都好平……真的是石頭嗎？'),
         line(WHO.lolo('Happy'), '先收著吧，說不定以後用得到。'),
         line(WHO.lolo('Happy'), '不然我們帶著這些，去問問岩石巨怪吧！'),
         line(WHO.mis('Worried'), '好吧……你們要小心一點，說不定牠會攻擊你們。')
