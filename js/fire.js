@@ -19,6 +19,10 @@
       ddStack: N + 'dongdong_stack.webp', ddSad: N + 'dongdong_sad.webp', ddFix: N + 'dongdong_fix.webp',
       ddShake: N + 'dongdong_shake.webp', ddNod: N + 'dongdong_nod.webp', ddLead: N + 'dongdong_lead.webp'
     };
+    // 2026-12-01 第 4 批＋第 1 天：伊格尼 4 個表情、基地核心場景、飛行夾爪、回收車
+    var IGNI = { rage: N + 'igni_rage.webp', annoyed: N + 'igni_annoyed.webp', sorry: N + 'igni_sorry.webp', calm: N + 'igni_calm.webp' };
+    var CORE = { bg: 'images/fire/task/base_core.webp', droneOpen: I + 'drone_open.webp', droneHold: I + 'drone_hold.webp', cart: I + 'recycle_cart.webp', field: 'images/fire/task/field_find.webp' };
+    var BATCH4_ART = [IGNI.rage, IGNI.annoyed, IGNI.sorry, IGNI.calm, CORE.bg, CORE.droneOpen, CORE.droneHold, CORE.cart, CORE.field];
     var VILLAGE = { bg: 'images/fire/task/stone_village.webp', up: I + 'statue_up.webp', fallen: I + 'statue_fallen.webp', stone: I + 'dongdong_stone.webp', block: I + 'black_block.webp' };
     // 第 30 格田裡的東西（ok＝要找的奇怪黑塊；hint＝點錯時的溫和提示）
     var FIELD_ITEMS = [
@@ -38,17 +42,20 @@
       mis: function (k) { return { who: '米斯', img: FIRE_NPC['mis' + k] }; },
       rumo: function (k) { return { who: '魯莫', img: FIRE_NPC['rumo' + k] }; },
       // 咚咚不說話：對話框只放旁白（括號），頭像是牠的姿勢；取名前叫「岩石巨怪」
+      // 伊格尼：冷靜下來自我介紹之前叫「發明家」（第 66～79 格、第 80 格開頭都不提名字）
+      igni: function (k, named) { return { who: named ? '伊格尼' : '發明家', img: IGNI[k] }; },
       giant: function (k, named) { return { who: named ? '咚咚' : '岩石巨怪', img: FIRE_NPC['dd' + k] }; },
       me: function (child) { return { who: child.name, img: 'images/characters/v2/' + charIdOf(child) + '.webp', me: true }; }
     };
     function noStory() { return !!window.__cgpNoStory; }
 
     /** 火島圖片提前下載：在火島第 40 格以前，背景下載這兩批會用到的角色與物件（每張都很小） */
-    var preloaded = false, preloaded3 = false;
+    var preloaded = false, preloaded3 = false, preloaded4 = false;
     function firePreload(board, player) {
       if (!board || board.id !== 'fire') return;
       if (!preloaded && player.pos <= 40) { preloaded = true; A.preloadImages(ALL_ART, 15000); }
       if (!preloaded3 && player.pos >= 33 && player.pos <= 65) { preloaded3 = true; A.preloadImages(BATCH3_ART, 15000); }   // 第 3 批：第 33 格起先下載
+      if (!preloaded4 && player.pos >= 60 && player.pos <= 80) { preloaded4 = true; A.preloadImages(BATCH4_ART, 15000); }   // 第 4 批：第 60 格起先下載
     }
 
     // 2026-11-30 家長：洛洛原本站在第 1 格旁的預留空地（x 360、y 1250），太靠左下角、被商店按鈕擋住 → 移到起點畫面的正中間（港口大岩石右邊）
@@ -122,6 +129,12 @@
       57: { id: 'n57', who: 'me', text: '咚咚指著地上……這裡也有一塊黑塊！' },
       60: { id: 'n60', who: 'lolo', k: 'Worried', text: '這些碎片越往上越多，好像是從山上面來的。' },
       63: { id: 'n63', who: 'me', text: '這些碎片跟岩石不一樣，也不像咚咚身上的石頭。' },
+      // 2026-12-01 第 4 批（第 66～79 格：三個人走進基地，越看越像人造的機器；不提伊格尼、火星）
+      66: { id: 'n66', who: 'me', text: '哇！好長的金屬通道，到處都是管子！' },
+      68: { id: 'n68', who: 'lolo', k: 'Worried', text: '牆上的燈一閃一閃的……裡面可能有人。' },
+      70: { id: 'n70', lines: [['giant', 'Lead', '（咚咚撿起地上一塊黑塊，和牆上的金屬板比了比）'], ['me', '', '咚咚找到的黑塊，跟牆上的金屬板一模一樣！']] },
+      74: { id: 'n74', who: 'lolo', k: 'Worried', text: '這裡到處都是機器……不像是天然的山洞。' },
+      78: { id: 'n78', who: 'me', text: '前面傳來「轟——」的聲音，就是我們在村子裡聽到的那種！' },
       // 第 65 格：岩石後面的金屬門（經過就播、沒有星星；2026-11-30 家長選）。不提基地主人、伊格尼、火箭、火星
       65: { id: 'n65', lines: [['lolo', 'Worried', '岩石後面……有一扇金屬門！'], ['me', '', '火山裡怎麼會有門？'], ['lolo', 'Happy', '我在火島住這麼久，從來不知道這裡有門……'],
         ['giant', 'Lead', '（咚咚走到門邊，回頭等你們）'], ['me', '', '我們三個一起進去看看吧！']] }
@@ -156,6 +169,7 @@
       if (id === 'otis') return fireOtis(child);
       if (id === 'farm') return fireFarm(child);
       if (id === 'dongdong') return fireDongdong(child);
+      if (id === 'igniDay1') return fireDay1(child);
     }
     function fireDone(child, id) {
       var first = store.completeStory(child.id, id);
@@ -470,6 +484,305 @@
       store.setFireFlag(child.id, 'friend', true);
       fireDone(child, 'dongdong');
       if (A.announceAchievements) A.announceAchievements(child.id);
+    }
+
+
+    // ---------- 第 80 格三日篇章第 1 天：伊格尼和火箭 ＋ A 飛行夾爪 ＋ B 冷卻讀值（2026-12-01；台詞 docs/fire/BATCH4_STORYBOARD.md 家長定稿）----------
+    var CORE_GAP = { x: 49.5, y: 39.4 };   // 基地場景（第 3 版）火箭外殼缺口的中心（畫面百分比）
+    function coreStage() {
+      var el = document.createElement('div');
+      el.className = 'fire-village fire-core'; el.id = 'fire-core'; el.setAttribute('aria-label', '秘密基地的火箭');
+      el.innerHTML = '<div class="fv-box"><div class="fv-scene fc-scene" style="background-image:url(' + CORE.bg + ')">' +
+        '<img class="fc-fit" id="fc-fit" src="' + VILLAGE.block + '" alt="" hidden draggable="false">' +
+        '<img class="fc-dd" id="fc-dd" src="' + FIRE_NPC.ddLead + '" alt="咚咚" draggable="false">' +
+        '<img class="fc-igni" id="fc-igni" src="' + IGNI.annoyed + '" alt="發明家" draggable="false">' +
+        '<div class="fc-thermo" id="fc-thermo" hidden><div class="fc-bar"><i class="fc-mark" id="fc-mark"></i></div>' +
+        '<div class="fc-lv"><button type="button" data-temp="10" data-testid="temp-10">10 暴怒</button><button type="button" data-temp="5" data-testid="temp-5">5 煩躁</button><button type="button" data-temp="1" data-testid="temp-1">1 平靜</button></div></div>' +
+        '<div class="fv-play" id="fc-play"></div></div><p class="fv-say" id="fc-say" aria-live="polite"></p></div>';
+      document.body.appendChild(el);
+      var igni = el.querySelector('#fc-igni'), dd = el.querySelector('#fc-dd'), th = el.querySelector('#fc-thermo'), mark = el.querySelector('#fc-mark'), say = el.querySelector('#fc-say');
+      var V = {
+        el: el, play: el.querySelector('#fc-play'), temp: 10,
+        igni: function (k) { if (igni.getAttribute('src') !== IGNI[k]) { igni.src = IGNI[k]; igni.classList.remove('bump'); void igni.offsetWidth; igni.classList.add('bump'); } },
+        dd: function (k) { dd.src = FIRE_NPC['dd' + k]; },
+        say: function (t) { say.textContent = t || ''; },
+        shake: function () { if (A.reduceMotion) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); },
+        thermo: function (on) { th.hidden = !on; el.classList.toggle('thermo-on', !!on); },
+        /** 情緒溫度：10 暴怒（紅）→ 5 煩躁（黃）→ 1 平靜（綠）；伊格尼的表情跟著換（8 以上暴怒、4～7 煩躁、3 以下冷靜） */
+        setTemp: function (t) {
+          V.temp = t; mark.style.top = ((10 - t) / 9 * 100).toFixed(1) + '%';
+          V.igni(t >= 7.5 ? 'rage' : t > 3.5 ? 'annoyed' : 'calm');
+        },
+        close: function () { el.remove(); }
+      };
+      V.setTemp(10); V.igni('annoyed');
+      return V;
+    }
+    /** 觀察情緒溫度：點溫度計上的 10／5／1；點錯由洛洛溫和提示、再選一次 */
+    function observeTemp(V, target, hints) {
+      return new Promise(function (resolve) {
+        V.say('看看伊格尼的臉和身體，點溫度計選選看！');
+        V.el.classList.add('ask-temp');
+        var busy = false, lv = V.el.querySelector('.fc-lv');
+        lv.onclick = async function (e) {
+          var b = e.target.closest('[data-temp]');
+          if (!b || busy) return;
+          var v = Number(b.getAttribute('data-temp'));
+          if (v === target) { lv.onclick = null; V.el.classList.remove('ask-temp'); V.say(''); resolve(); return; }
+          busy = true;
+          await talkSeq([line(WHO.lolo('Worried'), hints[v])]);
+          busy = false;
+        };
+      });
+    }
+    /** 一起深呼吸 n 次：按住泡泡＝吸氣（變大）、放開＝吐氣（變小）；溫度從 from 慢慢降到 to */
+    function breathe(V, n, from, to) {
+      return new Promise(function (resolve) {
+        V.play.innerHTML = '<button type="button" class="fc-bubble" id="fc-bubble" data-testid="fc-bubble" aria-label="按住吸氣，放開吐氣"><span>按住</span></button>';
+        var b = V.play.querySelector('#fc-bubble'), label = b.querySelector('span'), done = 0, t0 = 0;
+        V.say('深呼吸 0 / ' + n + '：按住泡泡吸氣，放開吐氣');
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); t0 = performance.now(); b.classList.add('in'); label.textContent = '吸氣……'; try { b.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能按 */ } });
+        function up() {
+          if (!t0) return;
+          var held = performance.now() - t0; t0 = 0;
+          b.classList.remove('in');
+          if (held < 600) { label.textContent = '按久一點'; V.say('要按久一點，慢慢吸氣喔！'); return; }
+          done++; label.textContent = '吐氣……';
+          V.setTemp(from - (from - to) * done / n);
+          V.say('深呼吸 ' + done + ' / ' + n + (done < n ? '：按住泡泡吸氣，放開吐氣' : '：做得很好！'));
+          if (done >= n) { setTimeout(function () { V.play.innerHTML = ''; V.say(''); resolve(); }, A.reduceMotion ? 100 : 700); }
+          else setTimeout(function () { if (!b.classList.contains('in')) label.textContent = '按住'; }, 900);
+        }
+        b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+      });
+    }
+    /** 一起從 10 倒數到 1：點一下出現 10，再點一次少 1（共 10 下）；溫度從 7 降到 1；數到 6、4、2 時「我」說一句鼓勵 */
+    function countDown(child, V) {
+      var CHEER = { 6: '慢慢來，我們陪著你。', 4: '你做得很好，再一下下就好。', 2: '肩膀放鬆，拳頭也鬆開來。' };
+      return new Promise(function (resolve) {
+        V.play.innerHTML = '<button type="button" class="fc-count" id="fc-count" data-testid="fc-count">點我<br>開始數</button>';
+        var b = V.play.querySelector('#fc-count'), d = 11, busy = false;
+        V.say('陪伊格尼一起從 10 慢慢倒數到 1');
+        b.onclick = async function () {
+          if (busy || d <= 1) return;
+          d--; b.textContent = d; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+          V.setTemp(1 + (d - 1) * 6 / 9);
+          if (CHEER[d]) { busy = true; await talkSeq([line(WHO.me(child), CHEER[d])]); busy = false; }
+          if (d === 1) { setTimeout(function () { V.play.innerHTML = ''; resolve(); }, A.reduceMotion ? 100 : 500); }
+        };
+      });
+    }
+    /** 第二段互動：把黑塊拖到火箭外殼發亮的缺口（點一下也行），「喀」一聲剛好吻合 */
+    function fitBlock(V) {
+      return new Promise(function (resolve) {
+        V.say('把黑塊拖到火箭發亮的缺口！');
+        V.play.innerHTML = '<i class="fc-gap" style="left:' + CORE_GAP.x + '%;top:' + CORE_GAP.y + '%"></i>' +
+          '<img class="fc-block" id="fc-block" data-testid="fc-block" src="' + VILLAGE.block + '" alt="奇怪的黑塊" draggable="false">';
+        var blk = V.play.querySelector('#fc-block'), gap = V.play.querySelector('.fc-gap'), drag = null, moved = false, done = false;
+        function finish() {
+          if (done) return; done = true; drag = null;
+          blk.remove(); gap.remove();
+          var fit = V.el.querySelector('#fc-fit'); fit.hidden = false; fit.classList.add('snap');
+          V.say('喀！');
+          setTimeout(function () { V.say(''); resolve(); }, A.reduceMotion ? 200 : 1000);
+        }
+        function near() {
+          var a = blk.getBoundingClientRect(), g = gap.getBoundingClientRect();
+          return Math.hypot((a.x + a.width / 2) - (g.x + g.width / 2), (a.y + a.height / 2) - (g.y + g.height / 2)) < Math.max(g.width * 1.4, 40);
+        }
+        blk.addEventListener('pointerdown', function (e) { if (done) return; drag = { x: e.clientX, y: e.clientY }; moved = false; try { blk.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能點 */ } e.preventDefault(); });
+        blk.addEventListener('pointermove', function (e) {
+          if (!drag || done) return;
+          var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+          if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+          blk.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        });
+        blk.addEventListener('pointerup', function () {
+          if (!drag || done) return; drag = null;
+          if (!moved || near()) { finish(); return; }
+          blk.style.transform = ''; V.say('再靠近缺口一點！');
+        });
+        blk.addEventListener('pointercancel', function () { drag = null; blk.style.transform = ''; });
+      });
+    }
+    /** A：飛行夾爪回收 8 塊碎片（不計時、不會失敗）。拖著夾爪對準碎片按「夾！」，飛到回收車上按「放！」 */
+    var CLAW = { count: 8, reach: 0.075 };
+    function clawGame() {
+      var pieces = [], tries = 0;
+      while (pieces.length < CLAW.count && tries++ < 2000) {   // 碎片散在田裡，避開右下角的回收車、互相不重疊
+        var x = 8 + Math.random() * 84, y = 12 + Math.random() * 78;
+        if (x > 58 && y > 52) continue;
+        if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.75) > 12; })) pieces.push({ x: x, y: y, rot: Math.round(Math.random() * 60 - 30), got: false });
+      }
+      var P = A.partyPanel({ title: '🚁 飛行夾爪回收碎片', sub: '拖著飛行夾爪對準碎片按「夾！」，飛到回收車上按「放！」' }, null, 'water-panel fire-claw-panel');
+      var art = P.art;
+      art.classList.add('fcl-art');
+      art.innerHTML = '<div class="ff-scene" style="background-image:url(' + CORE.field + ');background-size:100% auto;background-position:50% 50%"></div>' +
+        pieces.map(function (q, k) { return '<img class="fcl-piece" data-k="' + k + '" data-testid="fcl-piece" src="' + VILLAGE.block + '" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
+        '<img class="fcl-cart" id="fcl-cart" data-testid="fcl-cart" src="' + CORE.cart + '" alt="回收車" draggable="false"><span class="fcl-pile" id="fcl-pile"></span>' +
+        '<img class="fcl-drone" id="fcl-drone" data-testid="fcl-drone" src="' + CORE.droneOpen + '" alt="飛行夾爪" draggable="false">';
+      P.tools.innerHTML = '<p class="ff-say" id="fcl-say" aria-live="polite">把夾爪拖到碎片正上方！</p><div class="fcl-acts"><span class="party-count" id="fcl-count" data-testid="fcl-count">已回收 0 / ' + CLAW.count + '</span>' +
+        '<button type="button" class="btn primary" id="fcl-btn" data-testid="fcl-btn">🦾 夾！</button></div>';
+      var drone = art.querySelector('#fcl-drone'), cart = art.querySelector('#fcl-cart'), pile = art.querySelector('#fcl-pile'), say = P.tools.querySelector('#fcl-say'), btn = P.tools.querySelector('#fcl-btn'), cnt = P.tools.querySelector('#fcl-count');
+      var dx = 50, dy = 30, holding = -1, got = 0;
+      function place() { drone.style.left = dx + '%'; drone.style.top = dy + '%'; }
+      place();
+      return new Promise(function (resolve) {
+        var drag = null;
+        art.addEventListener('pointerdown', function (e) {
+          var R = art.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, dx: dx, dy: dy, w: R.width, h: R.height };
+          try { art.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能拖 */ }
+        });
+        art.addEventListener('pointermove', function (e) {
+          if (!drag) return;
+          dx = Math.max(4, Math.min(96, drag.dx + (e.clientX - drag.x) / drag.w * 100));
+          dy = Math.max(8, Math.min(96, drag.dy + (e.clientY - drag.y) / drag.h * 100));
+          place();
+        });
+        art.addEventListener('pointerup', function () { drag = null; });
+        art.addEventListener('pointercancel', function () { drag = null; });
+        btn.onclick = function () {
+          var W = art.clientWidth, H = art.clientHeight;
+          if (holding < 0) {   // 夾！
+            var best = -1, bd = 1e9;
+            pieces.forEach(function (q, k) { if (q.got) return; var d = Math.hypot((q.x - dx) / 100 * W, (q.y - dy) / 100 * H); if (d < bd) { bd = d; best = k; } });
+            if (best < 0 || bd > W * CLAW.reach) { say.textContent = '沒夾到，再對準一點！'; drone.classList.remove('miss'); void drone.offsetWidth; drone.classList.add('miss'); return; }
+            holding = best; pieces[best].got = true;
+            art.querySelector('.fcl-piece[data-k="' + best + '"]').classList.add('got');
+            drone.src = CORE.droneHold; btn.textContent = '📦 放！';
+            say.textContent = '夾到了！飛到回收車上面，按「放！」';
+            return;
+          }
+          var c = cart.getBoundingClientRect(), a = art.getBoundingClientRect(), px = a.x + dx / 100 * a.width, py = a.y + dy / 100 * a.height;   // 放！
+          if (px < c.x || px > c.x + c.width || py < c.y || py > c.y + c.height) { say.textContent = '要飛到回收車上面再放喔！'; return; }
+          holding = -1; got++;
+          drone.src = CORE.droneOpen; btn.textContent = '🦾 夾！';
+          pile.insertAdjacentHTML('beforeend', '<img src="' + VILLAGE.block + '" alt="" draggable="false">');
+          cnt.textContent = '已回收 ' + got + ' / ' + CLAW.count;
+          if (got < CLAW.count) { say.textContent = '放進回收車了！還有 ' + (CLAW.count - got) + ' 塊。'; return; }
+          say.textContent = '8 塊碎片都回收了！';
+          P.tools.querySelector('.fcl-acts').innerHTML = '<button type="button" class="btn primary block" id="fcl-done" data-testid="fcl-done">🎉 全部回收了！</button>';
+          P.tools.querySelector('#fcl-done').onclick = function () { P.shade.remove(); resolve(); };
+        };
+      });
+    }
+    /** B：緊急停機（程式畫的溫度錶＋紅色按鈕）；按下後指針從黃色慢慢回到綠色 */
+    function emergencyStop(V) {
+      return new Promise(function (resolve) {
+        V.say('按下紅色的「緊急停機」！');
+        V.play.innerHTML = '<div class="fc-panel"><div class="fc-gauge"><i class="fc-needle" id="fc-needle"></i></div>' +
+          '<button type="button" class="fc-stop" id="fc-stop" data-testid="fc-stop">緊急<br>停機</button></div>';
+        var stop = V.play.querySelector('#fc-stop'), needle = V.play.querySelector('#fc-needle');
+        stop.onclick = function () {
+          stop.disabled = true; stop.classList.add('pressed');
+          needle.classList.add('cool');
+          V.say('溫度慢慢降下來了……');
+          setTimeout(function () { V.play.innerHTML = ''; V.say(''); resolve(); }, A.reduceMotion ? 300 : 1900);
+        };
+      });
+    }
+    async function fireDay1(child) {
+      var p = store.getPlayer(child.id), me = WHO.me(child), lolo = WHO.lolo, ig = WHO.igni;
+      var narr = function (text) { return line({ who: '', img: '' }, text); };
+      var V = coreStage();
+      var step = (p.fire && p.fire.d1) || 0;
+      function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd1', n); }
+      try {
+        if (step > 0) { V.igni('calm'); V.dd('Nod'); toast('接著上次的地方繼續', 'pos'); await sleep(A.reduceMotion ? 100 : 600); }
+        if (step === 0) {
+          // 第一段｜發現伊格尼
+          await sleep(A.reduceMotion ? 200 : 900);
+          await talkSeq([line(WHO.giant('Lead', true), '（咚咚停下腳步，指著前面一間發亮的大房間）'), line(lolo('Worried'), '好大的房間……中間那是什麼？'), line(me, '是一枚火箭！那裡有人！'),
+            line(ig('annoyed'), '又失敗了！怎麼又冒黑煙了！'), line(ig('annoyed'), '誰？你們怎麼進來的？不要碰我的火箭！'),
+            line(lolo('Happy'), '我們不是來搗亂的，我們在找這些黑塊是從哪裡來的。'), line(ig('annoyed'), '我沒空！這枚火箭要飛去火星的，我就快成功了！'),
+            line(ig('annoyed'), '可惡！這塊外殼怎麼都裝不上去！')]);
+          V.shake();
+          await talkSeq([narr('（伊格尼氣得用力敲打火箭）')]);
+          // 第二段｜證據對上了
+          await talkSeq([line(me, '等一下，請你看看這些黑塊。')]);
+          await fitBlock(V);
+          if (!child.preview) { store.setFireFlag(child.id, 'block', false); toast('⬛ 黑塊還給伊格尼了', 'pos'); }
+          await talkSeq([narr('（黑塊平平的邊，剛好和火箭外殼的缺口一樣）'), line(ig('annoyed'), '等等！這是我火箭的零件！你們怎麼會有？'),
+            line(lolo('Happy'), '這些是我們在山下的農田裡撿到的。'), line(ig('annoyed'), '快還給我！一定是發射實驗失敗的時候噴飛的！'),
+            line(me, '可以還你。可是好多零件噴到米斯的田裡，作物都被砸壞了。'), line(me, '我們得先幫他把田裡收拾乾淨才行。')]);
+          V.igni('sorry');
+          await talkSeq([line(ig('sorry'), '怎麼會……我只想著讓火箭飛起來，從來沒想過山下會怎樣。')]);
+          V.igni('rage'); V.shake();
+          await talkSeq([line(ig('rage'), '可是……我就快成功了！現在不能停！啊啊啊！'), narr('（伊格尼一直跺腳，雙手緊緊握拳，氣得滿臉通紅）')]);
+          // 第三段｜先停下來、冷靜：情緒溫度計
+          V.dd('Shake'); V.thermo(true); V.setTemp(10);
+          await talkSeq([line(lolo('Worried'), '仔細看看伊格尼的臉和身體，他現在的情緒溫度是幾度呢？')]);
+          await observeTemp(V, 10, { 5: '再看看喔，他一直跺腳、握緊拳頭，比煩躁還要生氣！', 1: '他看起來平靜嗎？看看他的拳頭和腳。' });
+          await talkSeq([line(me, '是 10 度，他現在暴怒了！'), line(lolo('Worried'), '那我們要先幫他冷靜下來。')]);
+          for (;;) {
+            var c1 = await talkSeq([line(lolo('Worried'), '伊格尼又急又氣，你要怎麼幫他？', { choices: [{ label: '陪他一起深呼吸 5 次', val: 'breath', primary: true }, { label: '大聲叫他停下來！', val: 'shout' }, { label: '不理他，自己走掉', val: 'leave' }] })]);
+            if (c1 === 'breath') break;
+            await talkSeq([line(lolo('Worried'), c1 === 'shout' ? '大聲吼他，他會更急喔……' : '他現在需要有人陪他……')]);
+          }
+          await talkSeq([line(me, '我們先一起深呼吸好不好？吸氣……吐氣……')]);
+          await breathe(V, 5, 10, 7);
+          await talkSeq([line(ig('annoyed'), '我……我不甘心，我明明快成功了，可是……'), line(lolo('Happy'), '再看看伊格尼，他現在的情緒溫度是幾度呢？')]);
+          await observeTemp(V, 5, { 10: '他沒有跺腳了，臉也沒那麼紅，比暴怒好一點喔！', 1: '他還嘟著嘴、皺著眉……還沒有完全平靜喔。' });
+          await talkSeq([line(me, '是 5 度，他現在很煩躁。'), line(lolo('Happy'), '比剛剛好多了，我們再幫他一下。')]);
+          for (;;) {
+            var c2 = await talkSeq([line(lolo('Worried'), '伊格尼的臉沒有剛剛那麼紅了，可是表情還是很煩躁，接下來怎麼辦呢？', { choices: [{ label: '大聲叫他停下來！', val: 'shout' }, { label: '先聊聊他的火箭，讓他緩和下來', val: 'rocket', primary: true }] })]);
+            if (c2 === 'rocket') break;
+            await talkSeq([line(lolo('Worried'), '大聲吼他，他又會暴躁起來喔……')]);
+          }
+          await talkSeq([line(me, '想讓火箭飛上天，真是了不起的夢想！'), line(me, '你剛剛深呼吸過了，可是呼吸還是好快……'), line(me, '我們再一起慢慢數數字，緩和下來吧。')]);
+          await countDown(child, V);
+          await talkSeq([line(lolo('Happy'), '數到 1 了！現在伊格尼的情緒溫度是幾度呢？')]);
+          await observeTemp(V, 1, { 10: '他還在跺腳生氣嗎？再看看他的臉。', 5: '他的眉頭鬆開了，還在微笑呢……比煩躁更平靜喔！' });
+          await talkSeq([line(me, '你冷靜下來了，太好了！')]);
+          V.thermo(false); V.dd('Lead');
+          await talkSeq([line(ig('calm'), '呼……我好像比較冷靜了……謝謝你。'), line(ig('calm', true), '我叫伊格尼。抱歉，我剛剛太急了。'),
+            line(me, '伊格尼，我也想幫你讓火箭飛上天。'), line(me, '可是在那之前，能先幫忙把田裡的零件清乾淨嗎？'),
+            line(ig('calm', true), '好，我先停止測試，不能再讓零件飛下山了。')]);
+          V.el.classList.add('lights-off');
+          await talkSeq([narr('（伊格尼按下紅色按鈕，火箭的燈一個一個暗下來）'), line(lolo('Happy'), '伊格尼，謝謝你願意顧慮大家的安全。'),
+            line(lolo('Worried'), '村民都以為是咚咚把零件丟進田裡的……'), line(lolo('Happy'), '謝謝你願意承認，也願意負責。')]);
+          V.igni('sorry');
+          await talkSeq([line(ig('sorry', true), '對不起，咚咚。是我害你被誤會了。')]);
+          V.dd('Nod');
+          await talkSeq([line(WHO.giant('Nod', true), '（咚咚看著伊格尼，慢慢點了點頭）')]);
+          V.igni('calm');
+          await talkSeq([line(ig('calm', true), '我要先把田裡的碎片清乾淨，再下山跟大家道歉。火箭的事之後再說。')]);
+          setStep(1);
+        }
+        if (step === 1) {
+          // A｜飛行夾爪回收農田碎片
+          V.igni('calm');
+          await talkSeq([line(ig('calm', true), '這是我做的飛行夾爪，可以飛到田裡，把碎片一塊一塊夾回來。'), line(lolo('Happy'), '夾的時候要小心，別再傷到米斯的作物囉！'),
+            line(ig('calm', true), '好。可以請你幫我操作嗎？')]);
+          await clawGame();
+          V.igni('sorry');
+          await talkSeq([line(ig('sorry', true), '8 塊都撿回來了……可是田裡被砸壞的作物，還沒辦法恢復。'), line(me, '那我們一步一步來，先把能做的事做好！')]);
+          setStep(2);
+        }
+        if (step === 2) {
+          // B｜看似平穩的冷卻讀值（不能暗示後面會出事）
+          V.el.classList.add('lights-off'); V.igni('annoyed');
+          await talkSeq([line(ig('annoyed', true), '咦，冷卻系統的溫度有一點高。')]);
+          V.igni('calm');
+          await talkSeq([line(ig('calm', true), '安全第一。先按下緊急停機，再仔細看看。')]);
+          await emergencyStop(V);
+          await talkSeq([line(ig('calm', true), '好，溫度回到正常了，我會一直盯著它。'), line(lolo('Happy'), '飛行夾爪還能動嗎？'), line(ig('calm', true), '可以，它用的是自己的電池，跟火箭沒關係。')]);
+          setStep(3);
+        }
+        // 第 1 天收尾（在基地；礦車當天不發車）
+        V.el.classList.add('lights-off'); V.igni('calm');
+        await talkSeq([narr('（伊格尼把要帶下山的資料，一張一張收進背包）'), line(lolo('Happy'), '你真的願意自己去跟村民說清楚嗎？'),
+          line(ig('calm', true), '是我造成的，我應該親自面對。'), line(ig('calm', true), '明天我們搭礦車下山吧。')]);
+        await new Promise(function (r) {
+          V.play.innerHTML = '<div class="fc-card" data-testid="fire-day1-card"><h2>⭐ 第 1 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p class="muted small">下次出發：搭礦車下山</p>' +
+            '<button type="button" class="btn primary block" id="fc-day-ok">好！</button></div>';
+          V.play.querySelector('#fc-day-ok').onclick = r;
+        });
+      } finally { V.close(); }
+      if (child.preview) return;
+      var first = store.finishFireDay1(child.id);
+      if (first) toast('⭐ 完成「' + GAME.STORIES.igniDay1.name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
+      toast('🚂 今天的劇情冒險完成了！下次出發搭礦車下山', 'pos');
     }
 
     return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, fireDoorStop: fireDoorStop };   // findBlock：家長試玩 #find-test

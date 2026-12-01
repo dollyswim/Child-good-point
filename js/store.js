@@ -490,7 +490,7 @@
             fire: (function () {   // 火島故事進度（2026-11-29）：洛洛登場、沿路短句、奇怪的黑塊
               var f = p.fire && typeof p.fire === 'object' ? p.fire : {}, seen = {};
               if (f.seen && typeof f.seen === 'object') Object.keys(f.seen).forEach(function (k) { if (/^[a-z0-9]{1,16}$/.test(k) && f.seen[k]) seen[k] = true; });
-              return { intro: !!f.intro, seen: seen, block: !!f.block, friend: !!f.friend };
+              return { intro: !!f.intro, seen: seen, block: !!f.block, friend: !!f.friend, d1: Math.max(0, Math.min(3, toInt(f.d1, 0))), restDate: /^\d{4}-\d{2}-\d{2}$/.test(f.restDate || '') ? f.restDate : undefined };   // 2026-12-01 第 80 格第 1 天進度、劇情日
             })(),
             // 齒輪小屋（2026-11-19；2026-11-23 補上：之前重新載入會被洗掉，神祕寶箱可能重複給）
             gearHouse: (function () {

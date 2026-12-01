@@ -397,7 +397,7 @@ async function main() {
   assert.ok(await page.locator('.rec >> text=' + opt.name).first().isVisible());
   assert.match(await text('.records'), /補登/);
   await page.click('[data-action=report-period][data-kind=month]');
-  assert.ok(await page.locator('.comp li').count() > 0, '月份有任務完成率');
+  if (new Date().getDate() !== 1) assert.ok(await page.locator('.comp li').count() > 0, '月份有任務完成率');   // 每月 1 號：前面補登在「昨天」＝上個月，這個月還沒有紀錄（2026-12-01 發現）
   await noHScroll('總覽月');
   await shot('12-report-month');
   console.log('✔ 記分總覽、修改、刪除、補登');
@@ -1207,6 +1207,117 @@ async function main() {
     assert.deepEqual([door[0], door[4]], ['洛洛：岩石後面……有一扇金屬門！', '小安：我們三個一起進去看看吧！']);
     await q.waitForFunction(() => document.querySelector('#map-world').getAttribute('data-scene') === 'fire-04', null, { timeout: 10000 });
     console.log('✔ 火島第 3 批：沿路短句、第 55 格四幕（偷看石頭村莊、黑塊比一比、選怎麼問、取名咚咚）⭐3、咚咚的朋友；第 65 格金屬門在 S3 播完才進 S4');
+    await c.close();
+  }
+
+  // ---------- 2026-12-01 火島第 4 批＋第 1 天：沿路短句、第 80 格（黑塊放進缺口、情緒溫度計、深呼吸、倒數）、A 飛行夾爪 8 塊、B 緊急停機、劇情日 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire'; s.setPlayerTile(a.id, 75);
+      p.fire.intro = true; p.fire.block = true; p.fire.friend = true; ['otis', 'farm', 'dongdong'].forEach((k) => { p.story[k] = s.today(); }); p.bag.d12 = 3; s.save(); return a.id; });
+    async function say(n, pick) {
+      const got = [];
+      for (let i = 0; i < n; i++) {
+        await q.waitForSelector('#water-talk [data-talk]', { timeout: 15000 });
+        const t = await q.locator('#water-talk .we-line').innerText();
+        got.push(await q.locator('#water-talk .we-who').innerText() + '：' + t);
+        const btns = q.locator('#water-talk [data-talk]');
+        await (pick != null && i === n - 1 ? btns.nth(pick) : btns.last()).click();
+        await q.waitForFunction((t) => { const el = document.querySelector('#water-talk .we-line'); return !el || el.textContent !== t; }, t, { timeout: 5000 }).catch(() => {});
+      }
+      return got;
+    }
+    async function temp(v) { await q.waitForSelector('#fire-core.ask-temp'); await q.click('[data-testid=temp-' + v + ']'); }
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal(await q.locator('.story-guide[data-story="igniDay1"]').count(), 1, '發明家站在第 80 格旁');
+    const stars0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    await q.evaluate(() => { window.__cgpStore.random = () => 4.5 / 12; });
+    await q.click('.dice-btn.d12');
+    assert.deepEqual(await say(1), ['小安：前面傳來「轟——」的聲音，就是我們在村子裡聽到的那種！']);
+    await q.waitForSelector('#fire-core');
+    const s1 = await say(9);
+    assert.equal(s1[3], '發明家：又失敗了！怎麼又冒黑煙了！', '自我介紹前叫「發明家」');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d1-core.png') });
+    await say(1);
+    await q.waitForSelector('[data-testid=fc-block]');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d1-gap.png') });
+    await q.click('[data-testid=fc-block]');   // 點一下也會自己放進缺口
+    await q.waitForSelector('#fc-fit:not([hidden])');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).fire.block === false, kid, { timeout: 5000 });   // 黑塊還給伊格尼（「喀」之後）
+    await say(6); await say(1);
+    const rage = await say(2);
+    assert.equal(rage[0], '發明家：可是……我就快成功了！現在不能停！啊啊啊！');
+    await say(1);
+    await temp(5); assert.match((await say(1))[0], /比煩躁還要生氣/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d1-thermo.png') });
+    await temp(10);
+    await say(2);
+    await say(1, 1); assert.deepEqual(await say(1), ['洛洛：大聲吼他，他會更急喔……']);
+    await say(1, 0);   // 陪他一起深呼吸 5 次
+    await say(1);
+    await q.waitForSelector('[data-testid=fc-bubble]');
+    for (let i = 0; i < 5; i++) {
+      const b = await q.locator('[data-testid=fc-bubble]').boundingBox();
+      await q.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await q.mouse.down(); await q.waitForTimeout(750); await q.mouse.up(); await q.waitForTimeout(150);
+    }
+    assert.match((await say(2))[0], /我不甘心/);
+    await temp(1); await say(1); await temp(5);
+    await say(2);
+    await say(1, 0); await say(1);   // 先選大聲 → 提醒
+    await say(1);   // 先聊聊他的火箭
+    await say(3);
+    await q.waitForSelector('[data-testid=fc-count]');
+    const cheers = [];
+    for (let i = 0; i < 10; i++) {
+      await q.click('[data-testid=fc-count]');
+      await q.waitForTimeout(120);
+      if (await q.locator('#water-talk [data-talk]').count()) cheers.push((await say(1))[0]);
+    }
+    assert.deepEqual(cheers, ['小安：慢慢來，我們陪著你。', '小安：你做得很好，再一下下就好。', '小安：肩膀放鬆，拳頭也鬆開來。']);
+    await say(1); await temp(1);
+    assert.deepEqual(await say(1), ['小安：你冷靜下來了，太好了！']);
+    const intro = await say(5);
+    assert.equal(intro[1], '伊格尼：我叫伊格尼。抱歉，我剛剛太急了。');
+    await say(4); await say(1); await say(1); await say(1);
+    // A 飛行夾爪
+    await say(3);
+    await q.waitForSelector('[data-testid=fcl-drone]');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d1-claw.png') });
+    const claw = async () => q.evaluate(() => { const a = document.querySelector('.fcl-art').getBoundingClientRect(), d = document.querySelector('[data-testid=fcl-drone]'); return [a.x + parseFloat(d.style.left) / 100 * a.width, a.y + parseFloat(d.style.top) / 100 * a.height]; });
+    async function flyTo(x, y) { const [cx, cy] = await claw(); await q.mouse.move(cx, cy); await q.mouse.down(); await q.mouse.move(x, y, { steps: 6 }); await q.mouse.up(); }
+    await q.waitForFunction(() => !document.querySelector('#water-talk')); await q.waitForTimeout(500);   // 對話框收掉、面板進場動畫結束
+    const cb0 = await q.locator('[data-testid=fcl-cart]').boundingBox();   // 回收車那邊沒有碎片：先試一次夾空
+    await flyTo(cb0.x + cb0.width / 2, cb0.y + cb0.height / 2); await q.click('[data-testid=fcl-btn]');
+    assert.match(await q.locator('#fcl-say').innerText(), /沒夾到/);
+    for (let k = 0; k < 8; k++) {
+      const pb = await q.locator('[data-testid=fcl-piece]:not(.got)').first().boundingBox();
+      await flyTo(pb.x + pb.width / 2, pb.y + pb.height / 2); await q.click('[data-testid=fcl-btn]');
+      const cb = await q.locator('[data-testid=fcl-cart]').boundingBox();
+      await flyTo(cb.x + cb.width / 2, cb.y + cb.height / 2); await q.click(k < 7 ? '[data-testid=fcl-btn]' : '[data-testid=fcl-btn]');
+    }
+    assert.equal(await q.locator('[data-testid=fcl-count]').count() ? await q.locator('[data-testid=fcl-count]').innerText() : '已回收 8 / 8', '已回收 8 / 8');
+    await q.click('[data-testid=fcl-done]');
+    assert.match((await say(2))[0], /8 塊都撿回來了/);
+    // B 緊急停機
+    await say(1); await say(1);
+    await q.click('[data-testid=fc-stop]');
+    await say(3);
+    // 收尾
+    const end = await say(4);
+    assert.equal(end[3], '伊格尼：明天我們搭礦車下山吧。');
+    await q.waitForSelector('[data-testid=fire-day1-card]');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d1-card.png') });
+    await q.click('#fc-day-ok');
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.igniDay1, kid, { timeout: 10000 });
+    assert.deepEqual(await q.evaluate((cid) => { const s = window.__cgpStore; return [s.getStarBalance(cid), s.fireRestToday(cid)]; }, kid), [stars0 + 3, true]);
+    await q.waitForFunction(() => !document.getElementById('fire-core') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
+    assert.match(await q.locator('.map-page').innerText(), /今天的劇情冒險完成了/);
+    console.log('✔ 火島第 4 批＋第 1 天：沿路短句、黑塊放進缺口、情緒溫度計（觀察 3 次、深呼吸、聊火箭、倒數）、飛行夾爪 8 塊、緊急停機、⭐3、劇情日');
     await c.close();
   }
 

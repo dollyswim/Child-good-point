@@ -2948,3 +2948,52 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fire-dongdong { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .fv-giant.bump, .fv-spot, .fv-inset, .fire-village.shake .fv-box { animation: none; } }
 .fv-inset.center { left: 50%; top: 50%; bottom: auto; width: 62%; aspect-ratio: 2 / 1; transform: translate(-50%, -50%); z-index: 2; }   /* 第四幕：石頭和黑塊比較圖放畫面中央 */
+/* 火島第 80 格第 1 天：伊格尼和火箭、情緒溫度計、深呼吸、倒數、飛行夾爪、緊急停機（2026-12-01，js/fire.js） */
+.fc-scene { transition: filter .8s; }
+.fire-core.lights-off .fc-scene { filter: brightness(.78) saturate(.85); }
+.fc-igni { position: absolute; left: 80%; top: 97%; width: 30%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(20, 15, 30, .45)); pointer-events: none; }
+.fc-igni.bump { animation: fv-bump .35s ease-out; }
+.fc-dd { position: absolute; left: 19%; top: 97%; width: 34%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(20, 15, 30, .45)); pointer-events: none; transition: opacity .3s; }
+.fire-core.thermo-on .fc-dd { opacity: 0; }
+.fc-fit { position: absolute; left: 49.5%; top: 39.4%; width: 9.5%; transform: translate(-50%, -50%); pointer-events: none; }
+.fc-fit.snap { animation: fc-snap .8s ease-out; }
+@keyframes fc-snap { 0% { transform: translate(-50%, -50%) scale(1.5); filter: brightness(2) drop-shadow(0 0 12px #ffe58a); } 100% { transform: translate(-50%, -50%) scale(1); } }
+.fc-gap { position: absolute; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 10px; box-shadow: 0 0 0 3px #ffd75e, 0 0 18px 6px rgba(255, 190, 60, .8); animation: pick-glow 1s ease-in-out infinite; pointer-events: none; }
+.fc-block { position: absolute; left: 18%; top: 70%; width: 14%; transform-origin: center; margin: -7% 0 0 -7%; cursor: grab; touch-action: none; filter: drop-shadow(0 0 8px rgba(255, 236, 160, .9)); }
+.fc-thermo { position: absolute; left: 3%; top: 6%; height: 84%; width: 34%; display: flex; gap: 6px; z-index: 2; }
+.fc-thermo[hidden] { display: none; }
+.fc-bar { position: relative; width: 22px; height: 100%; border-radius: 12px; background: linear-gradient(#e33b2e, #f39b2a 45%, #f4d03f 55%, #5cc35a); box-shadow: 0 0 0 3px #fff, 0 3px 8px rgba(0, 0, 0, .4); }
+.fc-mark { position: absolute; left: 50%; width: 30px; height: 30px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #3a2a20, 0 2px 6px rgba(0, 0, 0, .5); transition: top .6s ease-out; }
+.fc-lv { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 0; }
+.fc-lv button { padding: 3px 7px; border: 0; border-radius: 10px; font: inherit; font-size: .78rem; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); pointer-events: none; opacity: .9; }
+.fc-lv button[data-temp="10"] { background: #d8392c; } .fc-lv button[data-temp="5"] { background: #e0a91f; } .fc-lv button[data-temp="1"] { background: #3f9e47; }
+.fire-core.ask-temp .fc-lv button { pointer-events: auto; cursor: pointer; animation: pick-glow 1.2s ease-in-out infinite; outline: 3px solid #fff; }
+.fc-bubble { position: absolute; left: 55%; top: 50%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.75); border: 0; border-radius: 50%; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none;
+  background: radial-gradient(circle at 35% 30%, #fff, #bfe9ff 40%, #6cc4f0 85%); box-shadow: 0 6px 18px rgba(0, 60, 110, .45); color: #19476a; font: inherit; font-weight: 900; transition: transform 1.2s ease-out; }
+.fc-bubble.in { transform: translate(-50%, -50%) scale(1.25); transition: transform 1.4s ease-out; }
+.fc-count { position: absolute; left: 55%; top: 48%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: #fff8ea; box-shadow: 0 0 0 5px #f0b04a, 0 6px 16px rgba(0, 0, 0, .4); font: inherit; font-size: 2.6rem; font-weight: 900; color: #8a4f12; line-height: 1.05; cursor: pointer; }
+.fc-count:not(:empty) { font-size: 2.6rem; }
+.fc-count.pop { animation: fc-pop .3s ease-out; }
+@keyframes fc-pop { 40% { transform: translate(-50%, -50%) scale(1.15); } }
+.fc-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 18px; background: rgba(48, 62, 74, .94); box-shadow: 0 8px 22px rgba(0, 0, 0, .5); }
+.fc-gauge { position: relative; width: 110px; height: 56px; overflow: hidden; border-radius: 110px 110px 0 0; background: conic-gradient(from -90deg at 50% 100%, #5cc35a 0 60deg, #f4d03f 60deg 120deg, #e33b2e 120deg 180deg, transparent 180deg); }
+.fc-needle { position: absolute; left: 50%; bottom: 0; width: 4px; height: 50px; margin-left: -2px; border-radius: 2px; background: #1d1d1d; transform-origin: 50% 100%; transform: rotate(22deg); transition: transform 1.6s ease-in-out; }
+.fc-needle.cool { transform: rotate(-55deg); }
+.fc-stop { width: 84px; height: 84px; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ff7a6e, #d8231a 70%); box-shadow: 0 6px 0 #8f1610, 0 8px 14px rgba(0, 0, 0, .45); color: #fff; font: inherit; font-weight: 900; line-height: 1.15; cursor: pointer; animation: pick-glow 1.2s ease-in-out infinite; }
+.fc-stop.pressed { transform: translateY(5px); box-shadow: 0 1px 0 #8f1610; animation: none; }
+.fc-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 70%; padding: 14px; border-radius: 16px; background: #fff8ea; text-align: center; box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
+.fc-card h2 { margin: 0 0 4px; color: #8a4f12; }
+.fc-card p { margin: 0 0 6px; font-weight: 800; }
+.fire-claw-panel .party-art.fcl-art { aspect-ratio: 4 / 3; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; background: #8a5a35; }
+.scene-art img.fcl-piece, .scene-art img.fcl-cart, .scene-art img.fcl-drone, .scene-art .fcl-pile img { height: auto; object-fit: contain; }   /* 蓋掉 .scene-art img 的撐滿 */
+.scene-art img.fcl-piece { width: 7%; } .scene-art img.fcl-cart { width: 30%; } .scene-art img.fcl-drone { width: 26%; } .scene-art .fcl-pile img { width: 30%; }
+.fcl-piece { position: absolute; width: 7%; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); pointer-events: none; filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .5)); }
+.fcl-piece.got { display: none; }
+.fcl-cart { position: absolute; right: 2%; bottom: 2%; width: 30%; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(30, 15, 5, .45)); }
+.fcl-pile { position: absolute; right: 9%; bottom: 17%; width: 16%; display: flex; flex-wrap: wrap; justify-content: center; pointer-events: none; }
+.fcl-pile img { width: 30%; margin: -6% -2%; }
+.fcl-drone { position: absolute; width: 26%; transform: translate(-50%, -90%); pointer-events: none; filter: drop-shadow(0 18px 8px rgba(20, 10, 5, .35)); }
+.fcl-drone.miss { animation: fcl-miss .4s ease-out; }
+@keyframes fcl-miss { 25% { margin-left: -12px; } 50% { margin-left: 12px; } 75% { margin-left: -6px; } }
+.fcl-acts { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .fc-gap, .fc-stop, .fire-core.ask-temp .fc-lv button, .fc-fit.snap, .fc-count.pop, .fcl-drone.miss { animation: none; } .fc-bubble, .fc-bubble.in, .fc-needle { transition: none; } }

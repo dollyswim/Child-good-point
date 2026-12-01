@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.11.30-283';
+  var APP_VERSION = '2026.12.01-284';
   var store;
   try {
     store = new CGP.Store();
@@ -1213,7 +1213,8 @@
       spots: {
         otis: { type: 'fire', hide: true, guide: [0, 0], cam: [-260, -40], hint: '' },   // 鏡頭對準第 5 格左邊那棟房子的藍門（奧提斯從那裡探頭）
         farm: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '米斯', img: 'images/fire/npc/mis_worried.webp', iw: 640, ih: 640, w: 90 }, hint: '農夫米斯好像很煩惱……走到第 30 格看看！' },
-        dongdong: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '岩石巨怪', img: 'images/fire/npc/dongdong_stack.webp', iw: 640, ih: 640, w: 130 }, hint: '峭壁上有個大大的身影在堆石頭……走到第 55 格看看！' }
+        dongdong: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '岩石巨怪', img: 'images/fire/npc/dongdong_stack.webp', iw: 640, ih: 640, w: 130 }, hint: '峭壁上有個大大的身影在堆石頭……走到第 55 格看看！' },
+        igniDay1: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '有人在忙', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '前面的大房間好像有人在忙……走到第 80 格看看！' }
       }
     }
   };
@@ -1867,6 +1868,7 @@
     var ended = store.isAdventureEnded(child.id);
     var reason = ended ? '🏁 今天的冒險已經結束了，明天見！' : !canPlay ? '🔒 今日冒險還沒出發，先回任務頁按「進入今日冒險」'
       : picking ? (ui.pickKind === 'shoes' ? '👟 魔法鞋：點地圖上發亮的格子（前後 3 格內）' : ui.pickKind === 'sub' ? '🚤 潛水艇：點地圖上的格子選擇要開到哪裡（可以用 ◀ ▶ 換場景）' : '🚪 傳送門：點地圖上的格子選擇要去的地方')
+      : store.fireRestToday(child.id) ? '🚂 今天的劇情冒險完成了！下次出發搭礦車下山（小遊戲、商店照常）'
       : store.waterTaskHere(child.id) ? '⭐ 先完成「' + GAME.STORIES[store.waterTaskHere(child.id)].name + '」才能繼續前進：點擲骰或地圖上的角色開始'
       : atEnd ? (board.tiles[player.pos].type === 'end' ? '🏁 已抵達' + (board.goalName || '終點') + '、通關' + board.name + '！' + (store.flightReady(child.id) ? '飛行員阿翔在城堡旁等你，點他搭「飛行者」前往「' + store.flightReady(child.id).name + '」' : GAME.nextIsland(player.island) ? '下次出發前往「' + GAME.BOARDS[GAME.nextIsland(player.island)].name + '」' : '下次出發從起點開始新的一輪') : '🚪 已抵達目前開放區域的終點！下次出發從起點開始新的一輪')
         : noRolls ? '今天的 ' + limit + ' 次骰子用完了，明天再來！' + (lim.move && (bag.skates || bag.wings) ? '（前進道具今天還可以用 ' + lim.move + ' 次）' : '')

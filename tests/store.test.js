@@ -3679,7 +3679,7 @@ test('火島第 1、2 批劇情（2026-11-29）：第 5 格經過就觸發（不
     // 重置任務：沿路短句、黑塊重來；洛洛登場只播一次
     p.storyAsk = 'fire';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.fire, { intro: true, friend: false, seen: {}, block: false });
+    assert.deepEqual(p.fire, { intro: true, friend: false, seen: {}, block: false, d1: 0 });
     assert.ok(!p.story.farm && !p.story.otis);
   } finally { delete G.BOARDS.fire; }
 });
@@ -3706,5 +3706,32 @@ test('火島第 3 批（2026-11-30）：第 55 格走到就停、⭐3、「咚�
     store.answerStoryReset(a.id, true);
     assert.equal(p.fire.friend, true, '任務重置：朋友紀錄保留（成就不會消失）');
     assert.ok(!p.story.dongdong);
+  } finally { delete G.BOARDS.fire; }
+});
+
+test('火島第 80 格第 1 天（2026-12-01）：走到就停、看完 ⭐3、今天剩下的擲骰和前進道具作廢、隔天恢復；中斷進度可存回', () => {
+  assert.deepEqual([G.STORIES.igniDay1.island, G.STORIES.igniDay1.tile, G.STORIES.igniDay1.gate], ['fire', 80, true]);
+  const fb = G.buildFire();
+  const { store, a, push } = p3Store();
+  G.registerBoard('fire', fb);
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'fire'; store.setPlayerTile(a.id, 75); p.bag.d12 = 5; p.bag.skates = 2;
+    ['otis', 'farm', 'dongdong'].forEach((k) => { p.story[k] = '2026-11-01'; });
+    push(11.5 / 12);
+    store.rollDice(a.id, 'd12');
+    assert.equal(p.pos, 80, '走到第 80 格就停');
+    assert.equal(store.waterTaskHere(a.id), 'igniDay1');
+    store.setFireFlag(a.id, 'd1', 2);
+    assert.equal(migrate(JSON.parse(JSON.stringify(store.data))).adventure.players[a.id].fire.d1, 2, '中斷進度存回');
+    const before = store.getStarBalance(a.id);
+    assert.equal(store.finishFireDay1(a.id), true);
+    assert.equal(store.getStarBalance(a.id) - before, 3, '第 1 天 ⭐3');
+    assert.equal(p.fire.d1, 0);
+    assert.equal(store.fireRestToday(a.id), true, '劇情日：今天的冒險到這裡');
+    assert.throws(() => store.rollDice(a.id, 'd12'), /今天的劇情冒險已經完成了/);
+    assert.throws(() => store.useSkates(a.id), /今天的劇情冒險已經完成了/);
+    store.now = () => new Date('2026-11-07T10:00:00');
+    assert.equal(store.fireRestToday(a.id), false, '隔天恢復');
   } finally { delete G.BOARDS.fire; }
 });

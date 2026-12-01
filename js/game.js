@@ -1422,6 +1422,7 @@
   };
   Store.prototype._useMoveItem = function (childId, item) {
     this._requirePlay(childId);
+    this._requireNoStoryRest(childId);
     var p = this.getPlayer(childId);
     if (p.pendingRoll) throw new Error('先完成上一次擲骰');
     var end = this.getBoard(childId).tiles.length - 1;
@@ -1460,6 +1461,7 @@
   };
   Store.prototype.useMagicShoes = function (childId, n) {
     this._requirePlay(childId);
+    this._requireNoStoryRest(childId);
     var p = this.getPlayer(childId);
     if (p.pendingRoll) throw new Error('先完成上一次擲骰');
     if (p.island === 'water') throw new Error('在水裡不能用魔法鞋喔！');
@@ -1506,6 +1508,7 @@
   };
   Store.prototype.useDoor = function (childId, n) {
     this._requirePlay(childId);
+    this._requireNoStoryRest(childId);
     var p = this.getPlayer(childId);
     if (p.pendingRoll) throw new Error('先完成上一次擲骰');
     if (p.island === 'water') throw new Error('在水裡不能用傳送門喔！');
@@ -1579,7 +1582,9 @@
     // farm＝第 30 格受損的農田（走到就停、完成才能往前；找出奇怪的黑塊）
     otis: { island: 'fire', tile: 5, name: '奧提斯的門縫' }, farm: { island: 'fire', tile: 30, name: '受損的農田', gate: true },
     // 2026-11-30 火島第 3 批（docs/fire/BATCH3_STORYBOARD.md）：第 55 格岩石巨怪的石頭村莊（四幕，走到就停）
-    dongdong: { island: 'fire', tile: 55, name: '岩石巨怪的石頭村莊', gate: true }
+    dongdong: { island: 'fire', tile: 55, name: '岩石巨怪的石頭村莊', gate: true },
+    // 2026-12-01 火島第 4 批＋第 1 天（docs/fire/BATCH4_STORYBOARD.md）：第 80 格三日篇章第 1 天（80＋A＋B）。第 2、3 天第 5 批再加（同一格、gate）
+    igniDay1: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 1 天）', gate: true }
   };
   /** 某座島的劇情代號（依 STORIES 的順序） */
   function storiesOf(island) { return Object.keys(STORIES).filter(function (k) { return STORIES[k].island === island; }); }
@@ -1617,7 +1622,7 @@
       storiesOf(p.island).forEach(function (id) { delete p.story[id]; });
       if (p.island === 'gold') { p.maxReached = p.pos || 0; p.towerIntro = false; }   // 能源塔看「走到過第幾格」，一起歸零才會再沒電
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
-      if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false };   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0 };   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -1714,8 +1719,20 @@
     return id || null;
   };
   Store.prototype._requireNoWaterTask = function (childId) {
+    this._requireNoStoryRest(childId);
     var id = this.waterTaskHere(childId);
     if (id) throw new Error('先完成「' + STORIES[id].name + '」才能繼續前進喔！');
+  };
+  /**
+   * 劇情日（2026-11-24 家長決定）：第 80 格三日篇章的劇情就是當天的冒險，看完當天剩下的擲骰、前進道具作廢；小遊戲、商店照常。
+   * @returns {boolean} 今天是不是已經演完火島劇情日
+   */
+  Store.prototype.fireRestToday = function (childId) {
+    var p = this.getPlayer(childId);
+    return p.island === 'fire' && !!p.fire && p.fire.restDate === this.today();
+  };
+  Store.prototype._requireNoStoryRest = function (childId) {
+    if (this.fireRestToday(childId)) throw new Error('今天的劇情冒險已經完成了，下次出發再繼續喔！');
   };
   /** 水島故事進度（沿路對話、魚桶、牛奶瓶、萊莫進行到第幾階段） */
   Store.prototype.waterState = function (childId) { return this.getPlayer(childId).water; };
@@ -1735,9 +1752,17 @@
   };
   // ---------- 火島故事進度（2026-11-29）：intro＝第 0 格洛洛登場看過、seen＝沿路短句、block＝背包裡的故事物品「奇怪的黑塊」 ----------
   Store.prototype.setFireFlag = function (childId, key, val) {
-    if (['intro', 'block', 'friend'].indexOf(key) < 0) throw new Error('沒有這個火島紀錄');   // friend＝第 55 格和咚咚當朋友（成就用，任務重置也保留）
-    this.getPlayer(childId).fire[key] = !!val;
+    if (['intro', 'block', 'friend', 'd1'].indexOf(key) < 0) throw new Error('沒有這個火島紀錄');   // friend＝第 55 格和咚咚當朋友（成就用，任務重置也保留）
+    this.getPlayer(childId).fire[key] = key === 'd1' ? Math.max(0, Math.min(3, Number(val) || 0)) : !!val;   // d1＝第 1 天演到哪（1 停止測試、2 夾爪回收完、3 冷卻讀值完），中斷後從這裡接
     this.save();
+  };
+  /** 第 80 格第 1 天演完：⭐3（completeStory）、今天剩下的擲骰作廢（劇情日） */
+  Store.prototype.finishFireDay1 = function (childId) {
+    var p = this.getPlayer(childId);
+    var first = this.completeStory(childId, 'igniDay1');
+    p.fire.d1 = 0; p.fire.restDate = this.today();
+    this.save();
+    return first;
   };
   /** 火島沿路短句看過了：同一輪不再播（重置任務後會再播） */
   Store.prototype.markFireNote = function (childId, id) {
