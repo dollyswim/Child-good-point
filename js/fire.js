@@ -618,6 +618,8 @@
       truck: { x: 80, y: 99, w: 36 },              // 裝載車：中心 x、底部 y、寬（%）；停在右下角小路
       bed: { x0: 36, x1: 92, y0: 8, y1: 48 }       // 車斗開口在車子圖裡的範圍（%）
     };
+    /** 遠近大小（2026-12-01 家長）：越上面（越遠）越小，畫面下方 1 倍、田地最上緣約 0.65 倍；只用在碎片和瞄準圈 */
+    function depthScale(y) { return Math.max(0.65, Math.min(1.05, 0.65 + (y - 40) / 40 * 0.35)); }
     function clawGame(child) {
       var pieces = [], tries = 0, kinds = CLAW.kinds.slice();
       for (var i = kinds.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t0 = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t0; }
@@ -630,7 +632,7 @@
       el.className = 'fire-claw'; el.id = 'fire-claw'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', '飛行夾爪回收碎片');
       el.innerHTML = '<div class="fcw-head"><b>🚁 飛行夾爪回收碎片</b><span class="fcw-count" id="fcl-count" data-testid="fcl-count">回收 0 / ' + CLAW.count + '</span></div>' +
         '<div class="fcw-stage" id="fcw-stage" data-testid="fcl-art"><img class="fcw-bg" src="' + CORE.clawBg + '" alt="" draggable="false">' +
-        pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece" src="' + I + q.kind + '.webp" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
+        pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece" src="' + I + q.kind + '.webp" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;width:' + (11 * depthScale(q.y)).toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
         '<div class="fcw-truck" style="left:' + CLAW.truck.x + '%;top:' + CLAW.truck.y + '%;width:' + CLAW.truck.w + '%"><img src="' + CORE.cart + '" alt="裝載車" draggable="false">' +
         '<span class="fcw-bed" id="fcl-bed" data-testid="fcl-bed" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
         '<span class="fcw-pile" id="fcl-pile" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
@@ -652,7 +654,7 @@
         tx = Math.max(CLAW.aim[0], Math.min(CLAW.aim[1], tx)); ty = Math.max(CLAW.aim[2], Math.min(CLAW.aim[3], ty));
         var W = stage.clientWidth, H = stage.clientHeight, ax = tx / 100 * W, ay = ty / 100 * H, dy = ay - CLAW.hover * H;
         var clawH = claw.offsetHeight || W * 0.15, top = dy + (ay - clawH * 0.7 - dy) * drop0;   // 伸到底時，夾爪的爪尖剛好在瞄準圈
-        aim.style.left = ax + 'px'; aim.style.top = ay + 'px';
+        aim.style.left = ax + 'px'; aim.style.top = ay + 'px'; aim.style.width = (13 * depthScale(ty)) + '%';
         body.style.left = ax + 'px'; body.style.top = dy + 'px';
         cable.style.left = ax + 'px'; cable.style.top = dy + 'px'; cable.style.height = Math.max(0, top - dy) + 'px';
         claw.style.left = ax + 'px'; claw.style.top = top + 'px';
@@ -709,7 +711,7 @@
           var W = stage.clientWidth, H = stage.clientHeight, best = -1, bd = 1e9;
           pieces.forEach(function (q, k) { if (q.got) return; var d = Math.hypot((q.x - tx) / 100 * W, (q.y - ty) / 100 * H); if (d < bd) { bd = d; best = k; } });
           await animDrop(1, 650);   // 鋼索放下去
-          if (best < 0 || bd > W * CLAW.reach) {
+          if (best < 0 || bd > W * CLAW.reach * depthScale(pieces[best].y)) {   // 遠的碎片比較小，抓得到的距離也跟著縮
             claw.classList.add('miss'); await sleep(A.reduceMotion ? 50 : 250); claw.classList.remove('miss');
             await animDrop(0, 550);
             say.textContent = '沒夾到，再對準一點！';
