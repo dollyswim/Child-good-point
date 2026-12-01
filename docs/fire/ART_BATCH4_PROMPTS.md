@@ -66,3 +66,20 @@
 | drone_body | 同一台四旋翼飛行器，但**拿掉下面的夾爪**，機身底部中央只留一個小小的圓形吊鉤孔（鋼索從這裡垂下去） | The same quadcopter drone but **without the claw**; only a small round hook hole at the bottom center of the body (where a cable hangs down) |
 | claw_open | **只有夾爪**：橘色三爪機械夾爪**張開**，頂端有一個小圓環（接鋼索），從斜上方看 | **Claw only**: an orange three-finger mechanical claw, **open**, with a small ring on top (for the cable), seen from slightly above |
 | claw_closed | **只有夾爪**：同一隻夾爪**合起來，緊緊抓住**一塊深黑灰色、邊緣平直的金屬碎片 | **Claw only**: the same claw **closed, tightly holding** a dark charcoal metal fragment with straight edges |
+
+## 3c. 娃娃機改版（2026-12-01 家長選：沿用灰藍＋橘色夾爪、黑塊＋幾種火箭零件、換直式遠近背景）
+版面：整個手機畫面上半部是遊戲畫面（直式背景），下半部是方向鍵＋紅色「抓取」、綠色「放下」大按鈕（程式畫）。光束、瞄準圈、「對準廢料」「裝載車」標籤也是程式畫。夾爪用第 3b 節的 3 張分件圖。
+
+### 背景 field_claw_bg（直式 1080×1350，完整場景、不是白底）
+> 霧面黏土質感的 3D 兒童遊戲場景，從田邊稍微高一點的位置往前看、有遠近感的直式畫面。畫面上方遠處是冒著一縷白煙的火山、一小片藍色大海和白雲藍天；中段是一層一層的葡萄梯田和石牆；畫面**下半部是一大片平坦的紅棕色泥土田地**，有一排一排的小嫩芽和幾處被砸出的淺坑（之後要在這裡撒碎片，所以下半部要留大片空地、不要放大東西）。右下角有一條通往田邊的泥土小路（之後要停回收車）。溫暖明亮的光線，沒有人物、沒有機器、沒有車子、沒有碎片、沒有文字。直式 1080×1350。
+> Matte clay-textured 3D children's game scene, portrait view looking forward from slightly above the edge of a field, with depth. Far at the top: a volcano with a thin white plume, a small strip of blue sea, white clouds and blue sky; middle: terraced grape vines and stone walls; **the lower half is a large flat reddish-brown dirt field** with rows of small sprouts and a few shallow dents (pieces will be scattered here, so keep the lower half open, no big objects). A dirt path at the bottom right leading to the field edge (a truck will park there). Warm bright lighting, no characters, no machines, no vehicles, no fragments, no text. Portrait 1080×1350.
+
+### 火箭零件碎片 4 張（白底、1024×1024、物件置中）
+共同：**深黑灰色、和 `images/fire/items/black_block.webp` 黑塊同一種材質**（霧面金屬、邊緣平直、一兩條直線刻痕），看得出是同一枚火箭掉下來的零件。請附黑塊圖當參考。
+| 檔名 | 中文 | English |
+|---|---|---|
+| part_plate | 一片微微彎曲的長方形外殼板，四角有小螺絲孔 | A slightly curved rectangular hull plate with small screw holes in the corners |
+| part_pipe | 一小段 L 形彎管 | A short L-shaped bent pipe |
+| part_gear | 一個小齒輪 | A small gear |
+| part_bracket | 一個 L 形的小支架，上面有兩個圓孔 | A small L-shaped bracket with two round holes |
+> 共同英文前綴：Dark charcoal matte metal rocket part, same material as the attached black block (straight edges, one or two straight grooves), matte clay-textured 3D, plain white background, centered, no shadow, no text. Square 1024×1024.
