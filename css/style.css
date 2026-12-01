@@ -2985,14 +2985,8 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fc-card h2 { margin: 0 0 4px; color: #8a4f12; }
 .fc-card p { margin: 0 0 6px; font-weight: 800; }
 .fire-claw-panel .party-art.fcl-art { aspect-ratio: 4 / 3; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; background: #8a5a35; }
-.scene-art img.fcl-piece, .scene-art img.fcl-cart, .scene-art img.fcl-drone, .scene-art .fcl-pile img { height: auto; object-fit: contain; }   /* 蓋掉 .scene-art img 的撐滿 */
-.scene-art img.fcl-piece { width: 7%; } .scene-art img.fcl-cart { width: 30%; } .scene-art img.fcl-drone { width: 26%; } .scene-art .fcl-pile img { width: 30%; }
 .fcl-piece { position: absolute; width: 7%; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); pointer-events: none; filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .5)); }
 .fcl-piece.got { display: none; }
-.fcl-cart { position: absolute; right: 2%; bottom: 2%; width: 30%; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(30, 15, 5, .45)); }
-.fcl-pile { position: absolute; right: 9%; bottom: 17%; width: 16%; display: flex; flex-wrap: wrap; justify-content: center; pointer-events: none; }
-.fcl-pile img { width: 30%; margin: -6% -2%; }
-.fcl-drone { position: absolute; width: 26%; transform: translate(-50%, -90%); pointer-events: none; filter: drop-shadow(0 18px 8px rgba(20, 10, 5, .35)); }
 .fcl-drone.miss { animation: fcl-miss .4s ease-out; }
 @keyframes fcl-miss { 25% { margin-left: -12px; } 50% { margin-left: 12px; } 75% { margin-left: -6px; } }
 .fcl-acts { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
@@ -3013,3 +3007,36 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 @keyframes fc-ask { 50% { box-shadow: 0 0 0 4px #fff, 0 0 24px 10px rgba(255, 235, 120, 1); filter: brightness(1.3); } }   /* 閃爍（不用縮放，按鈕位置不會動）*/
 .fire-core.ask-temp .fc-lv button { font-size: 1rem; padding: 6px 11px; }
 @media (prefers-reduced-motion: reduce) { .fire-core.ask-temp .fc-lv button { animation: none; } }
+
+/* 2026-12-01 家長：飛行夾爪改成娃娃機（方向鍵移動瞄準圈、長爪伸下去夾、放進車斗）；深呼吸泡泡、倒數移到場景下方 */
+.scene-art img.fcl-piece, .scene-art .fcl-truck img, .scene-art img.fcl-drone, .scene-art img.fcl-fall { height: auto; object-fit: contain; }
+.scene-art img.fcl-piece, .scene-art img.fcl-fall { width: 7%; }
+.scene-art img.fcl-drone { width: 24%; }
+.fcl-piece.lift { z-index: 5; transition: top .55s ease-in, left .2s; }
+.fcl-truck { position: absolute; right: 2%; bottom: 2%; width: 30%; aspect-ratio: 1; pointer-events: none; }
+.scene-art .fcl-truck img.fcl-cart { width: 100%; filter: drop-shadow(0 4px 4px rgba(30, 15, 5, .45)); }
+.fcl-bed { position: absolute; left: 36%; top: 8%; width: 56%; height: 40%; }
+.fcl-pile { position: absolute; left: 40%; top: 14%; width: 50%; height: 30%; }
+.scene-art .fcl-pile img { position: absolute; width: 34%; height: auto; transform: translate(-50%, -50%); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
+.fcl-aim { position: absolute; width: 10%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 3px dashed #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, .25), inset 0 0 0 999px rgba(255, 255, 255, .12); pointer-events: none; z-index: 3; }
+.fcl-drone { position: absolute; transform: translate(-50%, -88%); pointer-events: none; z-index: 6; filter: drop-shadow(0 26px 10px rgba(20, 10, 5, .35)); }
+.fcl-cable { position: absolute; width: 4px; height: 0; margin-left: -2px; background: #4a4f57; border-radius: 2px; z-index: 5; pointer-events: none; transition: height .55s ease-in-out; }
+.fcl-tip { position: absolute; left: 50%; bottom: -12px; width: 22px; height: 14px; transform: translateX(-50%); border: 4px solid #e07b2c; border-top: 0; border-radius: 0 0 12px 12px; transition: width .2s; }
+.fcl-cable.shut .fcl-tip { width: 12px; }
+.fcl-fall { position: absolute; transform: translate(-50%, -50%); z-index: 4; transition: top .45s ease-in; }
+.fcl-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.fcl-pad { display: grid; grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 44px); gap: 2px; }
+.fcl-pad button { border: 0; border-radius: 12px; background: #f0b04a; color: #5a3517; font-size: 1.2rem; font-weight: 900; box-shadow: 0 3px 0 #b97a1e; touch-action: none; -webkit-user-select: none; user-select: none; cursor: pointer; }
+.fcl-pad button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b97a1e; }
+.fcl-pad .up { grid-area: 1 / 2; } .fcl-pad .lf { grid-area: 2 / 1; } .fcl-pad .rt { grid-area: 2 / 3; } .fcl-pad .dn { grid-area: 3 / 2; }
+.fcl-right { display: grid; gap: 8px; justify-items: center; }
+.fcl-btn { min-width: 110px; font-size: 1.1rem; }
+.fc-pad { display: grid; place-items: center; min-height: 0; }
+.fc-pad:empty { display: none; }
+.fc-pad .fc-bubble, .fc-pad .fc-count { position: relative; left: auto; top: auto; width: min(48vw, 190px); height: min(48vw, 190px); aspect-ratio: 1; flex: none; margin-top: 26px; border-radius: 50%; padding: 0; }
+.fc-pad .fc-bubble { transform: scale(.8); }
+.fc-pad .fc-bubble.in { transform: scale(1.2); }
+.fc-pad .fc-count { transform: none; }
+.fc-pad .fc-count.pop { animation: fc-pop2 .3s ease-out; }
+@keyframes fc-pop2 { 40% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .fcl-cable, .fcl-fall, .fcl-piece.lift { transition: none; } }

@@ -490,11 +490,11 @@
         '<div class="fc-close" id="fc-close" hidden><img src="' + IGNI.rage + '" alt="伊格尼的表情" draggable="false"></div>' +
         '<div class="fc-thermo" id="fc-thermo" hidden><div class="fc-bar"><i class="fc-mark" id="fc-mark"></i></div>' +
         '<div class="fc-lv"><button type="button" data-temp="10" data-testid="temp-10">10 暴怒</button><button type="button" data-temp="5" data-testid="temp-5">5 煩躁</button><button type="button" data-temp="1" data-testid="temp-1">1 平靜</button></div></div>' +
-        '<div class="fv-play" id="fc-play"></div></div><p class="fv-say" id="fc-say" aria-live="polite"></p></div>';
+        '<div class="fv-play" id="fc-play"></div></div><p class="fv-say" id="fc-say" aria-live="polite"></p><div class="fc-pad" id="fc-pad"></div></div>';   // fc-pad：深呼吸泡泡、倒數放在場景下方（2026-12-01 家長）
       document.body.appendChild(el);
       var igni = el.querySelector('#fc-igni'), dd = el.querySelector('#fc-dd'), th = el.querySelector('#fc-thermo'), mark = el.querySelector('#fc-mark'), say = el.querySelector('#fc-say');
       var V = {
-        el: el, play: el.querySelector('#fc-play'), temp: 10,
+        el: el, play: el.querySelector('#fc-play'), pad: el.querySelector('#fc-pad'), temp: 10,
         igni: function (k) {
           if (igni.getAttribute('src') !== IGNI[k]) { igni.src = IGNI[k]; igni.classList.remove('bump'); void igni.offsetWidth; igni.classList.add('bump'); }
           var cimg = el.querySelector('#fc-close img'); if (cimg.getAttribute('src') !== IGNI[k]) cimg.src = IGNI[k];
@@ -534,8 +534,8 @@
     /** 一起深呼吸 n 次：按住泡泡＝吸氣（變大）、放開＝吐氣（變小）；溫度從 from 慢慢降到 to */
     function breathe(V, n, from, to) {
       return new Promise(function (resolve) {
-        V.play.innerHTML = '<button type="button" class="fc-bubble" id="fc-bubble" data-testid="fc-bubble" aria-label="按住吸氣，放開吐氣"><span>按住</span></button>';
-        var b = V.play.querySelector('#fc-bubble'), label = b.querySelector('span'), done = 0, t0 = 0;
+        V.pad.innerHTML = '<button type="button" class="fc-bubble" id="fc-bubble" data-testid="fc-bubble" aria-label="按住吸氣，放開吐氣"><span>按住</span></button>';
+        var b = V.pad.querySelector('#fc-bubble'), label = b.querySelector('span'), done = 0, t0 = 0;
         V.say('深呼吸 0 / ' + n + '：按住泡泡吸氣，放開吐氣');
         b.addEventListener('pointerdown', function (e) { e.preventDefault(); t0 = performance.now(); b.classList.add('in'); label.textContent = '吸氣……'; try { b.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能按 */ } });
         function up() {
@@ -546,25 +546,25 @@
           done++; label.textContent = '吐氣……';
           V.setTemp(from - (from - to) * done / n);
           V.say('深呼吸 ' + done + ' / ' + n + (done < n ? '：按住泡泡吸氣，放開吐氣' : '：做得很好！'));
-          if (done >= n) { setTimeout(function () { V.play.innerHTML = ''; V.say(''); resolve(); }, A.reduceMotion ? 100 : 700); }
+          if (done >= n) { setTimeout(function () { V.pad.innerHTML = ''; V.say(''); resolve(); }, A.reduceMotion ? 100 : 700); }
           else setTimeout(function () { if (!b.classList.contains('in')) label.textContent = '按住'; }, 900);
         }
         b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
       });
     }
-    /** 一起從 10 倒數到 1：點一下出現 10，再點一次少 1（共 10 下）；溫度從 7 降到 1；數到 6、4、2 時「我」說一句鼓勵 */
+    /** 一起從 10 倒數到 1：點一下出現 10，再點一次少 1（共 10 下）；溫度從 5 降到 1；數到 6、4、2 時「我」說一句鼓勵 */
     function countDown(child, V) {
       var CHEER = { 6: '慢慢來，我們陪著你。', 4: '你做得很好，再一下下就好。', 2: '肩膀放鬆，拳頭也鬆開來。' };
       return new Promise(function (resolve) {
-        V.play.innerHTML = '<button type="button" class="fc-count" id="fc-count" data-testid="fc-count">點我<br>開始數</button>';
-        var b = V.play.querySelector('#fc-count'), d = 11, busy = false;
+        V.pad.innerHTML = '<button type="button" class="fc-count" id="fc-count" data-testid="fc-count">點我<br>開始數</button>';
+        var b = V.pad.querySelector('#fc-count'), d = 11, busy = false;
         V.say('陪伊格尼一起從 10 慢慢倒數到 1');
         b.onclick = async function () {
           if (busy || d <= 1) return;
           d--; b.textContent = d; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-          V.setTemp(1 + (d - 1) * 6 / 9);
+          V.setTemp(1 + (d - 1) * 4 / 9);   // 溫度 5 → 1
           if (CHEER[d]) { busy = true; await talkSeq([line(WHO.me(child), CHEER[d])]); busy = false; }
-          if (d === 1) { setTimeout(function () { V.play.innerHTML = ''; resolve(); }, A.reduceMotion ? 100 : 500); }
+          if (d === 1) { setTimeout(function () { V.pad.innerHTML = ''; resolve(); }, A.reduceMotion ? 100 : 500); }
         };
       });
     }
@@ -601,64 +601,105 @@
         blk.addEventListener('pointercancel', function () { drag = null; blk.style.transform = ''; });
       });
     }
-    /** A：飛行夾爪回收 8 塊碎片（不計時、不會失敗）。拖著夾爪對準碎片按「夾！」，飛到回收車上按「放！」 */
-    var CLAW = { count: 8, reach: 0.075 };
+    /**
+     * A：飛行夾爪回收 8 塊碎片（不計時、不會失敗）。2026-12-01 家長改成娃娃機玩法：
+     * 方向鍵（▲▼◀▶，按住連續移動；也可以直接拖）移動地上的瞄準圈 → 按「夾！」長爪往下伸、夾住碎片拉上來 →
+     * 移到回收車的車斗上 → 按「放！」碎片掉進車斗。
+     */
+    var CLAW = { count: 8, reach: 0.06, hover: 20, bed: { x0: 42, x1: 88, y0: 14, y1: 42 } };   // hover＝飛行器在瞄準圈上方幾 %；bed＝車斗開口在回收車圖裡的範圍（%）
     function clawGame() {
       var pieces = [], tries = 0;
-      while (pieces.length < CLAW.count && tries++ < 2000) {   // 碎片散在田裡，避開右下角的回收車、互相不重疊
-        var x = 8 + Math.random() * 84, y = 12 + Math.random() * 78;
-        if (x > 58 && y > 52) continue;
+      while (pieces.length < CLAW.count && tries++ < 3000) {   // 碎片散在田裡，避開右下角的回收車、上緣（飛行器要飛得到上方）、互相不重疊
+        var x = 8 + Math.random() * 84, y = 30 + Math.random() * 62;
+        if (x > 60 && y > 52) continue;
         if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.75) > 12; })) pieces.push({ x: x, y: y, rot: Math.round(Math.random() * 60 - 30), got: false });
       }
-      var P = A.partyPanel({ title: '🚁 飛行夾爪回收碎片', sub: '拖著飛行夾爪對準碎片按「夾！」，飛到回收車上按「放！」' }, null, 'water-panel fire-claw-panel');
+      var P = A.partyPanel({ title: '🚁 飛行夾爪回收碎片', sub: '用方向鍵把瞄準圈移到碎片上，按「夾！」；再移到回收車的車斗上，按「放！」' }, null, 'water-panel fire-claw-panel');
       var art = P.art;
       art.classList.add('fcl-art');
       art.innerHTML = '<div class="ff-scene" style="background-image:url(' + CORE.field + ');background-size:100% auto;background-position:50% 50%"></div>' +
         pieces.map(function (q, k) { return '<img class="fcl-piece" data-k="' + k + '" data-testid="fcl-piece" src="' + VILLAGE.block + '" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
-        '<img class="fcl-cart" id="fcl-cart" data-testid="fcl-cart" src="' + CORE.cart + '" alt="回收車" draggable="false"><span class="fcl-pile" id="fcl-pile"></span>' +
+        '<div class="fcl-truck" id="fcl-truck"><img class="fcl-cart" src="' + CORE.cart + '" alt="回收車" draggable="false"><span class="fcl-bed" id="fcl-bed" data-testid="fcl-bed"></span><span class="fcl-pile" id="fcl-pile"></span></div>' +
+        '<i class="fcl-aim" id="fcl-aim" data-testid="fcl-aim"></i><i class="fcl-cable" id="fcl-cable"><b class="fcl-tip"></b></i>' +
         '<img class="fcl-drone" id="fcl-drone" data-testid="fcl-drone" src="' + CORE.droneOpen + '" alt="飛行夾爪" draggable="false">';
-      P.tools.innerHTML = '<p class="ff-say" id="fcl-say" aria-live="polite">把夾爪拖到碎片正上方！</p><div class="fcl-acts"><span class="party-count" id="fcl-count" data-testid="fcl-count">已回收 0 / ' + CLAW.count + '</span>' +
-        '<button type="button" class="btn primary" id="fcl-btn" data-testid="fcl-btn">🦾 夾！</button></div>';
-      var drone = art.querySelector('#fcl-drone'), cart = art.querySelector('#fcl-cart'), pile = art.querySelector('#fcl-pile'), say = P.tools.querySelector('#fcl-say'), btn = P.tools.querySelector('#fcl-btn'), cnt = P.tools.querySelector('#fcl-count');
-      var dx = 50, dy = 30, holding = -1, got = 0;
-      function place() { drone.style.left = dx + '%'; drone.style.top = dy + '%'; }
+      P.tools.innerHTML = '<p class="ff-say" id="fcl-say" aria-live="polite">用方向鍵把瞄準圈移到碎片上！</p>' +
+        '<div class="fcl-ctrl"><div class="fcl-pad"><button type="button" data-mv="0,-1" class="up" aria-label="往前">▲</button><button type="button" data-mv="-1,0" class="lf" aria-label="往左">◀</button>' +
+        '<button type="button" data-mv="1,0" class="rt" aria-label="往右">▶</button><button type="button" data-mv="0,1" class="dn" aria-label="往後">▼</button></div>' +
+        '<div class="fcl-right"><span class="party-count" id="fcl-count" data-testid="fcl-count">已回收 0 / ' + CLAW.count + '</span>' +
+        '<button type="button" class="btn primary fcl-btn" id="fcl-btn" data-testid="fcl-btn">🦾 夾！</button></div></div>';
+      var drone = art.querySelector('#fcl-drone'), aim = art.querySelector('#fcl-aim'), cable = art.querySelector('#fcl-cable'), pile = art.querySelector('#fcl-pile'), bed = art.querySelector('#fcl-bed');
+      var say = P.tools.querySelector('#fcl-say'), btn = P.tools.querySelector('#fcl-btn'), cnt = P.tools.querySelector('#fcl-count');
+      var tx = 50, ty = 50, holding = -1, got = 0, busy = false;
+      function place() {
+        tx = Math.max(4, Math.min(96, tx)); ty = Math.max(CLAW.hover + 8, Math.min(95, ty));
+        aim.style.left = tx + '%'; aim.style.top = ty + '%';
+        drone.style.left = tx + '%'; drone.style.top = (ty - CLAW.hover) + '%';
+        cable.style.left = tx + '%'; cable.style.top = (ty - CLAW.hover) + '%';
+      }
       place();
+      function overBed() {
+        var r = bed.getBoundingClientRect(), a = art.getBoundingClientRect(), px = a.x + tx / 100 * a.width, py = a.y + ty / 100 * a.height;
+        return px >= r.x && px <= r.x + r.width && py >= r.y && py <= r.y + r.height;
+      }
+      /** 長爪往下伸到瞄準圈（ms 毫秒）、再拉回來 */
+      function cableTo(on) { cable.style.height = on ? (CLAW.hover / 100 * art.clientHeight) + 'px' : '0px'; return sleep(A.reduceMotion ? 80 : 550); }
       return new Promise(function (resolve) {
+        // 方向鍵：按住連續移動
+        var mv = null, timer = 0;
+        function step() { if (!mv || busy) return; tx += mv[0] * 1.2; ty += mv[1] * 1.6; place(); }
+        P.tools.querySelectorAll('[data-mv]').forEach(function (b) {
+          b.addEventListener('pointerdown', function (e) { e.preventDefault(); mv = b.getAttribute('data-mv').split(',').map(Number); step(); clearInterval(timer); timer = setInterval(step, 40); });
+          function stop() { mv = null; clearInterval(timer); }
+          b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
+        });
+        // 也可以直接在畫面上拖
         var drag = null;
         art.addEventListener('pointerdown', function (e) {
-          var R = art.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, dx: dx, dy: dy, w: R.width, h: R.height };
+          if (busy) return;
+          var R = art.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, tx: tx, ty: ty, w: R.width, h: R.height };
           try { art.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能拖 */ }
         });
-        art.addEventListener('pointermove', function (e) {
-          if (!drag) return;
-          dx = Math.max(4, Math.min(96, drag.dx + (e.clientX - drag.x) / drag.w * 100));
-          dy = Math.max(8, Math.min(96, drag.dy + (e.clientY - drag.y) / drag.h * 100));
-          place();
-        });
+        art.addEventListener('pointermove', function (e) { if (!drag || busy) return; tx = drag.tx + (e.clientX - drag.x) / drag.w * 100; ty = drag.ty + (e.clientY - drag.y) / drag.h * 100; place(); });
         art.addEventListener('pointerup', function () { drag = null; });
         art.addEventListener('pointercancel', function () { drag = null; });
-        btn.onclick = function () {
-          var W = art.clientWidth, H = art.clientHeight;
-          if (holding < 0) {   // 夾！
-            var best = -1, bd = 1e9;
-            pieces.forEach(function (q, k) { if (q.got) return; var d = Math.hypot((q.x - dx) / 100 * W, (q.y - dy) / 100 * H); if (d < bd) { bd = d; best = k; } });
-            if (best < 0 || bd > W * CLAW.reach) { say.textContent = '沒夾到，再對準一點！'; drone.classList.remove('miss'); void drone.offsetWidth; drone.classList.add('miss'); return; }
-            holding = best; pieces[best].got = true;
-            art.querySelector('.fcl-piece[data-k="' + best + '"]').classList.add('got');
-            drone.src = CORE.droneHold; btn.textContent = '📦 放！';
-            say.textContent = '夾到了！飛到回收車上面，按「放！」';
-            return;
-          }
-          var c = cart.getBoundingClientRect(), a = art.getBoundingClientRect(), px = a.x + dx / 100 * a.width, py = a.y + dy / 100 * a.height;   // 放！
-          if (px < c.x || px > c.x + c.width || py < c.y || py > c.y + c.height) { say.textContent = '要飛到回收車上面再放喔！'; return; }
-          holding = -1; got++;
-          drone.src = CORE.droneOpen; btn.textContent = '🦾 夾！';
-          pile.insertAdjacentHTML('beforeend', '<img src="' + VILLAGE.block + '" alt="" draggable="false">');
-          cnt.textContent = '已回收 ' + got + ' / ' + CLAW.count;
-          if (got < CLAW.count) { say.textContent = '放進回收車了！還有 ' + (CLAW.count - got) + ' 塊。'; return; }
-          say.textContent = '8 塊碎片都回收了！';
-          P.tools.querySelector('.fcl-acts').innerHTML = '<button type="button" class="btn primary block" id="fcl-done" data-testid="fcl-done">🎉 全部回收了！</button>';
-          P.tools.querySelector('#fcl-done').onclick = function () { P.shade.remove(); resolve(); };
+        btn.onclick = async function () {
+          if (busy) return;
+          busy = true; btn.disabled = true;
+          try {
+            if (holding < 0) {   // 夾！長爪伸下去
+              var W = art.clientWidth, H = art.clientHeight, best = -1, bd = 1e9;
+              pieces.forEach(function (q, k) { if (q.got) return; var d = Math.hypot((q.x - tx) / 100 * W, (q.y - ty) / 100 * H); if (d < bd) { bd = d; best = k; } });
+              await cableTo(true);
+              if (best < 0 || bd > W * CLAW.reach) {
+                cable.classList.add('shut'); await sleep(A.reduceMotion ? 50 : 250); await cableTo(false); cable.classList.remove('shut');
+                say.textContent = '沒夾到，再對準一點！'; return;
+              }
+              var el = art.querySelector('.fcl-piece[data-k="' + best + '"]');
+              cable.classList.add('shut'); holding = best; pieces[best].got = true;
+              el.classList.add('lift'); el.style.top = (ty - CLAW.hover + 6) + '%'; el.style.left = tx + '%';   // 碎片跟著長爪拉上來
+              await cableTo(false);
+              el.classList.add('got'); cable.classList.remove('shut');
+              drone.src = CORE.droneHold; btn.textContent = '📦 放！';
+              say.textContent = '夾到了！把它移到回收車的車斗上，按「放！」';
+              return;
+            }
+            if (!overBed()) { say.textContent = '要移到回收車的車斗上面再放喔！'; return; }   // 放！
+                        var fall = document.createElement('img'); fall.className = 'fcl-fall'; fall.src = VILLAGE.block; fall.alt = '';
+            fall.style.left = tx + '%'; fall.style.top = (ty - CLAW.hover + 6) + '%'; art.appendChild(fall);
+            drone.src = CORE.droneOpen;
+            void fall.offsetWidth; fall.style.top = ty + '%';   // 掉進車斗
+            await sleep(A.reduceMotion ? 60 : 450);
+            fall.remove();
+            var slot = got;   // 車斗裡一格一格排好（4 × 2），看得出放了幾塊
+            pile.insertAdjacentHTML('beforeend', '<img src="' + VILLAGE.block + '" alt="" draggable="false" style="left:' + (18 + (slot % 4) * 21) + '%;top:' + (34 + Math.floor(slot / 4) * 34) + '%">');
+            holding = -1; got++;
+            btn.textContent = '🦾 夾！';
+            cnt.textContent = '已回收 ' + got + ' / ' + CLAW.count;
+            if (got < CLAW.count) { say.textContent = '放進車斗了！還有 ' + (CLAW.count - got) + ' 塊。'; return; }
+            say.textContent = '8 塊碎片都回收了！';
+            P.tools.querySelector('.fcl-ctrl').innerHTML = '<button type="button" class="btn primary block" id="fcl-done" data-testid="fcl-done">🎉 全部回收了！</button>';
+            P.tools.querySelector('#fcl-done').onclick = function () { P.shade.remove(); resolve(); };
+          } finally { busy = false; if (btn.isConnected) btn.disabled = false; }
         };
       });
     }
@@ -716,7 +757,7 @@
             await talkSeq([line(lolo('Worried'), c1 === 'shout' ? '大聲吼他，他會更急喔……' : '他現在需要有人陪他……')]);
           }
           await talkSeq([line(me, '我們先一起深呼吸好不好？吸氣……吐氣……')]);
-          await breathe(V, 5, 10, 7);
+          await breathe(V, 5, 10, 5);   // 2026-12-01 家長：深呼吸完溫度剛好在「5 煩躁」，孩子才對得上
           await talkSeq([line(ig('annoyed'), '我……我不甘心，我明明快成功了，可是……'), line(lolo('Happy'), '再看看伊格尼，他現在的情緒溫度是幾度呢？')]);
           await observeTemp(V, 5, { 10: '他沒有跺腳了，臉也沒那麼紅，比暴怒好一點喔！', 1: '他還嘟著嘴、皺著眉……還沒有完全平靜喔。' });
           await talkSeq([line(me, '是 5 度，他現在很煩躁。'), line(lolo('Happy'), '比剛剛好多了，我們再幫他一下。')]);

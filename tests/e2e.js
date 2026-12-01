@@ -1288,19 +1288,25 @@ async function main() {
     await say(3);
     await q.waitForSelector('[data-testid=fcl-drone]');
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d1-claw.png') });
-    const claw = async () => q.evaluate(() => { const a = document.querySelector('.fcl-art').getBoundingClientRect(), d = document.querySelector('[data-testid=fcl-drone]'); return [a.x + parseFloat(d.style.left) / 100 * a.width, a.y + parseFloat(d.style.top) / 100 * a.height]; });
+    const claw = async () => q.evaluate(() => { const a = document.querySelector('.fcl-art').getBoundingClientRect(), d = document.querySelector('[data-testid=fcl-aim]'); return [a.x + parseFloat(d.style.left) / 100 * a.width, a.y + parseFloat(d.style.top) / 100 * a.height]; });
     async function flyTo(x, y) { const [cx, cy] = await claw(); await q.mouse.move(cx, cy); await q.mouse.down(); await q.mouse.move(x, y, { steps: 6 }); await q.mouse.up(); }
+    async function press(re) { await q.click('[data-testid=fcl-btn]'); await q.waitForFunction((src) => new RegExp(src).test(document.querySelector('#fcl-say').textContent), re.source, { timeout: 5000 }); }
     await q.waitForFunction(() => !document.querySelector('#water-talk')); await q.waitForTimeout(500);   // 對話框收掉、面板進場動畫結束
-    const cb0 = await q.locator('[data-testid=fcl-cart]').boundingBox();   // 回收車那邊沒有碎片：先試一次夾空
-    await flyTo(cb0.x + cb0.width / 2, cb0.y + cb0.height / 2); await q.click('[data-testid=fcl-btn]');
-    assert.match(await q.locator('#fcl-say').innerText(), /沒夾到/);
+    // 娃娃機：方向鍵按住會移動瞄準圈
+    const aim0 = await claw();
+    await q.locator('.fcl-pad .rt').dispatchEvent('pointerdown'); await q.waitForTimeout(300); await q.locator('.fcl-pad .rt').dispatchEvent('pointerup');
+    assert.ok((await claw())[0] > aim0[0] + 5, '方向鍵 ▶ 讓瞄準圈往右');
+    const bed0 = await q.locator('[data-testid=fcl-bed]').boundingBox();   // 車斗那邊沒有碎片：先試一次夾空
+    await flyTo(bed0.x + bed0.width / 2, bed0.y + bed0.height / 2); await press(/沒夾到/);
     for (let k = 0; k < 8; k++) {
       const pb = await q.locator('[data-testid=fcl-piece]:not(.got)').first().boundingBox();
-      await flyTo(pb.x + pb.width / 2, pb.y + pb.height / 2); await q.click('[data-testid=fcl-btn]');
-      const cb = await q.locator('[data-testid=fcl-cart]').boundingBox();
-      await flyTo(cb.x + cb.width / 2, cb.y + cb.height / 2); await q.click(k < 7 ? '[data-testid=fcl-btn]' : '[data-testid=fcl-btn]');
+      await flyTo(pb.x + pb.width / 2, pb.y + pb.height / 2); await press(/夾到了/);
+      if (k === 0) { await press(/要移到回收車的車斗上面/); }   // 還沒到車斗不能放
+      const bb = await q.locator('[data-testid=fcl-bed]').boundingBox();
+      await flyTo(bb.x + bb.width / 2, bb.y + bb.height / 2); await press(k < 7 ? /放進車斗了/ : /都回收了/);
     }
-    assert.equal(await q.locator('[data-testid=fcl-count]').count() ? await q.locator('[data-testid=fcl-count]').innerText() : '已回收 8 / 8', '已回收 8 / 8');
+    assert.equal(await q.locator('.fcl-pile img').count(), 8, '8 塊都在車斗裡');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d1-claw-done.png') });
     await q.click('[data-testid=fcl-done]');
     assert.match((await say(2))[0], /8 塊都撿回來了/);
     // B 緊急停機
