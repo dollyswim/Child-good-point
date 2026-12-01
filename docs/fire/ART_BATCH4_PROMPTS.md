@@ -85,3 +85,4 @@
 > 共同英文前綴：Dark charcoal matte metal rocket part, same material as the attached black block (straight edges, one or two straight grooves), matte clay-textured 3D, plain white background, centered, no shadow, no text. Square 1024×1024.
 
 > 2026-12-01 家長補充：碎片**都一樣大**（不用依遠近縮小），只要**撒在下半部的田地上、不要放到天空或梯田上**。
+> 2026-12-01 家長補充：標籤——伊格尼一開始說明操作方式時，「對準廢料」「裝載車」標籤都出現（教學）；孩子開始操作後，只留「裝載車」標籤。回收車照樣停在右下角。
