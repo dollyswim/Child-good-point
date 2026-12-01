@@ -83,3 +83,5 @@
 | part_gear | 一個小齒輪 | A small gear |
 | part_bracket | 一個 L 形的小支架，上面有兩個圓孔 | A small L-shaped bracket with two round holes |
 > 共同英文前綴：Dark charcoal matte metal rocket part, same material as the attached black block (straight edges, one or two straight grooves), matte clay-textured 3D, plain white background, centered, no shadow, no text. Square 1024×1024.
+
+> 2026-12-01 家長補充：碎片**都一樣大**（不用依遠近縮小），只要**撒在下半部的田地上、不要放到天空或梯田上**。
