@@ -869,6 +869,6 @@
       toast('🚂 今天的劇情冒險完成了！下次出發搭礦車下山', 'pos');
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock };   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();

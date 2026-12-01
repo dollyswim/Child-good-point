@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.01-288';
+  var APP_VERSION = '2026.12.01-289';
   var store;
   try {
     store = new CGP.Store();
@@ -91,7 +91,8 @@
     if (hs === 'leaf-test') return { name: 'leaf-test', arg: null };         // 家長試玩木島「落葉找松果」
     if (hs === 'fish-test') return { name: 'fish-test', arg: null };         // 家長試玩水島「珊瑚灣撈魚趣」
     if (hs === 'gear-test') return { name: 'gear-test', arg: null };
-    if (hs === 'find-test') return { name: 'find-test', arg: null };         // 家長試玩火島第 30 格「放大鏡找出奇怪的黑塊」（2026-11-29）
+    if (hs === 'find-test') return { name: 'find-test', arg: null };
+    if (hs === 'claw-test') return { name: 'claw-test', arg: null };         // 家長試玩火島第 80 格「飛行夾爪娃娃機」（2026-12-01）         // 家長試玩火島第 30 格「放大鏡找出奇怪的黑塊」（2026-11-29）
     if (hs === 'lava-test') return { name: 'lava-test', arg: null };         // 家長試玩火島「熔岩跳跳路」（2026-11-22）         // 家長試玩金島「齒輪小屋：吃飯好行為大挑戰」
     var m = hs.match(/^(child|rules|challenge|shop|adventure|map)(?:-(.+))?$/);
     if (!m) return { name: 'home', arg: null };
@@ -279,6 +280,7 @@
     if (r.name === 'leaf-test') openMinigame(null, null, { practice: true, leaf: true });
     if (r.name === 'fish-test' && !document.getElementById('mg')) openFishMinigame(null, null, { practice: true });
     if (r.name === 'lava-test' && !document.getElementById('mg')) openMinigame(null, null, { practice: true, lava: true });
+    if (r.name === 'claw-test' && !document.getElementById('fire-claw')) FIRE.clawGame(null).then(function () { toast('🚁 8 塊碎片都回收了！（試玩，不會存檔）', 'pos'); location.replace('#home'); render(); });
     if (r.name === 'find-test' && !document.getElementById('party-shade')) FIRE.findBlock().then(function () { toast('🎒 找到奇怪的黑塊了！（試玩，不會存進背包）', 'pos'); location.replace('#home'); render(); });
     if (r.name === 'gear-test' && !document.getElementById('mg')) GEAR.play(null, { practice: true }).then(function () { location.replace('#home'); render(); });
     if (r.name === 'adventure') showBlessings(r.arg);

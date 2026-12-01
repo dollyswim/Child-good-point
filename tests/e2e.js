@@ -1327,6 +1327,10 @@ async function main() {
     assert.deepEqual(await q.evaluate((cid) => { const s = window.__cgpStore; return [s.getStarBalance(cid), s.fireRestToday(cid)]; }, kid), [stars0 + 3, true]);
     await q.waitForFunction(() => !document.getElementById('fire-core') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
     assert.match(await q.locator('.map-page').innerText(), /今天的劇情冒險完成了/);
+    // 家長試玩 #claw-test：直接開娃娃機，不寫存檔
+    await q.goto(url + '#claw-test'); await q.reload();
+    await q.waitForSelector('#fire-claw'); await say(2);
+    await q.waitForSelector('#fire-claw:not(.teach)');
     console.log('✔ 火島第 4 批＋第 1 天：沿路短句、黑塊放進缺口、情緒溫度計（觀察 3 次、深呼吸、聊火箭、倒數）、飛行夾爪 8 塊、緊急停機、⭐3、劇情日');
     await c.close();
   }
