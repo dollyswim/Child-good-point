@@ -1302,8 +1302,12 @@ async function main() {
     assert.ok((await claw())[0] > aim0[0] + 5, '方向鍵 ▶ 讓瞄準圈往右');
     const bed0 = await q.locator('[data-testid=fcl-bed]').boundingBox();   // 車斗那邊沒有碎片：先試一次夾空
     await flyTo(bed0.x + bed0.width / 2, bed0.y + bed0.height / 2); await press('fcl-grab', /沒夾到/);
+    assert.ok(await q.locator('[data-testid=fcl-piece][data-bad=crop]').count() === 1, '干擾物裡有 1 個農作物');
+    const cropB = await q.locator('[data-testid=fcl-piece][data-bad=crop]').boundingBox();   // 夾到農作物：提示、放回去
+    await flyTo(cropB.x + cropB.width / 2, cropB.y + cropB.height / 2); await press('fcl-grab', /不能破壞農作物/);
+    await q.waitForFunction(() => !document.querySelector('[data-bad=crop]').classList.contains('got') && !document.querySelector('#fcl-grab').disabled, null, { timeout: 5000 });
     for (let k = 0; k < 8; k++) {
-      const pb = await q.locator('[data-testid=fcl-piece]:not(.got)').first().boundingBox();
+      const pb = await q.locator('[data-testid=fcl-piece]:not(.got):not([data-bad])').first().boundingBox();
       await flyTo(pb.x + pb.width / 2, pb.y + pb.height / 2); await press('fcl-grab', /夾到了/);
       if (k === 0) { await flyTo(pb.x + pb.width / 2, pb.y + pb.height / 2 - 40); await press('fcl-drop', /要移到回收車的車斗上面/); }   // 還沒到車斗不能放
       const bb = await q.locator('[data-testid=fcl-bed]').boundingBox();

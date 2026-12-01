@@ -3076,3 +3076,4 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fcw-grab:disabled, .fcw-drop:disabled { opacity: .45; cursor: not-allowed; }
 .fcw-grab:active:not(:disabled), .fcw-drop:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
 @media (prefers-reduced-motion: reduce) { .fcw-fall, .fcw-claw .fcw-clawimg { transition: none; } }
+.fcw-piece[data-bad="crop"], .fcw-piece[data-bad="stone"] { filter: drop-shadow(0 3px 2px rgba(40, 15, 5, .45)); }

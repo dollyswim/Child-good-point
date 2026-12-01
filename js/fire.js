@@ -611,6 +611,8 @@
     var CLAW = {
       count: 8,
       kinds: ['black_block', 'black_block', 'black_block', 'black_block', 'part_plate', 'part_bracket', 'part_pipe', 'part_gear'],
+      // 2026-12-01 家長：干擾物 1～3 個，其中 1 個是農作物（沿用第 30 格田間物件）；夾到會提示、放回田裡
+      crop: 'broken_crop', stones: ['round_stone', 'dirt_clod', 'volcanic_rock'],
       field: [[5, 95, 41, 64], [5, 56, 64, 80]],   // 紅土田地範圍（避開右下角裝載車） [x0, x1, y0, y1]（%；背景 field_claw.webp）
       aim: [4, 96, 36, 95],                        // 瞄準圈可以去的範圍
       hover: 0.24,                                 // 飛行器在瞄準圈上方（畫面高度比例）
@@ -621,18 +623,20 @@
     /** 遠近大小（2026-12-01 家長）：越上面（越遠）越小，畫面下方 1 倍、田地最上緣約 0.65 倍；只用在碎片和瞄準圈 */
     function depthScale(y) { return Math.max(0.65, Math.min(1.05, 0.65 + (y - 40) / 40 * 0.35)); }
     function clawGame(child) {
-      var pieces = [], tries = 0, kinds = CLAW.kinds.slice();
+      var pieces = [], tries = 0, kinds = CLAW.kinds.slice(), stones = CLAW.stones.slice().sort(function () { return Math.random() - .5; });
+      kinds.push(CLAW.crop);
+      for (var b0 = Math.floor(Math.random() * 3); b0 > 0; b0--) kinds.push(stones.pop());   // 干擾物共 1～3 個
       for (var i = kinds.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t0 = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t0; }
       var area = CLAW.field.map(function (r) { return (r[1] - r[0]) * (r[3] - r[2]); }), total = area[0] + area[1];
-      while (pieces.length < CLAW.count && tries++ < 4000) {
+      while (pieces.length < kinds.length && tries++ < 4000) {
         var r = CLAW.field[Math.random() * total < area[0] ? 0 : 1], x = r[0] + Math.random() * (r[1] - r[0]), y = r[2] + Math.random() * (r[3] - r[2]);
-        if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.8) > 13; })) pieces.push({ x: x, y: y, kind: kinds[pieces.length], rot: Math.round(Math.random() * 50 - 25), got: false });
+        if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.8) > 13; })) pieces.push({ x: x, y: y, kind: kinds[pieces.length], bad: kinds[pieces.length] === CLAW.crop ? 'crop' : CLAW.stones.indexOf(kinds[pieces.length]) >= 0 ? 'stone' : '', rot: Math.round(Math.random() * 50 - 25), got: false });
       }
       var el = document.createElement('div');
       el.className = 'fire-claw'; el.id = 'fire-claw'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', '飛行夾爪回收碎片');
       el.innerHTML = '<div class="fcw-head"><b>🚁 飛行夾爪回收碎片</b><span class="fcw-count" id="fcl-count" data-testid="fcl-count">回收 0 / ' + CLAW.count + '</span></div>' +
         '<div class="fcw-stage" id="fcw-stage" data-testid="fcl-art"><img class="fcw-bg" src="' + CORE.clawBg + '" alt="" draggable="false">' +
-        pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece" src="' + I + q.kind + '.webp" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;width:' + (11 * depthScale(q.y)).toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
+        pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece"' + (q.bad ? ' data-bad="' + q.bad + '"' : '') + ' src="' + I + q.kind + '.webp" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;width:' + (11 * depthScale(q.y)).toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
         '<div class="fcw-truck" style="left:' + CLAW.truck.x + '%;top:' + CLAW.truck.y + '%;width:' + CLAW.truck.w + '%"><img src="' + CORE.cart + '" alt="裝載車" draggable="false">' +
         '<span class="fcw-bed" id="fcl-bed" data-testid="fcl-bed" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
         '<span class="fcw-pile" id="fcl-pile" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
@@ -669,7 +673,7 @@
           (function f(now) { var k = Math.min(1, (now - t0) / ms); drop0 = from + (to - from) * (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2); place(); if (k < 1) requestAnimationFrame(f); else res(); })(t0);
         });
       }
-      function hold(k) {   // 夾爪抓著 k（黑塊用抓住黑塊的圖；其他零件：夾爪收窄、零件夾在爪尖）
+      function hold(k) {   // 夾爪抓著 k（黑塊用抓住黑塊的圖；其他零件、干擾物：夾爪收窄、東西夾在爪尖）
         if (k < 0) { clawImg.src = CORE.clawOpen; claw.classList.remove('shut', 'part'); held.hidden = true; return; }
         if (pieces[k].kind === 'black_block') { clawImg.src = CORE.clawShut; claw.classList.add('shut'); }
         else { clawImg.src = CORE.clawOpen; claw.classList.add('part'); held.src = I + pieces[k].kind + '.webp'; held.hidden = false; }
@@ -716,12 +720,19 @@
             await animDrop(0, 550);
             say.textContent = '沒夾到，再對準一點！';
           } else {
-            holding = best; pieces[best].got = true;
-            stage.querySelector('.fcw-piece[data-k="' + best + '"]').classList.add('got');
+            var pel = stage.querySelector('.fcw-piece[data-k="' + best + '"]');
+            pel.classList.add('got');
             hold(best);
             await sleep(A.reduceMotion ? 50 : 250);
             await animDrop(0, 650);   // 拉上來
-            say.textContent = '夾到了！移到裝載車的車斗上，按「放下」！';
+            if (pieces[best].bad) {   // 干擾物：提示、放回田裡（不扣分）
+              say.textContent = pieces[best].bad === 'crop' ? '🌱 那是農作物！不能破壞農作物，輕輕放回去。' : '🪨 這不是火箭碎片喔！放回去，再找找黑黑的零件。';
+              await sleep(A.reduceMotion ? 200 : 900);
+              await animDrop(1, 550); hold(-1); pel.classList.remove('got'); await animDrop(0, 450);
+            } else {
+              holding = best; pieces[best].got = true;
+              say.textContent = '夾到了！移到裝載車的車斗上，按「放下」！';
+            }
           }
           busy = false; sync();
         };
