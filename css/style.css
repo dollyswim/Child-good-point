@@ -2951,9 +2951,9 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 /* 火島第 80 格第 1 天：伊格尼和火箭、情緒溫度計、深呼吸、倒數、飛行夾爪、緊急停機（2026-12-01，js/fire.js） */
 .fc-scene { transition: filter .8s; }
 .fire-core.lights-off .fc-scene { filter: brightness(.78) saturate(.85); }
-.fc-igni { position: absolute; left: 80%; top: 97%; width: 30%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(20, 15, 30, .45)); pointer-events: none; }
+.fc-igni { position: absolute; left: 80%; top: 99%; width: 40%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(20, 15, 30, .45)); pointer-events: none; }
 .fc-igni.bump { animation: fv-bump .35s ease-out; }
-.fc-dd { position: absolute; left: 19%; top: 97%; width: 34%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(20, 15, 30, .45)); pointer-events: none; transition: opacity .3s; }
+.fc-dd { position: absolute; left: 17%; top: 99%; width: 44%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(20, 15, 30, .45)); pointer-events: none; transition: opacity .3s; }
 .fire-core.thermo-on .fc-dd { opacity: 0; }
 .fc-fit { position: absolute; left: 49.5%; top: 39.4%; width: 9.5%; transform: translate(-50%, -50%); pointer-events: none; }
 .fc-fit.snap { animation: fc-snap .8s ease-out; }
@@ -2997,3 +2997,19 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 @keyframes fcl-miss { 25% { margin-left: -12px; } 50% { margin-left: 12px; } 75% { margin-left: -6px; } }
 .fcl-acts { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .fc-gap, .fc-stop, .fire-core.ask-temp .fc-lv button, .fc-fit.snap, .fc-count.pop, .fcl-drone.miss { animation: none; } .fc-bubble, .fc-bubble.in, .fc-needle { transition: none; } }
+
+/* 2026-12-01 家長回報：長選項一條一條排；伊格尼半身特寫；溫度按鈕更明顯 */
+.pilot-acts.list { grid-template-columns: 1fr; }
+.pilot-acts.list .btn { text-align: left; padding-left: 16px; }
+.fire-core.thermo-on .fc-igni { opacity: 0; }
+.fc-close { position: absolute; left: 34%; right: 0; top: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.fc-close[hidden] { display: none; }
+.fc-close img { display: block; width: 135%; max-width: none; height: auto; margin: -6% 0 0 -17%; filter: drop-shadow(0 6px 8px rgba(20, 15, 30, .5)); }   /* 放大到幾乎整個畫面高：臉、握拳、跺腳都看得清楚 */
+.fire-core.thermo-on .fc-scene::after { content: ""; position: absolute; inset: 0; background: rgba(30, 20, 30, .35); pointer-events: none; }
+.fire-core.thermo-on .fc-thermo, .fire-core.thermo-on .fc-close { z-index: 3; }
+.fc-lv button { font-size: .9rem; padding: 5px 9px; }
+.fire-core.ask-temp .fc-lv button { animation: fc-ask 1s ease-in-out infinite; box-shadow: 0 0 0 3px #fff, 0 0 14px 4px rgba(255, 230, 120, .9); outline: none; }
+.fire-core.ask-temp .fc-lv button:nth-child(2) { animation-delay: .15s; } .fire-core.ask-temp .fc-lv button:nth-child(3) { animation-delay: .3s; }
+@keyframes fc-ask { 50% { box-shadow: 0 0 0 4px #fff, 0 0 24px 10px rgba(255, 235, 120, 1); filter: brightness(1.3); } }   /* 閃爍（不用縮放，按鈕位置不會動）*/
+.fire-core.ask-temp .fc-lv button { font-size: 1rem; padding: 6px 11px; }
+@media (prefers-reduced-motion: reduce) { .fire-core.ask-temp .fc-lv button { animation: none; } }

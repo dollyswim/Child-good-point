@@ -92,7 +92,7 @@
           var L = lines[i], last = i === lines.length - 1, ch = L.choices || [{ label: last ? '好！' : '繼續', val: true, primary: true }];
           el.setAttribute('aria-label', L.who || '對話');
           el.innerHTML = '<div class="we-talk pilot-box">' + (L.img ? talkPortrait(L.img, L.me).replace('we-portrait', 'we-portrait' + (L.big ? ' we-big' : '')) : '') + '<span class="we-who">' + h(L.who || '') + '</span><p class="we-line">' + h(L.text) + '</p>' +
-            '<div class="pilot-acts' + (ch.length < 2 ? ' one' : '') + '">' + ch.map(function (c, k) { return '<button type="button" class="btn' + (c.primary ? ' primary' : '') + '" data-talk="' + k + '">' + h(c.label) + '</button>'; }).join('') + '</div></div>';
+            '<div class="pilot-acts' + (ch.length < 2 ? ' one' : ch.some(function (c) { return c.label.length > 8; }) ? ' list' : '') + '">' + ch.map(function (c, k) { return '<button type="button" class="btn' + (c.primary ? ' primary' : '') + '" data-talk="' + k + '">' + h(c.label) + '</button>'; }).join('') + '</div></div>';
         }
         el.addEventListener('click', function (e) {
           var b = e.target.closest('[data-talk]');

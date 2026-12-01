@@ -64,8 +64,8 @@
     function fireDecor(child, board, player, scene) {
       if (board.id !== 'fire') return '';
       if (scene && scene.id === 'fire-03') {   // 第 55 格完成後：咚咚站在金屬門前等大家（帶路）
-        var d = board.npcSpots && board.npcSpots['65'];
-        return player.story.dongdong && d ? '<div class="story-guide water-npc fire-dongdong" style="left:' + (d[0] - 40) + 'px;top:' + d[1] + 'px;width:120px;z-index:' + Math.round(d[1] / 6) + '" role="img" aria-label="咚咚在前面帶路">' +
+        var d = [740, 300];   // 2026-12-01 家長：咚咚站在金屬門右邊（家長圈的位置），放大 2 倍（牠是巨怪）
+        return player.story.dongdong ? '<div class="story-guide water-npc fire-dongdong" style="left:' + d[0] + 'px;top:' + d[1] + 'px;width:240px;z-index:' + Math.round(d[1] / 6) + '" role="img" aria-label="咚咚在前面帶路">' +
           '<img src="' + FIRE_NPC.ddLead + '" alt="" draggable="false"></div>' : '';
       }
       if (scene && scene.id !== 'fire-01') return '';
@@ -487,6 +487,7 @@
         '<img class="fc-fit" id="fc-fit" src="' + VILLAGE.block + '" alt="" hidden draggable="false">' +
         '<img class="fc-dd" id="fc-dd" src="' + FIRE_NPC.ddLead + '" alt="咚咚" draggable="false">' +
         '<img class="fc-igni" id="fc-igni" src="' + IGNI.annoyed + '" alt="發明家" draggable="false">' +
+        '<div class="fc-close" id="fc-close" hidden><img src="' + IGNI.rage + '" alt="伊格尼的表情" draggable="false"></div>' +
         '<div class="fc-thermo" id="fc-thermo" hidden><div class="fc-bar"><i class="fc-mark" id="fc-mark"></i></div>' +
         '<div class="fc-lv"><button type="button" data-temp="10" data-testid="temp-10">10 暴怒</button><button type="button" data-temp="5" data-testid="temp-5">5 煩躁</button><button type="button" data-temp="1" data-testid="temp-1">1 平靜</button></div></div>' +
         '<div class="fv-play" id="fc-play"></div></div><p class="fv-say" id="fc-say" aria-live="polite"></p></div>';
@@ -494,11 +495,15 @@
       var igni = el.querySelector('#fc-igni'), dd = el.querySelector('#fc-dd'), th = el.querySelector('#fc-thermo'), mark = el.querySelector('#fc-mark'), say = el.querySelector('#fc-say');
       var V = {
         el: el, play: el.querySelector('#fc-play'), temp: 10,
-        igni: function (k) { if (igni.getAttribute('src') !== IGNI[k]) { igni.src = IGNI[k]; igni.classList.remove('bump'); void igni.offsetWidth; igni.classList.add('bump'); } },
+        igni: function (k) {
+          if (igni.getAttribute('src') !== IGNI[k]) { igni.src = IGNI[k]; igni.classList.remove('bump'); void igni.offsetWidth; igni.classList.add('bump'); }
+          var cimg = el.querySelector('#fc-close img'); if (cimg.getAttribute('src') !== IGNI[k]) cimg.src = IGNI[k];
+        },
         dd: function (k) { dd.src = FIRE_NPC['dd' + k]; },
         say: function (t) { say.textContent = t || ''; },
         shake: function () { if (A.reduceMotion) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); },
-        thermo: function (on) { th.hidden = !on; el.classList.toggle('thermo-on', !!on); },
+        // 2026-12-01 家長：伊格尼太小看不清表情 → 情緒溫度計出現時，伊格尼改成半身大特寫放在畫面中間偏右
+        thermo: function (on) { th.hidden = !on; el.querySelector('#fc-close').hidden = !on; el.classList.toggle('thermo-on', !!on); },
         /** 情緒溫度：10 暴怒（紅）→ 5 煩躁（黃）→ 1 平靜（綠）；伊格尼的表情跟著換（8 以上暴怒、4～7 煩躁、3 以下冷靜） */
         setTemp: function (t) {
           V.temp = t; mark.style.top = ((10 - t) / 9 * 100).toFixed(1) + '%';
@@ -512,7 +517,7 @@
     /** 觀察情緒溫度：點溫度計上的 10／5／1；點錯由洛洛溫和提示、再選一次 */
     function observeTemp(V, target, hints) {
       return new Promise(function (resolve) {
-        V.say('看看伊格尼的臉和身體，點溫度計選選看！');
+        V.say('👆 看看伊格尼的臉和身體，點左邊的溫度選選看！');
         V.el.classList.add('ask-temp');
         var busy = false, lv = V.el.querySelector('.fc-lv');
         lv.onclick = async function (e) {

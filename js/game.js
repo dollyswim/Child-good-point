@@ -186,6 +186,16 @@
       '一團海草纏住了腳，先解開再繼續。',
       '一群水母在前面飄來飄去，停下來等牠們飄走。'
     ] };
+  // 2026-12-01 家長：火島的機會卡、命運卡、路障改成火島相關（效果與機率不變）
+  CARD_TEXT.fire = { cart: '一陣溫暖的熱氣流吹過來，載你額外前進 2 格！', ore: '發現一顆發光的火山晶石，得到 ⭐2', oreLedger: '機會：火山晶石',
+    d6: '在火山石縫裡撿到一顆 🎲 6 面骰', chest: '在黑沙底下找到一個小寶箱，得到 ⭐', skates: '在大岩石旁撿到一雙 🛼 溜冰鞋',
+    backShield: '火山噴出一陣煙灰，🛡️ 防護罩擋住了！沒有後退。', back: '火山噴出一陣煙灰，往回退了 {n} 格！',
+    roadblocks: [
+      '一群小火山蜥蜴在路上曬太陽，等牠們爬走再出發。',
+      '地上冒出一陣白白的蒸氣，等它散開再走。',
+      '幾顆小火山石滾到路中間，先把它們推到旁邊。',
+      '村民推著一車葡萄經過，先讓他們過去吧！'
+    ] };
   function cardText(island) { return CARD_TEXT[island] || CARD_TEXT.gold; }
   function pickWeighted(rand, list) {
     var total = list.reduce(function (s, x) { return s + x.weight; }, 0);
