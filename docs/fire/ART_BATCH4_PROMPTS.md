@@ -56,3 +56,13 @@
 > 2. Move the rocket and its round launch platform **slightly up and back**, and make the platform a little smaller, so there is **more open flat metal floor in the front and on the left and right** (characters will stand there later).
 > 3. Keep the rocket big and centered; still only one rocket.
 > No characters, no text. Landscape 4:3, 1600×1200 or larger (same ratio).
+
+## 3b. 娃娃機夾爪（2026-12-01 家長：長爪要真的伸下去、抓住、拉上來）
+做法：飛行器和夾爪**分開畫**，程式在兩者中間畫一條會伸長／縮短的鋼索，夾爪就能一路降到地面、合起來、再拉回去。
+請附 `art_inbox/fire/batch4/drone_open.jpg` 當造型參考，顏色和造型要一樣。白底、1024×1024、從斜上方往下看、沒有文字。
+
+| 檔名 | 中文 | English |
+|---|---|---|
+| drone_body | 同一台四旋翼飛行器，但**拿掉下面的夾爪**，機身底部中央只留一個小小的圓形吊鉤孔（鋼索從這裡垂下去） | The same quadcopter drone but **without the claw**; only a small round hook hole at the bottom center of the body (where a cable hangs down) |
+| claw_open | **只有夾爪**：橘色三爪機械夾爪**張開**，頂端有一個小圓環（接鋼索），從斜上方看 | **Claw only**: an orange three-finger mechanical claw, **open**, with a small ring on top (for the cable), seen from slightly above |
+| claw_closed | **只有夾爪**：同一隻夾爪**合起來，緊緊抓住**一塊深黑灰色、邊緣平直的金屬碎片 | **Claw only**: the same claw **closed, tightly holding** a dark charcoal metal fragment with straight edges |
