@@ -1321,6 +1321,30 @@ async function main() {
     await c.close();
   }
 
+  // ---------- 2026-12-01 家長回報：火島走到地圖最後幾格時，先在這張地圖說完沿路短句，再換下一張 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire'; s.setPlayerTile(a.id, 17);
+      p.fire.intro = true; p.story.otis = s.today(); p.bag.d6 = 2; s.save(); return a.id; });
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.evaluate(() => { window.__cgpStore.random = () => 3.5 / 6; });   // 擲出 4：第 18 → 21 格（第 21 格是 S2）
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#water-talk [data-talk]', { timeout: 15000 });
+    assert.match(await q.locator('#water-talk .we-line').innerText(), /聲音好像是從山那邊傳來的/);
+    assert.equal(await q.locator('#map-world').getAttribute('data-scene'), 'fire-01', '第 18 格的短句在 S1 播');
+    await q.locator('#water-talk [data-talk]').last().click();
+    await q.waitForFunction(() => document.querySelector('#map-world').getAttribute('data-scene') === 'fire-02', null, { timeout: 10000 });
+    await q.waitForSelector('#water-talk [data-talk]', { timeout: 15000 });
+    assert.match(await q.locator('#water-talk .we-line').innerText(), /火山變得好大/, '換到 S2 後才播第 21 格');
+    console.log('✔ 火島：走過地圖最後幾格，先在這張地圖說完沿路短句再換場景');
+    await c.close();
+  }
+
   // ---------- 水島（2026-11-17；預設未開放，water: true 才開）：入島、漁夫迎接、必要關卡、鯊魚、燈籠魚、萊莫、通關回金島 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });

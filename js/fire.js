@@ -154,15 +154,6 @@
       var rows = F.lines || [[F.who, F.k, F.text]];
       await talkSeq(rows.map(function (r) { return line(r[0] === 'me' ? WHO.me(child) : r[0] === 'giant' ? WHO.giant(r[1], true) : WHO.lolo(r[1]), r[2]); }));
     }
-    /**
-     * 2026-11-30 家長：第 65 格（S3 最後一格）金屬門的對話要在 S3 播完，才進第 4 張地圖。
-     * 移動時從第 65 格要走到第 66 格（換場景）之前呼叫：還沒看過就先停在第 65 格播完。
-     */
-    async function fireDoorStop(child) {
-      var p = store.getPlayer(child.id);
-      if (p.island !== 'fire' || noStory() || !FIRE_NOTES[65]) return;
-      await playNote(child, FIRE_NOTES[65]);
-    }
 
     /** 火島任務入口（runStory 遇到火島時改走這裡）：每一關自己完成資料寫入 */
     async function fireTask(child, id) {
@@ -785,6 +776,6 @@
       toast('🚂 今天的劇情冒險完成了！下次出發搭礦車下山', 'pos');
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, fireDoorStop: fireDoorStop };   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock };   // findBlock：家長試玩 #find-test
   };
 })();
