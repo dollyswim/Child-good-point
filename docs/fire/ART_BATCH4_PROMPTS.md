@@ -43,3 +43,16 @@
 | 檔名 | 中文 | English |
 |---|---|---|
 | recycle_cart | 一台可愛的小型金屬回收推車，灰藍色車身、橘色邊條、四個圓輪子，車斗是空的、開口朝上；從斜上方看 | A cute small metal recycling cart, grey-blue body with orange trim, four round wheels, an empty open bin facing up; seen from slightly above |
+
+## 2b. 基地核心場景第 3 版（2026-12-01 家長：喜歡第 2 版的大火箭，改缺口和空地）
+做法：把 `art_inbox/fire/batch4/base_core_v2.jpg`（第 2 版）附給 Gemini，請它**照這張修改**。
+> 請照附圖修改，整體構圖、畫風、顏色、光線都保持不變，只改下面三件事：
+> 1. 火箭外殼中間的方形缺口**放大約 1.5 倍**（大約佔火箭身體寬度的三分之一），缺口邊緣平直、像少了一塊外殼板，裡面是深色的內部結構，四周加一圈淡淡的橘色光，讓人一眼看出那裡少了一塊。
+> 2. 火箭和底下的圓形發射台**整體稍微往上、往後移一點**，發射台縮小一點點，讓**畫面前方和左右兩邊多留出一些平坦的金屬地板空地**（之後要站角色）。
+> 3. 火箭保持大大的、在正中間，仍然只有一枚火箭。
+> 不要人物、不要文字。橫式 4:3，1600×1200 或更大（同比例）。
+> Please edit the attached image. Keep the composition, style, colors and lighting the same; change only three things:
+> 1. Make the square missing panel on the middle of the rocket hull **about 1.5× larger** (about one third of the rocket body width), with straight edges like a missing hull plate, dark inner structure inside, and a faint orange glow around it so it is obvious a piece is missing.
+> 2. Move the rocket and its round launch platform **slightly up and back**, and make the platform a little smaller, so there is **more open flat metal floor in the front and on the left and right** (characters will stand there later).
+> 3. Keep the rocket big and centered; still only one rocket.
+> No characters, no text. Landscape 4:3, 1600×1200 or larger (same ratio).
