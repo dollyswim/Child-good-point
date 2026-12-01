@@ -21,8 +21,9 @@
     };
     // 2026-12-01 第 4 批＋第 1 天：伊格尼 4 個表情、基地核心場景、飛行夾爪、回收車
     var IGNI = { rage: N + 'igni_rage.webp', annoyed: N + 'igni_annoyed.webp', sorry: N + 'igni_sorry.webp', calm: N + 'igni_calm.webp' };
-    var CORE = { bg: 'images/fire/task/base_core.webp', droneOpen: I + 'drone_open.webp', droneHold: I + 'drone_hold.webp', cart: I + 'recycle_cart.webp', field: 'images/fire/task/field_find.webp' };
-    var BATCH4_ART = [IGNI.rage, IGNI.annoyed, IGNI.sorry, IGNI.calm, CORE.bg, CORE.droneOpen, CORE.droneHold, CORE.cart, CORE.field];
+    var CORE = { bg: 'images/fire/task/base_core.webp', droneOpen: I + 'drone_open.webp', droneHold: I + 'drone_hold.webp', cart: I + 'recycle_cart.webp', field: 'images/fire/task/field_find.webp',
+      clawBg: 'images/fire/task/field_claw.webp', body: I + 'drone_body.webp', clawOpen: I + 'claw_open.webp', clawShut: I + 'claw_closed.webp' };   // 2026-12-01 娃娃機版分件
+    var BATCH4_ART = [IGNI.rage, IGNI.annoyed, IGNI.sorry, IGNI.calm, CORE.bg, CORE.cart, CORE.clawBg, CORE.body, CORE.clawOpen, CORE.clawShut].concat(['part_plate', 'part_bracket', 'part_pipe', 'part_gear'].map(function (n) { return I + n + '.webp'; }));
     var VILLAGE = { bg: 'images/fire/task/stone_village.webp', up: I + 'statue_up.webp', fallen: I + 'statue_fallen.webp', stone: I + 'dongdong_stone.webp', block: I + 'black_block.webp' };
     // 第 30 格田裡的東西（ok＝要找的奇怪黑塊；hint＝點錯時的溫和提示）
     var FIELD_ITEMS = [
@@ -602,104 +603,150 @@
       });
     }
     /**
-     * A：飛行夾爪回收 8 塊碎片（不計時、不會失敗）。2026-12-01 家長改成娃娃機玩法：
-     * 方向鍵（▲▼◀▶，按住連續移動；也可以直接拖）移動地上的瞄準圈 → 按「夾！」長爪往下伸、夾住碎片拉上來 →
-     * 移到回收車的車斗上 → 按「放！」碎片掉進車斗。
+     * A：飛行夾爪回收 8 塊碎片（不計時、不會失敗）。2026-12-01 家長：娃娃機改版（全螢幕、直式遠近田地）
+     * 方向鍵（按住連續移動；也可以直接拖）移動地上的瞄準圈，飛行器跟著飄在上方 →「抓取」鋼索把夾爪放下去、夾住、拉上來 →
+     * 移到裝載車的車斗上 →「放下」夾爪張開，碎片掉進車斗。碎片＝黑塊 4 塊＋火箭零件 4 種（都一樣大、只撒在紅土田地上）。
+     * 伊格尼說明時顯示「對準廢料」「裝載車」兩個標籤；開始操作後只留「裝載車」。
      */
-    var CLAW = { count: 8, reach: 0.06, hover: 20, bed: { x0: 42, x1: 88, y0: 14, y1: 42 } };   // hover＝飛行器在瞄準圈上方幾 %；bed＝車斗開口在回收車圖裡的範圍（%）
-    function clawGame() {
-      var pieces = [], tries = 0;
-      while (pieces.length < CLAW.count && tries++ < 3000) {   // 碎片散在田裡，避開右下角的回收車、上緣（飛行器要飛得到上方）、互相不重疊
-        var x = 8 + Math.random() * 84, y = 30 + Math.random() * 62;
-        if (x > 60 && y > 52) continue;
-        if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.75) > 12; })) pieces.push({ x: x, y: y, rot: Math.round(Math.random() * 60 - 30), got: false });
+    var CLAW = {
+      count: 8,
+      kinds: ['black_block', 'black_block', 'black_block', 'black_block', 'part_plate', 'part_bracket', 'part_pipe', 'part_gear'],
+      field: [[5, 95, 41, 64], [5, 56, 64, 80]],   // 紅土田地範圍（避開右下角裝載車） [x0, x1, y0, y1]（%；背景 field_claw.webp）
+      aim: [4, 96, 36, 95],                        // 瞄準圈可以去的範圍
+      hover: 0.24,                                 // 飛行器在瞄準圈上方（畫面高度比例）
+      reach: 0.075,                                // 抓得到的距離（畫面寬度比例）
+      truck: { x: 80, y: 99, w: 36 },              // 裝載車：中心 x、底部 y、寬（%）；停在右下角小路
+      bed: { x0: 36, x1: 92, y0: 8, y1: 48 }       // 車斗開口在車子圖裡的範圍（%）
+    };
+    function clawGame(child) {
+      var pieces = [], tries = 0, kinds = CLAW.kinds.slice();
+      for (var i = kinds.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t0 = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t0; }
+      var area = CLAW.field.map(function (r) { return (r[1] - r[0]) * (r[3] - r[2]); }), total = area[0] + area[1];
+      while (pieces.length < CLAW.count && tries++ < 4000) {
+        var r = CLAW.field[Math.random() * total < area[0] ? 0 : 1], x = r[0] + Math.random() * (r[1] - r[0]), y = r[2] + Math.random() * (r[3] - r[2]);
+        if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.8) > 13; })) pieces.push({ x: x, y: y, kind: kinds[pieces.length], rot: Math.round(Math.random() * 50 - 25), got: false });
       }
-      var P = A.partyPanel({ title: '🚁 飛行夾爪回收碎片', sub: '用方向鍵把瞄準圈移到碎片上，按「夾！」；再移到回收車的車斗上，按「放！」' }, null, 'water-panel fire-claw-panel');
-      var art = P.art;
-      art.classList.add('fcl-art');
-      art.innerHTML = '<div class="ff-scene" style="background-image:url(' + CORE.field + ');background-size:100% auto;background-position:50% 50%"></div>' +
-        pieces.map(function (q, k) { return '<img class="fcl-piece" data-k="' + k + '" data-testid="fcl-piece" src="' + VILLAGE.block + '" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
-        '<div class="fcl-truck" id="fcl-truck"><img class="fcl-cart" src="' + CORE.cart + '" alt="回收車" draggable="false"><span class="fcl-bed" id="fcl-bed" data-testid="fcl-bed"></span><span class="fcl-pile" id="fcl-pile"></span></div>' +
-        '<i class="fcl-aim" id="fcl-aim" data-testid="fcl-aim"></i><i class="fcl-cable" id="fcl-cable"><b class="fcl-tip"></b></i>' +
-        '<img class="fcl-drone" id="fcl-drone" data-testid="fcl-drone" src="' + CORE.droneOpen + '" alt="飛行夾爪" draggable="false">';
-      P.tools.innerHTML = '<p class="ff-say" id="fcl-say" aria-live="polite">用方向鍵把瞄準圈移到碎片上！</p>' +
-        '<div class="fcl-ctrl"><div class="fcl-pad"><button type="button" data-mv="0,-1" class="up" aria-label="往前">▲</button><button type="button" data-mv="-1,0" class="lf" aria-label="往左">◀</button>' +
+      var el = document.createElement('div');
+      el.className = 'fire-claw'; el.id = 'fire-claw'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', '飛行夾爪回收碎片');
+      el.innerHTML = '<div class="fcw-head"><b>🚁 飛行夾爪回收碎片</b><span class="fcw-count" id="fcl-count" data-testid="fcl-count">回收 0 / ' + CLAW.count + '</span></div>' +
+        '<div class="fcw-stage" id="fcw-stage" data-testid="fcl-art"><img class="fcw-bg" src="' + CORE.clawBg + '" alt="" draggable="false">' +
+        pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece" src="' + I + q.kind + '.webp" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
+        '<div class="fcw-truck" style="left:' + CLAW.truck.x + '%;top:' + CLAW.truck.y + '%;width:' + CLAW.truck.w + '%"><img src="' + CORE.cart + '" alt="裝載車" draggable="false">' +
+        '<span class="fcw-bed" id="fcl-bed" data-testid="fcl-bed" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
+        '<span class="fcw-pile" id="fcl-pile" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
+        '<span class="fcw-tag truck">裝載車</span></div>' +
+        '<i class="fcw-beam" id="fcw-beam"></i><i class="fcw-aim" id="fcl-aim" data-testid="fcl-aim"><span class="fcw-tag aimtag" id="fcw-aimtag">對準廢料</span></i>' +
+        '<i class="fcw-cable" id="fcw-cable"></i><span class="fcw-claw" id="fcw-claw"><img class="fcw-held" id="fcw-held" alt="" hidden draggable="false"><img class="fcw-clawimg" id="fcw-clawimg" src="' + CORE.clawOpen + '" alt="" draggable="false"></span>' +
+        '<img class="fcw-body" id="fcl-drone" data-testid="fcl-drone" src="' + CORE.body + '" alt="飛行夾爪" draggable="false"></div>' +
+        '<p class="fcw-say" id="fcl-say" aria-live="polite">用方向鍵移動夾爪，對準廢料！</p>' +
+        '<div class="fcw-ctrl"><div class="fcl-pad"><button type="button" data-mv="0,-1" class="up" aria-label="往前">▲</button><button type="button" data-mv="-1,0" class="lf" aria-label="往左">◀</button>' +
         '<button type="button" data-mv="1,0" class="rt" aria-label="往右">▶</button><button type="button" data-mv="0,1" class="dn" aria-label="往後">▼</button></div>' +
-        '<div class="fcl-right"><span class="party-count" id="fcl-count" data-testid="fcl-count">已回收 0 / ' + CLAW.count + '</span>' +
-        '<button type="button" class="btn primary fcl-btn" id="fcl-btn" data-testid="fcl-btn">🦾 夾！</button></div></div>';
-      var drone = art.querySelector('#fcl-drone'), aim = art.querySelector('#fcl-aim'), cable = art.querySelector('#fcl-cable'), pile = art.querySelector('#fcl-pile'), bed = art.querySelector('#fcl-bed');
-      var say = P.tools.querySelector('#fcl-say'), btn = P.tools.querySelector('#fcl-btn'), cnt = P.tools.querySelector('#fcl-count');
-      var tx = 50, ty = 50, holding = -1, got = 0, busy = false;
+        '<div class="fcw-btns"><button type="button" class="fcw-grab" id="fcl-grab" data-testid="fcl-grab">🦾 抓取</button><button type="button" class="fcw-drop" id="fcl-drop" data-testid="fcl-drop" disabled>📦 放下</button></div></div>';
+      document.body.appendChild(el);
+      var stage = el.querySelector('#fcw-stage'), aim = el.querySelector('#fcl-aim'), beam = el.querySelector('#fcw-beam'), body = el.querySelector('#fcl-drone'), cable = el.querySelector('#fcw-cable');
+      var claw = el.querySelector('#fcw-claw'), clawImg = el.querySelector('#fcw-clawimg'), held = el.querySelector('#fcw-held'), pile = el.querySelector('#fcl-pile'), bed = el.querySelector('#fcl-bed');
+      var say = el.querySelector('#fcl-say'), grab = el.querySelector('#fcl-grab'), drop = el.querySelector('#fcl-drop'), cnt = el.querySelector('#fcl-count');
+      var tx = 50, ty = 58, drop0 = 0, holding = -1, got = 0, busy = false;
+      /** 依瞄準圈位置排好飛行器、鋼索、夾爪（drop0＝夾爪往下伸了多少，0～1） */
       function place() {
-        tx = Math.max(4, Math.min(96, tx)); ty = Math.max(CLAW.hover + 8, Math.min(95, ty));
-        aim.style.left = tx + '%'; aim.style.top = ty + '%';
-        drone.style.left = tx + '%'; drone.style.top = (ty - CLAW.hover) + '%';
-        cable.style.left = tx + '%'; cable.style.top = (ty - CLAW.hover) + '%';
+        tx = Math.max(CLAW.aim[0], Math.min(CLAW.aim[1], tx)); ty = Math.max(CLAW.aim[2], Math.min(CLAW.aim[3], ty));
+        var W = stage.clientWidth, H = stage.clientHeight, ax = tx / 100 * W, ay = ty / 100 * H, dy = ay - CLAW.hover * H;
+        var clawH = claw.offsetHeight || W * 0.15, top = dy + (ay - clawH * 0.7 - dy) * drop0;   // 伸到底時，夾爪的爪尖剛好在瞄準圈
+        aim.style.left = ax + 'px'; aim.style.top = ay + 'px';
+        body.style.left = ax + 'px'; body.style.top = dy + 'px';
+        cable.style.left = ax + 'px'; cable.style.top = dy + 'px'; cable.style.height = Math.max(0, top - dy) + 'px';
+        claw.style.left = ax + 'px'; claw.style.top = top + 'px';
+        beam.style.left = ax + 'px'; beam.style.top = (dy + clawH * 0.5) + 'px'; beam.style.height = Math.max(0, ay - dy - clawH * 0.5) + 'px';
       }
       place();
+      window.addEventListener('resize', place);
+      function animDrop(to, ms) {
+        return new Promise(function (res) {
+          if (A.reduceMotion) { drop0 = to; place(); res(); return; }
+          var from = drop0, t0 = performance.now();
+          (function f(now) { var k = Math.min(1, (now - t0) / ms); drop0 = from + (to - from) * (k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2); place(); if (k < 1) requestAnimationFrame(f); else res(); })(t0);
+        });
+      }
+      function hold(k) {   // 夾爪抓著 k（黑塊用抓住黑塊的圖；其他零件：夾爪收窄、零件夾在爪尖）
+        if (k < 0) { clawImg.src = CORE.clawOpen; claw.classList.remove('shut', 'part'); held.hidden = true; return; }
+        if (pieces[k].kind === 'black_block') { clawImg.src = CORE.clawShut; claw.classList.add('shut'); }
+        else { clawImg.src = CORE.clawOpen; claw.classList.add('part'); held.src = I + pieces[k].kind + '.webp'; held.hidden = false; }
+      }
       function overBed() {
-        var r = bed.getBoundingClientRect(), a = art.getBoundingClientRect(), px = a.x + tx / 100 * a.width, py = a.y + ty / 100 * a.height;
+        var r = bed.getBoundingClientRect(), a = aim.getBoundingClientRect(), px = a.x + a.width / 2, py = a.y + a.height / 2;
         return px >= r.x && px <= r.x + r.width && py >= r.y && py <= r.y + r.height;
       }
-      /** 長爪往下伸到瞄準圈（ms 毫秒）、再拉回來 */
-      function cableTo(on) { cable.style.height = on ? (CLAW.hover / 100 * art.clientHeight) + 'px' : '0px'; return sleep(A.reduceMotion ? 80 : 550); }
+      function sync() { grab.disabled = busy || holding >= 0; drop.disabled = busy || holding < 0; }
       return new Promise(function (resolve) {
-        // 方向鍵：按住連續移動
+        (async function () {
+          // 伊格尼說明玩法（兩個標籤都顯示）
+          el.classList.add('teach');
+          busy = true; sync();
+          await talkSeq([line(WHO.igni('calm', true), '看到地上的圈圈了嗎？用方向鍵把它移到廢料上，按「抓取」。'),
+            line(WHO.igni('calm', true), '抓起來以後，移到裝載車的車斗上，按「放下」就好了！')]);
+          el.classList.remove('teach');   // 開始操作：只留「裝載車」
+          busy = false; sync();
+        })();
         var mv = null, timer = 0;
-        function step() { if (!mv || busy) return; tx += mv[0] * 1.2; ty += mv[1] * 1.6; place(); }
-        P.tools.querySelectorAll('[data-mv]').forEach(function (b) {
-          b.addEventListener('pointerdown', function (e) { e.preventDefault(); mv = b.getAttribute('data-mv').split(',').map(Number); step(); clearInterval(timer); timer = setInterval(step, 40); });
+        function step() { if (!mv || busy) return; tx += mv[0] * 1.1; ty += mv[1] * 1.0; place(); }
+        el.querySelectorAll('[data-mv]').forEach(function (b) {
+          b.addEventListener('pointerdown', function (e) { e.preventDefault(); mv = b.getAttribute('data-mv').split(',').map(Number); step(); clearInterval(timer); timer = setInterval(step, 35); });
           function stop() { mv = null; clearInterval(timer); }
           b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
         });
-        // 也可以直接在畫面上拖
-        var drag = null;
-        art.addEventListener('pointerdown', function (e) {
+        var drag = null;   // 也可以直接在田地上拖
+        stage.addEventListener('pointerdown', function (e) {
           if (busy) return;
-          var R = art.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, tx: tx, ty: ty, w: R.width, h: R.height };
-          try { art.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能拖 */ }
+          var R = stage.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, tx: tx, ty: ty, w: R.width, h: R.height };
+          try { stage.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能拖 */ }
         });
-        art.addEventListener('pointermove', function (e) { if (!drag || busy) return; tx = drag.tx + (e.clientX - drag.x) / drag.w * 100; ty = drag.ty + (e.clientY - drag.y) / drag.h * 100; place(); });
-        art.addEventListener('pointerup', function () { drag = null; });
-        art.addEventListener('pointercancel', function () { drag = null; });
-        btn.onclick = async function () {
-          if (busy) return;
-          busy = true; btn.disabled = true;
-          try {
-            if (holding < 0) {   // 夾！長爪伸下去
-              var W = art.clientWidth, H = art.clientHeight, best = -1, bd = 1e9;
-              pieces.forEach(function (q, k) { if (q.got) return; var d = Math.hypot((q.x - tx) / 100 * W, (q.y - ty) / 100 * H); if (d < bd) { bd = d; best = k; } });
-              await cableTo(true);
-              if (best < 0 || bd > W * CLAW.reach) {
-                cable.classList.add('shut'); await sleep(A.reduceMotion ? 50 : 250); await cableTo(false); cable.classList.remove('shut');
-                say.textContent = '沒夾到，再對準一點！'; return;
-              }
-              var el = art.querySelector('.fcl-piece[data-k="' + best + '"]');
-              cable.classList.add('shut'); holding = best; pieces[best].got = true;
-              el.classList.add('lift'); el.style.top = (ty - CLAW.hover + 6) + '%'; el.style.left = tx + '%';   // 碎片跟著長爪拉上來
-              await cableTo(false);
-              el.classList.add('got'); cable.classList.remove('shut');
-              drone.src = CORE.droneHold; btn.textContent = '📦 放！';
-              say.textContent = '夾到了！把它移到回收車的車斗上，按「放！」';
-              return;
-            }
-            if (!overBed()) { say.textContent = '要移到回收車的車斗上面再放喔！'; return; }   // 放！
-                        var fall = document.createElement('img'); fall.className = 'fcl-fall'; fall.src = VILLAGE.block; fall.alt = '';
-            fall.style.left = tx + '%'; fall.style.top = (ty - CLAW.hover + 6) + '%'; art.appendChild(fall);
-            drone.src = CORE.droneOpen;
-            void fall.offsetWidth; fall.style.top = ty + '%';   // 掉進車斗
-            await sleep(A.reduceMotion ? 60 : 450);
-            fall.remove();
-            var slot = got;   // 車斗裡一格一格排好（4 × 2），看得出放了幾塊
-            pile.insertAdjacentHTML('beforeend', '<img src="' + VILLAGE.block + '" alt="" draggable="false" style="left:' + (18 + (slot % 4) * 21) + '%;top:' + (34 + Math.floor(slot / 4) * 34) + '%">');
-            holding = -1; got++;
-            btn.textContent = '🦾 夾！';
-            cnt.textContent = '已回收 ' + got + ' / ' + CLAW.count;
-            if (got < CLAW.count) { say.textContent = '放進車斗了！還有 ' + (CLAW.count - got) + ' 塊。'; return; }
-            say.textContent = '8 塊碎片都回收了！';
-            P.tools.querySelector('.fcl-ctrl').innerHTML = '<button type="button" class="btn primary block" id="fcl-done" data-testid="fcl-done">🎉 全部回收了！</button>';
-            P.tools.querySelector('#fcl-done').onclick = function () { P.shade.remove(); resolve(); };
-          } finally { busy = false; if (btn.isConnected) btn.disabled = false; }
+        stage.addEventListener('pointermove', function (e) { if (!drag || busy) return; tx = drag.tx + (e.clientX - drag.x) / drag.w * 100; ty = drag.ty + (e.clientY - drag.y) / drag.h * 100; place(); });
+        stage.addEventListener('pointerup', function () { drag = null; });
+        stage.addEventListener('pointercancel', function () { drag = null; });
+        grab.onclick = async function () {
+          if (busy || holding >= 0) return;
+          busy = true; sync();
+          var W = stage.clientWidth, H = stage.clientHeight, best = -1, bd = 1e9;
+          pieces.forEach(function (q, k) { if (q.got) return; var d = Math.hypot((q.x - tx) / 100 * W, (q.y - ty) / 100 * H); if (d < bd) { bd = d; best = k; } });
+          await animDrop(1, 650);   // 鋼索放下去
+          if (best < 0 || bd > W * CLAW.reach) {
+            claw.classList.add('miss'); await sleep(A.reduceMotion ? 50 : 250); claw.classList.remove('miss');
+            await animDrop(0, 550);
+            say.textContent = '沒夾到，再對準一點！';
+          } else {
+            holding = best; pieces[best].got = true;
+            stage.querySelector('.fcw-piece[data-k="' + best + '"]').classList.add('got');
+            hold(best);
+            await sleep(A.reduceMotion ? 50 : 250);
+            await animDrop(0, 650);   // 拉上來
+            say.textContent = '夾到了！移到裝載車的車斗上，按「放下」！';
+          }
+          busy = false; sync();
+        };
+        drop.onclick = async function () {
+          if (busy || holding < 0) return;
+          if (!overBed()) { say.textContent = '要移到回收車的車斗上面再放喔！'; return; }
+          busy = true; sync();
+          var k = holding;
+          await animDrop(0.45, 350);
+          var fall = document.createElement('img'); fall.className = 'fcw-fall'; fall.src = I + pieces[k].kind + '.webp'; fall.alt = '';
+          var cr = claw.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+          fall.style.left = (cr.x + cr.width / 2 - sr.x) + 'px'; fall.style.top = (cr.y + cr.height * 0.8 - sr.y) + 'px';
+          stage.appendChild(fall); hold(-1);
+          var br = bed.getBoundingClientRect();
+          void fall.offsetWidth; fall.style.top = (br.y + br.height * 0.6 - sr.y) + 'px';
+          await sleep(A.reduceMotion ? 60 : 420);
+          fall.remove();
+          var slot = got;   // 車斗裡一格一格排好（4 × 2）
+          pile.insertAdjacentHTML('beforeend', '<img src="' + I + pieces[k].kind + '.webp" alt="" draggable="false" style="left:' + (16 + (slot % 4) * 22) + '%;top:' + (38 + Math.floor(slot / 4) * 30) + '%">');
+          holding = -1; got++;
+          cnt.textContent = '回收 ' + got + ' / ' + CLAW.count;
+          await animDrop(0, 300);
+          busy = false; sync();
+          if (got < CLAW.count) { say.textContent = '放進車斗了！還有 ' + (CLAW.count - got) + ' 塊。'; return; }
+          say.textContent = '8 塊碎片都回收了！';
+          el.querySelector('.fcw-ctrl').innerHTML = '<button type="button" class="btn primary block" id="fcl-done" data-testid="fcl-done">🎉 全部回收了！</button>';
+          el.querySelector('#fcl-done').onclick = function () { window.removeEventListener('resize', place); el.remove(); resolve(); };
         };
       });
     }
@@ -791,7 +838,7 @@
           V.igni('calm');
           await talkSeq([line(ig('calm', true), '這是我做的飛行夾爪，可以飛到田裡，把碎片一塊一塊夾回來。'), line(lolo('Happy'), '夾的時候要小心，別再傷到米斯的作物囉！'),
             line(ig('calm', true), '好。可以請你幫我操作嗎？')]);
-          await clawGame();
+          await clawGame(child);
           V.igni('sorry');
           await talkSeq([line(ig('sorry', true), '8 塊都撿回來了……可是田裡被砸壞的作物，還沒辦法恢復。'), line(me, '那我們一步一步來，先把能做的事做好！')]);
           setStep(2);
