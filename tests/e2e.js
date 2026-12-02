@@ -1057,11 +1057,16 @@ async function main() {
     await q.waitForTimeout(750);
     assert.equal((await q.evaluate(() => window.__tunnelDebug.state)).lane, 1, '搖桿停在右側：從左邊一路換到右邊（2 條跑道）');
     await q.mouse.move(cx, cy, { steps: 2 }); await q.mouse.up();
-    await q.waitForTimeout(300); await q.evaluate(() => { window.__tunnelDebug.move('j'); window.__tunnelDebug.timeScale = 12; });
+    // 往上推住不放：落地就馬上再跳（2026-12-02 家長）
+    await q.evaluate(() => { window.__jumps = 0; let was = false; window.__jumpTick = setInterval(() => { const y = window.__tunnelDebug && window.__tunnelDebug.state.jumping; if (y && !was) window.__jumps++; was = y; }, 20); });
+    await q.mouse.move(cx, cy); await q.mouse.down(); await q.mouse.move(cx, cy - 60, { steps: 3 });
+    await q.waitForTimeout(2000); await q.mouse.move(cx, cy, { steps: 2 }); await q.mouse.up();
+    assert.ok(await q.evaluate(() => { clearInterval(window.__jumpTick); return window.__jumps; }) >= 2, '往上推住：連續跳');
+    await q.waitForTimeout(300); await q.evaluate(() => { window.__tunnelDebug.timeScale = 12; });
     await q.waitForSelector('[data-testid=tunnel-result]', { timeout: 60000 });
     assert.match(await q.locator('[data-testid=tunnel-result]').innerText(), /冒險成功[\s\S]*安全抵達村莊/);
     await c.close();
-    console.log('✔ 火山隧道快車原型：挑戰版 3 顆愛心、碰撞保護、愛心歸零洛洛最終救援（保底 ⭐1）；主線版沒有愛心、有教學、搖桿停在側邊連續換跑道、跑完冒險成功；王者版、道具（防護罩不扣愛心、飛起來升空、時間到消失）');
+    console.log('✔ 火山隧道快車原型：挑戰版 3 顆愛心、碰撞保護、愛心歸零洛洛最終救援（保底 ⭐1）；主線版沒有愛心、有教學、搖桿停在側邊連續換跑道、往上推住連續跳、跑完冒險成功；王者版、道具（防護罩不扣愛心、飛起來升空、時間到消失）');
   }
 
   // ---------- 2026-12-02 家長回報：水島結局演完直接划船去火島（不回水島第 100 格）；第 100 格小白鯨不能載出水島 ----------

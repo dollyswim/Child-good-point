@@ -590,7 +590,7 @@
       };
       var debug = { timeScale: 1 };
       root.__tunnelDebug = {
-        get state() { return { state: S.state, s: S.s, lane: S.lane, hearts: S.hearts, stars: S.starsGot, chest: S.chestGot, rescues: S.rescues }; },
+        get state() { return { state: S.state, jumping: S.jumpT >= 0, s: S.s, lane: S.lane, hearts: S.hearts, stars: S.starsGot, chest: S.chestGot, rescues: S.rescues }; },
         set timeScale(v) { debug.timeScale = v; }, hit: function () { damage(null); }, course: course,
         fall: function () { var it = obs.filter(function (o) { return (o.k === 'crack' || o.k === 'lava') && o.s > S.s; })[0]; if (it) fallInto(it); },
         move: function (d) { input(d); },
@@ -622,7 +622,7 @@
       }
 
       // ---- 輸入：虛擬搖桿（單次觸發、死區、斜推＝移動＋跳） ----
-      var stick = $('.tg-stick'), knob = $('.tg-stick .knob'), armed = { h: true, v: true }, pid = null, hold = { dir: null, t: 0 };
+      var stick = $('.tg-stick'), knob = $('.tg-stick .knob'), armed = { h: true, v: true }, pid = null, hold = { dir: null, t: 0, up: false };
       function input(d) {
         if (S.state !== 'PLAYING') return;
         if (d === 'l' || d === 'r') {
@@ -634,15 +634,17 @@
         var r = stick.getBoundingClientRect(), R = 60, dx = (cx - (r.left + r.width / 2)) / R, dy = (cy - (r.top + r.height / 2)) / R, len = Math.hypot(dx, dy);
         if (len > 1) { dx /= len; dy /= len; }
         knob.style.transform = 'translate(' + (dx * 42).toFixed(0) + 'px,' + (dy * 42).toFixed(0) + 'px)';
-        if (len < CFG.deadZone) { armed.h = armed.v = true; hold.dir = null; return; }
+        if (len < CFG.deadZone) { armed.h = armed.v = true; hold.dir = null; hold.up = false; return; }
         if (Math.abs(dx) >= CFG.trigger && armed.h) { armed.h = false; input(dx < 0 ? 'l' : 'r'); hold.dir = dx < 0 ? 'l' : 'r'; hold.t = CFG.repeat; }
         if (Math.abs(dx) >= CFG.trigger && hold.dir && (dx < 0 ? 'l' : 'r') !== hold.dir) { input(dx < 0 ? 'l' : 'r'); hold.dir = dx < 0 ? 'l' : 'r'; hold.t = CFG.repeat; }   // 直接推到另一邊
         if (Math.abs(dx) < CFG.deadZone) { armed.h = true; hold.dir = null; }
         if (dy <= -CFG.trigger && armed.v) { armed.v = false; input('j'); }
+        hold.up = dy <= -CFG.trigger;   // 2026-12-02 家長：往上推住不放，落地就馬上再跳
         if (dy > -CFG.deadZone) armed.v = true;
       }
-      function stickEnd() { pid = null; knob.style.transform = ''; armed.h = armed.v = true; hold.dir = null; }
+      function stickEnd() { pid = null; knob.style.transform = ''; armed.h = armed.v = true; hold.dir = null; hold.up = false; }
       function holdTick(dt) {   // 搖桿一直停在左／右側：每 CFG.repeat 秒再移一條跑道
+        if (hold.up && S.jumpT < 0) input('j');   // 按住往上：落地就再跳
         if (!hold.dir) return;
         hold.t -= dt; if (hold.t <= 0) { hold.t = CFG.repeat; input(hold.dir); }
       }
