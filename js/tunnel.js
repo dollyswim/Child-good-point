@@ -584,13 +584,13 @@
       // ---- 狀態 ----
       var S = {
         state: 'READY', s: 10, v: 0, lane: 0, lat: 0, latFrom: 0, latT: 1, jumpT: -1, y: 0,
-        fx: { boost: 0, slow: 0, fly: 0, shield: 0 }, flyY: 0, powersGot: 0,
+        fx: { boost: 0, slow: 0, fly: 0, shield: 0 }, flyY: 0, powersGot: 0, jumps: 0,
         hearts: story ? Infinity : CFG.hearts, guard: 0, starsGot: 0, chestGot: 0, rescues: 0, result: null,
         shake: 0, time: 0, tutorial: story ? 0 : 3, paused: false, settled: false
       };
       var debug = { timeScale: 1 };
       root.__tunnelDebug = {
-        get state() { return { state: S.state, jumping: S.jumpT >= 0, s: S.s, lane: S.lane, hearts: S.hearts, stars: S.starsGot, chest: S.chestGot, rescues: S.rescues }; },
+        get state() { return { state: S.state, jumping: S.jumpT >= 0, jumps: S.jumps, s: S.s, lane: S.lane, hearts: S.hearts, stars: S.starsGot, chest: S.chestGot, rescues: S.rescues }; },
         set timeScale(v) { debug.timeScale = v; }, hit: function () { damage(null); }, course: course,
         fall: function () { var it = obs.filter(function (o) { return (o.k === 'crack' || o.k === 'lava') && o.s > S.s; })[0]; if (it) fallInto(it); },
         move: function (d) { input(d); },
@@ -628,7 +628,7 @@
         if (d === 'l' || d === 'r') {
           var nl = Math.max(-1, Math.min(1, S.lane + (d === 'l' ? -1 : 1)));
           if (nl !== S.lane) { S.latFrom = S.lat; S.lane = nl; S.latT = 0; if (S.tutorial === 0 && d === 'l') nextTut(); else if (S.tutorial === 1 && d === 'r') nextTut(); }
-        } else if (d === 'j' && S.jumpT < 0 && !(S.fx.fly > 0)) { S.jumpT = 0; if (S.tutorial === 2) nextTut(); }
+        } else if (d === 'j' && S.jumpT < 0 && !(S.fx.fly > 0)) { S.jumpT = 0; S.jumps++; if (S.tutorial === 2) nextTut(); }
       }
       function stickMove(cx, cy) {
         var r = stick.getBoundingClientRect(), R = 60, dx = (cx - (r.left + r.width / 2)) / R, dy = (cy - (r.top + r.height / 2)) / R, len = Math.hypot(dx, dy);

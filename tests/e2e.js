@@ -1058,10 +1058,10 @@ async function main() {
     assert.equal((await q.evaluate(() => window.__tunnelDebug.state)).lane, 1, '搖桿停在右側：從左邊一路換到右邊（2 條跑道）');
     await q.mouse.move(cx, cy, { steps: 2 }); await q.mouse.up();
     // 往上推住不放：落地就馬上再跳（2026-12-02 家長）
-    await q.evaluate(() => { window.__jumps = 0; let was = false; window.__jumpTick = setInterval(() => { const y = window.__tunnelDebug && window.__tunnelDebug.state.jumping; if (y && !was) window.__jumps++; was = y; }, 20); });
+    const j0 = await q.evaluate(() => window.__tunnelDebug.state.jumps);
     await q.mouse.move(cx, cy); await q.mouse.down(); await q.mouse.move(cx, cy - 60, { steps: 3 });
     await q.waitForTimeout(2000); await q.mouse.move(cx, cy, { steps: 2 }); await q.mouse.up();
-    assert.ok(await q.evaluate(() => { clearInterval(window.__jumpTick); return window.__jumps; }) >= 2, '往上推住：連續跳');
+    assert.ok(await q.evaluate(() => window.__tunnelDebug.state.jumps) - j0 >= 2, '往上推住：連續跳');
     await q.waitForTimeout(300); await q.evaluate(() => { window.__tunnelDebug.timeScale = 12; });
     await q.waitForSelector('[data-testid=tunnel-result]', { timeout: 60000 });
     assert.match(await q.locator('[data-testid=tunnel-result]').innerText(), /冒險成功[\s\S]*安全抵達村莊/);
