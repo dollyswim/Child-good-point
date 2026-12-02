@@ -3828,6 +3828,10 @@ test('火山隧道快車（2026-12-02 原型）：路線一定有路走、星星
     assert.equal(k.chest.kind, 'mystery'); assert.equal(n.chest.kind, 'chest');
   }
   assert.deepEqual([T.MODES.challenge.name, T.MODES.king.name, T.MODES.king.speed], ['一般挑戰版', '王者挑戰版', 1.5]);
+  // 道具（2026-12-02）：主線 4 個四種各一；挑戰版 5 個；寶箱前 130 公尺內沒有道具；不和障礙重疊（validateCourse 已檢查）
+  assert.deepEqual(T.buildCourse('story').powers.map(p => p.kind).sort(), ['boost', 'fly', 'shield', 'slow']);
+  [1, 2, 3].forEach(sd => ['challenge', 'king'].forEach(m => { const c = T.buildCourse(m, sd); assert.equal(c.powers.length, 5); assert.ok(c.powers.every(p => p.s < c.chest.s - 130)); }));
+  assert.deepEqual(Object.keys(T.POWERS).map(k => [k, T.POWERS[k].secs]), [['boost', 3], ['slow', 5], ['fly', 4], ['shield', 3]]);
   const a = T.buildCourse('story', 1), b = T.buildCourse('story', 99);
   assert.deepEqual(T.validateCourse(a), []);
   assert.equal(a.chest, null, '主線版只有星星');

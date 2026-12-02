@@ -1027,6 +1027,16 @@ async function main() {
     assert.match(await q.locator('[data-testid=tunnel-start]').innerText(), /王者挑戰/);
     assert.match(await q.locator('.tg-hud img[alt=神祕寶箱]').getAttribute('src'), /mystery_chest/);
     await q.click('[data-start]');
+    // 道具（2026-12-02）：防護罩 3 秒內撞到不扣愛心、HUD 倒數；飛起來會升空；加速變快
+    await q.evaluate(() => { window.__tunnelDebug.power('shield'); });
+    const h0 = await q.locator('.tg-hearts i:not(.lost)').count();
+    await q.evaluate(() => { window.__tunnelDebug.hit(); });
+    assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), h0, '防護罩：撞到不扣愛心');
+    assert.match(await q.locator('[data-testid=tunnel-fx]').innerText(), /防護罩 3/);
+    await q.evaluate(() => { window.__tunnelDebug.power('fly'); });
+    await q.waitForFunction(() => window.__tunnelDebug.fx.flyY > 2.5, null, { timeout: 5000 });
+    await q.waitForFunction(() => window.__tunnelDebug.fx.shield === 0 && window.__tunnelDebug.fx.fly === 0 && window.__tunnelDebug.fx.flyY === 0, null, { timeout: 10000 });
+    assert.equal(await q.locator('[data-testid=tunnel-fx] span').count(), 0, '時間到效果消失');
     await q.waitForFunction(() => window.__tunnelDebug.state.s > 130, null, { timeout: 20000 });
     await q.click('.tg-pause'); await q.click('[data-quit]');
     await q.waitForFunction(() => !document.getElementById('tunnel-game'), null, { timeout: 5000 });
@@ -1043,7 +1053,7 @@ async function main() {
     await q.waitForSelector('[data-testid=tunnel-result]', { timeout: 60000 });
     assert.match(await q.locator('[data-testid=tunnel-result]').innerText(), /冒險成功[\s\S]*安全抵達村莊/);
     await c.close();
-    console.log('✔ 火山隧道快車原型：挑戰版 3 顆愛心、碰撞保護、愛心歸零洛洛最終救援（保底 ⭐1）；主線版沒有愛心、有教學、跑完冒險成功');
+    console.log('✔ 火山隧道快車原型：挑戰版 3 顆愛心、碰撞保護、愛心歸零洛洛最終救援（保底 ⭐1）；主線版沒有愛心、有教學、跑完冒險成功；王者版、道具（防護罩不扣愛心、飛起來升空、時間到消失）');
   }
 
   // ---------- 2026-12-02 家長回報：水島結局演完直接划船去火島（不回水島第 100 格）；第 100 格小白鯨不能載出水島 ----------

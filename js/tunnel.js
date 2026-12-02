@@ -30,6 +30,15 @@
     chestAt: 0.885          // 一般寶箱挑戰的位置（旅程比例）
   };
   var STARS_TOTAL = 8;
+  // 道具（2026-12-02 家長）：吃到就生效；秒數可調
+  var POWERS = {
+    boost: { name: '加速', icon: '⚡', color: '#ff7a1a', secs: 3, tip: '⚡ 加速！撞到也不怕' },
+    slow: { name: '減速', icon: '🐢', color: '#3cbf5a', secs: 5, tip: '🐢 減速，慢慢閃' },
+    fly: { name: '飛起來', icon: '🎈', color: '#9b6cff', secs: 4, tip: '🎈 飛起來！飛過所有障礙' },
+    shield: { name: '防護罩', icon: '🛡️', color: '#3d8bff', secs: 3, tip: '🛡️ 防護罩！把石頭撞飛' }
+  };
+  var POWER_KINDS = ['boost', 'slow', 'fly', 'shield'];
+  var POWER_CLEAR = 130;   // 寶箱挑戰前 130 公尺內不放道具（不能飛過去或撞過去拿寶箱）
   // 三種模式（2026-12-02 家長：普通挑戰版改名「一般挑戰版」、新增「王者挑戰版」給大人）
   var MODES = {
     story: { name: '主線任務版', speed: 1, hearts: 0, chest: null },
@@ -147,8 +156,23 @@
       chest = { id: 'c0', lane: 0, s: chestS + 1.75, h: 2.1, trenchEnd: chestS + 3.5, kind: king ? 'mystery' : 'chest' };
     }
     if (king) arrows = arrows.filter(function (a) { return a.dir === 'j'; });   // 王者：只在要跳的地方有箭頭
+    // 道具：放在障礙組合之間的空路上（主線 4 個、四種各一；挑戰版 5 個）
+    var gaps = [], limit = story ? L * CFG.zones[3].to - 20 : chestS - POWER_CLEAR;
+    patterns.forEach(function (p, i) {
+      var a = p.s + p.span + 5, b = (patterns[i + 1] ? patterns[i + 1].s : endS) - 5, mid = (a + b) / 2;
+      if (b - a >= 8 && mid < limit) gaps.push(mid);
+    });
+    var want = story ? 4 : 5, kinds = story ? ['slow', 'shield', 'fly', 'boost'] : POWER_KINDS.slice();
+    if (!story) { for (var q = kinds.length - 1; q > 0; q--) { var w2 = Math.floor(r() * (q + 1)), t2 = kinds[q]; kinds[q] = kinds[w2]; kinds[w2] = t2; } kinds.push(pick(r, POWER_KINDS)); }
+    var powers = [];
+    for (var pk = 0; pk < want && gaps.length; pk++) {
+      var gs = gaps[Math.min(gaps.length - 1, Math.floor((pk + 0.5) * gaps.length / want))];
+      if (powers.some(function (x) { return x.s === gs; })) continue;
+      var lanes = LANES.slice().sort(function () { return r() - 0.5; }).filter(function (l) { return !stars.some(function (st) { return st.lane === l && Math.abs(st.s - gs) < 5; }); });
+      powers.push({ id: 'p' + pk, kind: kinds[pk], lane: lanes.length ? lanes[0] : 0, s: gs });
+    }
     items.forEach(function (it, i) { it.id = 'o' + i; });
-    return { mode: mode, items: items, arrows: arrows, stars: stars, chest: chest, patterns: patterns, length: L };
+    return { mode: mode, items: items, arrows: arrows, stars: stars, chest: chest, powers: powers, patterns: patterns, length: L };
   }
 
   /** 路線檢查（單元測試和開始前都會跑）：回傳問題清單，空陣列＝沒問題 */
@@ -171,6 +195,13 @@
     });
     c.stars.forEach(function (st) {
       if (c.items.some(function (o) { return (o.k === 'rock' || o.k === 'steam') && o.lane === st.lane && Math.abs(o.s - st.s) < 3; })) bad.push('星星 ' + st.id + ' 和岩石或蒸氣重疊');
+    });
+    var pw = c.powers || [];
+    if (pw.length !== (c.mode === 'story' ? 4 : 5)) bad.push('道具數量不對：' + pw.length);
+    if (c.mode === 'story' && POWER_KINDS.some(function (k) { return !pw.some(function (x) { return x.kind === k; }); })) bad.push('主線版要四種道具各一');
+    pw.forEach(function (x) {
+      if (c.chest && x.s > c.chest.s - POWER_CLEAR) bad.push('道具 ' + x.id + ' 太靠近寶箱');
+      if (c.items.some(function (o) { return o.lane === x.lane && Math.abs(o.s - x.s) < 4; })) bad.push('道具 ' + x.id + ' 和障礙重疊');
     });
     return bad;
   }
@@ -209,6 +240,8 @@
       '.tg-prog b{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ffb347,#ff6a3d)}',
       '.tg-zone{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 74px);text-align:center;color:#fff;font-weight:700;font-size:15px;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .5s;pointer-events:none}',
       '.tg-zone.on{opacity:1}',
+      '.tg-fx{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 96px);display:flex;flex-direction:column;gap:6px;pointer-events:none}',
+      '.tg-fx span{background:rgba(0,0,0,.5);color:#fff;border-radius:999px;padding:3px 10px;font-weight:800;font-size:15px}',
       '.tg-tip{position:absolute;left:16px;right:16px;top:32%;text-align:center;color:#fff;font-size:22px;font-weight:800;text-shadow:0 2px 6px #000;pointer-events:none}',
       '.tg-stick{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);width:170px;height:170px;margin-left:-85px;border-radius:50%;touch-action:none}',
       '.tg-stick .base{position:absolute;inset:25px;border-radius:50%;background:rgba(255,255,255,.16);border:3px solid rgba(255,255,255,.45)}',
@@ -279,7 +312,7 @@
         '<span class="tg-pill"><img src="' + IMG.star + '" alt="星星"><b data-testid="tunnel-stars">0/8</b></span>' +
         (story ? '' : '<span class="tg-pill"><img src="' + chestImg + '" alt="' + chestName + '"><b data-testid="tunnel-chest">0/1</b></span>') +
         '<button type="button" class="tg-pause" aria-label="暫停">❚❚</button></div>' +
-        '<div class="tg-prog"><b></b></div><div class="tg-zone"></div><div class="tg-tip"></div>' +
+        '<div class="tg-prog"><b></b></div><div class="tg-fx" data-testid="tunnel-fx"></div><div class="tg-zone"></div><div class="tg-tip"></div>' +
         '<div class="tg-lolo"><img src="' + IMG.lolo + '" alt=""><span></span></div>' +
         '<div class="tg-hit"></div><div class="tg-flash"></div>' +
         '<div class="tg-stick" aria-label="搖桿"><div class="base"></div><div class="hint"><span style="left:6px;top:72px">◀</span><span style="right:6px;top:72px">▶</span><span style="left:76px;top:4px">▲</span></div><div class="knob"></div></div>';
@@ -488,6 +521,18 @@
         var sp = new T.Sprite(m); sp.scale.set(size, size, 1); return sp;
       }
       var stars = course.stars.map(function (st) { var sp = sprite(IMG.star, 1.8); sp.position.copy(at(st.s, st.lane * CFG.lane, st.h)); scene.add(sp); return Object.assign({ sp: sp, got: false }, st); });
+      var powerTex = {};
+      function powerSprite(kind) {   // 彩色圓形＋圖示（程式畫）
+        if (!powerTex[kind]) {
+          var cv = document.createElement('canvas'); cv.width = cv.height = 128; var cx = cv.getContext('2d'), P = POWERS[kind];
+          cx.beginPath(); cx.arc(64, 64, 58, 0, Math.PI * 2); cx.fillStyle = P.color; cx.fill(); cx.lineWidth = 8; cx.strokeStyle = '#fff'; cx.stroke();
+          cx.font = '64px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(P.icon, 64, 70);
+          var tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; disposables.push(tx); powerTex[kind] = tx;
+        }
+        var m = new T.SpriteMaterial({ map: powerTex[kind], transparent: true, depthWrite: false }); disposables.push(m);
+        var sp = new T.Sprite(m); sp.scale.set(1.6, 1.6, 1); return sp;
+      }
+      var powers = (course.powers || []).map(function (pw) { var sp = powerSprite(pw.kind); sp.position.copy(at(pw.s, pw.lane * CFG.lane, 1.0)); scene.add(sp); return Object.assign({ sp: sp, got: false }, pw); });
       var chest = course.chest ? Object.assign({ sp: sprite(chestImg, 2.0), state: 'idle' }, course.chest) : null;
       if (chest) { chest.sp.position.copy(at(chest.s, chest.lane * CFG.lane, chest.h)); scene.add(chest.sp); }
 
@@ -511,6 +556,12 @@
           holder.add(spin); car.add(holder); car.wheels.push({ holder: holder, spin: spin, front: w[1] < 0 });
         });
       })();
+      var wings = new T.Group();   // 飛起來時的翅膀
+      (function () {
+        var wm = mat({ color: 0xffffff, emissive: 0xd8ccff, emissiveIntensity: 0.4 }), wgeo = geo(new T.BoxGeometry(1.8, 0.08, 0.9));
+        [-1, 1].forEach(function (sd) { var w = new T.Mesh(wgeo, wm); w.position.set(sd * 1.7, 1.3, 0.2); w.rotation.z = sd * 0.25; wings.add(w); });
+        wings.visible = false; car.add(wings);
+      })();
       scene.add(car);
       var shield = new T.Mesh(G.shield, new T.MeshBasicMaterial({ color: 0x5ab4ff, transparent: true, opacity: 0, depthWrite: false })); disposables.push(shield.material);
       shield.position.y = 1.1; car.add(shield);
@@ -519,6 +570,7 @@
       // ---- 狀態 ----
       var S = {
         state: 'READY', s: 10, v: 0, lane: 0, lat: 0, latFrom: 0, latT: 1, jumpT: -1, y: 0,
+        fx: { boost: 0, slow: 0, fly: 0, shield: 0 }, flyY: 0, powersGot: 0,
         hearts: story ? Infinity : CFG.hearts, guard: 0, starsGot: 0, chestGot: 0, rescues: 0, result: null,
         shake: 0, time: 0, tutorial: story ? 0 : 3, paused: false, settled: false
       };
@@ -527,7 +579,9 @@
         get state() { return { state: S.state, s: S.s, lane: S.lane, hearts: S.hearts, stars: S.starsGot, chest: S.chestGot, rescues: S.rescues }; },
         set timeScale(v) { debug.timeScale = v; }, hit: function () { damage(null); }, course: course,
         fall: function () { var it = obs.filter(function (o) { return (o.k === 'crack' || o.k === 'lava') && o.s > S.s; })[0]; if (it) fallInto(it); },
-        move: function (d) { input(d); }
+        move: function (d) { input(d); },
+        power: function (kind) { power({ kind: kind }); },
+        get fx() { return Object.assign({ flyY: S.flyY, v: S.v, powersGot: S.powersGot }, S.fx); }
       };
 
       // ---- HUD ----
@@ -560,7 +614,7 @@
         if (d === 'l' || d === 'r') {
           var nl = Math.max(-1, Math.min(1, S.lane + (d === 'l' ? -1 : 1)));
           if (nl !== S.lane) { S.latFrom = S.lat; S.lane = nl; S.latT = 0; if (S.tutorial === 0 && d === 'l') nextTut(); else if (S.tutorial === 1 && d === 'r') nextTut(); }
-        } else if (d === 'j' && S.jumpT < 0) { S.jumpT = 0; if (S.tutorial === 2) nextTut(); }
+        } else if (d === 'j' && S.jumpT < 0 && !(S.fx.fly > 0)) { S.jumpT = 0; if (S.tutorial === 2) nextTut(); }
       }
       function stickMove(cx, cy) {
         var r = stick.getBoundingClientRect(), R = 60, dx = (cx - (r.left + r.width / 2)) / R, dy = (cy - (r.top + r.height / 2)) / R, len = Math.hypot(dx, dy);
@@ -608,7 +662,7 @@
       function damage(it) {   // 一般碰撞（岩石、柵欄、蒸氣）
         if (it) it.hit = true;
         S.shake = 0.45; flashHit();
-        if (story || S.guard > 0) return;
+        if (story || S.guard > 0 || S.fx.boost > 0 || S.fx.shield > 0) return;   // 加速、防護罩期間不扣愛心
         S.hearts--; S.guard = CFG.guard; hud();
         if (S.hearts <= 0) finalRescue();
       }
@@ -624,7 +678,7 @@
         return [0, -1, 1].filter(function (l) { return !bad(l); })[0] != null ? [0, -1, 1].filter(function (l) { return !bad(l); })[0] : lane;
       }
       function recover(it) {   // 洛洛的防護罩：浮起來，回到前面最近的安全路面
-        S.state = 'RECOVERING'; S.rescues++;
+        S.state = 'RECOVERING'; S.rescues++; clearFx(); S.flyY = 0;
         var first = story && S.rescues === 1, sFrom = S.s, latFrom = S.lat, toS = it.s + it.len + 4, toLane = safeLaneAfter(toS, it.lane);
         var talk = story ? lolo(first ? LOLO.rescueFirst.slice(0, 1) : LOLO.rescueAgain) : Promise.resolve();
         anim(0.25, function (k) { S.y = -0.6 * k; body.rotation.z = 0.25 * k; }).then(function () { return talk; }).then(function () {
@@ -640,7 +694,7 @@
       }
       function finalRescue() {   // 挑戰版愛心歸零：停止操作和收集，洛洛送到村莊
         if (S.state === 'FINAL_RESCUE' || S.state === 'FINISHING') return;
-        S.state = 'FINAL_RESCUE'; tip('');
+        S.state = 'FINAL_RESCUE'; tip(''); clearFx();
         if (chest && chest.state === 'pending') chest.state = 'lost';
         lolo(LOLO.final, true).then(function () {
           return anim(0.4, function (k) { shield.material.opacity = 0.4 * k; S.y = Math.max(S.y, 0.6 * k); });
@@ -689,7 +743,7 @@
         if (S.guard > 0) S.guard = Math.max(0, S.guard - dt);
         if (S.shake > 0) S.shake = Math.max(0, S.shake - dt);
         if (S.state === 'PLAYING' || S.state === 'FINISHING') {
-          var target = CFG.baseSpeed * MD.speed * speedFactor(S.s);
+          var target = CFG.baseSpeed * MD.speed * speedFactor(S.s) * (S.fx.boost > 0 ? 1.5 : 1) * (S.fx.slow > 0 ? 0.6 : 1);
           if (S.tutorial < 3 && S.s < zoneFrom('cave') * L - 5) target = Math.min(target, CFG.baseSpeed * 0.42);   // 教學時車庫慢慢開
           if (S.s >= zoneFrom('cave') * L - 5 && S.tutorial < 3) { S.tutorial = 3; tip(''); }
           var acc = S.v < target ? 6 : 10; S.v += Math.max(-acc * dt, Math.min(acc * dt, target - S.v));
@@ -702,26 +756,50 @@
           S.jumpT += dt / CFG.jumpTime;
           if (S.jumpT >= 1) { S.jumpT = -1; S.y = 0; land(); } else S.y = CFG.jumpHeight * Math.sin(Math.PI * S.jumpT);
         }
+        // 道具計時、飛行高度
+        if (S.state === 'PLAYING') POWER_KINDS.forEach(function (k) { if (S.fx[k] > 0) S.fx[k] = Math.max(0, S.fx[k] - dt); });
+        S.flyY += ((S.fx.fly > 0 ? 3.2 : 0) - S.flyY) * Math.min(1, dt * 5); if (S.flyY < 0.01) S.flyY = 0;
         if (S.state !== 'PLAYING') return;
-        // 碰撞
-        for (var i = 0; i < obs.length; i++) {
+        var cy = S.y + S.flyY, flying = S.flyY > 0.8, safe = S.fx.boost > 0 || S.fx.shield > 0;
+        // 碰撞（飛起來時不碰任何障礙；加速、防護罩時撞到的岩石柵欄會被撞飛、裂縫直接開過去）
+        if (!flying) for (var i = 0; i < obs.length; i++) {
           var o = obs[i]; if (o.hit) continue;
           var ds = S.s - o.s, dx = Math.abs(S.lat - o.lane * CFG.lane);
-          if (o.k === 'rock' && Math.abs(ds) < 1.6 && dx < 1.55) damage(o);
-          else if (o.k === 'fence' && Math.abs(ds) < 0.7 && dx < 1.45 && S.y < 0.8) damage(o);
-          else if (o.k === 'steam' && o.erupt && Math.abs(ds) < 1.3 && dx < 1.35) damage(o);
-          else if ((o.k === 'crack' || o.k === 'lava') && ds > 0.3 && ds < o.len - 0.3 && dx < 1.0 && S.y < 0.12) { fallInto(o); return; }
+          if (o.k === 'rock' && Math.abs(ds) < 1.6 && dx < 1.55) { if (safe) knock(o); else damage(o); }
+          else if (o.k === 'fence' && Math.abs(ds) < 0.7 && dx < 1.45 && cy < 0.8) { if (safe) knock(o); else damage(o); }
+          else if (o.k === 'steam' && o.erupt && Math.abs(ds) < 1.3 && dx < 1.35) { if (safe) o.hit = true; else damage(o); }
+          else if ((o.k === 'crack' || o.k === 'lava') && ds > 0.3 && ds < o.len - 0.3 && dx < 1.0 && cy < 0.12) { if (safe) o.hit = true; else { fallInto(o); return; } }
         }
-        // 收集
+        // 收集（飛起來時，同一條跑道的星星都吃得到）
         stars.forEach(function (st) {
           if (st.got) return;
-          if (Math.abs(S.s - st.s) < 1.4 && Math.abs(S.lat - st.lane * CFG.lane) < 1.3 && Math.abs((S.y + 0.9) - st.h) < 1.0) { st.got = true; st.sp.visible = false; S.starsGot++; hud(); pop(st.sp.position); }
+          if (Math.abs(S.s - st.s) < 1.4 && Math.abs(S.lat - st.lane * CFG.lane) < 1.3 && (flying || Math.abs((cy + 0.9) - st.h) < 1.0)) { st.got = true; st.sp.visible = false; S.starsGot++; hud(); pop(st.sp.position); }
         });
-        if (chest && chest.state === 'idle' && Math.abs(S.s - chest.s) < 1.6 && Math.abs(S.lat - chest.lane * CFG.lane) < 1.3 && Math.abs((S.y + 0.9) - chest.h) < 1.0) {
+        powers.forEach(function (pw) {
+          if (pw.got) return;
+          if (Math.abs(S.s - pw.s) < 1.6 && Math.abs(S.lat - pw.lane * CFG.lane) < 1.4 && (flying || cy < 2.4)) power(pw);
+        });
+        if (chest && chest.state === 'idle' && Math.abs(S.s - chest.s) < 1.6 && Math.abs(S.lat - chest.lane * CFG.lane) < 1.3 && Math.abs((cy + 0.9) - chest.h) < 1.0) {
           chest.state = 'pending'; chest.sp.material.opacity = 0.45;   // 第一階段：碰到寶箱（還沒算數）
         }
-        if (chest && chest.state === 'pending' && S.s > chest.trenchEnd + 0.5 && S.y < 0.05) confirmChest();
+        if (chest && chest.state === 'pending' && S.s > chest.trenchEnd + 0.5 && cy < 0.05) confirmChest();
       }
+      function power(pw) {   // 吃到道具
+        if (pw.got !== undefined) { pw.got = true; pw.sp.visible = false; pop(pw.sp.position); }
+        var P = POWERS[pw.kind]; S.fx[pw.kind] = P.secs; S.powersGot++;
+        if (pw.kind === 'fly') { S.jumpT = -1; S.y = 0; }
+        tip(P.tip); var t0 = P.tip; setTimeout(function () { if ($('.tg-tip').textContent === t0) tip(''); }, 1300 / Math.max(1, debug.timeScale));
+      }
+      function knock(o) {   // 撞飛岩石、柵欄
+        o.hit = true; S.shake = 0.2;
+        var f = frame(o.s), side = (o.lane * CFG.lane - S.lat) >= 0 ? 1 : -1, base = o.g.position.clone();
+        pop(base.clone().addScaledVector(f.u, 1));
+        anim(0.7, function (k) {
+          o.g.position.copy(base).addScaledVector(f.r, side * 7 * k).addScaledVector(f.u, 6 * k - 5 * k * k).addScaledVector(f.t, 6 * k);
+          o.g.rotation.x += 0.25; o.g.rotation.z += 0.2 * side;
+        }).then(function () { o.g.visible = false; });
+      }
+      function clearFx() { POWER_KINDS.forEach(function (k) { S.fx[k] = 0; }); }
       function land() { if (chest && chest.state === 'pending' && S.s > chest.trenchEnd) confirmChest(); }
       function confirmChest() { if (chest.state !== 'pending') return; chest.state = 'got'; chest.sp.visible = false; S.chestGot = 1; hud(); pop(chest.sp.position, true); }
       var pops = [];
@@ -733,10 +811,24 @@
       }
 
       // ---- 畫面更新 ----
+      var fxShown = '';
+      function flame(pos) {   // 加速尾焰
+        var m = new T.Mesh(G.puff, new T.MeshBasicMaterial({ color: Math.random() < 0.5 ? 0xff8a2a : 0xffd24a, transparent: true })); m.scale.setScalar(0.3);
+        var f = frame(S.s); m.position.copy(pos).addScaledVector(f.t, -1.9).addScaledVector(f.u, 0.7).addScaledVector(f.r, (Math.random() - 0.5) * 1.2);
+        scene.add(m); pops.push({ m: m, v: f.t.clone().multiplyScalar(-4).add(new T.Vector3(0, 1, 0)), t: 0.35 });
+      }
       var camPos = new T.Vector3(), camLook = new T.Vector3(), first = true, raf = 0, lastT = 0, lavaTime = 0;
       function render(dtReal) {
         // 車子
-        var f = frame(S.s), pos = f.p.clone().add(f.r.clone().multiplyScalar(S.lat)).add(f.u.clone().multiplyScalar(S.y));
+        var f = frame(S.s), pos = f.p.clone().add(f.r.clone().multiplyScalar(S.lat)).add(f.u.clone().multiplyScalar(S.y + S.flyY));
+        // 道具效果：防護罩泡泡、飛行翅膀、加速尾焰、HUD 倒數、加速時鏡頭視角變寬
+        if (S.state === 'PLAYING') shield.material.opacity = S.fx.shield > 0 ? 0.3 + Math.sin(S.time * 10) * 0.06 : 0;
+        wings.visible = S.flyY > 0.3;
+        if (S.fx.boost > 0 && S.state === 'PLAYING' && Math.random() < 0.6) flame(pos);
+        var fov = 62 + (S.fx.boost > 0 ? 8 : 0); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dtReal * 4); camera.updateProjectionMatrix(); }
+        var fxText = POWER_KINDS.filter(function (k) { return S.fx[k] > 0; }).map(function (k) { return '<span>' + POWERS[k].icon + ' ' + POWERS[k].name + ' ' + Math.ceil(S.fx[k]) + '</span>'; }).join('');
+        if (fxText !== fxShown) { fxShown = fxText; $('.tg-fx').innerHTML = fxText; }
+        powers.forEach(function (pw) { if (!pw.got) pw.sp.position.copy(at(pw.s, pw.lane * CFG.lane, 1.0 + Math.sin(S.time * 3 + pw.s) * 0.15)); });
         car.position.copy(pos); orient(car, S.s);
         var lean = S.latT < 1 ? (S.lane * CFG.lane - S.lat) * 0.08 : 0;
         if (S.state === 'PLAYING') body.rotation.z = -lean;
@@ -747,8 +839,8 @@
         // 鏡頭：後上方追蹤，沿路平滑轉向
         var back = S.s - 8.5, fb = frame(Math.max(0, back)), ahead = frame(Math.min(L, S.s + 15));
         if (back < 0) fb.p.addScaledVector(fb.t, back);   // 起點：鏡頭往後延伸，不會壓在車子上
-        var want = fb.p.clone().add(fb.r.clone().multiplyScalar(S.lat * 0.55)).add(fb.u.clone().multiplyScalar(5.0));
-        var look = ahead.p.clone().add(ahead.r.clone().multiplyScalar(S.lat * 0.35)).add(ahead.u.clone().multiplyScalar(-1.0));
+        var want = fb.p.clone().add(fb.r.clone().multiplyScalar(S.lat * 0.55)).add(fb.u.clone().multiplyScalar(5.0 + S.flyY * 0.9));   // 飛起來時鏡頭跟著升高
+        var look = ahead.p.clone().add(ahead.r.clone().multiplyScalar(S.lat * 0.35)).add(ahead.u.clone().multiplyScalar(-1.0 + S.flyY * 0.8));
         if (first) { camPos.copy(want); camLook.copy(look); first = false; }
         var kk = 1 - Math.pow(0.002, dtReal); camPos.lerp(want, kk); camLook.lerp(look, kk);
         camera.position.copy(camPos); camera.lookAt(camLook);
@@ -802,7 +894,7 @@
     });
   }
 
-  var api = { CFG: CFG, MODES: MODES, buildCourse: buildCourse, validateCourse: validateCourse, open: open, testMenu: testMenu, PATTERNS: PATTERNS };
+  var api = { CFG: CFG, MODES: MODES, POWERS: POWERS, buildCourse: buildCourse, validateCourse: validateCourse, open: open, testMenu: testMenu, PATTERNS: PATTERNS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPTunnel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
