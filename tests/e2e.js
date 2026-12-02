@@ -989,6 +989,51 @@ async function main() {
     await c.close();
   }
 
+  // ---------- 2026-12-02 火山隧道快車灰盒原型（#tunnel-test）：挑戰版愛心歸零 → 洛洛最終救援、保底 ⭐1；主線版跑完冒險成功 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block' });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#tunnel-test');
+    await q.waitForSelector('[data-testid=tunnel-menu]');
+    await q.click('[data-mode=challenge]');
+    await q.waitForSelector('[data-testid=tunnel-start]', { timeout: 20000 });
+    await q.click('[data-start]');
+    assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), 3, '挑戰版 3 顆愛心');
+    await q.evaluate(() => { window.__tunnelDebug.hit(); });
+    assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), 2);
+    await q.evaluate(() => { window.__tunnelDebug.hit(); });
+    assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), 2, '碰撞保護 2 秒內不再扣');
+    await q.waitForTimeout(2200);
+    await q.evaluate(() => { window.__tunnelDebug.hit(); });
+    await q.waitForTimeout(2200);
+    await q.evaluate(() => { window.__tunnelDebug.timeScale = 4; window.__tunnelDebug.hit(); });
+    await q.waitForFunction(() => window.__tunnelDebug && window.__tunnelDebug.state.state === 'FINAL_RESCUE', null, { timeout: 5000 });
+    await q.waitForSelector('.tg-lolo.on', { timeout: 5000 });
+    assert.match(await q.locator('.tg-lolo').innerText(), /休息|防護罩/);
+    await q.waitForSelector('[data-testid=tunnel-result]', { timeout: 30000 });
+    const res = await q.locator('[data-testid=tunnel-result]').innerText();
+    assert.match(res, /救援抵達[\s\S]*洛洛幫助你安全抵達/);
+    const st = await q.evaluate(() => window.__tunnelDebug.state);
+    if (st.stars === 0) assert.match(res, /×1[\s\S]*保底/, '吃到 0 顆：保底 ⭐1');
+    await q.click('[data-testid=tunnel-result] [data-ok]');
+    await q.waitForFunction(() => !document.getElementById('tunnel-game'), null, { timeout: 5000 });
+    // 主線版：沒有愛心，快轉跑完
+    await q.goto(url + '#home'); await q.goto(url + '#tunnel-test');
+    await q.waitForSelector('[data-testid=tunnel-menu]');
+    await q.click('[data-mode=story]');
+    await q.waitForSelector('[data-testid=tunnel-start]', { timeout: 20000 });
+    await q.click('[data-start]');
+    assert.equal(await q.locator('.tg-hearts').count(), 0, '主線版沒有愛心');
+    assert.match(await q.locator('.tg-tip').innerText(), /往左推/, '主線版有操作教學');
+    await q.evaluate(() => { window.__tunnelDebug.move('l'); window.__tunnelDebug.move('r'); });
+    await q.waitForTimeout(300); await q.evaluate(() => { window.__tunnelDebug.move('j'); window.__tunnelDebug.timeScale = 12; });
+    await q.waitForSelector('[data-testid=tunnel-result]', { timeout: 60000 });
+    assert.match(await q.locator('[data-testid=tunnel-result]').innerText(), /冒險成功[\s\S]*安全抵達村莊/);
+    await c.close();
+    console.log('✔ 火山隧道快車原型：挑戰版 3 顆愛心、碰撞保護、愛心歸零洛洛最終救援（保底 ⭐1）；主線版沒有愛心、有教學、跑完冒險成功');
+  }
+
   // ---------- 2026-12-02 家長回報：水島結局演完直接划船去火島（不回水島第 100 格）；第 100 格小白鯨不能載出水島 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });

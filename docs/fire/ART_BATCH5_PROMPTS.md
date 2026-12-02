@@ -14,6 +14,8 @@
 ---
 
 ## 1. 火山隧道礦車場景（1 張，第 2 天 C）
+> ⚠️ 2026-12-02：第 2 天 C 改成「火山隧道快車」（全封閉越野車，3D 程式繪製），這張**先暫停**，等快車原型確認後再決定要不要改成快車出發前的車庫場景。
+
 檔名：`mine_tunnel`。請附 `images/fire/task/base_core.webp`（基地核心）和 `images/fire/map/scene04.webp` 當參考，要看得出是同一個基地。
 > 霧面黏土質感的 3D 兒童遊戲場景，稍微俯視的正面視角。火山秘密基地側邊的一個隧道口：灰藍色金屬牆、發光的橘色管線和螺絲，和參考圖同一個基地。一條鐵軌從畫面前方延伸進一個圓拱形的岩石隧道，隧道裡掛著一排暖黃色的小燈，越往裡面越暗。鐵軌上停著**一台**可愛的舊礦車：圓圓胖胖的鐵皮車廂、橘色邊條、鉚釘、四個小鐵輪，車廂是空的、大概坐得下三個小朋友；車旁有一根**紅色把手的拉桿**。牆邊堆著幾個木箱和捲起來的管子（基地的材料）。畫面前方和左右兩邊留出平坦的金屬地板空地。溫暖、有冒險感，不可怕。沒有人物、沒有文字。橫式 4:3，1600×1200。
 > Matte clay-textured 3D children's game scene, slightly high front view. A tunnel entrance at the side of a secret volcano base: grey-blue metal walls, glowing orange pipes and rivets, the same base as the reference images. A rail track runs from the front of the image into an arched rock tunnel; a row of small warm yellow lamps hangs inside the tunnel, getting darker deeper in. On the track sits **one** cute old mine cart: a round chubby riveted metal tub with orange trim and four small iron wheels, empty, big enough for three small kids; next to it a **lever with a red handle**. A few wooden crates and coiled pipes are stacked by the wall (base materials). Leave open flat metal floor in the front and on the left and right. Warm and adventurous, not scary. No characters, no text. Landscape 4:3, 1600×1200.

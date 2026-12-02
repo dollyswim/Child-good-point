@@ -3809,3 +3809,20 @@ test('火島第 80 格第 1 天（2026-12-01）：走到就停、看完 ⭐3、�
     assert.equal(store.fireRestToday(a.id), false, '隔天恢復');
   } finally { delete G.BOARDS.fire; }
 });
+
+test('火山隧道快車（2026-12-02 原型）：路線一定有路走、星星 8 顆照區域分配、寶箱在最後一道挑戰、主線版固定且沒有寶箱', () => {
+  const T = require('../js/tunnel.js');
+  for (let seed = 1; seed <= 200; seed++) {
+    const c = T.buildCourse('challenge', seed);
+    assert.deepEqual(T.validateCourse(c), [], 'seed ' + seed);
+    const per = {}; c.stars.forEach(s => { per[s.zone] = (per[s.zone] || 0) + 1; });
+    assert.deepEqual(per, { garage: 1, cave: 2, lava: 3, steam: 2 });
+    assert.equal(c.items.filter(it => it.chest).length, 1);
+    assert.ok(c.chest.s / c.length >= 0.85 && c.chest.s / c.length <= 0.9);
+  }
+  const a = T.buildCourse('story', 1), b = T.buildCourse('story', 99);
+  assert.deepEqual(T.validateCourse(a), []);
+  assert.equal(a.chest, null, '主線版只有星星');
+  assert.deepEqual(a.items.map(x => [x.k, x.lane, x.s]), b.items.map(x => [x.k, x.lane, x.s]), '主線版固定排列');
+  assert.ok(!a.patterns.some(p => p.name === 'combo'), '主線版不放連續操作');
+});

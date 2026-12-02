@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.02-293';
+  var APP_VERSION = '2026.12.02-294';
   var store;
   try {
     store = new CGP.Store();
@@ -93,6 +93,7 @@
     if (hs === 'gear-test') return { name: 'gear-test', arg: null };
     if (hs === 'find-test') return { name: 'find-test', arg: null };
     if (hs === 'claw-test') return { name: 'claw-test', arg: null };         // 家長試玩火島第 80 格「飛行夾爪娃娃機」（2026-12-01）         // 家長試玩火島第 30 格「放大鏡找出奇怪的黑塊」（2026-11-29）
+    if (hs === 'tunnel-test') return { name: 'tunnel-test', arg: null };     // 家長試玩火島「火山隧道快車」灰盒原型（2026-12-02）
     if (hs === 'lava-test') return { name: 'lava-test', arg: null };         // 家長試玩火島「熔岩跳跳路」（2026-11-22）         // 家長試玩金島「齒輪小屋：吃飯好行為大挑戰」
     var m = hs.match(/^(child|rules|challenge|shop|adventure|map)(?:-(.+))?$/);
     if (!m) return { name: 'home', arg: null };
@@ -281,6 +282,15 @@
     if (r.name === 'fish-test' && !document.getElementById('mg')) openFishMinigame(null, null, { practice: true });
     if (r.name === 'lava-test' && !document.getElementById('mg')) openMinigame(null, null, { practice: true, lava: true });
     if (r.name === 'claw-test' && !document.getElementById('fire-claw')) FIRE.clawGame(null).then(function () { toast('🚁 8 塊碎片都回收了！（試玩，不會存檔）', 'pos'); location.replace('#home'); render(); });
+    if (r.name === 'tunnel-test' && !document.getElementById('tunnel-game') && window.CGPTunnel) {
+      window.CGPTunnel.testMenu().then(function (mode) {
+        if (!mode) { location.replace('#home'); render(); return; }
+        return window.CGPTunnel.open({ mode: mode }).then(function (res) {
+          if (res.result !== 'quit' && res.result !== 'error') toast('🚙 ' + (res.result === 'rescue' ? '救援抵達' : '冒險成功') + '：⭐' + res.stars + (mode === 'challenge' ? '、一般寶箱 ×' + res.chest : '') + '（試玩，不會存檔）', 'pos');
+          location.replace('#home'); render();
+        });
+      });
+    }
     if (r.name === 'find-test' && !document.getElementById('party-shade')) FIRE.findBlock().then(function () { toast('🎒 找到奇怪的黑塊了！（試玩，不會存進背包）', 'pos'); location.replace('#home'); render(); });
     if (r.name === 'gear-test' && !document.getElementById('mg')) GEAR.play(null, { practice: true }).then(function () { location.replace('#home'); render(); });
     if (r.name === 'adventure') showBlessings(r.arg);
