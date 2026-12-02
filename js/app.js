@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.01-291';
+  var APP_VERSION = '2026.12.02-292';
   var store;
   try {
     store = new CGP.Store();
@@ -3632,11 +3632,17 @@
     if (bag.magicShoes && !inWater) { var shUsed = store._usesToday(child.id, ['magicShoes']) >= store.getLimits(child.id).shoes; btn('magicShoes', 'pick-shoes', '魔法鞋', shUsed ? '今天已用・×' + bag.magicShoes : '×' + bag.magicShoes + '・選格子', busy || shUsed); }
     if (bag.wings && !inWater) btn('wings', 'use-item', '飛行翼 +20', '×' + bag.wings + (lim.move ? '・今天剩 ' + lim.move + ' 次' : '・今天已用完'), busy || !lim.move);
     if (inWater && player.story.feed) btn('callShell', 'call-beluga', '呼喚貝殼', '叫小白鯨出來玩', st.pending || st.picking);
+    if (inWater && player.story.feed) { var fs = store.belugaFeedState(child.id); btn('fishBucket', 'feed-beluga', '餵小白鯨', fs.fedToday ? '今天已餵・🐟' + fs.stock : fs.stock ? '🐟 ' + fs.stock + ' 條・餵一次' : '魚桶空了・去撈魚', busy || !fs.can); }   // 2026-12-02 魚桶存魚、每天餵 1 次
     if (bag.submarine && inWater) btn('submarine', 'pick-sub', '潛水艇', '×' + bag.submarine + (player.pos < 25 ? '・潛到海裡才能用' : lim.sub ? '・今天剩 ' + lim.sub + ' 次' : '・今天已用完'), busy || !lim.sub || player.pos < 25);
     if (bag.door && !inWater) btn('door', 'pick-door', '傳送門', '×' + bag.door + (lim.door ? '・今天剩 ' + lim.door + ' 次' : '・今天已用完'), busy || !lim.door);
     if (bag.luckyMedal) btn('luckyMedal', 'activate-medal', '好運金牌', player.medalArmed ? '已啟用・×' + bag.luckyMedal : '×' + bag.luckyMedal + '・點我啟用', !!player.medalArmed);
     var L = store.getLimits(child.id);
     if (bag.pineHide) { var phUsed = store._usesToday(child.id, ['pineHide']) >= L.pineHide; btn('pineHide', 'use-pinehide', '松果躲躲', phUsed ? '今天已用・×' + bag.pineHide : '×' + bag.pineHide + '・玩一局', busy || phUsed || !!store.getPendingMinigame(child.id)); }
+    [['bubbleNet', 'use-bubblenet', '泡泡網'], ['lavaShoes', 'use-lavashoes', '熔岩跳鞋']].forEach(function (x) {   // 2026-12-02 水島、火島小遊戲道具
+      if (!bag[x[0]]) return;
+      var used = store._usesToday(child.id, [x[0]]) >= L[x[0]];
+      btn(x[0], x[1], x[2], used ? '今天已用・×' + bag[x[0]] : '×' + bag[x[0]] + '・玩一局', busy || used || !!store.getPendingMinigame(child.id));
+    });
     if (bag.starCall) { var scUsed = store._usesToday(child.id, ['starCall']) >= L.starCall; btn('starCall', 'use-starcall', '星星呼喚', scUsed ? '今天已用・×' + bag.starCall : '×' + bag.starCall + '・玩一局', busy || scUsed || !!store.getPendingMinigame(child.id)); }
     if (bag.bonusPlay) btn('bonusPlay', 'activate-bonus', '再來 3 次', '×' + bag.bonusPlay + '・點我啟用', busy);
     if (bag.magnet) btn('magnet', 'use-magnet', '寶物磁鐵', '×' + bag.magnet + '・前後 ' + GAME.MAGNET_RANGE + ' 格', busy);
@@ -3693,6 +3699,10 @@
     bonusPlay: { name: '再來 3 次', img: 'images/items/bonus_play.webp', note: '地圖上啟用' },
     starCall: { name: '星星呼喚', img: 'images/minigame/star.webp', note: '地圖上使用' },
     pineHide: { name: '松果躲躲', img: 'images/wood/leaf_pinecone.webp', note: '地圖上使用' },
+    bubbleNet: { name: '泡泡網', img: 'images/water/items/fish_bucket.webp', note: '地圖上使用' },   // 2026-12-02
+    lavaShoes: { name: '熔岩跳鞋', img: 'images/fire/tiles/hazard_lava.webp', note: '地圖上使用' },
+    fishBucket: { name: '魚桶', img: 'images/water/items/fish_bucket.webp', note: '撈到的魚存在這裡' },
+    fish: { name: '魚', img: 'images/water/items/fish.webp', note: '餵小白鯨用' },
     chest: { name: '一般寶箱', img: 'images/tiles/chest.webp', open: true },
     giftMysteryChest: { name: '神祕寶箱', img: 'images/items/mystery_chest.webp', open: true },
     mysteryChest: { name: '神祕寶箱（要鑰匙）', img: 'images/items/mystery_chest.webp', open: true },
@@ -4091,6 +4101,8 @@
     ['magic', '✨ 神奇骰子', ''],
     ['starCall', '🌠 星星呼喚', ''],
     ['pineHide', '🌰 松果躲躲', ''],
+    ['bubbleNet', '🫧 泡泡網（撈魚）', ''],
+    ['lavaShoes', '🌋 熔岩跳鞋（熔岩跳跳路）', '火島開放後才買得到'],
     ['beluga', '🐳 小白鯨載著前進（水島）', '餵過小白鯨後才有，不用骰子、不算擲骰次數'],
     ['sub', '🚤 潛水艇（水島）', ''],
     ['shoes', '👟 魔法鞋（自選 1～6 步）', '不占擲骰和前進道具次數']
@@ -4858,6 +4870,13 @@
         case 'cancel-door': ui.doorPick = null; ui.pickKind = null; ui.sceneView = null; render(); break;   // 取消時回到角色所在場景（還沒走到的場景不能停留）
         case 'beluga-ride': playMove(childId, 'beluga'); break;
         case 'call-beluga': callBeluga(); break;
+        case 'feed-beluga': {   // 2026-12-02 魚桶存魚、每天餵 1 次；每餵 10 次送一般寶箱
+          var fr = store.feedBeluga(childId);
+          callBeluga({ fish: fr.fish, msg: '🐳 好好吃！謝謝你餵我 ' + fr.fish + ' 條魚！' });
+          if (fr.gift) setTimeout(function () { toast('🎁 小白鯨送你一個一般寶箱！（餵了 ' + fr.count + ' 次）', 'pos'); }, 1800);
+          render();
+          break;
+        }
         case 'activate-medal':
           confirmThen('啟用 🥇 好運金牌？\n下一次停在寶箱：升級成神祕寶箱（不用鑰匙）；停在機會格：效果發生 2 次。', '啟用', false, function () {
             store.activateMedal(childId); toast('🥇 好運金牌已啟用！', 'pos');
@@ -4876,6 +4895,16 @@
             setTimeout(function () { openMinigame(childId, '🌰 松果躲躲：額外一局'); }, 0);
           });
           break;
+        case 'use-bubblenet':
+        case 'use-lavashoes': {
+          var xid = action === 'use-bubblenet' ? 'bubbleNet' : 'lavaShoes';
+          var xtxt = xid === 'bubbleNet' ? ['🫧 泡泡網', '珊瑚灣撈魚趣'] : ['🌋 熔岩跳鞋', '熔岩跳跳路'];
+          confirmThen('使用 ' + xtxt[0] + '？\n馬上玩一局「' + xtxt[1] + '」（不占今天的 1 次小遊戲，每天最多用 1 個）。', '開始玩', false, function () {
+            store.useExtraGame(childId, xid);
+            setTimeout(function () { openMinigame(childId, xtxt[0] + '：額外一局'); }, 0);
+          });
+          break;
+        }
         case 'activate-bonus':
           confirmThen('啟用 🎮 再來 3 次？\n今天額外 +3 次擲骰、+3 次小遊戲，今天沒用完就失效。', '啟用', false, function () {
             store.activateBonusPlay(childId); toast('🎮 今天多了 3 次擲骰和 3 次小遊戲！', 'pos');

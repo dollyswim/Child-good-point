@@ -77,6 +77,9 @@
     { id: 'wings', name: '飛行翼', icon: '🪽', img: 'images/items/flying_wings.webp', price: 100, desc: '向前飛行 20 格（和溜冰鞋合計每天最多 5 次）' },
     { id: 'starCall', name: '星星呼喚', icon: '🌠', img: 'images/minigame/star.webp', price: 50, desc: '馬上玩一局「抓住星星」（不占每天 1 次，每天最多用 1 個）' },   // 2026-11-08 新增
     { id: 'pineHide', name: '松果躲躲', icon: '🌰', img: 'images/wood/leaf_pinecone.webp', price: 50, desc: '馬上玩一局「落葉找松果」（不占每天 1 次，每天最多用 1 個）' },   // 2026-11-08 新增（比照星星呼喚，和星星呼喚各自計算）
+    // 2026-12-02 家長：水島、火島的小遊戲也能用點數買（比照星星呼喚、松果躲躲；每天各用 1 個）
+    { id: 'bubbleNet', name: '泡泡網', icon: '🫧', img: 'images/water/items/fish_bucket.webp', price: 50, desc: '馬上玩一局「珊瑚灣撈魚趣」（不占每天 1 次，每天最多用 1 個）', island: 'water' },
+    { id: 'lavaShoes', name: '熔岩跳鞋', icon: '🌋', img: 'images/fire/tiles/hazard_lava.webp', price: 50, desc: '馬上玩一局「熔岩跳跳路」（不占每天 1 次，每天最多用 1 個）', island: 'fire' },
     { id: 'door', name: '傳送門', icon: '🚪', img: 'images/items/magic_door.webp', price: 200, desc: '傳送到本島指定的格子（水島不能用）' },
     { id: 'submarine', name: '潛水艇', icon: '🚤', img: 'images/items/submarine.webp', price: 200, hold: 3, desc: '只能在水島用：從第 25 格以後直接開到水中的指定格子', island: 'water' }   // 2026-11-16 新增（2026-11-17 正式圖 E-30 驗收通過）
   ];
@@ -340,7 +343,8 @@
       regions: FIRE_SCENES, tiles: tiles, npcSpots: FIRE_DATA.npcSpots };
   }
   if (fireOn) BOARDS.fire = buildFire();
-  if (!waterOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'water'; });   // 水島還沒開放：商店先不賣潛水艇
+  if (!waterOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'water'; });
+  if (!fireOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'fire'; });   // 火島還沒開放：不賣熔岩跳鞋   // 水島還沒開放：商店先不賣潛水艇
   function registerBoard(id, board) { board.id = id; BOARDS[id] = board; return board; }
   /** 下一座已開放的島（沒有其他已開放的島時回傳 null＝留在原島繞下一輪） */
   function nextIsland(id) {
@@ -376,6 +380,7 @@
     if (!p.gearHouse || typeof p.gearHouse !== 'object') p.gearHouse = { plays: 0 };   // 齒輪小屋：plays＝玩過幾局、giftDone＝拿過神祕寶箱的日期、chestDate＝最近一次拿一般寶箱的日期
     if (!p.fire || typeof p.fire !== 'object') p.fire = {};   // 火島故事進度（2026-11-29）：intro、seen（沿路短句）、block（奇怪的黑塊）
     if (!p.fire.seen || typeof p.fire.seen !== 'object') p.fire.seen = {};
+    if (!p.belugaFeed || typeof p.belugaFeed !== 'object') p.belugaFeed = { stock: 0, count: 0 };   // 2026-12-02 餵小白鯨（魚桶存魚）
     if (!p.water || typeof p.water !== 'object') p.water = {};   // 水島故事進度：seen（沿路對話）、bucket（魚桶）、bottle（牛奶瓶）、welcomed、bossStage、folkMet（看過結尾昏倒的火島居民；重置任務會清掉）
     // 位置以穩定格子 ID 為準；舊存檔只有整數格號時對應到同號的格子（第 n 格 → gold-01-00n）
     var board = BOARDS[p.island] || GOLD;
@@ -470,17 +475,21 @@
     return out;
   };
   /** 神祕寶箱獎勵池：7 種特殊道具（呼叫專機為稀有獎勵） */
+  // 2026-12-02 家長：加 4 種小遊戲道具各 5%；傳送門太強改 3%、飛行翼 7%；其餘 4 種平分剩下的 70%（權重以千分比計）
   var MYSTERY_POOL = [
-    { id: 'skates', name: '溜冰鞋', icon: '🛼', weight: 18 }, { id: 'magicDice', name: '神奇骰子', icon: '🎲', weight: 18 },
-    { id: 'luckyMedal', name: '好運金牌', icon: '🥇', weight: 18 }, { id: 'shield', name: '防護罩', icon: '🛡️', weight: 18 },
-    { id: 'wings', name: '飛行翼', icon: '🪽', weight: 12 }, { id: 'door', name: '傳送門', icon: '🚪', weight: 12 },
-    { id: 'airplane', name: '呼叫專機', icon: '✈️', weight: 4 }
+    { id: 'skates', name: '溜冰鞋', icon: '🛼', weight: 175 }, { id: 'magicDice', name: '神奇骰子', icon: '🎲', weight: 175 },
+    { id: 'luckyMedal', name: '好運金牌', icon: '🥇', weight: 175 }, { id: 'shield', name: '防護罩', icon: '🛡️', weight: 175 },
+    { id: 'starCall', name: '星星呼喚', icon: '🌠', weight: 50 }, { id: 'pineHide', name: '松果躲躲', icon: '🌰', weight: 50 },
+    { id: 'bubbleNet', name: '泡泡網', icon: '🫧', weight: 50, island: 'water' }, { id: 'lavaShoes', name: '熔岩跳鞋', icon: '🌋', weight: 50, island: 'fire' },
+    { id: 'wings', name: '飛行翼', icon: '🪽', weight: 70 }, { id: 'door', name: '傳送門', icon: '🚪', weight: 30 },
+    { id: 'airplane', name: '呼叫專機', icon: '✈️', weight: 40 }
   ];
   var AIRPLANE_READY = false;
   Store.prototype._rollMysteryChest = function (childId) {
     this.getPlayer(childId).stats.mystery++;
     // 呼叫專機「飛到其他島」的功能還沒做（AIRPLANE_READY），做好之前不開出（2026-11-09 家長決定：用不到的不給）；其餘 6 種依原本權重比例分配
-    var item = pickWeighted(this.random, AIRPLANE_READY ? MYSTERY_POOL : MYSTERY_POOL.filter(function (x) { return x.id !== 'airplane'; }));
+    // 還沒開放的島，它的小遊戲道具不會開出（機率自動依比例分給其他寶物）
+    var item = pickWeighted(this.random, MYSTERY_POOL.filter(function (x) { return (AIRPLANE_READY || x.id !== 'airplane') && !(x.island === 'water' && !waterOn) && !(x.island === 'fire' && !fireOn); }));
     this.getPlayer(childId).bag[item.id]++;
     var items = {}; items[item.id] = 1;
     return { stars: 0, items: items, item: item.id, text: '得到 ' + item.icon + ' ' + item.name + '！' };
@@ -1192,6 +1201,7 @@
     m.status = 'done'; m.caught = got; m.stars = n; m.doneTs = this.now().getTime();
     if (leaf) m.squirrels = Math.max(0, Math.min(LEAF_GAME.decoys * LEAF_GAME.rounds.length, Math.floor(Number(squirrels) || 0)));
     if (n > 0) this._ledger(childId, n, fish ? '小遊戲：珊瑚灣撈魚趣' : leaf ? '小遊戲：落葉找松果' : '小遊戲：抓住星星');
+    if (fish && got > 0) { var bf = this.getPlayer(childId).belugaFeed; bf.stock = Math.min(99, bf.stock + got); }   // 2026-12-02：撈到的魚存進魚桶，可以餵小白鯨
     this.save();
     return m;
   };
@@ -1569,6 +1579,47 @@
     this.save();
     return mg;
   };
+  /** 泡泡網、熔岩跳鞋（2026-12-02）：馬上玩一局撈魚／熔岩跳跳路（額外一局，不占每天 1 次；每天各最多用 1 個） */
+  var EXTRA_GAMES = { bubbleNet: { game: 'fish', name: '泡泡網', log: '額外一局珊瑚灣撈魚趣' }, lavaShoes: { game: 'lava', name: '熔岩跳鞋', log: '額外一局熔岩跳跳路' } };
+  Store.prototype.useExtraGame = function (childId, id) {
+    var g = EXTRA_GAMES[id];
+    if (!g) throw new Error('沒有這個道具');
+    this._requirePlay(childId);
+    var p = this.getPlayer(childId);
+    if (!(p.bag[id] > 0)) throw new Error('背包裡沒有' + g.name);
+    if (this.getPendingMinigame(childId)) throw new Error('先把還沒玩完的小遊戲玩完');
+    if (this._usesToday(childId, [id]) >= this.getLimits(childId)[id]) throw new Error(g.name + '每天只能用 ' + this.getLimits(childId)[id] + ' 個，明天再用！');
+    p.bag[id]--;
+    var mg = { id: uid(), childId: childId, date: this.today(), tile: p.pos, status: 'pending', bonus: true, starCall: true, game: g.game, caught: 0, stars: 0, ts: this.now().getTime() };
+    if (g.game === 'lava') mg.lava = {};
+    this.data.adventure.minigames.push(mg);
+    this._logItem(childId, 'use', id, 1, '背包', g.log);
+    this.save();
+    return mg;
+  };
+  /**
+   * 餵小白鯨（2026-12-02 家長）：撈魚撈到的魚存進魚桶（belugaFeed.stock，最多 99 條），在水島和小白鯨當朋友之後，每天可以餵 1 次。
+   * 一次餵 BELUGA_FEED.fish 條（不夠就餵剩下的）；每餵 BELUGA_FEED.gift 次，小白鯨送一個一般寶箱。
+   */
+  var BELUGA_FEED = { fish: 5, gift: 10 };
+  Store.prototype.belugaFeedState = function (childId) {
+    var p = this.getPlayer(childId), b = p.belugaFeed;
+    return { stock: b.stock, count: b.count, fedToday: b.date === this.today(), can: p.island === 'water' && !!p.story.feed && b.stock > 0 && b.date !== this.today() };
+  };
+  Store.prototype.feedBeluga = function (childId) {
+    this._requirePlay(childId);
+    var p = this.getPlayer(childId), b = p.belugaFeed;
+    if (p.island !== 'water' || !p.story.feed) throw new Error('要先在水島和小白鯨當朋友喔！');
+    if (b.date === this.today()) throw new Error('小白鯨今天吃飽了，明天再餵牠！');
+    if (!(b.stock > 0)) throw new Error('魚桶是空的，先去撈魚吧！');
+    var n = Math.min(BELUGA_FEED.fish, b.stock);
+    b.stock -= n; b.count++; b.date = this.today();
+    var gift = b.count % BELUGA_FEED.gift === 0;
+    if (gift) { p.bag.chest++; this._logItem(childId, 'grant', 'chest', 1, '小白鯨', '餵了 ' + b.count + ' 次的謝禮'); }
+    this._logItem(childId, 'use', 'fish', n, '魚桶', '餵小白鯨');
+    this.save();
+    return { fish: n, count: b.count, gift: gift, stock: b.stock };
+  };
   /**
    * 金島劇情（2026-11-08 家長決定，技師當導遊）：ore＝第 5 格礦工求助（撿回 5 顆礦石）、rail＝第 30 格礦車轉轍（拉下拉桿）、
    * tower＝第 80 格能源主塔（連點充電）。每個第一次完成給 ⭐STORY_STARS；三個都完成解鎖成就「金島小英雄」
@@ -1932,7 +1983,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

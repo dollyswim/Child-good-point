@@ -1381,7 +1381,10 @@ test('寶箱庫存：一般寶箱沿用地圖寶箱內容；神諭祝福的神�
   assert.equal(store.getPlayer(a.id).bag.airplane, 0);
   assert.equal(store.getPlayer(a.id).bag.goldenKey, 0, '沒有用到鑰匙');
   assert.equal(store.data.adventure.itemLog.filter(x => x.action === 'open').length, 6);
-  assert.deepEqual(G.MYSTERY_POOL.map(x => x.weight).reduce((s, w) => s + w, 0), 100);
+  // 2026-12-02 家長：一般道具 4×17.5%、小遊戲道具 4×5%、飛行翼 7%、傳送門 3%（呼叫專機另外加，還沒開放先不開出）
+  const w = Object.fromEntries(G.MYSTERY_POOL.map(x => [x.id, x.weight]));
+  assert.equal(G.MYSTERY_POOL.filter(x => x.id !== 'airplane').reduce((s, x) => s + x.weight, 0), 1000);
+  assert.deepEqual([w.skates, w.magicDice, w.luckyMedal, w.shield, w.starCall, w.pineHide, w.bubbleNet, w.lavaShoes, w.wings, w.door], [175, 175, 175, 175, 50, 50, 50, 50, 70, 30]);
 });
 
 test('神諭祝福／寶箱紀錄：存檔遷移、刪除孩子一併刪除', () => {
@@ -2553,6 +2556,58 @@ test('松果躲躲：寶物商店 50 點、馬上玩一局落葉找松果（不�
   assert.equal(store.useStarCall(a.id).game, undefined, '同一天還可以用星星呼喚（抓住星星）');
 });
 
+test('泡泡網、熔岩跳鞋（2026-12-02）：馬上玩一局撈魚／熔岩跳跳路、每天各 1 個、互不影響；撈到的魚存進魚桶', () => {
+  const { store, a } = p3Store();
+  const p = store.getPlayer(a.id), bag = p.bag;
+  bag.bubbleNet = 2; bag.lavaShoes = 1;
+  assert.deepEqual(p.belugaFeed, { stock: 0, count: 0 });
+  const mg = store.useExtraGame(a.id, 'bubbleNet');
+  assert.deepEqual([mg.game, mg.bonus, bag.bubbleNet], ['fish', true, 1]);
+  assert.throws(() => store.useExtraGame(a.id, 'lavaShoes'), /先把還沒玩完/);
+  store.finishMinigame(a.id, 7);
+  assert.equal(p.belugaFeed.stock, 7, '撈到的魚存進魚桶');
+  assert.throws(() => store.useExtraGame(a.id, 'bubbleNet'), /每天只能用 1 個/);
+  const lv = store.useExtraGame(a.id, 'lavaShoes');
+  assert.deepEqual([lv.game, bag.lavaShoes], ['lava', 0]);
+  store.finishLava(a.id, 'easyClear');
+  assert.throws(() => store.useExtraGame(a.id, 'lavaShoes'), /背包裡沒有熔岩跳鞋/);
+  assert.throws(() => store.useExtraGame(a.id, 'magicDice'), /沒有這個道具/);
+});
+
+test('餵小白鯨（2026-12-02）：水島、當過朋友才能餵；每天 1 次、一次 5 條；每餵 10 次送一般寶箱；魚桶最多 99 條、存檔保留', () => {
+  const { store, a, storage } = p3Store();
+  const p = store.getPlayer(a.id);
+  p.belugaFeed.stock = 12;
+  assert.throws(() => store.feedBeluga(a.id), /要先在水島/);
+  p.island = 'water'; p.story.feed = '2026-11-19';
+  assert.equal(store.belugaFeedState(a.id).can, true);
+  let r = store.feedBeluga(a.id);
+  assert.deepEqual([r.fish, r.count, r.stock, r.gift], [5, 1, 7, false]);
+  assert.throws(() => store.feedBeluga(a.id), /今天吃飽了/);
+  assert.equal(store.belugaFeedState(a.id).fedToday, true);
+  p.belugaFeed.date = '2000-01-01'; p.belugaFeed.stock = 3; p.belugaFeed.count = 9;
+  const chest = p.bag.chest;
+  r = store.feedBeluga(a.id);
+  assert.deepEqual([r.fish, r.count, r.stock, r.gift, p.bag.chest], [3, 10, 0, true, chest + 1], '魚不夠就餵剩下的；第 10 次送寶箱');
+  p.belugaFeed.date = '2000-01-01';
+  assert.throws(() => store.feedBeluga(a.id), /魚桶是空的/);
+  p.belugaFeed.stock = 500; store.save();
+  const back = migrate(JSON.parse(storage.getItem(STORAGE_KEY)));
+  const bf = Object.values(back.adventure.players)[0].belugaFeed;
+  assert.deepEqual([bf.stock, bf.count], [99, 10]);
+});
+
+test('神祕寶箱（2026-12-02）：還沒開放的島，它的小遊戲道具不會開出', () => {
+  const { store, a } = p3Store();
+  store.getPlayer(a.id).bag.giftMysteryChest = 1;
+  const pool = G.MYSTERY_POOL.filter(x => x.id !== 'airplane' && !x.island);
+  const total = pool.reduce((s, x) => s + x.weight, 0);
+  let acc = 0; const idx = pool.findIndex(x => x.id === 'pineHide');
+  for (let i = 0; i < idx; i++) acc += pool[i].weight;
+  store.random = () => (acc + 1) / total;
+  assert.equal(store.openChest(a.id, 'giftMysteryChest').item, 'pineHide');
+});
+
 test('成就「松果躲貓貓」「怎麼都是松鼠」：落葉找松果單局找到 10 顆以上／翻到 5 隻松鼠；只算小遊戲；抓住星星不算；存檔與封存結轉保留', () => {
   const { store, a, storage } = p3Store();
   const bag = store.getPlayer(a.id).bag;
@@ -2619,7 +2674,7 @@ test('加分時另外給能量星星：馬上入帳、只限加分、上限 20�
 
 test('冒險每日上限：全部孩子共用、0～10、要家長密碼；擲骰、小遊戲、前進道具、傳送門、神奇骰子、星星呼喚、松果躲躲都照設定', () => {
   const { store, a, push } = p3Store();
-  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, beluga: 3, sub: 1, shoes: 1 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增）');
+  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, beluga: 3, sub: 1, shoes: 1 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增）');
   assert.throws(() => store.setLimits({ dice: 5 }), /家長密碼/);
   store.allowPinReset();
   assert.equal(store.setLimits({ dice: 99, minigame: -3 }).dice, 10, '最多 10');

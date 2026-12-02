@@ -421,27 +421,31 @@
     // 第二版：小白鯨呼喚貝殼（2026-11-17 家長決定現在做）。餵過小白鯨（story.feed）就有，只限水島、不限次數、不給獎勵，也不存檔
     var CALL_LINES = ['咕嚕～我來了！', '一起游泳好開心！', '噗噗～送你愛心泡泡！', '你今天也很棒喔！', '我在這裡～要加油喔！'];
     var callBusy = false;
-    function callBeluga() {
+    // opts（2026-12-02 餵小白鯨）：{ msg: 吐司文字, fish: 先丟幾條魚 }；沒給就是一般呼喚
+    function callBeluga(opts) {
+      opts = opts || {};
       if (callBusy) return;
+      var FISH = 'images/water/items/fish.webp', nf = Math.min(4, opts.fish || 0);
+      function bubbleImg(i) { return i < nf ? FISH : 'images/water/items/heart_bubble.webp'; }
       callBusy = true;
       var pawn = document.getElementById('pawn');
       if (pawn) {   // 冒險地圖上：小白鯨游到角色旁邊，冒愛心泡泡
         var f = document.createElement('div');
         f.className = 'pawn-beluga-friend'; f.setAttribute('aria-hidden', 'true');
         f.innerHTML = '<img class="pbf-body" src="' + WATER_NPC.beluga + '" alt="" draggable="false">' +
-          Array.from({ length: 4 }, function (_, i) { return '<img class="pbf-bubble" src="images/water/items/heart_bubble.webp" alt="" draggable="false" style="left:' + (10 + i * 22) + '%;animation-delay:' + (0.6 + i * 0.35).toFixed(2) + 's">'; }).join('');
+          Array.from({ length: 4 + nf }, function (_, i) { return '<img class="pbf-bubble" src="' + bubbleImg(i) + '" alt="" draggable="false" style="left:' + (10 + (i % 4) * 22) + '%;animation-delay:' + (0.6 + i * 0.35).toFixed(2) + 's">'; }).join('');
         pawn.appendChild(f);
         if (typeof followPawn === 'function') followPawn(true);
-        toast('🐳 ' + CALL_LINES[Math.floor(Math.random() * CALL_LINES.length)], 'pos');
+        toast(opts.msg || '🐳 ' + CALL_LINES[Math.floor(Math.random() * CALL_LINES.length)], 'pos');
         setTimeout(function () { f.remove(); callBusy = false; }, A.reduceMotion ? 1500 : 3600);
         return;
       }
       var el = document.createElement('div');
       el.className = 'beluga-call'; el.setAttribute('aria-hidden', 'true');
       el.innerHTML = '<div class="bc-beluga"><img src="' + WATER_NPC.beluga + '" alt="" draggable="false"></div>' +
-        Array.from({ length: 6 }, function (_, i) { return '<img class="bc-bubble" src="images/water/items/heart_bubble.webp" alt="" draggable="false" style="left:' + (18 + i * 12 + Math.random() * 6).toFixed(0) + '%;animation-delay:' + (0.5 + i * 0.22).toFixed(2) + 's;width:' + (34 + Math.random() * 22).toFixed(0) + 'px">'; }).join('');
+        Array.from({ length: 6 + nf }, function (_, i) { return '<img class="bc-bubble" src="' + bubbleImg(i) + '" alt="" draggable="false" style="left:' + (18 + i * 12 + Math.random() * 6).toFixed(0) + '%;animation-delay:' + (0.5 + i * 0.22).toFixed(2) + 's;width:' + (34 + Math.random() * 22).toFixed(0) + 'px">'; }).join('');
       document.body.appendChild(el);
-      toast('🐳 ' + CALL_LINES[Math.floor(Math.random() * CALL_LINES.length)], 'pos');
+      toast(opts.msg || '🐳 ' + CALL_LINES[Math.floor(Math.random() * CALL_LINES.length)], 'pos');
       setTimeout(function () { el.remove(); callBusy = false; }, A.reduceMotion ? 1200 : 3000);
     }
 

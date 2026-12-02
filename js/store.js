@@ -46,7 +46,7 @@
   var ITEM_KINDS = ['bonus', 'penalty', 'task'];
   var SCORE_TYPES = ['bonus', 'penalty', 'task']; // 計入今日淨得分的紀錄類型
   // 2026-11-09 家長決定：冒險世界每日使用上限的預設值（設定裡可調 0～LIMIT_MAX）
-  var DEFAULT_LIMITS = { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, beluga: 3, sub: 1, shoes: 1 };   // shoes：魔法鞋（2026-11-25）   // beluga／sub：水島小白鯨、潛水艇（2026-11-16）
+  var DEFAULT_LIMITS = { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, beluga: 3, sub: 1, shoes: 1 };   // bubbleNet／lavaShoes：水島、火島小遊戲道具（2026-12-02）   // shoes：魔法鞋（2026-11-25）   // beluga／sub：水島小白鯨、潛水艇（2026-11-16）
   var LIMIT_MAX = 10;
   // 2026-11-24 家長：家庭點數尺度。typicalDay＝「表現不錯的一天大約拿幾分」，倍率 scale＝typicalDay / 200（我們家 200＝倍率 1，行為完全不變）
   var TYPICAL_DAY_DEFAULT = 200, TYPICAL_DAY_MIN = 1, TYPICAL_DAY_MAX = 100000;
@@ -66,7 +66,7 @@
   };
   var SPECIAL_TASK_POINTS = 20;
   /** 冒險背包的道具代號（穩定、唯一；不以中文名稱判斷） */
-  var BAG_KEYS = ['d6', 'd12', 'skates', 'shield', 'magicDice', 'luckyMedal', 'wings', 'door', 'airplane', 'goldenKey', 'magnet', 'rerollTicket', 'bonusPlay', 'starCall', 'pineHide', 'submarine', 'magicShoes',
+  var BAG_KEYS = ['d6', 'd12', 'skates', 'shield', 'magicDice', 'luckyMedal', 'wings', 'door', 'airplane', 'goldenKey', 'magnet', 'rerollTicket', 'bonusPlay', 'starCall', 'pineHide', 'bubbleNet', 'lavaShoes', 'submarine', 'magicShoes',
     'chest', 'giftMysteryChest', 'mysteryChest']; // 寶箱庫存：一般寶箱、神諭祝福的神祕寶箱（免鑰匙）、地圖撿到的神祕寶箱（要鑰匙）
   function emptyBag() { var b = {}; BAG_KEYS.forEach(function (k) { b[k] = 0; }); return b; }
   var SPECIAL_TASK_DAYS = 3;
@@ -486,6 +486,10 @@
               var w = p.water && typeof p.water === 'object' ? p.water : {}, seen = {};
               if (w.seen && typeof w.seen === 'object') Object.keys(w.seen).forEach(function (k) { if (/^[a-z0-9]{1,16}$/.test(k) && w.seen[k]) seen[k] = true; });
               return { seen: seen, bucket: !!w.bucket, bottle: !!w.bottle, welcomed: !!w.welcomed, rulesSeen: !!w.rulesSeen, bossStage: Math.max(0, Math.min(3, toInt(w.bossStage, 0))), folkMet: !!w.folkMet, fishCaught: Math.max(0, Math.min(99, toInt(w.fishCaught, 0))) };   // fishCaught：2026-11-19 第 34 格撈魚累積   // folkMet：2026-11-18 看過結尾的火島居民
+            })(),
+            belugaFeed: (function () {   // 2026-12-02 家長：魚桶存魚、每天餵小白鯨 1 次（stock＝魚桶裡的魚、count＝餵過幾次、date＝最近一次餵的日期）
+              var b = p.belugaFeed && typeof p.belugaFeed === 'object' ? p.belugaFeed : {};
+              return { stock: Math.max(0, Math.min(99, toInt(b.stock, 0))), count: Math.max(0, toInt(b.count, 0)), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : undefined };
             })(),
             fire: (function () {   // 火島故事進度（2026-11-29）：洛洛登場、沿路短句、奇怪的黑塊
               var f = p.fire && typeof p.fire === 'object' ? p.fire : {}, seen = {};
