@@ -93,9 +93,9 @@
         arrows: ob.map(function (l) { return { dir: away(l, f), lane: l, s: s - 26 }; }), slots: [{ lane: f, s: s, h: 0.9 }] };
     },
     zigzag: function (r, s) {   // 王者：連續換兩次跑道（可能一次跨兩條）
-      var f1 = pick(r, LANES), f2 = pick(r, others(f1));
-      return { span: 16, items: others(f1).map(function (l) { return { k: 'rock', lane: l, s: s, len: 2 }; }).concat(others(f2).map(function (l) { return { k: 'rock', lane: l, s: s + 16, len: 2 }; })),
-        arrows: others(f1).map(function (l) { return { dir: away(l, f1), lane: l, s: s - 24 }; }).concat(others(f2).map(function (l) { return { dir: away(l, f2), lane: l, s: s - 6 }; })), slots: [{ lane: f2, s: s + 16, h: 0.9 }] };
+      var f1 = pick(r, LANES), f2 = pick(r, others(f1)), G2 = 30;   // 兩排之間 30 公尺（2026-12-02 家長：一行 2 個障礙不要太近）
+      return { span: G2, items: others(f1).map(function (l) { return { k: 'rock', lane: l, s: s, len: 2 }; }).concat(others(f2).map(function (l) { return { k: 'rock', lane: l, s: s + G2, len: 2 }; })),
+        arrows: others(f1).map(function (l) { return { dir: away(l, f1), lane: l, s: s - 24 }; }).concat(others(f2).map(function (l) { return { dir: away(l, f2), lane: l, s: s + G2 - 22 }; })), slots: [{ lane: f2, s: s + G2, h: 0.9 }] };
     },
     rockjump: function (r, s) {   // 王者：閃過岩石後馬上跳裂縫
       var f = pick(r, LANES);
@@ -108,6 +108,8 @@
         arrows: ob.map(function (l) { return { dir: away(l, f), lane: l, s: s - 24 }; }).concat([{ dir: 'j', lane: f, s: s + 12 }]), slots: [{ lane: f, s: s + 20, h: 2.1 }] };
     }
   };
+  var DOUBLE = { rock2: 1, lava2: 1, steam2: 1, combo: 1, zigzag: 1, rockjump: 1 };   // 有「一行 2 個障礙」的組合
+  var SINGLES = { cave: ['rock1', 'crack1'], lava: ['crack1', 'rock1'], steam: ['steam1', 'rock1'] };   // 一行只有 1 個障礙
   var POOLS = {
     challenge: { cave: ['rock1', 'rock1', 'rock2', 'crack1', 'fence3'], lava: ['lava2', 'crack1', 'rock2', 'fence3', 'combo'], steam: ['steam1', 'steam2', 'combo', 'rock2', 'lava2'] },
     king: { cave: ['rock2', 'zigzag', 'fence3', 'rockjump', 'crack1'], lava: ['lava2', 'rockjump', 'zigzag', 'combo', 'crack1'], steam: ['steam2', 'zigzag', 'combo', 'rockjump', 'steam1'] },   // 2026-12-02 家長：王者挑戰版（大人難度）
@@ -129,6 +131,7 @@
       var z = zoneAt(s).id; if (z === 'garage' || z === 'exit') { s += 10; continue; }
       var pool = POOLS[mode][z], name;
       do { name = pick(r, pool); } while (name === last && pool.length > 1 && r() < 0.8);
+      if (DOUBLE[last] && DOUBLE[name]) name = pick(r, SINGLES[z]);   // 2026-12-02 家長：兩組「一行 2 個障礙」不連著出現，中間穿插 1 個障礙
       var p = PATTERNS[name](r, s);
       if (s + p.span > endS) break;
       p.name = name; p.s = s; p.zone = z; patterns.push(p); last = name;
@@ -196,6 +199,16 @@
     c.stars.forEach(function (st) {
       if (c.items.some(function (o) { return (o.k === 'rock' || o.k === 'steam') && o.lane === st.lane && Math.abs(o.s - st.s) < 3; })) bad.push('星星 ' + st.id + ' 和岩石或蒸氣重疊');
     });
+    // 一行 2 個障礙的排，前後兩排不能都是（中間要穿插 1 個障礙），王者版例外是同一組裡相隔 30 公尺以上
+    var rows = [];
+    c.items.slice().sort(function (a, b) { return a.s - b.s; }).forEach(function (it) {
+      var row = rows[rows.length - 1];
+      if (row && Math.abs(it.s - row.s) < 1.5) { if (row.lanes.indexOf(it.lane) < 0) row.lanes.push(it.lane); } else rows.push({ s: it.s, lanes: [it.lane] });
+    });
+    for (var ri = 1; ri < rows.length; ri++) {
+      if (rows[ri].lanes.length === 2 && rows[ri - 1].lanes.length === 2 && rows[ri].s - rows[ri - 1].s < 30) bad.push('第 ' + Math.round(rows[ri].s) + ' 公尺：連續兩排各 2 個障礙太近');
+      if (rows[ri].lanes.length === 2 && rows[ri - 1].lanes.length === 2 && c.mode !== 'king') bad.push('第 ' + Math.round(rows[ri].s) + ' 公尺：連續兩排各 2 個障礙，中間沒有穿插');
+    }
     var pw = c.powers || [];
     if (pw.length !== (c.mode === 'story' ? 4 : 5)) bad.push('道具數量不對：' + pw.length);
     if (c.mode === 'story' && POWER_KINDS.some(function (k) { return !pw.some(function (x) { return x.kind === k; }); })) bad.push('主線版要四種道具各一');
@@ -894,7 +907,7 @@
     });
   }
 
-  var api = { CFG: CFG, MODES: MODES, POWERS: POWERS, buildCourse: buildCourse, validateCourse: validateCourse, open: open, testMenu: testMenu, PATTERNS: PATTERNS };
+  var api = { DOUBLE: DOUBLE, CFG: CFG, MODES: MODES, POWERS: POWERS, buildCourse: buildCourse, validateCourse: validateCourse, open: open, testMenu: testMenu, PATTERNS: PATTERNS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPTunnel = api;
 })(typeof window !== 'undefined' ? window : globalThis);
