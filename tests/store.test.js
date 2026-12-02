@@ -3653,6 +3653,25 @@ test('木島 → 水島（2026-11-28 修正）：木島結局後直接到水島�
   } finally { globalThis.__cgpWaterClosed = true; delete globalThis.__cgpWaterOpen; }
 });
 
+test('水島 → 下一座島（2026-12-02 修正）：結局演完直接出發；第 100 格小白鯨不能載出水島', () => {
+  G.registerBoard('water', G.buildWater());
+  try {
+    const { store, a } = p3Store();
+    const p = store.getPlayer(a.id);
+    p.island = 'water'; store.setPlayerTile(a.id, 50);
+    Object.keys(G.STORIES).forEach(k => { if (G.STORIES[k].island === 'water') p.story[k] = '2026-11-19'; });   // 水島任務都完成了
+    assert.equal(store.getBoard(a.id).id, 'water');
+    assert.equal(store.leaveWater(a.id), null, '不在終點：不動');
+    assert.equal(store.belugaAtExit(a.id), false);
+    store.setPlayerTile(a.id, store.getBoard(a.id).tiles.length - 1);
+    assert.equal(store.belugaAtExit(a.id), true);
+    assert.throws(() => store.belugaRide(a.id), /只能在海裡游/);
+    const dest = store.leaveWater(a.id);
+    assert.deepEqual([dest.island, p.island, p.pos], ['gold', 'gold', 0], '火島沒開：直接回金島起點');
+    assert.equal(store.leaveWater(a.id), null, '已經離開水島：不再動');
+  } finally { delete G.BOARDS.water; }
+});
+
 test('神祕寶箱跟著孩子換島（2026-11-28）：舊島還沒撿的寶箱，下次冒險出現在現在這座島', () => {
   const { store, a } = p3Store();
   store._addMapChest(a.id, 'milestone');

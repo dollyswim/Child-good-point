@@ -989,6 +989,39 @@ async function main() {
     await c.close();
   }
 
+  // ---------- 2026-12-02 家長回報：水島結局演完直接划船去火島（不回水島第 100 格）；第 100 格小白鯨不能載出水島 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'water';
+      Object.keys(window.CGPGame.STORIES).forEach((k) => { if (window.CGPGame.STORIES[k].island === 'water') p.story[k] = '2026-11-18'; });
+      p.islandClears.water = 1; p.water.folkMet = true; p.water.welcomed = true; p.water.rulesSeen = true; p.storyAsk = null; p.bag.d6 = 3;
+      s.setPlayerTile(a.id, 100); s.save(); return a.id; });
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal(await q.locator('.dice-btn.beluga').isDisabled(), true, '第 100 格：小白鯨不能載出水島');
+    assert.match(await q.locator('.dice-btn.beluga').innerText(), /擲骰出發/);
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 99); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.evaluate(() => { window.__cgpStore.random = () => 0.5 / 6; });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#water-talk', { timeout: 15000 });
+    assert.match(await q.locator('#water-talk .we-line').innerText(), /搭我的船去火島/);
+    await q.locator('#water-talk [data-talk]').last().click();
+    await q.waitForSelector('[data-testid=water-end-card]', { timeout: 8000 });
+    assert.match(await q.locator('[data-testid=water-end-card]').innerText(), /現在就划船載你去「火島」/);
+    await q.click('[data-we-ok]');
+    await q.waitForSelector('[data-testid=water-leave-card]', { timeout: 10000 });
+    assert.match(await q.locator('[data-testid=water-leave-card]').innerText(), /出發去火島/);
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.island, p.pos]; }, kid), ['fire', 0], '演完直接到火島起點');
+    await q.click('[data-trip-ok]');
+    console.log('✔ 水島結局演完直接划船去火島（不回水島第 100 格）、第 100 格小白鯨不能載出水島');
+    await c.close();
+  }
+
   // ---------- 2026-11-28 火島骨架（預覽）：場景地圖、熔岩危險格先跳視窗再後退；沒開預覽時不會出現 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });
@@ -1590,12 +1623,9 @@ async function main() {
     st = await P();
     assert.deepEqual([st.clears, st.gift - gift0, !!st.story.blanket], [1, 3, true], '第一次通關：3 個神祕寶箱');
     assert.ok(await q.evaluate((cid) => { const s = window.__cgpStore; s.checkAchievements(cid); return !!(s.data.achievements[cid] || {}).waterHero && !!(s.data.achievements[cid] || {}).waterClear1; }, kid), '6 個任務都完成：水島小英雄＋水島通關');
+    assert.match(await q.locator('[data-testid=water-end-card]').innerText(), /小白鯨先送你回「金島」/);
     await q.click('[data-we-ok]');
-    // 6. 下一擲：小白鯨送行 → 回金島
-    await q.evaluate((cid) => { window.__cgpStore.data.adventure.rolls = []; }, kid);
-    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
-    await setRand(F6(2));
-    await q.click('.dice-btn.d6');
+    // 6. 2026-12-02 家長回報修正：通關卡片按完直接出發（不再回到水島第 100 格、等下一擲）：小白鯨送行 → 回金島
     await q.waitForSelector('[data-testid=water-leave-card]', { timeout: 10000 });
     if (SHOT_DIR) { await q.waitForTimeout(700); await q.screenshot({ path: path.join(SHOT_DIR, '46-water-leave.png') }); }
     assert.match(await q.locator('[data-testid=water-leave-card]').innerText(), /回到「金島」/);
@@ -1619,6 +1649,7 @@ async function main() {
     await q.waitForSelector('[data-testid=water-end-card]');
     assert.equal((await P()).clears, 2);
     await q.click('[data-we-ok]');
+    await q.waitForSelector('[data-testid=water-leave-card]', { timeout: 10000 }); await q.click('[data-trip-ok]');
     // 8. 重置過（folkMet 清掉）：完整劇情，第二次以後可以按略過直接到通關卡片
     await idle();
     await backToWater(false);
@@ -1629,15 +1660,17 @@ async function main() {
     await q.waitForSelector('[data-testid=water-end-card]', { timeout: 8000 });
     assert.equal(await q.locator('#water-talk').count(), 0, '略過後沒有對話');
     await q.click('[data-we-ok]');
+    await q.waitForSelector('[data-testid=water-leave-card]', { timeout: 10000 }); await q.click('[data-trip-ok]');
+    assert.equal((await P()).island, 'gold', '演完直接回金島');
     // 9. 地圖起點旁的火島居民：通關過才出現，點了會道謝
     await idle();
-    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 1); s.save(); }, kid);
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.getPlayer(cid).island = 'water'; s.setPlayerTile(cid, 1); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('.fire-folk-npc');
     const folkBox = await q.locator('.fire-folk-npc').boundingBox();
     await q.mouse.click(folkBox.x + folkBox.width / 2, folkBox.y + folkBox.height * .6);
     await q.waitForFunction(() => /謝謝/.test(document.body.innerText), null, { timeout: 5000 });
     await c.close();
-    console.log('✔ 水島：入島開場、漁夫迎接與魚桶、沿路對話、水島道具限制、關卡停下、拼圖、鯊魚 11／12 到 49、燈籠魚黑暗找東西、萊莫三階段與 3 箱、小白鯨送回金島、第二次通關漁夫短版、重置後完整劇情可略過、起點火島居民道謝');
+    console.log('✔ 水島：入島開場、漁夫迎接與魚桶、沿路對話、水島道具限制、關卡停下、拼圖、鯊魚 11／12 到 49、燈籠魚黑暗找東西、萊莫三階段與 3 箱、演完直接由小白鯨送回金島、第二次通關漁夫短版、重置後完整劇情可略過、起點火島居民道謝');
   }
 
   // ---------- 一般冒險事件視窗（2026-11-09）：卡片式、單一視窗整合多個事件；內容沿用事件原文 ----------

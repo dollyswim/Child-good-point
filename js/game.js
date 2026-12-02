@@ -1412,6 +1412,23 @@
     this.save();
     return dest;
   };
+  /**
+   * 水島 → 下一座島（2026-12-02 家長回報修正）：水島結局（漁夫答應划船／小白鯨送回岸）演完就直接出發，
+   * 不再先回到水島第 100 格（海底）、等下一次擲骰才出發。
+   * @returns {{ island, name }|null}
+   */
+  Store.prototype.leaveWater = function (childId) {
+    var p = this.getPlayer(childId), board = this.getBoard(childId);
+    if (p.island !== 'water' || p.pendingRoll || board.tiles[p.pos].type !== 'end' || !nextIsland('water')) return null;
+    var dest = this._startNext(childId);
+    this.save();
+    return dest;
+  };
+  /** 小白鯨不能載出水島：停在第 100 格、而且有下一座島時（要用骰子出發，由漁夫划船／小白鯨送回岸的演出處理） */
+  Store.prototype.belugaAtExit = function (childId) {
+    var p = this.getPlayer(childId), board = this.getBoard(childId);
+    return p.island === 'water' && p.pos >= board.tiles.length - 1 && !!nextIsland('water');
+  };
   /** 搭專機：直接到下一座島的起點（第 0 格），原島進度照舊保存 */
   Store.prototype.takeFlight = function (childId) {
     this._requirePlay(childId);
@@ -1913,6 +1930,7 @@
     if (p.pendingRoll) throw new Error('先完成上一次擲骰');
     if (p.island !== 'water' || !p.story.feed) throw new Error('要先和小白鯨當朋友喔！');
     this._requireNoWaterTask(childId);
+    if (this.belugaAtExit(childId)) throw new Error('小白鯨只能在海裡游，要擲骰出發去下一座島喔！');
     if (!this.belugaRidesLeft(childId)) throw new Error('小白鯨今天游累了，明天再載你！');
     var end = this.getBoard(childId).tiles.length - 1, needLap = p.pos >= end;
     this._markDayStart(childId);

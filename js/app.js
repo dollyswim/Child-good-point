@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.02-292';
+  var APP_VERSION = '2026.12.02-293';
   var store;
   try {
     store = new CGP.Store();
@@ -1962,7 +1962,7 @@
     store: store, h: h, toast: toast, confirmThen: confirmThen, charIdOf: charIdOf, render: render,
     GAME: GAME, STAR_IMG: STAR_IMG, regionOf: regionOf, talkPortrait: talkPortrait, partyPanel: partyPanel, followPawn: followPawn,
     sleep: sleep, hopAlong: hopAlong, announceAchievements: announceAchievements, soundOn: soundOn, islandCard: islandCard, tripSkipper: tripSkipper,
-    preloadImages: preloadImages,
+    preloadImages: preloadImages, fireWelcome: function (c) { return FIRE.fireWelcome(c); },   // 水島結局演完直接去火島（2026-12-02）
     get reduceMotion() { return reduceMotion; }, get BADGE_IMG() { return BADGE_IMG; }, get WOOD_SLIDES() { return WOOD_SLIDES; },
     get audioCtx() { return audioCtx; }, set audioCtx(v) { audioCtx = v; }   // 成就音效和撈魚的「啵」共用同一個音訊
   });

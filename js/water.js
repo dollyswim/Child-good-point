@@ -13,10 +13,10 @@
 
     /** 小白鯨載我前進（水島：餵過小白鯨後每天 3 次；佔用溜冰鞋的位置，水島不能用溜冰鞋） */
     function belugaAct(child, player, off) {
-      var friend = !!player.story.feed, left = store.belugaRidesLeft(child.id);
-      return '<button class="dice-btn beluga" data-action="beluga-ride" data-kind="beluga"' + (off || !friend || !left ? ' disabled' : '') + '>' +
+      var friend = !!player.story.feed, left = store.belugaRidesLeft(child.id), exit = store.belugaAtExit(child.id);   // exit：第 100 格不能載出水島（2026-12-02）
+      return '<button class="dice-btn beluga" data-action="beluga-ride" data-kind="beluga"' + (off || !friend || !left || exit ? ' disabled' : '') + '>' +
         '<span class="item-art dice-icon"><img src="' + WATER_NPC.beluga + '" alt="" aria-hidden="true" width="256" height="256" decoding="async"></span><b>小白鯨載我</b><small>' +
-        (!friend ? '先在第 34 格和牠當朋友' : left ? '今天還可以 ' + left + ' 次' : '牠游累了，明天再來') + '</small></button>';
+        (!friend ? '先在第 34 格和牠當朋友' : exit ? '擲骰出發去下一座島' : left ? '今天還可以 ' + left + ' 次' : '牠游累了，明天再來') + '</small></button>';
     }
     /** 水島地圖上的 NPC（迎接漁夫、魚桶、牛奶瓶提示等由劇情另外放；這裡放第 100 格萊莫的門口標記） */
     var WATER_NPC = { fisherman: 'images/water/npc/fisherman.webp', beluga: 'images/water/npc/beluga.webp', shark: 'images/water/npc/shark_v2.webp',   // 2026-11-18 家長換新圖（壞笑露牙的鯊魚惡霸；換檔名讓快取立刻生效）
@@ -909,8 +909,16 @@
         function showCard() {
           el.insertAdjacentHTML('beforeend', islandCard({ testid: 'water-end-card', badge: A.BADGE_IMG.waterClear1, title: '水島冒險完成！', quote: '「火山口冒出黑煙……<br>火島到底發生了什麼事？」',
             first: ev.clear.first, chest: 3, chestName: '神祕寶箱', ach: '水島通關', soon: false,
-            next: fireOpen ? '下次出發，漁夫爺爺會划船載你去「火島」！' : '漁夫爺爺修好船就載你去火島！在那之前，下次出發先回「' + h(ev.clear.next || '金島') + '」。', ok: 'data-we-ok' }));
-          el.querySelector('[data-we-ok]').onclick = function () { el.remove(); document.body.classList.remove('pawn-acting'); render(); if (!child.preview) announceAchievements(child.id); resolve(); };
+            next: fireOpen ? '漁夫爺爺現在就划船載你去「火島」！' : '漁夫爺爺修好船就載你去火島！在那之前，小白鯨先送你回「' + h(ev.clear.next || '金島') + '」。', ok: 'data-we-ok' }));
+          // 2026-12-02 家長回報：演完不再回到水島第 100 格（海底），直接出發去下一座島（去火島＝漁夫划船＋洛洛登場）
+          el.querySelector('[data-we-ok]').onclick = async function () {
+            var dest = child.preview ? null : store.leaveWater(child.id);
+            el.remove();
+            if (dest) {
+              try { await waterLeave(child, dest); if (dest.island === 'fire' && A.fireWelcome) await A.fireWelcome(child); } catch (err) { /* 演出失敗也已經到下一座島 */ }
+            }
+            document.body.classList.remove('pawn-acting'); render(); if (!child.preview) announceAchievements(child.id); resolve();
+          };
         }
       });
     }
