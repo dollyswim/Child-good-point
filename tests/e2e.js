@@ -1018,6 +1018,18 @@ async function main() {
     if (st.stars === 0) assert.match(res, /×1[\s\S]*保底/, '吃到 0 顆：保底 ⭐1');
     await q.click('[data-testid=tunnel-result] [data-ok]');
     await q.waitForFunction(() => !document.getElementById('tunnel-game'), null, { timeout: 5000 });
+    // 王者挑戰版：選單有、HUD 是神祕寶箱、車速 1.5 倍
+    await q.goto(url + '#home'); await q.goto(url + '#tunnel-test');
+    await q.waitForSelector('[data-testid=tunnel-menu]');
+    assert.match(await q.locator('[data-testid=tunnel-menu]').innerText(), /一般挑戰版[\s\S]*王者挑戰版/);
+    await q.click('[data-mode=king]');
+    await q.waitForSelector('[data-testid=tunnel-start]', { timeout: 20000 });
+    assert.match(await q.locator('[data-testid=tunnel-start]').innerText(), /王者挑戰/);
+    assert.match(await q.locator('.tg-hud img[alt=神祕寶箱]').getAttribute('src'), /mystery_chest/);
+    await q.click('[data-start]');
+    await q.waitForFunction(() => window.__tunnelDebug.state.s > 130, null, { timeout: 20000 });
+    await q.click('.tg-pause'); await q.click('[data-quit]');
+    await q.waitForFunction(() => !document.getElementById('tunnel-game'), null, { timeout: 5000 });
     // 主線版：沒有愛心，快轉跑完
     await q.goto(url + '#home'); await q.goto(url + '#tunnel-test');
     await q.waitForSelector('[data-testid=tunnel-menu]');

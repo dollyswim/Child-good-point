@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.02-294';
+  var APP_VERSION = '2026.12.02-295';
   var store;
   try {
     store = new CGP.Store();
@@ -286,7 +286,7 @@
       window.CGPTunnel.testMenu().then(function (mode) {
         if (!mode) { location.replace('#home'); render(); return; }
         return window.CGPTunnel.open({ mode: mode }).then(function (res) {
-          if (res.result !== 'quit' && res.result !== 'error') toast('🚙 ' + (res.result === 'rescue' ? '救援抵達' : '冒險成功') + '：⭐' + res.stars + (mode === 'challenge' ? '、一般寶箱 ×' + res.chest : '') + '（試玩，不會存檔）', 'pos');
+          if (res.result !== 'quit' && res.result !== 'error') toast('🚙 ' + (res.result === 'rescue' ? '救援抵達' : '冒險成功') + '：⭐' + res.stars + (mode !== 'story' ? '、' + (res.chestKind === 'mystery' ? '神祕寶箱' : '一般寶箱') + ' ×' + res.chest : '') + '（試玩，不會存檔）', 'pos');
           location.replace('#home'); render();
         });
       });

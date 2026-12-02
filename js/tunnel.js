@@ -2,7 +2,7 @@
  * 火島小遊戲「火山隧道快車」灰盒原型（2026-12-02，企劃見 docs/fire/TUNNEL_EXPRESS_PLAN.md）
  * - 3D 用 Three.js（js/vendor，第一次玩才下載），場景、車子、障礙物全部用程式畫；星星、寶箱用 App 現有 2D 圖。
  * - buildCourse() 是純函式（不需要 Three.js），單元測試會檢查：星星 8 顆、寶箱在最後一道挑戰、每組障礙都有路可走。
- * - open({ mode: 'story' | 'challenge' }) 回傳 Promise：{ mode, result: 'arrive' | 'rescue', stars, chest }（原型不存檔、不發獎）。
+ * - open({ mode: 'story' | 'challenge' | 'king' }) 回傳 Promise：{ mode, result: 'arrive' | 'rescue', stars, chest }（原型不存檔、不發獎）。
  */
 (function (root) {
   'use strict';
@@ -30,6 +30,12 @@
     chestAt: 0.885          // 一般寶箱挑戰的位置（旅程比例）
   };
   var STARS_TOTAL = 8;
+  // 三種模式（2026-12-02 家長：普通挑戰版改名「一般挑戰版」、新增「王者挑戰版」給大人）
+  var MODES = {
+    story: { name: '主線任務版', speed: 1, hearts: 0, chest: null },
+    challenge: { name: '一般挑戰版', speed: 1, hearts: 3, chest: 'chest' },
+    king: { name: '王者挑戰版', speed: 1.5, hearts: 3, chest: 'mystery' }
+  };
 
   // ---------- 亂數（同一個種子 → 同一條路線） ----------
   function rng(seed) {
@@ -77,6 +83,16 @@
       return { span: 2, items: ob.map(function (l) { return { k: 'steam', lane: l, s: s, len: 2 }; }),
         arrows: ob.map(function (l) { return { dir: away(l, f), lane: l, s: s - 26 }; }), slots: [{ lane: f, s: s, h: 0.9 }] };
     },
+    zigzag: function (r, s) {   // 王者：連續換兩次跑道（可能一次跨兩條）
+      var f1 = pick(r, LANES), f2 = pick(r, others(f1));
+      return { span: 16, items: others(f1).map(function (l) { return { k: 'rock', lane: l, s: s, len: 2 }; }).concat(others(f2).map(function (l) { return { k: 'rock', lane: l, s: s + 16, len: 2 }; })),
+        arrows: others(f1).map(function (l) { return { dir: away(l, f1), lane: l, s: s - 24 }; }).concat(others(f2).map(function (l) { return { dir: away(l, f2), lane: l, s: s - 6 }; })), slots: [{ lane: f2, s: s + 16, h: 0.9 }] };
+    },
+    rockjump: function (r, s) {   // 王者：閃過岩石後馬上跳裂縫
+      var f = pick(r, LANES);
+      return { span: 13, items: others(f).map(function (l) { return { k: 'rock', lane: l, s: s, len: 2 }; }).concat([{ k: 'crack', lane: f, s: s + 10, len: 3 }]),
+        arrows: others(f).map(function (l) { return { dir: away(l, f), lane: l, s: s - 24 }; }).concat([{ dir: 'j', lane: f, s: s + 2 }]), slots: [{ lane: f, s: s + 11.5, h: 2.1 }] };
+    },
     combo: function (r, s) {   // 先閃岩石，再跳柵欄（或再換跑道）
       var f = pick(r, LANES), ob = others(f);
       return { span: 20, items: ob.map(function (l) { return { k: 'rock', lane: l, s: s, len: 2 }; }).concat([{ k: 'fence', lane: f, s: s + 20, len: 0.6 }]),
@@ -85,27 +101,30 @@
   };
   var POOLS = {
     challenge: { cave: ['rock1', 'rock1', 'rock2', 'crack1', 'fence3'], lava: ['lava2', 'crack1', 'rock2', 'fence3', 'combo'], steam: ['steam1', 'steam2', 'combo', 'rock2', 'lava2'] },
+    king: { cave: ['rock2', 'zigzag', 'fence3', 'rockjump', 'crack1'], lava: ['lava2', 'rockjump', 'zigzag', 'combo', 'crack1'], steam: ['steam2', 'zigzag', 'combo', 'rockjump', 'steam1'] },   // 2026-12-02 家長：王者挑戰版（大人難度）
     story: { cave: ['rock1', 'rock1', 'fence3'], lava: ['crack1', 'lava2', 'rock1'], steam: ['steam1', 'rock1', 'steam1'] }
   };
 
   /**
-   * 產生一趟的路線（純函式）。mode：story（固定、簡單、沒有寶箱）／challenge（隨機組合、最後有一般寶箱）
+   * 產生一趟的路線（純函式）。mode：story（主線：固定、簡單、沒有寶箱）／challenge（一般挑戰版：隨機組合、最後有一般寶箱）／
+   * king（王者挑戰版：障礙密 2 倍、有連續換跑道、只有跳躍箭頭、最後是神祕寶箱；車速在 MODES 設定 1.5 倍）
    * @returns {{ mode, items, arrows, stars, chest, patterns }}
    */
   function buildCourse(mode, seed) {
-    var story = mode === 'story', r = rng(story ? 7 : (seed == null ? Date.now() : seed));
+    mode = MODES[mode] ? mode : 'challenge';
+    var story = mode === 'story', king = mode === 'king', r = rng(story ? 7 : (seed == null ? Date.now() : seed));
     var L = CFG.length, chestS = Math.round(L * CFG.chestAt), endS = chestS - 40;
     var items = [], arrows = [], patterns = [], last = '';
     var s = Math.round(L * CFG.zones[0].to) + 25;
     while (s < endS) {
       var z = zoneAt(s).id; if (z === 'garage' || z === 'exit') { s += 10; continue; }
-      var pool = POOLS[story ? 'story' : 'challenge'][z], name;
+      var pool = POOLS[mode][z], name;
       do { name = pick(r, pool); } while (name === last && pool.length > 1 && r() < 0.8);
       var p = PATTERNS[name](r, s);
       if (s + p.span > endS) break;
       p.name = name; p.s = s; p.zone = z; patterns.push(p); last = name;
       items = items.concat(p.items); arrows = arrows.concat(p.arrows);
-      s += p.span + (story ? 52 + Math.round(r() * 8) : 36 + Math.round(r() * 12));
+      s += p.span + (story ? 52 + Math.round(r() * 8) : king ? 20 + Math.round(r() * 6) : 36 + Math.round(r() * 12));
     }
     // 星星：每區照分配數量，從那一區的障礙組合挑位置；不夠的放在空檔（容易拿的）
     var stars = [], id = 0;
@@ -125,10 +144,11 @@
     if (!story) {   // 一般寶箱：中間跑道的岩漿溝上方；左右跑道是安全路線；之後沒有障礙物
       items.push({ k: 'lava', lane: 0, s: chestS, len: 3.5, chest: true });
       arrows.push({ dir: 'j', lane: 0, s: chestS - 8 });
-      chest = { id: 'c0', lane: 0, s: chestS + 1.75, h: 2.1, trenchEnd: chestS + 3.5 };
+      chest = { id: 'c0', lane: 0, s: chestS + 1.75, h: 2.1, trenchEnd: chestS + 3.5, kind: king ? 'mystery' : 'chest' };
     }
+    if (king) arrows = arrows.filter(function (a) { return a.dir === 'j'; });   // 王者：只在要跳的地方有箭頭
     items.forEach(function (it, i) { it.id = 'o' + i; });
-    return { mode: story ? 'story' : 'challenge', items: items, arrows: arrows, stars: stars, chest: chest, patterns: patterns, length: L };
+    return { mode: mode, items: items, arrows: arrows, stars: stars, chest: chest, patterns: patterns, length: L };
   }
 
   /** 路線檢查（單元測試和開始前都會跑）：回傳問題清單，空陣列＝沒問題 */
@@ -136,7 +156,7 @@
     var bad = [];
     if (c.stars.length !== STARS_TOTAL) bad.push('星星不是 8 顆：' + c.stars.length);
     var ids = {}; c.stars.forEach(function (x) { if (ids[x.id]) bad.push('星星編號重複'); ids[x.id] = 1; });
-    if (c.mode === 'challenge') {
+    if (c.mode !== 'story') {
       if (!c.chest) bad.push('沒有一般寶箱');
       else {
         var f = c.chest.s / c.length; if (f < 0.85 || f > 0.9) bad.push('寶箱位置不在 85～90%');
@@ -163,7 +183,8 @@
     return loading;
   }
   var IMG = { star: 'images/minigame/star.webp', chest: 'images/chest.webp',   // 透明背景的星星、一般寶箱圖
-    lolo: 'images/fire/npc/lolo_happy.webp', loloWorried: 'images/fire/npc/lolo_worried.webp' };
+    lolo: 'images/fire/npc/lolo_happy.webp', loloWorried: 'images/fire/npc/lolo_worried.webp',
+    mystery: 'images/fire/tunnel/mystery_chest.webp' };   // 王者版神祕寶箱（原圖只去除外框相連的白底）
   var LOLO = {
     rescueFirst: ['別擔心！洛洛的防護罩，啟動！', '好啦，我們繼續出發！'],
     rescueAgain: ['防護罩！'],
@@ -219,7 +240,8 @@
       var el = document.createElement('div'); el.id = 'tunnel-game';
       el.innerHTML = '<div class="tg-card" data-testid="tunnel-menu"><h2>🚙 火山隧道快車</h2><p>灰盒原型・試玩不存檔</p>' +
         '<button type="button" data-mode="story">主線任務版（有教學、沒有愛心）</button>' +
-        '<button type="button" data-mode="challenge">普通挑戰版（3 顆愛心＋寶箱）</button>' +
+        '<button type="button" data-mode="challenge">一般挑戰版（3 顆愛心＋一般寶箱）</button>' +
+        '<button type="button" data-mode="king">👑 王者挑戰版（大人難度：快 1.5 倍＋神祕寶箱）</button>' +
         '<button type="button" class="sub" data-mode="">離開</button></div>';
       document.body.appendChild(el);
       el.addEventListener('click', function (e) {
@@ -230,13 +252,13 @@
   }
 
   /**
-   * 開始一趟。opts：{ mode: 'story'|'challenge', seed }
+   * 開始一趟。opts：{ mode: 'story'|'challenge'|'king', seed }
    * @returns {Promise<{ mode, result, stars, chest }>}
    */
   function open(opts) {
     opts = opts || {};
     injectStyle();
-    var mode = opts.mode === 'story' ? 'story' : 'challenge', story = mode === 'story';
+    var mode = MODES[opts.mode] ? opts.mode : 'challenge', story = mode === 'story';
     var course = buildCourse(mode, opts.seed);
     var el = document.createElement('div'); el.id = 'tunnel-game'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', '火山隧道快車');
     el.innerHTML = '<div class="tg-loading">載入火山隧道……</div>';
@@ -250,12 +272,12 @@
 
   function run(el, course, opts) {
     return new Promise(function (resolve) {
-      var T = THREE, L = course.length, story = course.mode === 'story';
+      var T = THREE, L = course.length, story = course.mode === 'story', MD = MODES[course.mode], chestImg = MD.chest === 'mystery' ? IMG.mystery : IMG.chest, chestName = MD.chest === 'mystery' ? '神祕寶箱' : '一般寶箱';
       var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
       el.innerHTML = '<div class="tg-view"></div>' +
         '<div class="tg-hud">' + (story ? '' : '<span class="tg-pill tg-hearts" data-testid="tunnel-hearts"></span>') +
         '<span class="tg-pill"><img src="' + IMG.star + '" alt="星星"><b data-testid="tunnel-stars">0/8</b></span>' +
-        (story ? '' : '<span class="tg-pill"><img src="' + IMG.chest + '" alt="寶箱"><b data-testid="tunnel-chest">0/1</b></span>') +
+        (story ? '' : '<span class="tg-pill"><img src="' + chestImg + '" alt="' + chestName + '"><b data-testid="tunnel-chest">0/1</b></span>') +
         '<button type="button" class="tg-pause" aria-label="暫停">❚❚</button></div>' +
         '<div class="tg-prog"><b></b></div><div class="tg-zone"></div><div class="tg-tip"></div>' +
         '<div class="tg-lolo"><img src="' + IMG.lolo + '" alt=""><span></span></div>' +
@@ -466,7 +488,7 @@
         var sp = new T.Sprite(m); sp.scale.set(size, size, 1); return sp;
       }
       var stars = course.stars.map(function (st) { var sp = sprite(IMG.star, 1.8); sp.position.copy(at(st.s, st.lane * CFG.lane, st.h)); scene.add(sp); return Object.assign({ sp: sp, got: false }, st); });
-      var chest = course.chest ? Object.assign({ sp: sprite(IMG.chest, 2.0), state: 'idle' }, course.chest) : null;
+      var chest = course.chest ? Object.assign({ sp: sprite(chestImg, 2.0), state: 'idle' }, course.chest) : null;
       if (chest) { chest.sp.position.copy(at(chest.s, chest.lane * CFG.lane, chest.h)); scene.add(chest.sp); }
 
       // ---- 車子（方塊＋圓柱拼成的全封閉越野車） ----
@@ -639,10 +661,10 @@
         S.state = 'COMPLETED';
         var rescue = kind === 'rescue', starsOut = S.starsGot;
         if (rescue && starsOut < 1) starsOut = 1;   // 2026-12-02 家長：救援抵達保底 ⭐1
-        var out = { mode: course.mode, result: kind === 'quit' ? 'quit' : rescue ? 'rescue' : 'arrive', stars: kind === 'quit' ? 0 : starsOut, chest: kind === 'quit' ? 0 : S.chestGot, rescues: S.rescues };
+        var out = { mode: course.mode, chestKind: MD.chest, result: kind === 'quit' ? 'quit' : rescue ? 'rescue' : 'arrive', stars: kind === 'quit' ? 0 : starsOut, chest: kind === 'quit' ? 0 : S.chestGot, rescues: S.rescues };
         if (kind === 'quit') { cleanup(); resolve(out); return; }
         el.insertAdjacentHTML('beforeend', '<div class="tg-card" data-testid="tunnel-result"><h2>' + (rescue ? '救援抵達' : '冒險成功') + '</h2><p>' + (rescue ? '洛洛幫助你安全抵達！' : '安全抵達村莊！') + '</p>' +
-          '<div class="row"><span><img src="' + IMG.star + '" alt="星星"> ×' + out.stars + '</span>' + (story ? '' : '<span><img src="' + IMG.chest + '" alt="一般寶箱"> ×' + out.chest + '</span>') + '</div>' +
+          '<div class="row"><span><img src="' + IMG.star + '" alt="星星"> ×' + out.stars + '</span>' + (story ? '' : '<span><img src="' + chestImg + '" alt="' + chestName + '"> ×' + out.chest + '</span>') + '</div>' +
           (rescue && S.starsGot < 1 ? '<p class="small">（救援保底 ⭐1）</p>' : '') + '<p class="small">試玩不存檔</p><button type="button" data-ok>返回</button></div>');
         el.querySelector('[data-ok]').onclick = function () { cleanup(); resolve(out); };
       }
@@ -667,7 +689,7 @@
         if (S.guard > 0) S.guard = Math.max(0, S.guard - dt);
         if (S.shake > 0) S.shake = Math.max(0, S.shake - dt);
         if (S.state === 'PLAYING' || S.state === 'FINISHING') {
-          var target = CFG.baseSpeed * speedFactor(S.s);
+          var target = CFG.baseSpeed * MD.speed * speedFactor(S.s);
           if (S.tutorial < 3 && S.s < zoneFrom('cave') * L - 5) target = Math.min(target, CFG.baseSpeed * 0.42);   // 教學時車庫慢慢開
           if (S.s >= zoneFrom('cave') * L - 5 && S.tutorial < 3) { S.tutorial = 3; tip(''); }
           var acc = S.v < target ? 6 : 10; S.v += Math.max(-acc * dt, Math.min(acc * dt, target - S.v));
@@ -740,7 +762,8 @@
         obs.forEach(function (o) {
           if (o.k !== 'steam') return;
           var d = o.s - S.s;
-          o.erupt = d < 16 && d > -4; var warn = d < 34 && d > -4;
+          var vv = Math.max(CFG.baseSpeed, S.v);   // 預警和噴發依車速換算成時間（王者版也有一樣的反應時間）
+          o.erupt = d < vv * 1.2 && d > -4; var warn = d < vv * 2.6 && d > -4;
           o.puffs.forEach(function (pf, i) { pf.visible = warn && !reduce; var ph = (S.time * 1.4 + i / 4) % 1; pf.position.set((i - 1.5) * 0.25, 0.4 + ph * 2.2, 0); pf.scale.setScalar(0.5 + ph); });
           o.col.visible = o.erupt; o.col.material.opacity = o.erupt ? 0.55 + Math.sin(S.time * 18) * 0.08 : 0;
         });
@@ -771,7 +794,7 @@
       render(0);
       var issues = validateCourse(course); if (issues.length && root.console) console.warn('火山隧道快車路線檢查：', issues);
       el.insertAdjacentHTML('beforeend', '<div class="tg-card start" data-testid="tunnel-start"><h2>🚙 火山隧道快車</h2><p>' + (story ? '跟洛洛和伊格尼一起，穿過火山回到村莊！' : '閃過障礙、收集星星，安全抵達村莊！') + '</p>' +
-        '<p class="small">左右推搖桿換跑道，往上推跳躍' + (story ? '' : '；有 3 顆愛心') + '</p><button type="button" data-start>出發！</button></div>');
+        '<p class="small">左右推搖桿換跑道，往上推跳躍' + (story ? '' : '；有 3 顆愛心') + (course.mode === 'king' ? '<br>👑 王者挑戰：車速 1.5 倍、障礙更密、只有跳躍箭頭' : '') + '</p><button type="button" data-start>出發！</button></div>');
       el.querySelector('[data-start]').onclick = function () {
         el.querySelector('.tg-card.start').remove(); S.state = 'PLAYING'; if (story) tip(TUT[0]);
       };
@@ -779,7 +802,7 @@
     });
   }
 
-  var api = { CFG: CFG, buildCourse: buildCourse, validateCourse: validateCourse, open: open, testMenu: testMenu, PATTERNS: PATTERNS };
+  var api = { CFG: CFG, MODES: MODES, buildCourse: buildCourse, validateCourse: validateCourse, open: open, testMenu: testMenu, PATTERNS: PATTERNS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPTunnel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

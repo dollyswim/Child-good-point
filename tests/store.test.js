@@ -3820,6 +3820,14 @@ test('火山隧道快車（2026-12-02 原型）：路線一定有路走、星星
     assert.equal(c.items.filter(it => it.chest).length, 1);
     assert.ok(c.chest.s / c.length >= 0.85 && c.chest.s / c.length <= 0.9);
   }
+  for (let seed = 1; seed <= 200; seed++) {   // 王者挑戰版（2026-12-02）：一樣有路可走，障礙比一般版密，只有跳躍箭頭，寶箱是神祕寶箱
+    const k = T.buildCourse('king', seed), n = T.buildCourse('challenge', seed);
+    assert.deepEqual(T.validateCourse(k), [], 'king seed ' + seed);
+    assert.ok(k.items.length >= n.items.length * 1.3, '王者障礙比較密：' + k.items.length + ' vs ' + n.items.length);   // 平均約 1.85 倍
+    assert.ok(k.arrows.every(a => a.dir === 'j'));
+    assert.equal(k.chest.kind, 'mystery'); assert.equal(n.chest.kind, 'chest');
+  }
+  assert.deepEqual([T.MODES.challenge.name, T.MODES.king.name, T.MODES.king.speed], ['一般挑戰版', '王者挑戰版', 1.5]);
   const a = T.buildCourse('story', 1), b = T.buildCourse('story', 99);
   assert.deepEqual(T.validateCourse(a), []);
   assert.equal(a.chest, null, '主線版只有星星');
