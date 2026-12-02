@@ -19,6 +19,7 @@
     guard: 2,               // 碰撞後保護秒數
     deadZone: 0.3,          // 搖桿死區（0～1）
     trigger: 0.55,          // 搖桿超過這個比例才觸發
+    repeat: 0.3,            // 2026-12-02 家長：搖桿停在左／右側，每隔這麼多秒再換一條跑道（不用來回推）
     zones: [                // 區域（占總長比例）：車庫、洞穴、岩漿湖、蒸氣隧道、出口
       { id: 'garage', name: '火山基地車庫', to: 0.10, speed: [1.00, 1.00] },
       { id: 'cave', name: '天然熔岩洞穴', to: 0.33, speed: [1.00, 1.03] },
@@ -621,7 +622,7 @@
       }
 
       // ---- 輸入：虛擬搖桿（單次觸發、死區、斜推＝移動＋跳） ----
-      var stick = $('.tg-stick'), knob = $('.tg-stick .knob'), armed = { h: true, v: true }, pid = null;
+      var stick = $('.tg-stick'), knob = $('.tg-stick .knob'), armed = { h: true, v: true }, pid = null, hold = { dir: null, t: 0 };
       function input(d) {
         if (S.state !== 'PLAYING') return;
         if (d === 'l' || d === 'r') {
@@ -633,13 +634,18 @@
         var r = stick.getBoundingClientRect(), R = 60, dx = (cx - (r.left + r.width / 2)) / R, dy = (cy - (r.top + r.height / 2)) / R, len = Math.hypot(dx, dy);
         if (len > 1) { dx /= len; dy /= len; }
         knob.style.transform = 'translate(' + (dx * 42).toFixed(0) + 'px,' + (dy * 42).toFixed(0) + 'px)';
-        if (len < CFG.deadZone) { armed.h = armed.v = true; return; }
-        if (Math.abs(dx) >= CFG.trigger && armed.h) { armed.h = false; input(dx < 0 ? 'l' : 'r'); }
-        if (Math.abs(dx) < CFG.deadZone) armed.h = true;
+        if (len < CFG.deadZone) { armed.h = armed.v = true; hold.dir = null; return; }
+        if (Math.abs(dx) >= CFG.trigger && armed.h) { armed.h = false; input(dx < 0 ? 'l' : 'r'); hold.dir = dx < 0 ? 'l' : 'r'; hold.t = CFG.repeat; }
+        if (Math.abs(dx) >= CFG.trigger && hold.dir && (dx < 0 ? 'l' : 'r') !== hold.dir) { input(dx < 0 ? 'l' : 'r'); hold.dir = dx < 0 ? 'l' : 'r'; hold.t = CFG.repeat; }   // 直接推到另一邊
+        if (Math.abs(dx) < CFG.deadZone) { armed.h = true; hold.dir = null; }
         if (dy <= -CFG.trigger && armed.v) { armed.v = false; input('j'); }
         if (dy > -CFG.deadZone) armed.v = true;
       }
-      function stickEnd() { pid = null; knob.style.transform = ''; armed.h = armed.v = true; }
+      function stickEnd() { pid = null; knob.style.transform = ''; armed.h = armed.v = true; hold.dir = null; }
+      function holdTick(dt) {   // 搖桿一直停在左／右側：每 CFG.repeat 秒再移一條跑道
+        if (!hold.dir) return;
+        hold.t -= dt; if (hold.t <= 0) { hold.t = CFG.repeat; input(hold.dir); }
+      }
       stick.addEventListener('pointerdown', function (e) { pid = e.pointerId; try { stick.setPointerCapture(pid); } catch (er) { /* 舊瀏覽器 */ } stickMove(e.clientX, e.clientY); e.preventDefault(); });
       stick.addEventListener('pointermove', function (e) { if (e.pointerId === pid) stickMove(e.clientX, e.clientY); });
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { stick.addEventListener(n, stickEnd); });
@@ -884,6 +890,7 @@
         raf = requestAnimationFrame(loop);
         var dtReal = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0; lastT = t;
         if (S.paused) return;
+        holdTick(dtReal);
         var dt = dtReal * debug.timeScale, n = Math.max(1, Math.ceil(dt / (1 / 60)));
         for (var i = 0; i < n; i++) step(dt / n);
         render(dtReal);
