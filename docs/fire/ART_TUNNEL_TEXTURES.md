@@ -1,6 +1,7 @@
 # 火山隧道快車：美術貼圖提示詞（方案 B，2026-12-03）
 
 > 用途：貼在 3D 快車的道路、岩壁、岩漿、廣場上，讓程式畫的場景更像火島的黏土美術。到貨後我會轉成 512×512 的 webp（每張約 50KB，4 張合計約 200KB），填進 `js/tunnel.js` 的 `TEX_ART` 就會自動換上；沒到貨前照舊用程式畫的貼圖。
+> 2026-12-03 加了第 5 張：村莊後方的天空背景。
 > 交件放 `art_inbox/fire/tunnel/`，檔名用下表。**不放進 SHELL**（第一次玩快車才下載）。
 
 ## 共同規格（每張都要）
@@ -45,6 +46,15 @@ English:
 
 English:
 > A seamless tileable texture, top-down flat view: light beige rounded flagstone paving, stones of varied sizes with rounded edges and thin darker gaps between them, like the stone path in the reference village map. Light, soft colors. Matte clay texture with subtle hand-sculpted detail, even lighting, no directional shadows. No text. Square 1024×1024, edges tile seamlessly.
+
+## 5. 村莊後方的天空背景（`sky`，2026-12-03 家長加）
+> 和前 4 張不同：**不是**無縫貼圖，是一張橫幅背景，掛在村莊後面的一段大圓弧上。到貨後我轉成 2048×512 的 webp（約 120KB）。圖到之前，遊戲裡用程式畫的白雲。
+規格：**橫式 4:1（建議 4096×1024 或 2048×512）**；**下面 1/4 要是透明，或純白讓我去背**（才能和 3D 的海、地面接起來）；左右兩端顏色要接近（圓弧兩端看得到）。
+
+中文：
+> 霧面黏土質感的兒童遊戲天空背景，寬幅全景。明亮溫暖的白天藍天，上方偏深藍、靠近地平線變成淡藍和一點點暖橘色，飄著幾朵圓圓胖胖的卡通白雲。畫面中間偏左的遠方地平線上，一座可愛的火山冒著一縷白灰色的煙（和火島地圖的火山一樣）；地平線兩側是淡藍色的海平線和遠遠的小島輪廓。整張很柔和、不搶眼，因為前面還有村莊和房子。下面四分之一留空（純白），沒有地面、沒有房子、沒有人物、沒有文字。橫式 4:1。
+English:
+> Matte clay-textured children's game sky backdrop, wide panorama. A bright warm daytime blue sky, deeper blue at the top fading to pale blue with a hint of warm orange near the horizon, a few round puffy cartoon clouds. Slightly left of center on the distant horizon, a cute volcano with a thin grey-white smoke plume (same style as the volcano on the fire island map); pale blue sea horizon and tiny distant island silhouettes on both sides. Soft and unobtrusive, since the village sits in front. Leave the bottom quarter empty (plain white): no ground, no houses, no characters, no text. Landscape 4:1.
 
 ## 檢查方式（到貨時我會做）
 - 把每張 2×2 排在一起看有沒有接縫；有接縫我用程式修邊或請 Gemini 重畫。

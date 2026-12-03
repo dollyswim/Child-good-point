@@ -381,7 +381,7 @@
     return loading;
   }
   // 美術貼圖（2026-12-03 方案 B）：檔案到了就把檔名填進來（images/fire/tunnel/），沒填就用程式畫的貼圖
-  var TEX_ART = { road: '', wall: '', lava: '', plaza: '' };
+  var TEX_ART = { road: '', wall: '', lava: '', plaza: '', sky: '' };   // sky：村莊後方的天空背景（2048×512 橫幅）
   var IMG = { star: 'images/minigame/star.webp', chest: 'images/chest.webp',   // 透明背景的星星、一般寶箱圖
     lolo: 'images/fire/npc/lolo_happy.webp', loloWorried: 'images/fire/npc/lolo_worried.webp',
     mystery: 'images/fire/tunnel/mystery_chest.webp' };   // 王者版神祕寶箱（原圖只去除外框相連的白底）
@@ -541,7 +541,7 @@
       var scene = new T.Scene();
       var fog = new T.Fog(0x2a211d, 18, 110); scene.fog = fog; scene.background = new T.Color(0x2a211d);
       var camera = new T.PerspectiveCamera(62, el.clientWidth / el.clientHeight, 0.3, 260);
-      scene.add(new T.HemisphereLight(0xfff1df, 0x3a2a22, 1.15));
+      var hemi = new T.HemisphereLight(0xfff1df, 0x3a2a22, 1.15); scene.add(hemi);
       var sun = new T.DirectionalLight(0xffe2c0, 1.0); sun.position.set(20, 40, 10); scene.add(sun); scene.add(sun.target);
       var lavaLight = new T.PointLight(0xff6a20, 0, 40, 1.6); scene.add(lavaLight);
       var disposables = [];
@@ -642,6 +642,19 @@
         }
         scene.add(new T.Mesh(ribbon(pos, uv, col, idx), mat({ vertexColors: true, map: TEX.dirt, flatShading: false })));
       })();
+      // 路肩（2026-12-03）：路邊到岩壁之間補上地面，出口變亮時才不會看到空隙（岩漿湖那段是岩漿，不補）
+      (function () {
+        var W = CFG.lane * 1.5 + 1.0, pos = [], col = [], idx = [], n = 0;
+        for (var k = 0; k <= N; k++) {
+          var s = k * STEP, z = zoneAt(s).id, c = zcol(s, 'wall').multiplyScalar(0.62), outer = z === 'lava' ? W : 9.2;
+          [-1, 1].forEach(function (sd) {
+            var a2 = FP[k].clone().addScaledVector(FR[k], sd * (W - 0.05)).addScaledVector(FU[k], 0.06), b2 = FP[k].clone().addScaledVector(FR[k], sd * outer).addScaledVector(FU[k], z === 'lava' ? 0.06 : -0.35);
+            pos.push(a2.x, a2.y, a2.z, b2.x, b2.y, b2.z); col.push(c.r, c.g, c.b, c.r * 0.8, c.g * 0.8, c.b * 0.8);
+          });
+          if (k > 0) { var q0 = (k - 1) * 4, q1 = k * 4; idx.push(q0, q1, q0 + 1, q0 + 1, q1, q1 + 1); idx.push(q0 + 2, q0 + 3, q1 + 2, q0 + 3, q1 + 3, q1 + 2); }
+        }
+        scene.add(new T.Mesh(ribbon(pos, null, col, idx), mat({ vertexColors: true, side: T.DoubleSide })));
+      })();
 
       // 洞穴岩壁（拱形斷面，岩漿湖區比較寬；出口區只留矮牆）
       var archH = function (z) { return z === 'lava' ? 0.9 : 1.2; }, archR = function (z) { return z === 'lava' ? 15 : z === 'garage' ? 7.5 : 7.8; };
@@ -736,6 +749,7 @@
         });
         inst.count = list.length; scene.add(inst); return inst;
       }
+      var loaderInst = null; function loader0() { return loaderInst || (loaderInst = new T.TextureLoader()); }
       var campfire = null, decor = [], glowAt = [];   // decor：低畫質時隱藏的裝飾；glowAt：[s, lat, h, 顏色, 大小] 柔光點
       var glowTex = null;
       function glowMat(color) {   // 柔和的發光（加法混合的光暈）
@@ -954,7 +968,7 @@
       var guideStreak = 0, guideLast = -9;
 
       // ---- 星星、寶箱（App 現有的 2D 圖，做成會浮動的看板） ----
-      var loader = new T.TextureLoader();
+      var loader = loader0();
       function sprite(src, size) {
         var tex = loader.load(src); tex.colorSpace = T.SRGBColorSpace; disposables.push(tex);
         var m = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }); disposables.push(m);
@@ -1042,6 +1056,32 @@
         var m = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }); disposables.push(m);
         var mesh = new T.Mesh(g, m); mesh.visible = false; mesh.renderOrder = -1; scene.add(mesh); return mesh;
       })();
+      // 出口的天空：程式畫的卡通白雲；美術天空背景（TEX_ART.sky）到了就掛在村莊後方
+      var EXIT_MOUTH = CFG.zones[3].to * L + 18;
+      function exitK(s) { var a = CFG.zones[3].to * L - 50, b = EXIT_MOUTH + 10, t = Math.max(0, Math.min(1, (s - a) / (b - a))); return t * t * (3 - 2 * t); }
+      var tunnelLight = new T.Sprite(glowMat(0xfff6e0)); tunnelLight.scale.set(18, 12, 1); tunnelLight.position.copy(at(EXIT_MOUTH + 6, 0, 3.5)); tunnelLight.material.fog = false; tunnelLight.visible = false; scene.add(tunnelLight);
+      var cloudTex = canvasTex(128, function (c, n) {
+        c.fillStyle = 'rgba(255,255,255,.96)';
+        [[40, 74, 26], [64, 62, 32], [90, 72, 24], [52, 84, 22], [80, 86, 22]].forEach(function (b) { c.beginPath(); c.arc(b[0], b[1], b[2], 0, Math.PI * 2); c.fill(); });
+        c.fillStyle = 'rgba(210,225,240,.55)'; c.fillRect(22, 92, 88, 8);
+      });
+      var clouds = new T.Group(); clouds.visible = false; scene.add(clouds);
+      (function () {
+        var fe2 = frame(L - 1);
+        for (var ci = 0; ci < 9; ci++) {
+          var cm = new T.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.95 }); disposables.push(cm);
+          var cs = new T.Sprite(cm); var w = 26 + hash(ci, 41) * 22; cs.scale.set(w, w * 0.55, 1);
+          cs.position.copy(at(L - 1, (ci - 4) * 36 + (hash(ci, 42) - 0.5) * 14, 38 + hash(ci, 43) * 34)).addScaledVector(fe2.t, 150 + hash(ci, 44) * 60);
+          clouds.add(cs);
+        }
+      })();
+      var backdrop = null;
+      if (TEX_ART.sky) {   // 美術天空背景：一段圓弧形的大看板，面向道路盡頭
+        var bt = loader0().load(TEX_ART.sky); bt.colorSpace = T.SRGBColorSpace; disposables.push(bt);
+        var bm = new T.MeshBasicMaterial({ map: bt, transparent: true, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false }); disposables.push(bm);
+        backdrop = new T.Mesh(geo(new T.CylinderGeometry(210, 210, 105, 32, 1, true, -Math.PI / 3, Math.PI * 2 / 3)), bm);
+        var fe3 = frame(L - 1); backdrop.position.copy(at(L - 1, 0, 40)); backdrop.lookAt(backdrop.position.clone().add(fe3.t)); backdrop.rotateY(Math.PI); backdrop.visible = false; backdrop.renderOrder = -1; scene.add(backdrop);
+      }
       var shadowTex = canvasTex(64, function (c, n) { var g = c.createRadialGradient(n / 2, n / 2, 2, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, n, n); });
       var shadowM = new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.55 }); disposables.push(shadowM);
       var carShadow = new T.Mesh(geo(new T.PlaneGeometry(3.0, 4.4)), shadowM); scene.add(carShadow);
@@ -1053,6 +1093,7 @@
         var hy = S.y + S.flyY; shadowM.opacity = 0.55 * Math.max(0.15, 1 - hy / 4); carShadow.scale.setScalar(1 + hy * 0.08);
         // 出口：漸層天空
         sky.visible = S.s > CFG.zones[3].to * L - 10; if (sky.visible) sky.position.copy(camera.position);
+        clouds.visible = sky.visible; if (backdrop) backdrop.visible = sky.visible;
         // 揚塵：在地面開動時從後輪冒出（低畫質不做）
         if (quality > 0 && S.state === 'PLAYING' && hy < 0.05 && S.v > 5 && dusts.length < (quality === 2 ? 26 : 12) && Math.random() < (quality === 2 ? 0.55 : 0.3)) {
           var sp = new T.Sprite(dustM.clone()); disposables.push(sp.material); sp.scale.setScalar(0.6);
@@ -1392,7 +1433,12 @@
         camera.position.copy(camPos); camera.lookAt(camLook);
         sun.position.copy(pos).add(new T.Vector3(15, 30, 10)); sun.target.position.copy(pos);
         // 區域：霧、岩漿光
-        var zc = zcol(S.s, 'fog'); fog.color.copy(zc); scene.background.copy(zc);
+        // 2026-12-03 家長：快到出口時慢慢變亮（約 60 公尺前開始：霧色、環境光、整體亮度一起漸變）
+        var ek = exitK(S.s), zc = ek > 0 ? new T.Color(ZC.steam.fog).lerp(new T.Color(ZC.exit.fog), ek) : zcol(S.s, 'fog');
+        fog.color.copy(zc); scene.background.copy(zc);
+        hemi.intensity = 1.15 + 0.35 * ek; renderer.toneMappingExposure = 1.15 + 0.1 * ek;
+        tunnelLight.visible = S.s > CFG.zones[3].to * L - 110 && S.s < EXIT_MOUTH + 2;   // 隧道盡頭透出來的白光：越靠近越亮
+        if (tunnelLight.visible) { var lk = Math.max(0, Math.min(1, (S.s - (CFG.zones[3].to * L - 110)) / 90)); tunnelLight.material.opacity = 0.85 * lk * Math.min(1, (EXIT_MOUTH + 2 - S.s) / 10); }
         var inLava = zoneAt(S.s).id === 'lava'; lavaLight.intensity += ((inLava ? 2.2 : 0) - lavaLight.intensity) * Math.min(1, dtReal * 2); lavaLight.position.copy(pos).add(new T.Vector3(0, -2, 0));
         lavaTime += dtReal; lavaTex[0].offset.set(Math.sin(lavaTime * 0.3) * 0.05, -lavaTime * 0.04); lavaTex[1].offset.set(lavaTime * 0.03, -lavaTime * 0.06);   // 岩漿慢慢流動
         updateEmbers(S.time); updateGuides(S.time);
@@ -1403,7 +1449,7 @@
           campfire.smoke.forEach(function (sp, i) { var ph = (S.time * 0.25 + i / 4) % 1; sp.position.set(Math.sin(ph * 6 + i) * 0.6, 3 + ph * 7, 0); sp.scale.setScalar(1.5 + ph * 3.5); sp.material.opacity = 0.5 * (1 - ph); });
         }
         if (car.flag) car.flag.rotation.y = Math.PI / 2 + Math.sin(S.time * 12) * 0.35;
-        fog.far = zoneAt(S.s).id === 'exit' ? 200 : 110;
+        fog.far = 110 + 90 * ek;
         // 蒸氣：車子接近時先冒白煙（預警），再噴發，車子過了才停
         obs.forEach(function (o) {
           if (o.k !== 'steam') return;
