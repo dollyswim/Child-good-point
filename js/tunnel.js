@@ -382,7 +382,7 @@
     return loading;
   }
   // 美術貼圖（2026-12-03 方案 B）：檔案到了就把檔名填進來（images/fire/tunnel/），沒填就用程式畫的貼圖
-  var TEX_ART = { road: 'images/fire/tunnel/road.webp', wall: 'images/fire/tunnel/wall.webp', lava: 'images/fire/tunnel/lava.webp', plaza: 'images/fire/tunnel/plaza.webp', sky: 'images/fire/tunnel/sky.webp' };   // 2026-12-03 家長 Gemini 貼圖（已修接縫、512×512）   // sky：村莊後方的天空背景（2048×512 橫幅）
+  var TEX_ART = { metal: '', gravel: '', road: 'images/fire/tunnel/road.webp', wall: 'images/fire/tunnel/wall.webp', lava: 'images/fire/tunnel/lava.webp', plaza: 'images/fire/tunnel/plaza.webp', sky: 'images/fire/tunnel/sky.webp' };   // 2026-12-03 家長 Gemini 貼圖（已修接縫、512×512）   // sky：村莊後方的天空背景（2048×512 橫幅）
   var IMG = { star: 'images/minigame/star.webp', chest: 'images/chest.webp',   // 透明背景的星星、一般寶箱圖
     lolo: 'images/fire/npc/lolo_happy.webp', loloWorried: 'images/fire/npc/lolo_worried.webp',
     mystery: 'images/fire/tunnel/mystery_chest.webp' };   // 王者版神祕寶箱（原圖只去除外框相連的白底）
@@ -442,9 +442,9 @@
     return new Promise(function (resolve) {
       var el = document.createElement('div'); el.id = 'tunnel-game';
       el.innerHTML = '<div class="tg-card" data-testid="tunnel-menu"><h2>🚙 火山隧道快車</h2><p>灰盒原型・試玩不存檔</p>' +
-        '<button type="button" data-mode="story">主線任務版（有教學、沒有愛心）</button>' +
-        '<button type="button" data-mode="challenge">一般挑戰版（3 顆愛心＋一般寶箱）</button>' +
-        '<button type="button" data-mode="king">👑 王者挑戰版（大人難度：快 1.5 倍＋神祕寶箱）</button>' +
+        '<button type="button" data-mode="story">主線任務版</button>' +   // 2026-12-03 家長：只留名稱
+        '<button type="button" data-mode="challenge">一般挑戰版</button>' +
+        '<button type="button" data-mode="king">👑 王者挑戰版</button>' +
         '<button type="button" class="sub" data-mode="">離開</button></div>';
       document.body.appendChild(el);
       el.addEventListener('click', function (e) {
@@ -461,8 +461,8 @@
       var el = document.createElement('div'); el.id = 'tunnel-game';
       el.innerHTML = '<div class="tg-card" data-testid="tunnel-choose"><h2>🚙 火山隧道快車</h2>' + (subtitle ? '<p class="small">' + String(subtitle).replace(/[<>&]/g, '') + '</p>' : '') +
         '<p>閃過障礙、收集星星，安全抵達村莊！</p>' +
-        '<button type="button" data-mode="challenge">一般挑戰<br><small>3 顆愛心・最後有一般寶箱</small></button>' +
-        '<button type="button" data-mode="king">👑 王者挑戰<br><small>大人難度：車速 1.5 倍・最後有神祕寶箱</small></button>' +
+        '<button type="button" data-mode="challenge">一般挑戰版</button>' +
+        '<button type="button" data-mode="king">👑 王者挑戰版</button>' +
         '<button type="button" class="sub" data-mode="">等一下再玩</button><p class="small">兩種都算今天的 1 次小遊戲</p></div>';
       document.body.appendChild(el);
       el.addEventListener('click', function (e) { var b = e.target.closest('[data-mode]'); if (!b) return; el.remove(); resolve(b.getAttribute('data-mode') || null); });
@@ -551,10 +551,10 @@
 
       // 區域顏色（岩壁、路面、霧）
       var ZC = {
-        garage: { wall: 0x6d7886, road: 0x5c6470, fog: 0x25292f },
-        cave: { wall: 0x5a4741, road: 0x8a5a3c, fog: 0x2a1f1b },
-        lava: { wall: 0x3b2d2a, road: 0x6e4a36, fog: 0x3a1c12 },
-        steam: { wall: 0x6a6150, road: 0x86603f, fog: 0x5b5648 },
+        garage: { wall: 0x8994a3, road: 0x6c7480, fog: 0x25292f },   // 2026-12-03 家長：岩壁太暗 → 調亮約三成
+        cave: { wall: 0x7d6359, road: 0x8a5a3c, fog: 0x2a1f1b },
+        lava: { wall: 0x574440, road: 0x6e4a36, fog: 0x3a1c12 },
+        steam: { wall: 0x8c806a, road: 0x86603f, fog: 0x5b5648 },
         exit: { wall: 0x4f4a46, road: 0xcdb08a, fog: 0xbfe3ff }   // 出口：淺色石板路（比照港口村地圖）
       };
       function zcol(s, key) {   // 區域交界附近漸變
@@ -612,6 +612,18 @@
           c.fillStyle = '#fff6ea'; c.fillRect(0, 0, n, n); c.fillStyle = '#ff7a24';
           for (var i = -n; i < n * 2; i += 22) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 11, 0); c.lineTo(i + 11 - n, n); c.lineTo(i - n, n); c.fill(); }
         }),
+        metal: canvasTex(128, function (c, n) {   // 車庫地面：鋼板（防滑菱紋＋接縫＋鉚釘），淺色好讓區域顏色乘上去
+          c.fillStyle = '#e4e8ec'; c.fillRect(0, 0, n, n);
+          c.strokeStyle = 'rgba(120,128,138,.45)'; c.lineWidth = 2;
+          for (var y = 6; y < n; y += 12) for (var x = (y / 12 % 2) * 6; x < n; x += 12) { c.beginPath(); c.moveTo(x, y + 3); c.lineTo(x + 5, y - 2); c.stroke(); }
+          c.strokeStyle = 'rgba(60,66,74,.8)'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, n - 3, n - 3); c.beginPath(); c.moveTo(n / 2, 0); c.lineTo(n / 2, n); c.stroke();
+          c.fillStyle = 'rgba(90,96,104,.9)'; [[8, 8], [n / 2 - 8, 8], [n / 2 + 8, 8], [n - 8, 8], [8, n - 8], [n / 2 - 8, n - 8], [n / 2 + 8, n - 8], [n - 8, n - 8]].forEach(function (p2) { c.beginPath(); c.arc(p2[0], p2[1], 3, 0, 7); c.fill(); });
+        }),
+        gravel: canvasTex(128, function (c, n) {   // 路肩：火山碎石
+          c.fillStyle = '#cfc8c2'; c.fillRect(0, 0, n, n);
+          for (var i = 0; i < 260; i++) { var g = 120 + Math.floor(rnd() * 120), r = 2 + rnd() * 6; c.fillStyle = 'rgb(' + g + ',' + (g - 6) + ',' + (g - 10) + ')'; c.beginPath(); c.ellipse(rnd() * n, rnd() * n, r, r * (0.6 + rnd() * 0.4), rnd() * 3, 0, 7); c.fill(); }
+          for (var k2 = 0; k2 < 90; k2++) { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(rnd() * n, rnd() * n, 1.2, 0, 7); c.fill(); }
+        }),
         puff: canvasTex(64, function (c, n) {   // 柔和的白煙
           var g = c.createRadialGradient(n / 2, n / 2, 2, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.6, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
           c.fillStyle = g; c.fillRect(0, 0, n, n);
@@ -624,6 +636,7 @@
         var t = new T.TextureLoader().load(url, undefined, undefined, function () { t.image = fallback.image; t.needsUpdate = true; });
         t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.copy(fallback.repeat); disposables.push(t); return t;
       }
+      TEX.metal = artTex(TEX_ART.metal, TEX.metal); TEX.gravel = artTex(TEX_ART.gravel, TEX.gravel);
       TEX.dirt = artTex(TEX_ART.road, TEX.dirt); TEX.wall = artTex(TEX_ART.wall, TEX.rock); TEX.plaza = artTex(TEX_ART.plaza, TEX.rock);
       TEX.lava2 = artTex(TEX_ART.lava, TEX.lava); TEX.lava = artTex(TEX_ART.lava, TEX.lava);
       function ribbon(pos, uv, col, idx) {   // 建立帶 UV／顏色的網格
@@ -633,7 +646,7 @@
 
       // 路面（一條帶子，泥土貼圖×區域顏色）
       (function () {
-        var pos = [], uv = [], col = [], idx = [], W = CFG.lane * 1.5 + 1.0;
+        var pos = [], uv = [], col = [], idx = [], idxG = [], W = CFG.lane * 1.5 + 1.0, garageEnd = zoneFrom('cave') * L;
         for (var k = 0; k <= N; k++) {
           var s = k * STEP, c = zcol(s, 'road');
           for (var j = 0; j <= 4; j++) {
@@ -641,22 +654,23 @@
             pos.push(v.x, v.y, v.z); uv.push(j / 4 * 2, s / 5);
             var d = (j === 0 || j === 4 ? 0.8 : 1) * (0.94 + hash(j, k) * 0.1); col.push(c.r * d, c.g * d, c.b * d);
           }
-          if (k > 0) for (var j2 = 0; j2 < 4; j2++) { var a = (k - 1) * 5 + j2, b = k * 5 + j2; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+          if (k > 0) for (var j2 = 0; j2 < 4; j2++) { var a = (k - 1) * 5 + j2, b = k * 5 + j2; (s <= garageEnd ? idxG : idx).push(a, a + 1, b, a + 1, b + 1, b); }
         }
-        scene.add(new T.Mesh(ribbon(pos, uv, col, idx), mat({ vertexColors: true, map: TEX.dirt, flatShading: false })));
+        var rg = ribbon(pos, uv, col, idxG.concat(idx)); rg.addGroup(0, idxG.length, 0); rg.addGroup(idxG.length, idx.length, 1);   // 車庫一段用鋼板地面，其餘用泥土路
+        scene.add(new T.Mesh(rg, [mat({ vertexColors: true, map: TEX.metal, flatShading: false }), mat({ vertexColors: true, map: TEX.dirt, flatShading: false })]));
       })();
       // 路肩（2026-12-03）：路邊到岩壁之間補上地面，出口變亮時才不會看到空隙（岩漿湖那段是岩漿，不補）
       (function () {
-        var W = CFG.lane * 1.5 + 1.0, pos = [], col = [], idx = [], n = 0;
+        var W = CFG.lane * 1.5 + 1.0, pos = [], uv = [], col = [], idx = [], n = 0;
         for (var k = 0; k <= N; k++) {
-          var s = k * STEP, z = zoneAt(s).id, c = zcol(s, 'wall').multiplyScalar(0.62), outer = z === 'lava' ? W : 9.2;
+          var s = k * STEP, z = zoneAt(s).id, c = zcol(s, 'wall').multiplyScalar(0.85), outer = z === 'lava' ? W : 9.2;
           [-1, 1].forEach(function (sd) {
             var a2 = FP[k].clone().addScaledVector(FR[k], sd * (W - 0.05)).addScaledVector(FU[k], 0.06), b2 = FP[k].clone().addScaledVector(FR[k], sd * outer).addScaledVector(FU[k], z === 'lava' ? 0.06 : -0.35);
-            pos.push(a2.x, a2.y, a2.z, b2.x, b2.y, b2.z); col.push(c.r, c.g, c.b, c.r * 0.8, c.g * 0.8, c.b * 0.8);
+            pos.push(a2.x, a2.y, a2.z, b2.x, b2.y, b2.z); uv.push(0, s / 4, 1.3, s / 4); col.push(c.r, c.g, c.b, c.r * 0.8, c.g * 0.8, c.b * 0.8);
           });
           if (k > 0) { var q0 = (k - 1) * 4, q1 = k * 4; idx.push(q0, q1, q0 + 1, q0 + 1, q1, q1 + 1); idx.push(q0 + 2, q0 + 3, q1 + 2, q0 + 3, q1 + 3, q1 + 2); }
         }
-        scene.add(new T.Mesh(ribbon(pos, null, col, idx), mat({ vertexColors: true, side: T.DoubleSide })));
+        scene.add(new T.Mesh(ribbon(pos, uv, col, idx), mat({ vertexColors: true, map: TEX.gravel, side: T.DoubleSide })));   // 2026-12-03 家長：路肩加碎石紋理
       })();
 
       // 洞穴岩壁（拱形斷面，岩漿湖區比較寬；出口區只留矮牆）
@@ -669,7 +683,9 @@
           var open = z === 'exit' ? Math.min(1, (f - 0.87) / 0.03) : 0;
           var c = zcol(s, 'wall');
           for (var j = 0; j <= M; j++) {
-            var ang = Math.PI * j / M, jit = (hash(Math.floor(k / 2) * 0.7, j) - 0.5) * (z === 'garage' ? 0.25 : 1.3) + (hash(k, j * 2) - 0.5) * 0.25;
+            // 凹凸：大塊起伏（每 3 段、每 2 格一塊）＋中等起伏＋細碎；車庫是人工牆，起伏小（2026-12-03 家長：加強立體感）
+            var big = z === 'garage' ? 0.25 : 2.4, mid = z === 'garage' ? 0.15 : 1.0;
+            var ang = Math.PI * j / M, jit = (hash(Math.floor(k / 3) * 1.3, Math.floor(j / 2)) - 0.5) * big + (hash(Math.floor(k / 2) * 0.7, j) - 0.5) * mid + (hash(k, j * 2) - 0.5) * 0.25;
             var rr = R + jit, lx = -Math.cos(ang) * rr, ly = Math.sin(ang) * rr * H;
             if (open > 0 && (j <= 2 || j >= M - 2)) ly *= (1 - 0.75 * open) * plazaFlat(s, lx);   // 出口：路旁的矮岩脊壓低，看得到後面的村莊；廣場附近完全壓平
             var v = FP[k].clone().add(FR[k].clone().multiplyScalar(lx)).add(FU[k].clone().multiplyScalar(ly - 0.4));
@@ -1136,6 +1152,7 @@
       var shield = new T.Mesh(G.shield, new T.MeshBasicMaterial({ color: 0x5ab4ff, transparent: true, opacity: 0, depthWrite: false })); disposables.push(shield.material);
       shield.position.y = 1.1; car.add(shield);
       var head = new T.PointLight(0xfff0c8, 1.2, 26, 1.5); car.add(head); head.position.set(0, 1.4, -3);
+      var wallLight = new T.PointLight(0xffe6c8, 1.6, 20, 1.2); car.add(wallLight); wallLight.position.set(0, 4.5, 1);   // 跟著車子照亮兩側岩壁，看得出凹凸
 
       // ---- 狀態 ----
       var S = {

@@ -56,6 +56,28 @@ English:
 English:
 > Matte clay-textured children's game sky backdrop, wide panorama. A bright warm daytime blue sky, deeper blue at the top fading to pale blue with a hint of warm orange near the horizon, a few round puffy cartoon clouds. Slightly left of center on the distant horizon, a cute volcano with a thin grey-white smoke plume (same style as the volcano on the fire island map); pale blue sea horizon and tiny distant island silhouettes on both sides. Soft and unobtrusive, since the village sits in front. Leave the bottom quarter empty (plain white): no ground, no houses, no characters, no text. Landscape 4:1.
 
+## 6～8. 第二批貼圖（2026-12-03 家長：路面和兩側灰色也要美術紋理）
+> 規格同第 1～4 張（正方形 1024×1024、**無縫重複**、正上方往下看、光線平均、偏淺低彩度，程式會乘上區域顏色）。目前遊戲裡先用程式畫的版本。
+
+### 6. 車庫鋼板地面（`metal`）
+中文：
+> 一張可無縫重複的貼圖，正上方往下看的平面：基地車庫的金屬地板，一塊塊方形鋼板拼接，表面有防滑菱形紋，接縫處有圓圓的鉚釘，帶一點點使用過的刮痕。顏色偏淺、低彩度的灰色。霧面黏土質感、細細的手捏紋理，光線平均、沒有陰影方向。沒有文字。正方形 1024×1024，四邊可以無縫接起來。
+English:
+> A seamless tileable texture, top-down flat view: metal floor of a base garage, square steel plates joined together, anti-slip diamond tread pattern, round rivets along the seams, a few light scratches. Light, low-saturation grey. Matte clay texture with subtle hand-sculpted detail, even lighting, no directional shadows. No text. Square 1024×1024, edges tile seamlessly.
+
+### 7. 路肩碎石（`gravel`）
+中文：
+> 一張可無縫重複的貼圖，正上方往下看的平面：火山碎石地，大大小小圓潤的小石頭和碎石子鋪滿地面，石頭之間有細砂。顏色偏淺、低彩度的灰色，深淺有變化。霧面黏土質感、細細的手捏紋理，光線平均、沒有陰影方向。沒有大石頭、沒有文字。正方形 1024×1024，四邊可以無縫接起來。
+English:
+> A seamless tileable texture, top-down flat view: volcanic gravel ground, rounded small stones and pebbles of various sizes covering the ground, fine sand between them. Light, low-saturation grey with tonal variation. Matte clay texture with subtle hand-sculpted detail, even lighting, no directional shadows. No large rocks, no text. Square 1024×1024, edges tile seamlessly.
+
+### 8. 洞穴路面加強版（`road2`，取代第 1 張）
+> 第 1 張道路太平滑，遊戲裡看不太出紋理。這張要**凹凸和碎石更明顯**。
+中文：
+> 一張可無縫重複的貼圖，正上方往下看的平面：壓實的火山泥土路，有明顯的小碎石、幾道細細的乾裂紋和淺淺的坑洞，碎石有清楚的立體感（凸起、陰影柔和）。顏色偏淺、低彩度的米灰色，明暗對比比一般泥土再明顯一點。霧面黏土質感、細細的手捏紋理，光線平均。沒有大石頭、沒有輪胎痕、沒有文字。正方形 1024×1024，四邊可以無縫接起來。
+English:
+> A seamless tileable texture, top-down flat view: packed volcanic dirt road with clearly visible small pebbles, a few thin dry cracks and shallow dimples; the pebbles have clear volume (raised, soft shading). Light, low-saturation beige-grey, with slightly stronger contrast than plain dirt. Matte clay texture with subtle hand-sculpted detail, even lighting. No large rocks, no tire tracks, no text. Square 1024×1024, edges tile seamlessly.
+
 ## 檢查方式（到貨時我會做）
 - 把每張 2×2 排在一起看有沒有接縫；有接縫我用程式修邊或請 Gemini 重畫。
 - 進遊戲截圖給你比較「程式畫 vs 美術貼圖」再決定要不要換。
