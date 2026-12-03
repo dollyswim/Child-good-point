@@ -1,7 +1,7 @@
-# 火島第 5 批（第 2、3 天＋無人機遙控器）：美術提示詞（2026-12-02）
+# 火島第 5 批（第 2、3 天＋無人機遙控器）：美術提示詞（2026-12-02；2026-12-03 第 1 張改成快車車庫）
 
 > 台詞與分鏡：`BATCH5_STORYBOARD.md`（家長定稿）。交件後照慣例先收齊檢查規格（白底、亮度、大小統一），給家長看過再換上。
-> 程式畫、不用美術：礦車在隧道裡的燈光轉場、巨響畫面震動、監控螢幕管線圖、石門光圈轉場、安全檢查清單、黃黑隔離線。
+> 程式畫、不用美術：火山隧道快車（3D，整段隧道和車子都是程式畫）、巨響畫面震動、監控螢幕管線圖、石門光圈轉場、安全檢查清單、黃黑隔離線。
 > 沿用、不用重畫：伊格尼 4 張、米斯 2 張、魯莫 2 張、咚咚 6 張、洛洛 3 張、基地核心場景（第 3 天集結區）、娃娃機分件圖（無人機、夾爪、黑塊、田間物件）。
 > 交件請放 `art_inbox/fire/batch5/`，檔名用下面表格的名字。
 
@@ -13,12 +13,12 @@
 
 ---
 
-## 1. 火山隧道礦車場景（1 張，第 2 天 C）
-> ⚠️ 2026-12-02：第 2 天 C 改成「火山隧道快車」（全封閉越野車，3D 程式繪製），這張**先暫停**，等快車原型確認後再決定要不要改成快車出發前的車庫場景。
+## 1. 基地車庫：火山隧道快車出發前（1 張，第 2 天 C）
+> 2026-12-03 改版：第 2 天 C 已改成可操作的 3D「火山隧道快車」，原本的礦車圖不用了。這張是**上車前的對話背景**（伊格尼介紹隧道、咚咚留下來），車子的樣子要和遊戲裡的 3D 快車一樣。
 
-檔名：`mine_tunnel`。請附 `images/fire/task/base_core.webp`（基地核心）和 `images/fire/map/scene04.webp` 當參考，要看得出是同一個基地。
-> 霧面黏土質感的 3D 兒童遊戲場景，稍微俯視的正面視角。火山秘密基地側邊的一個隧道口：灰藍色金屬牆、發光的橘色管線和螺絲，和參考圖同一個基地。一條鐵軌從畫面前方延伸進一個圓拱形的岩石隧道，隧道裡掛著一排暖黃色的小燈，越往裡面越暗。鐵軌上停著**一台**可愛的舊礦車：圓圓胖胖的鐵皮車廂、橘色邊條、鉚釘、四個小鐵輪，車廂是空的、大概坐得下三個小朋友；車旁有一根**紅色把手的拉桿**。牆邊堆著幾個木箱和捲起來的管子（基地的材料）。畫面前方和左右兩邊留出平坦的金屬地板空地。溫暖、有冒險感，不可怕。沒有人物、沒有文字。橫式 4:3，1600×1200。
-> Matte clay-textured 3D children's game scene, slightly high front view. A tunnel entrance at the side of a secret volcano base: grey-blue metal walls, glowing orange pipes and rivets, the same base as the reference images. A rail track runs from the front of the image into an arched rock tunnel; a row of small warm yellow lamps hangs inside the tunnel, getting darker deeper in. On the track sits **one** cute old mine cart: a round chubby riveted metal tub with orange trim and four small iron wheels, empty, big enough for three small kids; next to it a **lever with a red handle**. A few wooden crates and coiled pipes are stacked by the wall (base materials). Leave open flat metal floor in the front and on the left and right. Warm and adventurous, not scary. No characters, no text. Landscape 4:3, 1600×1200.
+檔名：`tunnel_garage`。請附 `images/fire/task/base_core.webp`（基地核心）和 `images/fire/map/scene04.webp` 當參考，要看得出是同一個基地；也可以附一張遊戲裡快車的截圖當車子參考。
+> 霧面黏土質感的 3D 兒童遊戲場景，稍微俯視的正面視角。火山秘密基地裡的地下車庫：灰藍色金屬牆和地板、發光的橘色管線、黃黑警示條紋的鋼架拱門、天花板一排暖黃色燈條，和參考圖同一個基地。畫面中間偏後是一個圓拱形的天然岩石隧道口，往火山裡面延伸、越往裡越暗。隧道口前面停著**一台**可愛圓潤的全封閉越野快車（車尾朝向畫面）：**橘色車身、奶油色車頂、深色車窗**、黑色輪拱和保險桿、車頂行李架上一排小燈、天線上一面小黃旗、車尾掛著備胎、四個粗粗的越野輪胎。牆邊有工具箱、木箱和捲起來的管子。畫面前方和左右兩邊留出平坦的金屬地板空地。溫暖、有冒險感，不可怕。沒有人物、沒有文字。橫式 4:3，1600×1200。
+> Matte clay-textured 3D children's game scene, slightly high front view. An underground garage inside a secret volcano base: grey-blue metal walls and floor, glowing orange pipes, steel archways with yellow-black hazard stripes, a row of warm yellow light strips on the ceiling, the same base as the reference images. In the middle back, a round natural rock tunnel entrance leading deeper into the volcano, getting darker inside. In front of the tunnel stands **one** cute rounded fully-enclosed off-road car (rear facing the viewer): **orange body, cream roof, dark windows**, black wheel arches and bumpers, a roof rack with a row of small lights, a small yellow flag on an antenna, a spare tire on the back, four chunky off-road tires. Tool boxes, wooden crates and coiled pipes along the walls. Leave open flat metal floor in the front and on the left and right. Warm and adventurous, not scary. No characters, no text. Landscape 4:3, 1600×1200.
 
 ## 2. 村莊廣場場景（2 張，第 2 天 D、E）
 請附 `images/fire/map/scene01.webp`（港口村莊地圖）當參考：白牆、暖橘色屋頂、石板路、熔岩石燈籠、廣場中間的團結火堆，要看得出是同一個村莊。
@@ -77,7 +77,7 @@
 ## 交件清單
 | 檔名 | 類型 | 尺寸 |
 |---|---|---|
-| mine_tunnel | 場景 | 1600×1200 |
+| tunnel_garage | 場景 | 1600×1200 |
 | village_plaza | 場景 | 1600×1200 |
 | village_plaza_smoke | 場景（改圖） | 1600×1200 |
 | otis_talk、otis_smile | 角色，白底 | 2000×2000 |
