@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.03-327';
+  var APP_VERSION = '2026.12.03-328';
   var store;
   try {
     store = new CGP.Store();
@@ -2445,7 +2445,7 @@
       else await hopAlong(child, res.path);
       if (ev && ev.extraPath && ev.extraPath.length) {
         var cu = cartUI(store.getPlayer(childId).island);
-        if (ev.cart) await cartBoard(cu.text(ev.extraPath.length), cu);   // 機會卡礦車（木島藤蔓）：按「上車！」才出發
+        if (ev.cart) await cartBoard(ev.flyOver ? cu.text(ev.extraPath.length - 1) + '還會帶你飛過前面的危險格，多前進 1 格！' : cu.text(ev.extraPath.length), cu);   // 2026-12-03 家長：落點是危險格就飛過去   // 機會卡礦車（木島藤蔓）：按「上車！」才出發
         toast((ev.shielded ? '' : cu.icon + ' ') + ev.text.split('\n')[0], 'pos');   // 礦車或防護罩推開路障
         await sleep(400);
         await hopAlong(child, ev.extraPath);

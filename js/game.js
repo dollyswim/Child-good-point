@@ -805,6 +805,12 @@
           lines.push(T.cart);
           ev.extraPath = ev.extraPath.concat(this._advance(childId, 2));
           cart = true;
+          // 2026-12-03 家長：熱氣流剛好落在危險格（火島第 57→59 格）會又被退 2 格，前後矛盾 → 熱氣流帶你飛過去，多前進 1 格
+          var landT = this.getBoard(childId).tiles[p.pos];
+          if (landT.type === 'hazard') {
+            var over = this._advance(childId, 1);
+            if (over.length) { ev.extraPath = ev.extraPath.concat(over); ev.flyOver = true; lines.push(T.flyOver || '熱氣流帶你飛過危險區，多前進 1 格！'); }
+          }
         } else if (c === 1 || (c === 0 && depth >= 1)) {
           ev.stars += 2; this._ledger(childId, 2, T.oreLedger); lines.push(T.ore);
         } else if (c === 2) {
