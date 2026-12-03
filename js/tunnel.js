@@ -353,20 +353,21 @@
       play: function (name) {
         if (!ctx) return;
         // 8-bit 風格的原創音效（2026-12-03 家長：每種事件不同音效）
-        if (name === 'jump') tone(330, 0.16, 'square', 0.035, 880);
-        else if (name === 'star') { tone(1319, 0.07, 'square', 0.04); tone(1760, 0.07, 'square', 0.04, null, 0.06); tone(2093, 0.16, 'triangle', 0.06, null, 0.12); }
+        if (name === 'jump') tone(330, 0.16, 'square', 0.08, 880);
+        else if (name === 'go') [[392, 0], [523, 0.12], [659, 0.24], [784, 0.36]].forEach(function (n) { tone(n[0], n[1] === 0.36 ? 0.3 : 0.1, 'square', 0.08, null, n[1]); });   // 出發
+        else if (name === 'star') { tone(1319, 0.07, 'square', 0.09); tone(1760, 0.07, 'square', 0.09, null, 0.06); tone(2093, 0.16, 'triangle', 0.14, null, 0.12); }
         else if (name.indexOf('guide') === 0) {   // 引路標記：連續碰到，一個音接一個音彈出童謠旋律（2026-12-03 家長）
           var st = parseInt(name.slice(5), 10) || 0, tune = TUNES[TUNE];
-          tone(tune[st % tune.length], 0.14, 'triangle', 0.07); tone(tune[st % tune.length] * 2, 0.06, 'square', 0.012);
+          tone(tune[st % tune.length], 0.15, 'triangle', 0.17); tone(tune[st % tune.length] * 2, 0.07, 'square', 0.03);
         }
         else if (name === 'hit') { noise(0.22, 0.25, 500); tone(140, 0.2, 'sine', 0.08, 70); }
         else if (name === 'knock') { noise(0.18, 0.2, 900); tone(500, 0.15, 'square', 0.04, 900); }
         else if (name === 'fall') tone(420, 0.45, 'sine', 0.07, 110);
         else if (name === 'shield') { tone(600, 0.35, 'sine', 0.05, 1400); tone(900, 0.35, 'sine', 0.03, 1800, 0.05); }
-        else if (name === 'power') [392, 523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.07, 'square', 0.035, null, i * 0.045); });
-        else if (name === 'chest') { [523, 659, 784].forEach(function (f, i) { tone(f, 0.09, 'square', 0.04, null, i * 0.08); }); tone(1047, 0.4, 'triangle', 0.07, null, 0.26); }
-        else if (name === 'win') [[523, 0], [659, 0.12], [784, 0.24], [659, 0.36], [784, 0.48], [1047, 0.6]].forEach(function (n) { tone(n[0], n[1] === 0.6 ? 0.45 : 0.11, 'square', 0.035, null, n[1]); });
-        else if (name === 'lane') tone(520, 0.04, 'triangle', 0.02);
+        else if (name === 'power') [392, 523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.07, 'square', 0.08, null, i * 0.045); });
+        else if (name === 'chest') { [523, 659, 784].forEach(function (f, i) { tone(f, 0.09, 'square', 0.09, null, i * 0.08); }); tone(1047, 0.4, 'triangle', 0.16, null, 0.26); }
+        else if (name === 'win') [[523, 0], [659, 0.12], [784, 0.24], [659, 0.36], [784, 0.48], [1047, 0.6]].forEach(function (n) { tone(n[0], n[1] === 0.6 ? 0.45 : 0.11, 'square', 0.08, null, n[1]); });
+        else if (name === 'lane') tone(520, 0.05, 'triangle', 0.06);
       },
       stop: function () { if (ctx) { try { ctx.close(); } catch (e) { /* 已關閉 */ } ctx = null; } }
     };
@@ -616,14 +617,15 @@
           c.fillStyle = g; c.fillRect(0, 0, n, n);
         })
       };
-      TEX.plaza = TEX.rock.clone(); TEX.plaza.needsUpdate = true; disposables.push(TEX.plaza);
-      TEX.rockObj = TEX.rock.clone(); TEX.rockObj.needsUpdate = true; disposables.push(TEX.rockObj);   // 岩石、大石塊、石台保留程式畫的岩石紋（岩壁的美術圖是石牆，用在石頭上會像磚塊）
-      function artOverride(tex, url) {   // 美術貼圖到了：換掉程式畫的圖（換圖片內容，重複方式不變）
-        if (!url) return; var im = new Image();
-        im.onload = function () { tex.image = im; tex.needsUpdate = true; }; im.src = url;
+      // 美術貼圖（2026-12-03 修正）：每張各自載入成獨立的貼圖（不能用 clone 共用圖片來源，否則後載入的會蓋掉前一張）；載入失敗就用程式畫的
+      TEX.rockObj = TEX.rock;   // 岩石、大石塊、石台保留程式畫的岩石紋（岩壁的美術圖是石牆，用在石頭上會像磚塊）
+      function artTex(url, fallback) {
+        if (!url) return fallback;
+        var t = new T.TextureLoader().load(url, undefined, undefined, function () { t.image = fallback.image; t.needsUpdate = true; });
+        t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.copy(fallback.repeat); disposables.push(t); return t;
       }
-      artOverride(TEX.dirt, TEX_ART.road); artOverride(TEX.rock, TEX_ART.wall); artOverride(TEX.lava, TEX_ART.lava); artOverride(TEX.plaza, TEX_ART.plaza);
-      TEX.lava2 = TEX.lava.clone(); TEX.lava2.needsUpdate = true; disposables.push(TEX.lava2);
+      TEX.dirt = artTex(TEX_ART.road, TEX.dirt); TEX.wall = artTex(TEX_ART.wall, TEX.rock); TEX.plaza = artTex(TEX_ART.plaza, TEX.rock);
+      TEX.lava2 = artTex(TEX_ART.lava, TEX.lava); TEX.lava = artTex(TEX_ART.lava, TEX.lava);
       function ribbon(pos, uv, col, idx) {   // 建立帶 UV／顏色的網格
         var g = geo(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
         if (col) g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
@@ -684,7 +686,7 @@
             var a = (k - 1) * (M + 1) + j2, b = k * (M + 1) + j2; idx.push(a, b, a + 1, a + 1, b, b + 1);
           }
         }
-        scene.add(new T.Mesh(ribbon(pos, uv, col, idx), mat({ vertexColors: true, map: TEX.rock, side: T.DoubleSide })));
+        scene.add(new T.Mesh(ribbon(pos, uv, col, idx), mat({ vertexColors: true, map: TEX.wall, side: T.DoubleSide })));
         // 出口兩旁的地面：深色火山土＋一塊塊苔蘚（廣場附近壓平）
         var gp = [], gc = [], gi = [], n = 0, from = CFG.zones[3].to * L + 22;
         for (var s2 = from; s2 <= L + 40; s2 += 3) {
@@ -1501,7 +1503,7 @@
       el.insertAdjacentHTML('beforeend', '<div class="tg-card start" data-testid="tunnel-start"><h2>🚙 火山隧道快車</h2><p>' + (story ? '跟洛洛和伊格尼一起，穿過火山回到村莊！' : '閃過障礙、收集星星，安全抵達村莊！') + '</p>' +
         '<p class="small">左右推搖桿換跑道，往上推跳躍' + (story ? '' : '；有 3 顆愛心') + (course.mode === 'king' ? '<br>👑 王者挑戰：車速 1.5 倍、障礙更密、只有跳躍箭頭' : '') + '</p><button type="button" data-start>出發！</button></div>');
       el.querySelector('[data-start]').onclick = function () {
-        el.querySelector('.tg-card.start').remove(); snd.start(); S.state = 'PLAYING'; if (story) tip(TUT[0]);
+        el.querySelector('.tg-card.start').remove(); snd.start(); snd.play('go'); S.state = 'PLAYING'; if (story) tip(TUT[0]);
       };
       raf = requestAnimationFrame(loop);
     });
