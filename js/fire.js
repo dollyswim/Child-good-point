@@ -508,7 +508,7 @@
       el.className = 'fire-village fire-core'; el.id = 'fire-core'; el.setAttribute('aria-label', '秘密基地的火箭');
       el.innerHTML = '<div class="fv-box"><div class="fv-scene fc-scene" style="background-image:url(' + CORE.bg + ')">' +
         '<img class="fc-fit" id="fc-fit" src="' + VILLAGE.block + '" alt="" hidden draggable="false">' +
-        '<img class="fc-dd" id="fc-dd" src="' + FIRE_NPC.ddLead + '" alt="咚咚" draggable="false">' +
+        '<img class="fc-dd" id="fc-dd" src="' + FIRE_NPC.ddLead + '" alt="咚咚" hidden draggable="false">' +
         '<img class="fc-igni" id="fc-igni" src="' + IGNI.annoyed + '" alt="發明家" draggable="false">' +
         '<div class="fc-close" id="fc-close" hidden><img src="' + IGNI.rage + '" alt="伊格尼的表情" draggable="false"></div>' +
         '<div class="fc-thermo" id="fc-thermo" hidden><div class="fc-bar"><i class="fc-mark" id="fc-mark"></i></div>' +
@@ -523,6 +523,7 @@
           var cimg = el.querySelector('#fc-close img'); if (cimg.getAttribute('src') !== IGNI[k]) cimg.src = IGNI[k];
         },
         dd: function (k) { dd.src = FIRE_NPC['dd' + k]; },
+        ddLine: function (img) { if (DD_IMGS.indexOf(img) >= 0) { dd.src = img; dd.hidden = false; } else dd.hidden = true; },   // 2026-12-03 家長：咚咚輪到牠才出現
         say: function (t) { say.textContent = t || ''; },
         shake: function () { if (A.reduceMotion) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); },
         // 2026-12-01 家長：伊格尼太小看不清表情 → 情緒溫度計出現時，伊格尼改成半身大特寫放在畫面中間偏右
@@ -841,6 +842,7 @@
       var p = store.getPlayer(child.id), me = WHO.me(child), lolo = WHO.lolo, ig = WHO.igni;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
       var V = coreStage();
+      function talkSeq(arr) { return A.talkSeq(arr.map(function (L) { return Object.assign({}, L, { onShow: function () { V.ddLine(L.img); } }); })); }   // 咚咚輪到牠才出現
       var step = (p.fire && p.fire.d1) || 0;
       function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd1', n); }
       try {
@@ -1142,6 +1144,7 @@
       if (first) toast('⭐ 完成「' + GAME.STORIES.igniDay2.name + '」：+' + GAME.STORY_STARS + ' 能量星星、🎲 神奇骰子 ×1', 'pos');
       if (!oneDay) toast('🚪 今天的劇情冒險完成了！下次出發穿過祖傳石門', 'pos');
     }
+    var GATE_OUTLINE = '50,64 49.7,40 50.4,30 52.3,21 55.5,15.5 60.5,9.6 65.5,7.8 70.5,8.4 74,10.5 78.5,14.3 81.8,19 83.6,26 83.6,48 83.2,69.5';
     /** G：點石門後跳出一個按鈕「傳送到火箭發射基地」（2026-12-03 家長：原本的 100 格虛擬地圖改成一個按鈕） */
     function gatePick(V) {
       return new Promise(function (resolve) {
@@ -1169,7 +1172,7 @@
       var ITEMS = [{ id: 'stop', label: '確認火箭已經停機', done: '控制台的燈變成綠色了' }, { id: 'tape', label: '把危險的地方圍起來', done: '拉起黃黑色的隔離線' }, { id: 'gear', label: '大家戴好手套和護目鏡', done: '裝備都戴好了' }];
       return new Promise(function (resolve) {
         V.say('👆 一項一項點，做完安全檢查！');
-        V.play.innerHTML = '<i class="fs5-lamp" id="fs5-lamp"></i><i class="fs5-tape" id="fs5-tape"></i><span class="fs5-gear" id="fs5-gear">🧤🥽</span>';
+        V.play.innerHTML = '<i class="fs5-lamp" id="fs5-lamp"></i><i class="fs5-tape" id="fs5-tape"></i><span class="fs5-gear" id="fs5-gear">✅ 🧤 手套 🥽 護目鏡 戴好了</span>';
         V.pad.innerHTML = '<ul class="fs5-check" data-testid="fs5-check">' + ITEMS.map(function (it) { return '<li><button type="button" data-chk="' + it.id + '" data-testid="fs5-chk-' + it.id + '"><i>☐</i>' + it.label + '</button></li>'; }).join('') + '</ul>';
         var left = ITEMS.length;
         V.pad.querySelector('ul').onclick = function (e) {
@@ -1200,7 +1203,9 @@
           await talk([line(otis('Smile'), '石門充好能量了。去吧，我在這裡等你們回來。'), line(ig('calm', true), '謝謝你，奧提斯爺爺。我們會好好愛惜它。')]);
           await new Promise(function (r) {
             V.say('👆 點發光的石門！');
-            V.play.innerHTML = '<button type="button" class="fs5-gate" data-testid="fs5-gate" aria-label="發光的祖傳石門"></button>';
+            // 2026-12-03 家長：外框照著石門的輪廓（座標是場景的 %，量 gate_glow.webp 的石塊外緣）
+            V.play.innerHTML = '<svg class="fs5-gate" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="' + GATE_OUTLINE + '"></polygon></svg>' +
+              '<button type="button" class="fs5-gate-hit" data-testid="fs5-gate" aria-label="發光的祖傳石門" style="clip-path:polygon(' + GATE_OUTLINE.split(' ').map(function (p) { var q = p.split(','); return q[0] + '% ' + q[1] + '%'; }).join(',') + ')"></button>';
             V.play.querySelector('button').onclick = function () { V.play.innerHTML = ''; V.say(''); r(); };
           });
           await gatePick(V);
