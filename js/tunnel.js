@@ -103,6 +103,11 @@
       return { span: 13, items: others(f).map(function (l) { return { k: 'rock', lane: l, s: s, len: 2 }; }).concat([{ k: 'crack', lane: f, s: s + 10, len: 3 }]),
         arrows: others(f).map(function (l) { return { dir: away(l, f), lane: l, s: s - 24 }; }).concat([{ dir: 'j', lane: f, s: s + 2 }]), slots: [{ lane: f, s: s + 11.5, h: 2.1 }] };
     },
+    shieldShow: function (r, s) {   // 2026-12-03 家長：防護罩示範——吃到防護罩後同一條跑道兩顆石頭，第二顆後面藏星星（其他兩條跑道空著）
+      var a = pick(r, LANES);
+      return { span: 26, items: [{ k: 'rock', lane: a, s: s + 12, len: 2, show: true }, { k: 'rock', lane: a, s: s + 22, len: 2, show: true }],
+        arrows: [], slots: [{ lane: a, s: s + 25.6, h: 0.9 }], shield: { lane: a, s: s }, mustStar: true };
+    },
     combo: function (r, s) {   // 先閃岩石，再跳柵欄（或再換跑道）
       var f = pick(r, LANES), ob = others(f);
       return { span: 20, items: ob.map(function (l) { return { k: 'rock', lane: l, s: s, len: 2 }; }).concat([{ k: 'fence', lane: f, s: s + 20, len: 0.6 }]),
@@ -126,13 +131,14 @@
     mode = MODES[mode] ? mode : 'challenge';
     var story = mode === 'story', king = mode === 'king', r = rng(story ? 7 : (seed == null ? Date.now() : seed));
     var L = CFG.length, chestS = Math.round(L * CFG.chestAt), endS = chestS - 40;
-    var items = [], arrows = [], patterns = [], last = '';
+    var items = [], arrows = [], patterns = [], last = '', shown = false;
     var s = Math.round(L * CFG.zones[0].to) + 25;
     while (s < endS) {
       var z = zoneAt(s).id; if (z === 'garage' || z === 'exit') { s += 10; continue; }
       var pool = POOLS[mode][z], name;
       do { name = pick(r, pool); } while (name === last && pool.length > 1 && r() < 0.8);
       if (DOUBLE[last] && DOUBLE[name]) name = pick(r, SINGLES[z]);   // 2026-12-02 家長：兩組「一行 2 個障礙」不連著出現，中間穿插 1 個障礙
+      if (z === 'lava' && !shown) { name = 'shieldShow'; shown = true; }   // 每趟一段防護罩示範（進岩漿湖的第一組）
       var p = PATTERNS[name](r, s);
       if (s + p.span > endS) break;
       p.name = name; p.s = s; p.zone = z; patterns.push(p); last = name;
@@ -146,6 +152,7 @@
       if (z === 'garage') { for (var g = 0; g < want; g++) stars.push({ id: 's' + (id++), lane: 0, s: 45 + g * 20, h: 0.9, zone: z }); return; }
       var cand = patterns.filter(function (p) { return p.zone === z; }).slice();
       for (var k = cand.length - 1; k > 0; k--) { var j = Math.floor(r() * (k + 1)), t = cand[k]; cand[k] = cand[j]; cand[j] = t; }
+      cand.sort(function (a, b) { return (b.mustStar ? 1 : 0) - (a.mustStar ? 1 : 0); });   // 防護罩示範的星星一定放
       cand.slice(0, want).forEach(function (p) { var sl = p.slots[0]; stars.push({ id: 's' + (id++), lane: sl.lane, s: sl.s, h: sl.h, zone: z }); });
       for (var m = cand.length; m < want; m++) {   // 這區的障礙組合不夠：放在區域中間的空路上
         var zs = Math.round(L * (zoneFrom(z) + 0.02 + 0.03 * m));
@@ -166,15 +173,18 @@
       var a = p.s + p.span + 5, b = (patterns[i + 1] ? patterns[i + 1].s : endS) - 5, mid = (a + b) / 2;
       if (b - a >= 8 && mid < limit) gaps.push(mid);
     });
-    var want = story ? 4 : 5, kinds = story ? ['slow', 'shield', 'fly', 'boost'] : POWER_KINDS.slice();
-    if (!story) { for (var q = kinds.length - 1; q > 0; q--) { var w2 = Math.floor(r() * (q + 1)), t2 = kinds[q]; kinds[q] = kinds[w2]; kinds[w2] = t2; } kinds.push(pick(r, POWER_KINDS)); }
     var powers = [];
+    patterns.forEach(function (p) { if (p.shield) powers.push({ id: 'ps', kind: 'shield', lane: p.shield.lane, s: p.shield.s, show: true }); });   // 示範區的防護罩
+    var want = (story ? 4 : 5) - powers.length, kinds = story ? ['slow', 'fly', 'boost'] : ['boost', 'slow', 'fly'];
+    if (!story) { for (var q = kinds.length - 1; q > 0; q--) { var w2 = Math.floor(r() * (q + 1)), t2 = kinds[q]; kinds[q] = kinds[w2]; kinds[w2] = t2; } kinds.push(pick(r, POWER_KINDS)); }
+    if (!powers.length) kinds = story ? ['slow', 'shield', 'fly', 'boost'] : POWER_KINDS.concat([pick(r, POWER_KINDS)]);   // 沒有示範區（理論上不會）就照舊
     for (var pk = 0; pk < want && gaps.length; pk++) {
       var gs = gaps[Math.min(gaps.length - 1, Math.floor((pk + 0.5) * gaps.length / want))];
       if (powers.some(function (x) { return x.s === gs; })) continue;
       var lanes = LANES.slice().sort(function () { return r() - 0.5; }).filter(function (l) { return !stars.some(function (st) { return st.lane === l && Math.abs(st.s - gs) < 5; }); });
       powers.push({ id: 'p' + pk, kind: kinds[pk], lane: lanes.length ? lanes[0] : 0, s: gs });
     }
+    powers.sort(function (a, b) { return a.s - b.s; });
     items.forEach(function (it, i) { it.id = 'o' + i; });
     var out = { mode: mode, items: items, arrows: arrows, stars: stars, chest: chest, powers: powers, patterns: patterns, length: L };
     out.guides = king ? [] : buildGuides(out);   // 王者挑戰版不放引路標記（大人難度）
@@ -189,13 +199,16 @@
   var GUIDE_GAP = 3.5;
   function buildGuides(c) {
     var rows = [];
-    c.items.slice().sort(function (a, b) { return a.s - b.s; }).forEach(function (it) {
+    c.items.filter(function (it) { return !it.show; }).sort(function (a, b) { return a.s - b.s; }).forEach(function (it) {
       var row = rows[rows.length - 1];
       if (row && Math.abs(it.s - row.s) < 1.5) { row.blocked[it.lane] = 1; row.end = Math.max(row.end, it.s + it.len); }
       else { var b = {}; b[it.lane] = 1; rows.push({ s: it.s, end: it.s + it.len, blocked: b }); }
     });
+    (c.powers || []).forEach(function (pw) { if (pw.show) rows.push({ s: pw.s, end: pw.s, blocked: {}, force: pw.lane }); });   // 防護罩示範：帶到防護罩那條跑道
+    rows.sort(function (a, b) { return a.s - b.s; });
     var lane = 0, changes = [], jumps = [];
     rows.forEach(function (r) {
+      if (r.force != null) { if (r.force !== lane) { changes.push({ s: r.s, from: lane, to: r.force }); lane = r.force; } return; }
       var free = LANES.filter(function (l) { return !r.blocked[l]; });
       if (!free.length) { jumps.push(r); return; }
       if (!r.blocked[lane]) return;
@@ -220,6 +233,7 @@
     for (var s = 28; s < end; s += GUIDE_GAP) {
       var lat = latAt(s), h = hAt(s);
       var near = c.stars.concat(c.powers || []).some(function (x) { return Math.abs(x.s - s) < 2.6 && Math.abs(x.lane * CFG.lane - lat) < 1.2; });
+      if (c.items.some(function (o) { return o.show && s > o.s - 6 && s < o.s + o.len + 1 && Math.abs(o.lane * CFG.lane - lat) < 1.3; })) near = true;   // 示範石頭前後留空，看得清楚
       var onObs = c.items.some(function (o) { return Math.abs(o.lane * CFG.lane - lat) < 1.3 && s > o.s - 1.5 && s < o.s + o.len + 1.5 && (o.k === 'rock' || o.k === 'steam' || h < 0.9); });
       if (!near && !onObs) out.push({ s: s, lat: lat, h: h });
     }
@@ -1251,7 +1265,11 @@
           if (st.got) return;
           if (Math.abs(S.s - st.s) < 1.4 && Math.abs(S.lat - st.lane * CFG.lane) < 1.3 && (flying || Math.abs((cy + 0.9) - st.h) < 1.0)) { st.got = true; st.sp.visible = false; S.starsGot++; hud(); pop(st.sp.position); snd.play('star'); }
         });
-        for (var gi = guideFrom; gi < guides.length && guides[gi].s < S.s + 2; gi++) {   // 碰到引路標記：消失＋叮（連續碰到音越來越高；不算獎勵）
+        if (story && !S.shieldHint) {   // 主線版：快到防護罩示範區前，洛洛先提醒
+          var spw = powers.filter(function (x) { return x.show; })[0];
+          if (spw && S.s > spw.s - 40 && S.s < spw.s) { S.shieldHint = true; lolo(['前面有防護罩！吃到就能把石頭撞飛喔！']); }
+        }
+                for (var gi = guideFrom; gi < guides.length && guides[gi].s < S.s + 2; gi++) {   // 碰到引路標記：消失＋叮（連續碰到音越來越高；不算獎勵）
           var gd = guides[gi]; if (gd.got) continue;
           if (Math.abs(S.s - gd.s) < 1.3 && Math.abs(S.lat - gd.lat) < 1.2 && (flying || Math.abs((cy + 0.5) - gd.h) < 1.0)) {
             gd.got = true; guideStreak = S.time - guideLast < 1.3 ? guideStreak + 1 : 0; guideLast = S.time; S.guidesGot++; snd.play('guide' + guideStreak);
@@ -1270,6 +1288,7 @@
         snd.play(pw.kind === 'shield' ? 'shield' : 'power');
         if (pw.got !== undefined) { pw.got = true; pw.sp.visible = false; pop(pw.sp.position); }
         var P = POWERS[pw.kind]; S.fx[pw.kind] = P.secs; S.powersGot++;
+        if (pw.show) { var t1 = '🛡️ 防護罩！前面的石頭直接撞過去！'; tip(t1); setTimeout(function () { if ($('.tg-tip').textContent === t1) tip(''); }, 2200 / Math.max(1, debug.timeScale)); return; }
         if (pw.kind === 'fly') { S.jumpT = -1; S.y = 0; }
         tip(P.tip); var t0 = P.tip; setTimeout(function () { if ($('.tg-tip').textContent === t0) tip(''); }, 1300 / Math.max(1, debug.timeScale));
       }
