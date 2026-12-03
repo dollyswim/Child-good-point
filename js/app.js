@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.03-316';
+  var APP_VERSION = '2026.12.03-317';
   var store;
   try {
     store = new CGP.Store();
@@ -1226,7 +1226,7 @@
       spots: {
         otis: { type: 'fire', hide: true, guide: [0, 0], cam: [-260, -40], hint: '' },   // 鏡頭對準第 5 格左邊那棟房子的藍門（奧提斯從那裡探頭）
         farm: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '米斯', img: 'images/fire/npc/mis_worried.webp', iw: 640, ih: 640, w: 90 }, hint: '農夫米斯好像很煩惱……走到第 30 格看看！' },
-        dongdong: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '岩石巨怪', img: 'images/fire/npc/dongdong_stack.webp', iw: 640, ih: 640, w: 130 }, hint: '峭壁上有個大大的身影在堆石頭……走到第 55 格看看！' },
+        dongdong: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '岩石巨怪', img: 'images/fire/npc/dongdong_stack.webp', iw: 640, ih: 640, w: 240 },   // 2026-12-03 家長：火山峭壁的岩石巨怪也放大（同第 55 格完成後的咚咚 240） hint: '峭壁上有個大大的身影在堆石頭……走到第 55 格看看！' },
         igniDay1: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '有人在忙', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '前面的大房間好像有人在忙……走到第 80 格看看！' },
         // 2026-12-03 第 5 批：第 80 格第 2、3 天（同一格；伊格尼在基地等你）
         igniDay2: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼準備好下山道歉了，點我出發！' },
