@@ -37,6 +37,9 @@
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
 
+### 2026-12-03：蒸氣閥美術圖換上（家長，版本 2026.12.03-326）
+- `art_inbox/fire/tiles/hazard_steam.jpg` → `images/fire/tiles/hazard_steam.webp`（256，只去與外框相連的白底；轉輪縫隙的封閉白色保留），加進 `HAZARD_ART`；不放 SHELL。
+
 ### 2026-12-03：手機長按不跳複製圖片選單（家長，版本 2026.12.03-325）
 - 深呼吸要按住泡泡，手機會跳「複製圖片」。`js/app.js` 全域 `contextmenu`：#app 外的遊戲全螢幕層、圖片、按鈕、大地圖一律擋掉；`css/style.css` 末段加 `-webkit-touch-callout: none` 與按鈕不可選字。輸入框、家長頁文字照常可選。
 
@@ -126,7 +129,7 @@
 
 ### 2026-11-30：格子換成各地圖色系、火島危險格圖示（家長決定，版本 2026.12.03-324）
 - 一般格、危險格的石板改用 `images/tiles/slab/<區域>.webp`（16 張；用石板圖依各地圖格子底下的路面顏色重新上色，再提亮 18%）；事件格（寶箱、機會、命運、小遊戲…）維持原本的顏色。金島 4 張在 SHELL，其他島第一次用到才下載。
-- 火島危險格圖示：第 59 格落石＝`images/fire/tiles/hazard_rock.webp`（熔岩跳跳路的落石）；岩漿流過的第 27、44、76 格＝`hazard_lava.webp`（岩漿紋理做的岩漿池）；第 86 格蒸氣閥暫用 ♨️（美術圖待交）。
+- 火島危險格圖示：第 59 格落石＝`images/fire/tiles/hazard_rock.webp`（熔岩跳跳路的落石）；岩漿流過的第 27、44、76 格＝`hazard_lava.webp`（岩漿紋理做的岩漿池）；第 86 格蒸氣閥＝`hazard_steam.webp`（v326 換上，原 ♨️ 留作備用）。
 
 ### 2026-11-30：火島 S3、S4 正式地圖換上（版本 2026.12.03-324）
 - 4 張場景都是 Codex 正式圖與正式座標（`data/fire/fire_scene0N_coordinates.json` → `tools/gen_board_fire.py` → `js/board-fire.js`）；草圖 draft03／draft04 已刪。審查紀錄 `docs/fire/MAP_A_REVIEW.md`。

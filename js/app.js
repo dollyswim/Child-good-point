@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.03-325';
+  var APP_VERSION = '2026.12.03-326';
   var store;
   try {
     store = new CGP.Store();
@@ -1019,7 +1019,7 @@
   var SLAB_REGIONS = ['gold-01', 'gold-02', 'gold-03', 'gold-04', 'wood-01', 'wood-02', 'wood-03', 'wood-04', 'water-01', 'water-02', 'water-03', 'water-04', 'fire-01', 'fire-02', 'fire-03', 'fire-04'];
   var TILE_EMOJI = { hazard: '🌋' };   // 2026-11-28 火島熔岩危險格（圖到之前）
   // 2026-11-30 家長：火島危險格依種類換圖示（第 59 格落石＝石頭；岩漿流過的格子＝岩漿）；蒸氣閥（第 86 格）見 HAZARD_EMOJI
-  var HAZARD_ART = { rockfall: 'images/fire/tiles/hazard_rock.webp', 'lava-stream': 'images/fire/tiles/hazard_lava.webp', 'lava-fissure': 'images/fire/tiles/hazard_lava.webp', 'lava-fountain': 'images/fire/tiles/hazard_lava.webp' };
+  var HAZARD_ART = { rockfall: 'images/fire/tiles/hazard_rock.webp', 'lava-stream': 'images/fire/tiles/hazard_lava.webp', 'lava-fissure': 'images/fire/tiles/hazard_lava.webp', 'lava-fountain': 'images/fire/tiles/hazard_lava.webp', 'steam-valve': 'images/fire/tiles/hazard_steam.webp' };   // 2026-12-03 家長美術圖：蒸氣閥噴熱氣
   // 2026-12-03 家長：蒸氣閥（第 86 格）改成噴熱氣的 ♨️（美術圖 images/fire/tiles/hazard_steam.webp 到貨後加進 HAZARD_ART 就會換上）
   var HAZARD_EMOJI = { 'steam-valve': '♨️' };
   function tileArt(type, cls, tile) {
