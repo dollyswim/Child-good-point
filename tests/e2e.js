@@ -1602,7 +1602,7 @@ async function main() {
     await q.click('[data-testid=fs5-gate]');
     await q.waitForSelector('[data-testid=fs5-cell-80]'); await shot('grid');
     assert.equal(await q.locator('.fs5-grid button').count(), 1, '只有第 80 格可以點');
-    await q.click('[data-testid=fs5-cell-80]');
+    await q.locator('[data-testid=fs5-cell-80]').dispatchEvent('click');   // 發光格一直在放大縮小（Playwright 會等它停）
     await talkUntil('[data-testid=fs5-check]');
     assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'base_core', '傳送到基地');
     assert.ok(log.includes('魯莫：是我把猜的事說成真的，害你被趕走。對不起。'));
