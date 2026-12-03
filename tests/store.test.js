@@ -3830,6 +3830,11 @@ test('火山隧道快車（2026-12-02 原型）：路線一定有路走、星星
   assert.deepEqual([T.MODES.challenge.name, T.MODES.king.name, T.MODES.king.speed], ['一般挑戰版', '王者挑戰版', 1.5]);
   // 2026-12-02 家長：「一行 2 個障礙」的組合不連著出現，中間穿插 1 個障礙（validateCourse 也檢查兩排距離）
   ['story', 'challenge', 'king'].forEach(m => { for (let sd = 1; sd <= 200; sd++) { const ps = T.buildCourse(m, sd).patterns; for (let i = 1; i < ps.length; i++) assert.ok(!(T.DOUBLE[ps[i].name] && T.DOUBLE[ps[i - 1].name]), m + ' ' + sd + '：' + ps[i - 1].name + '→' + ps[i].name); } });
+  // 引路標記（2026-12-03）：沿建議路線、不壓岩石蒸氣（validateCourse 檢查）、星星道具附近不放；王者版沒有；左右箭頭拿掉只留跳躍箭頭
+  ['story', 'challenge'].forEach(m => [1, 2, 3].forEach(sd => { const c = T.buildCourse(m, sd); assert.ok(c.guides.length > 120, m + ' 標記夠多：' + c.guides.length);
+    assert.ok(c.arrows.every(a => a.dir === 'j'));
+    c.guides.forEach(g => assert.ok(!c.stars.some(x => Math.abs(x.s - g.s) < 2.6 && Math.abs(x.lane * T.CFG.lane - g.lat) < 1.2), '星星附近不放')); }));
+  assert.equal(T.buildCourse('king', 1).guides.length, 0);
   // 道具（2026-12-02）：主線 4 個四種各一；挑戰版 5 個；寶箱前 130 公尺內沒有道具；不和障礙重疊（validateCourse 已檢查）
   assert.deepEqual(T.buildCourse('story').powers.map(p => p.kind).sort(), ['boost', 'fly', 'shield', 'slow']);
   [1, 2, 3].forEach(sd => ['challenge', 'king'].forEach(m => { const c = T.buildCourse(m, sd); assert.equal(c.powers.length, 5); assert.ok(c.powers.every(p => p.s < c.chest.s - 130)); }));

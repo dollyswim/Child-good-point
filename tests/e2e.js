@@ -1047,6 +1047,7 @@ async function main() {
     await q.waitForSelector('[data-testid=tunnel-start]', { timeout: 20000 });
     await q.click('[data-start]');
     assert.equal(await q.locator('.tg-hearts').count(), 0, '主線版沒有愛心');
+    assert.ok((await q.evaluate(() => window.__tunnelDebug.state)).guides > 100, '沿路有引路標記');
     assert.match(await q.locator('.tg-tip').innerText(), /往左推/, '主線版有操作教學');
     // 2026-12-02 家長：搖桿停在左／右側就一直換跑道（不用來回推）
     const sb = await q.locator('.tg-stick').boundingBox(), cx = sb.x + sb.width / 2, cy = sb.y + sb.height / 2;

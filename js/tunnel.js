@@ -159,7 +159,7 @@
       arrows.push({ dir: 'j', lane: 0, s: chestS - 8 });
       chest = { id: 'c0', lane: 0, s: chestS + 1.75, h: 2.1, trenchEnd: chestS + 3.5, kind: king ? 'mystery' : 'chest' };
     }
-    if (king) arrows = arrows.filter(function (a) { return a.dir === 'j'; });   // 王者：只在要跳的地方有箭頭
+    arrows = arrows.filter(function (a) { return a.dir === 'j'; });   // 2026-12-03 家長：左右箭頭改成沿路的引路標記，只留直立的「跳」箭頭
     // 道具：放在障礙組合之間的空路上（主線 4 個、四種各一；挑戰版 5 個）
     var gaps = [], limit = story ? L * CFG.zones[3].to - 20 : chestS - POWER_CLEAR;
     patterns.forEach(function (p, i) {
@@ -176,7 +176,54 @@
       powers.push({ id: 'p' + pk, kind: kinds[pk], lane: lanes.length ? lanes[0] : 0, s: gs });
     }
     items.forEach(function (it, i) { it.id = 'o' + i; });
-    return { mode: mode, items: items, arrows: arrows, stars: stars, chest: chest, powers: powers, patterns: patterns, length: L };
+    var out = { mode: mode, items: items, arrows: arrows, stars: stars, chest: chest, powers: powers, patterns: patterns, length: L };
+    out.guides = king ? [] : buildGuides(out);   // 王者挑戰版不放引路標記（大人難度）
+    return out;
+  }
+
+  /**
+   * 引路標記（2026-12-03 家長：沿著建議路線放、像手遊跑酷的一串路標）：
+   * 遇到擋路的障礙提早換到最近的空跑道；三條都擋（柵欄）就排成一道跳躍弧線；星星、道具附近不放。
+   * @returns [{ s, lat, h }]（lat：橫向位置，公尺）
+   */
+  var GUIDE_GAP = 3.5;
+  function buildGuides(c) {
+    var rows = [];
+    c.items.slice().sort(function (a, b) { return a.s - b.s; }).forEach(function (it) {
+      var row = rows[rows.length - 1];
+      if (row && Math.abs(it.s - row.s) < 1.5) { row.blocked[it.lane] = 1; row.end = Math.max(row.end, it.s + it.len); }
+      else { var b = {}; b[it.lane] = 1; rows.push({ s: it.s, end: it.s + it.len, blocked: b }); }
+    });
+    var lane = 0, changes = [], jumps = [];
+    rows.forEach(function (r) {
+      var free = LANES.filter(function (l) { return !r.blocked[l]; });
+      if (!free.length) { jumps.push(r); return; }
+      if (!r.blocked[lane]) return;
+      var to = free.slice().sort(function (a, b) { return Math.abs(a - lane) - Math.abs(b - lane); })[0];
+      changes.push({ s: r.s, from: lane, to: to }); lane = to;
+    });
+    function latAt(s) {
+      var cur = 0;
+      for (var i = 0; i < changes.length; i++) {
+        var ch = changes[i], a = ch.s - 16, b = ch.s - 6;
+        if (s < a) break;
+        if (s < b) return (ch.from + (ch.to - ch.from) * (s - a) / (b - a)) * CFG.lane;
+        cur = ch.to;
+      }
+      return cur * CFG.lane;
+    }
+    function hAt(s) {
+      for (var i = 0; i < jumps.length; i++) { var a = jumps[i].s - 7, b = jumps[i].end + 5; if (s > a && s < b) return 0.6 + 1.4 * Math.sin(Math.PI * (s - a) / (b - a)); }
+      return 0.6;
+    }
+    var out = [], end = c.chest ? c.chest.s - 20 : c.length - 30;
+    for (var s = 28; s < end; s += GUIDE_GAP) {
+      var lat = latAt(s), h = hAt(s);
+      var near = c.stars.concat(c.powers || []).some(function (x) { return Math.abs(x.s - s) < 2.6 && Math.abs(x.lane * CFG.lane - lat) < 1.2; });
+      var onObs = c.items.some(function (o) { return Math.abs(o.lane * CFG.lane - lat) < 1.3 && s > o.s - 1.5 && s < o.s + o.len + 1.5 && (o.k === 'rock' || o.k === 'steam' || h < 0.9); });
+      if (!near && !onObs) out.push({ s: s, lat: lat, h: h });
+    }
+    return out;
   }
 
   /** 路線檢查（單元測試和開始前都會跑）：回傳問題清單，空陣列＝沒問題 */
@@ -210,6 +257,9 @@
       if (rows[ri].lanes.length === 2 && rows[ri - 1].lanes.length === 2 && rows[ri].s - rows[ri - 1].s < 30) bad.push('第 ' + Math.round(rows[ri].s) + ' 公尺：連續兩排各 2 個障礙太近');
       if (rows[ri].lanes.length === 2 && rows[ri - 1].lanes.length === 2 && c.mode !== 'king') bad.push('第 ' + Math.round(rows[ri].s) + ' 公尺：連續兩排各 2 個障礙，中間沒有穿插');
     }
+    (c.guides || []).forEach(function (g) {
+      if (c.items.some(function (o) { return (o.k === 'rock' || o.k === 'steam') && Math.abs(o.lane * CFG.lane - g.lat) < 1.3 && g.s > o.s - 1.5 && g.s < o.s + o.len + 1.5; })) bad.push('引路標記在第 ' + Math.round(g.s) + ' 公尺壓到障礙');
+    });
     var pw = c.powers || [];
     if (pw.length !== (c.mode === 'story' ? 4 : 5)) bad.push('道具數量不對：' + pw.length);
     if (c.mode === 'story' && POWER_KINDS.some(function (k) { return !pw.some(function (x) { return x.kind === k; }); })) bad.push('主線版要四種道具各一');
@@ -241,27 +291,27 @@
       start: function () {
         if (!on || ctx) return;
         try {
-          var AC = root.AudioContext || root.webkitAudioContext; ctx = new AC();
-          osc = ctx.createOscillator(); osc.type = 'sawtooth'; filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 320; eng = ctx.createGain(); eng.gain.value = 0;
-          osc.connect(filt).connect(eng).connect(ctx.destination); osc.start();
+          var AC = root.AudioContext || root.webkitAudioContext; ctx = new AC();   // 2026-12-03 家長：不要引擎聲（太吵）
         } catch (e) { ctx = null; }
       },
-      engine: function (v, active) {   // 引擎聲：車速越快音越高
-        if (!ctx) return; var t = ctx.currentTime;
-        osc.frequency.setTargetAtTime(38 + v * 2.6, t, 0.12); eng.gain.setTargetAtTime(active ? 0.03 : 0, t, 0.15);
-      },
+      engine: function () { /* 2026-12-03 拿掉引擎聲 */ },
       play: function (name) {
         if (!ctx) return;
-        if (name === 'jump') tone(320, 0.18, 'square', 0.04, 640);
-        else if (name === 'star') { tone(1046, 0.12, 'triangle', 0.08); tone(1568, 0.18, 'triangle', 0.08, null, 0.07); }
+        // 8-bit 風格的原創音效（2026-12-03 家長：每種事件不同音效）
+        if (name === 'jump') tone(330, 0.16, 'square', 0.035, 880);
+        else if (name === 'star') { tone(1319, 0.07, 'square', 0.04); tone(1760, 0.07, 'square', 0.04, null, 0.06); tone(2093, 0.16, 'triangle', 0.06, null, 0.12); }
+        else if (name.indexOf('guide') === 0) {   // 引路標記：連續碰到，音一路往上爬（五聲音階）
+          var st = parseInt(name.slice(5), 10) || 0, steps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+          tone(784 * Math.pow(2, steps[Math.min(st, steps.length - 1)] / 12), 0.06, 'square', 0.022);
+        }
         else if (name === 'hit') { noise(0.22, 0.25, 500); tone(140, 0.2, 'sine', 0.08, 70); }
         else if (name === 'knock') { noise(0.18, 0.2, 900); tone(500, 0.15, 'square', 0.04, 900); }
         else if (name === 'fall') tone(420, 0.45, 'sine', 0.07, 110);
         else if (name === 'shield') { tone(600, 0.35, 'sine', 0.05, 1400); tone(900, 0.35, 'sine', 0.03, 1800, 0.05); }
-        else if (name === 'power') [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.12, 'triangle', 0.07, null, i * 0.06); });
-        else if (name === 'chest') [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, 0.2, 'triangle', 0.08, null, i * 0.09); });
-        else if (name === 'win') [523, 659, 784, 1046, 1318].forEach(function (f, i) { tone(f, 0.25, 'triangle', 0.07, null, i * 0.11); });
-        else if (name === 'lane') tone(260, 0.06, 'sine', 0.025, 340);
+        else if (name === 'power') [392, 523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.07, 'square', 0.035, null, i * 0.045); });
+        else if (name === 'chest') { [523, 659, 784].forEach(function (f, i) { tone(f, 0.09, 'square', 0.04, null, i * 0.08); }); tone(1047, 0.4, 'triangle', 0.07, null, 0.26); }
+        else if (name === 'win') [[523, 0], [659, 0.12], [784, 0.24], [659, 0.36], [784, 0.48], [1047, 0.6]].forEach(function (n) { tone(n[0], n[1] === 0.6 ? 0.45 : 0.11, 'square', 0.035, null, n[1]); });
+        else if (name === 'lane') tone(520, 0.04, 'triangle', 0.02);
       },
       stop: function () { if (ctx) { try { ctx.close(); } catch (e) { /* 已關閉 */ } ctx = null; } }
     };
@@ -819,6 +869,35 @@
         });
       })();
 
+      // ---- 引路標記：半透明、微發光、在地上旋轉的光圈（實例化，只更新車子附近的） ----
+      var guides = (course.guides || []).map(function (g) { return Object.assign({ got: false }, g); });
+      var guideMesh = null;
+      if (guides.length) {
+        var gTex = canvasTex(128, function (c, n) {
+          var g = c.createRadialGradient(n / 2, n / 2, 8, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(120,255,230,.55)'); g.addColorStop(0.55, 'rgba(60,230,200,.35)'); g.addColorStop(1, 'rgba(60,230,200,0)');
+          c.fillStyle = g; c.fillRect(0, 0, n, n);
+          c.strokeStyle = 'rgba(120,255,225,.95)'; c.lineWidth = 7; c.beginPath(); c.arc(n / 2, n / 2, n * 0.33, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = 'rgba(170,255,240,.95)'; c.beginPath(); c.moveTo(n / 2, n * 0.3); c.lineTo(n * 0.62, n / 2); c.lineTo(n / 2, n * 0.7); c.lineTo(n * 0.38, n / 2); c.closePath(); c.fill();   // 中間一顆菱形
+        });
+        var gMat = new T.MeshBasicMaterial({ map: gTex, transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }); disposables.push(gMat);
+        guideMesh = new T.InstancedMesh(geo(new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2)), gMat, guides.length);
+        guideMesh.frustumCulled = false; scene.add(guideMesh);
+      }
+      var gDummy = new T.Object3D(), guideFrom = 0;
+      function setGuide(i, time, hide) {
+        var g = guides[i];
+        gDummy.position.copy(at(g.s, g.lat, g.h + Math.sin(time * 3 + g.s) * 0.06)); orient(gDummy, g.s); gDummy.rotateY(time * 2.2 + g.s * 0.3);
+        gDummy.scale.setScalar(hide || g.got ? 0.0001 : 1 + Math.sin(time * 4 + g.s) * 0.06); gDummy.updateMatrix(); guideMesh.setMatrixAt(i, gDummy.matrix);
+      }
+      if (guideMesh) for (var gi0 = 0; gi0 < guides.length; gi0++) setGuide(gi0, 0, guides[gi0].s > 100);   // 一開始只顯示前 100 公尺，其餘先藏起來
+      function updateGuides(time) {   // 只更新車子附近（後 12 公尺到前 90 公尺）
+        if (!guideMesh) return;
+        while (guideFrom < guides.length && guides[guideFrom].s < S.s - 12) { setGuide(guideFrom, time, true); guideFrom++; }
+        for (var i = guideFrom; i < guides.length && guides[i].s < S.s + 90; i++) setGuide(i, time, false);
+        guideMesh.instanceMatrix.needsUpdate = true;
+      }
+      var guideStreak = 0, guideLast = -9;
+
       // ---- 星星、寶箱（App 現有的 2D 圖，做成會浮動的看板） ----
       var loader = new T.TextureLoader();
       function sprite(src, size) {
@@ -954,13 +1033,13 @@
       // ---- 狀態 ----
       var S = {
         state: 'READY', s: 10, v: 0, lane: 0, lat: 0, latFrom: 0, latT: 1, jumpT: -1, y: 0,
-        fx: { boost: 0, slow: 0, fly: 0, shield: 0 }, flyY: 0, powersGot: 0, jumps: 0,
+        fx: { boost: 0, slow: 0, fly: 0, shield: 0 }, flyY: 0, powersGot: 0, jumps: 0, guidesGot: 0,
         hearts: story ? Infinity : CFG.hearts, guard: 0, starsGot: 0, chestGot: 0, rescues: 0, result: null,
         shake: 0, time: 0, tutorial: story ? 0 : 3, paused: false, settled: false
       };
       var debug = { timeScale: 1 };
       root.__tunnelDebug = {
-        get state() { return { state: S.state, jumping: S.jumpT >= 0, jumps: S.jumps, s: S.s, lane: S.lane, hearts: S.hearts, stars: S.starsGot, chest: S.chestGot, rescues: S.rescues }; },
+        get state() { return { state: S.state, jumping: S.jumpT >= 0, jumps: S.jumps, guidesGot: S.guidesGot, guides: guides.length, s: S.s, lane: S.lane, hearts: S.hearts, stars: S.starsGot, chest: S.chestGot, rescues: S.rescues }; },
         set timeScale(v) { debug.timeScale = v; }, hit: function () { damage(null); }, course: course,
         fall: function () { var it = obs.filter(function (o) { return (o.k === 'crack' || o.k === 'lava') && o.s > S.s; })[0]; if (it) fallInto(it); },
         move: function (d) { input(d); },
@@ -1172,6 +1251,12 @@
           if (st.got) return;
           if (Math.abs(S.s - st.s) < 1.4 && Math.abs(S.lat - st.lane * CFG.lane) < 1.3 && (flying || Math.abs((cy + 0.9) - st.h) < 1.0)) { st.got = true; st.sp.visible = false; S.starsGot++; hud(); pop(st.sp.position); snd.play('star'); }
         });
+        for (var gi = guideFrom; gi < guides.length && guides[gi].s < S.s + 2; gi++) {   // 碰到引路標記：消失＋叮（連續碰到音越來越高；不算獎勵）
+          var gd = guides[gi]; if (gd.got) continue;
+          if (Math.abs(S.s - gd.s) < 1.3 && Math.abs(S.lat - gd.lat) < 1.2 && (flying || Math.abs((cy + 0.5) - gd.h) < 1.0)) {
+            gd.got = true; guideStreak = S.time - guideLast < 1.3 ? guideStreak + 1 : 0; guideLast = S.time; S.guidesGot++; snd.play('guide' + guideStreak);
+          }
+        }
         powers.forEach(function (pw) {
           if (pw.got) return;
           if (Math.abs(S.s - pw.s) < 1.6 && Math.abs(S.lat - pw.lane * CFG.lane) < 1.4 && (flying || cy < 2.4)) power(pw);
@@ -1250,7 +1335,7 @@
         var zc = zcol(S.s, 'fog'); fog.color.copy(zc); scene.background.copy(zc);
         var inLava = zoneAt(S.s).id === 'lava'; lavaLight.intensity += ((inLava ? 2.2 : 0) - lavaLight.intensity) * Math.min(1, dtReal * 2); lavaLight.position.copy(pos).add(new T.Vector3(0, -2, 0));
         lavaTime += dtReal; lavaTex[0].offset.set(Math.sin(lavaTime * 0.3) * 0.05, -lavaTime * 0.04); lavaTex[1].offset.set(lavaTime * 0.03, -lavaTime * 0.06);   // 岩漿慢慢流動
-        updateEmbers(S.time);
+        updateEmbers(S.time); updateGuides(S.time);
         obs.forEach(function (o) { if (o.lamp) o.lamp.visible = Math.floor(S.time * 3 + o.s) % 2 === 0; });   // 柵欄閃燈
         if (campfire && S.s > L - 120) {   // 廣場火堆：火焰晃動、火光閃爍、炊煙往上飄
           campfire.flames.forEach(function (fl, i) { var k2 = 1 + Math.sin(S.time * (9 + i * 3) + i) * 0.12; fl.scale.set(1 + Math.sin(S.time * 7 + i) * 0.08, k2, 1 + Math.cos(S.time * 8 + i) * 0.08); fl.rotation.y = S.time * (0.8 + i * 0.4); });
