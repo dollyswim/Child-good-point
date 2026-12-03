@@ -3840,3 +3840,44 @@ test('火山隧道快車（2026-12-02 原型）：路線一定有路走、星星
   assert.deepEqual(a.items.map(x => [x.k, x.lane, x.s]), b.items.map(x => [x.k, x.lane, x.s]), '主線版固定排列');
   assert.ok(!a.patterns.some(p => p.name === 'combo'), '主線版不放連續操作');
 });
+
+test('火山隧道快車整合（2026-12-03）：家長設定先解鎖（要密碼、存檔保留）；結算 ⭐ 上限 8、一般版一般寶箱、王者版神祕寶箱、救援保底 1、只結算一次', () => {
+  const { store, a, storage } = p3Store();
+  assert.equal(store.tunnelUnlocked(a.id), false);
+  store._parentUnlocked = false;
+  assert.throws(() => store.setTunnelUnlock(true), /家長密碼/);
+  store._parentUnlocked = true; store.setTunnelUnlock(true);
+  assert.equal(store.tunnelUnlocked(a.id), true);
+  const back = migrate(JSON.parse(storage.getItem(STORAGE_KEY)));
+  assert.equal(back.settings.tunnelUnlock, true, '存檔保留');
+  const mk = () => { store.data.adventure.minigames = store.data.adventure.minigames.filter(m => m.childId !== a.id);
+    store.data.adventure.minigames.push({ id: 'm' + Math.random(), childId: a.id, date: store.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'tunnel' }); };
+  const p = store.getPlayer(a.id), bal0 = store.getStarBalance(a.id), chest0 = p.bag.chest, gift0 = p.bag.giftMysteryChest;
+  mk(); let r = store.finishTunnel(a.id, { mode: 'challenge', result: 'arrive', stars: 12, chest: 1 });
+  assert.deepEqual([r.stars, r.chest, r.chestKind, p.bag.chest - chest0], [8, 1, 'chest', 1], '星星最多 8 顆；一般寶箱');
+  assert.throws(() => store.finishTunnel(a.id, { stars: 3 }), /沒有可以玩/, '不能重複領');
+  mk(); r = store.finishTunnel(a.id, { mode: 'king', result: 'arrive', stars: 5, chest: 1 });
+  assert.deepEqual([r.stars, r.chestKind, p.bag.giftMysteryChest - gift0], [5, 'giftMysteryChest', 1], '王者：神祕寶箱（免鑰匙）');
+  mk(); r = store.finishTunnel(a.id, { mode: 'challenge', result: 'rescue', stars: 0, chest: 0 });
+  assert.equal(r.stars, 1, '救援抵達保底 1 顆');
+  assert.equal(store.getStarBalance(a.id) - bal0, 14);
+  mk(); store.getPendingMinigame(a.id).game = 'lava';
+  assert.throws(() => store.finishTunnel(a.id, { stars: 3 }), /沒有可以玩的火山隧道快車/);
+  store.setTunnelUnlock(false); assert.equal(store.tunnelUnlocked(a.id), false);
+  p.tunnelUnlocked = '2026-12-03'; assert.equal(store.tunnelUnlocked(a.id), true, '第 5 批：第 2 天搭過就解鎖');
+});
+
+test('火山隧道快車整合（2026-12-03）：火島小遊戲格解鎖前一定是熔岩跳跳路；解鎖後一半熔岩跳跳路、一半火山隧道快車', () => {
+  const pickAt = (unlock, r) => {
+    const { store, a } = p3Store();
+    store._parentUnlocked = true; store.setTunnelUnlock(unlock);
+    const p = store.getPlayer(a.id), n = store.getBoard(a.id).tiles.findIndex(t => t.type === 'minigame');
+    p.island = 'fire'; store.setPlayerTile(a.id, n); p.island = 'fire';
+    store.random = () => r;
+    const ev = store._resolveTile(a.id, 0);
+    return [store.getPendingMinigame(a.id) && store.getPendingMinigame(a.id).game, ev.title];
+  };
+  assert.deepEqual(pickAt(false, 0.1), ['lava', '🎮 小遊戲：熔岩跳跳路']);
+  assert.deepEqual(pickAt(true, 0.1), ['tunnel', '🎮 小遊戲：火山隧道快車']);
+  assert.deepEqual(pickAt(true, 0.9), ['lava', '🎮 小遊戲：熔岩跳跳路']);
+});

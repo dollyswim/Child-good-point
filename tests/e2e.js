@@ -1069,6 +1069,53 @@ async function main() {
     console.log('✔ 火山隧道快車原型：挑戰版 3 顆愛心、碰撞保護、愛心歸零洛洛最終救援（保底 ⭐1）；主線版沒有愛心、有教學、搖桿停在側邊連續換跑道、往上推住連續跳、跑完冒險成功；王者版、道具（防護罩不扣愛心、飛起來升空、時間到消失）');
   }
 
+  // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小快' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire'; s.setPlayerTile(a.id, 7); s.save(); return a.id; });
+    await q.goto(url + '#rules-limits'); await passPin(q);
+    await q.waitForSelector('[data-testid=tunnel-unlock]');
+    assert.match(await q.locator('[data-testid=tunnel-unlock]').innerText(), /火山隧道快車[\s\S]*還沒解鎖/);
+    await q.click('[data-action=tunnel-unlock]');
+    await q.waitForFunction(() => window.__cgpStore.data.settings.tunnelUnlock === true, null, { timeout: 5000 });
+    assert.match(await q.locator('[data-testid=tunnel-unlock]').innerText(), /已解鎖/);
+    const info = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid), m = s.data.adventure.minigames.find((x) => x.id === 'tn-e2e');
+      return { stars: s.getStarBalance(cid), status: m.status, mstars: m.stars, gift: p.bag.giftMysteryChest, tunnel: m.tunnel || null }; }, kid);
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames.push({ id: 'tn-e2e', childId: cid, date: s.today(), tile: 7, status: 'pending', caught: 0, stars: 0, ts: 1, game: 'tunnel' }); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('.mg-resume');
+    const before = await info();
+    await q.click('.mg-resume');
+    await q.waitForSelector('[data-testid=tunnel-choose]');
+    assert.match(await q.locator('[data-testid=tunnel-choose]').innerText(), /一般挑戰[\s\S]*王者挑戰[\s\S]*等一下再玩/);
+    await q.click('[data-testid=tunnel-choose] [data-mode=""]');   // 等一下再玩：小遊戲留著
+    await q.waitForFunction(() => !document.getElementById('tunnel-game'), null, { timeout: 5000 });
+    assert.equal((await info()).status, 'pending');
+    await q.click('.mg-resume'); await q.waitForSelector('[data-testid=tunnel-choose]');
+    await q.click('[data-testid=tunnel-choose] [data-mode=king]');
+    await q.waitForSelector('[data-testid=tunnel-start]', { timeout: 20000 });
+    await q.click('[data-start]');
+    await q.evaluate(() => { window.__tunnelDebug.timeScale = 12; });
+    await q.waitForSelector('[data-testid=tunnel-result]', { timeout: 60000 });
+    assert.match(await q.locator('[data-testid=tunnel-result]').innerText(), /領取獎勵/);
+    const shown = await q.evaluate(() => window.__tunnelDebug.state);
+    await q.click('[data-testid=tunnel-result] [data-ok]');
+    await q.waitForFunction(() => !document.getElementById('tunnel-game'), null, { timeout: 5000 });
+    const after = await info();
+    assert.equal(after.status, 'done');
+    assert.equal(after.tunnel.mode, 'king');
+    assert.equal(after.stars - before.stars, after.mstars, '星星入帳');
+    assert.ok(after.mstars >= 1 && after.mstars <= 8);
+    assert.equal(after.gift - before.gift, shown.chest, '王者版：拿到寶箱才給神祕寶箱');
+    assert.equal(await q.locator('.mg-resume').count(), 0, '玩完不能再玩');
+    await c.close();
+    console.log('✔ 火山隧道快車整合：家長設定先解鎖（要密碼）、小遊戲格開快車、等一下再玩保留、開始畫面選王者、結算星星入帳與神祕寶箱、只結算一次');
+  }
+
   // ---------- 2026-12-02 家長回報：水島結局演完直接划船去火島（不回水島第 100 格）；第 100 格小白鯨不能載出水島 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });

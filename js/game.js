@@ -878,7 +878,14 @@
       }
     } else if (tile.type === 'minigame') {
       var island = this.getPlayer(childId).island, self = this;
-      function pickGame() { return minigameOf(island, self.random); }   // 開新的一場時才決定玩哪一種（stars／leaf／fish）
+      function pickGame() {   // 開新的一場時才決定玩哪一種（stars／leaf／fish／lava／tunnel）
+        var g = minigameOf(island, self.random);
+        if (g === 'lava' && self.tunnelUnlocked(childId)) {   // 2026-12-03 家長：快車解鎖後，火島小遊戲格一半熔岩跳跳路、一半火山隧道快車
+          var force = typeof window !== 'undefined' && window.__cgpFireGame;   // 自動測試用
+          g = force || (self.random() < 0.5 ? 'tunnel' : 'lava');
+        }
+        return g;
+      }
       var leaf = false, game = 'stars';
       ev.title = '🎮 小遊戲';
       var todays = this.getMinigamesToday(childId), lim = this.getLimits(childId).minigame;   // 2026-11-09：每日小遊戲次數依家長設定
@@ -889,7 +896,7 @@
         if (game !== 'stars') mg.game = game;
         this.data.adventure.minigames.push(mg);
         ev.minigame = { id: mg.id };
-        ev.text = game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
+        ev.text = game === 'tunnel' ? '開著火山隧道快車穿過火山！閃過障礙、收集星星，安全抵達村莊。' : game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
       } else if (mg.status === 'pending') {
         leaf = mg.game === 'leaf'; game = mg.game || 'stars';
         ev.minigame = { id: mg.id };
@@ -910,7 +917,7 @@
           ev.text = '今天的小遊戲已經玩完了（每天 ' + lim + ' 次）。\n這次的機會變成了一個 🎁 神祕寶箱，下次冒險時會藏在你前方還沒走到的地方！';
         } else ev.text = '今天的小遊戲已經玩完了（每天 ' + lim + ' 次），明天再來挑戰！\n（還有 2 個 🎁 神祕寶箱等你去撿，撿到後才會再變出新的）';
       }
-      if (ev.minigame) ev.title = game === 'fish' ? '🎮 小遊戲：珊瑚灣撈魚趣' : leaf ? '🎮 小遊戲：落葉找松果' : '🎮 小遊戲：抓住星星';
+      if (ev.minigame) ev.title = game === 'tunnel' ? '🎮 小遊戲：火山隧道快車' : game === 'lava' ? '🎮 小遊戲：熔岩跳跳路' : game === 'fish' ? '🎮 小遊戲：珊瑚灣撈魚趣' : leaf ? '🎮 小遊戲：落葉找松果' : '🎮 小遊戲：抓住星星';
     } else if (tile.type === 'boundary') {
       var ri = REGIONS.findIndex(function (r) { return r.id === tile.regionId; });
       var lastR = REGIONS[ri], nextR = REGIONS[ri + 1];
@@ -1226,6 +1233,33 @@
     m.lava = k === 0 ? { easy: result } : { easy: 'clear', hard: result };
     this.save();
     return m;
+  };
+  /**
+   * 火山隧道快車（2026-12-03 整合）：解鎖＝家長設定先解鎖，或第 80 格第 2 天主線搭過（p.tunnelUnlocked，第 5 批）。
+   * 結算 res：{ mode: 'challenge'|'king', result: 'arrive'|'rescue', stars: 0～8, chest: 0|1 }；只結算一次。
+   * 一般挑戰版：寶箱＝一般寶箱；王者挑戰版：神祕寶箱（免鑰匙）。救援抵達保底 ⭐1。
+   */
+  var TUNNEL_MAX_STARS = 8;
+  Store.prototype.tunnelUnlocked = function (childId) {
+    var p = this.getPlayer(childId);
+    return !!((this.data.settings && this.data.settings.tunnelUnlock) || p.tunnelUnlocked);
+  };
+  Store.prototype.finishTunnel = function (childId, res) {
+    this._requirePlay(childId);
+    var m = this.getPendingMinigame(childId);
+    if (!m || m.game !== 'tunnel') throw new Error('今天沒有可以玩的火山隧道快車');
+    res = res || {};
+    var mode = res.mode === 'king' ? 'king' : 'challenge', rescue = res.result === 'rescue';
+    var n = Math.max(0, Math.min(TUNNEL_MAX_STARS, Math.floor(Number(res.stars) || 0)));
+    if (rescue && n < 1) n = 1;
+    var chest = res.chest ? 1 : 0, kind = mode === 'king' ? 'giftMysteryChest' : 'chest';
+    var p = this.getPlayer(childId);
+    m.status = 'done'; m.caught = n; m.stars = n; m.doneTs = this.now().getTime();
+    m.tunnel = { mode: mode, result: rescue ? 'rescue' : 'arrive', chest: chest };
+    this._ledger(childId, n, '小遊戲：火山隧道快車' + (mode === 'king' ? '（王者）' : ''));
+    if (chest) { p.bag[kind]++; this._logItem(childId, 'grant', kind, 1, '火山隧道快車', mode === 'king' ? '王者挑戰版的神祕寶箱' : '一般挑戰版的一般寶箱'); }
+    this.save();
+    return { stars: n, chest: chest, chestKind: kind, mode: mode, result: m.tunnel.result };
   };
   Store.prototype.saveLavaEasy = function (childId, result) { return this.saveLavaStage(childId, 'easy', result); };   // 相容舊呼叫
   /** 洛洛示範看過了沒（2026-11-23：每個孩子第一次自動播放） */

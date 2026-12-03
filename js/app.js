@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.03-301';
+  var APP_VERSION = '2026.12.03-302';
   var store;
   try {
     store = new CGP.Store();
@@ -285,7 +285,7 @@
     if (r.name === 'tunnel-test' && !document.getElementById('tunnel-game') && window.CGPTunnel) {
       window.CGPTunnel.testMenu().then(function (mode) {
         if (!mode) { location.replace('#home'); render(); return; }
-        return window.CGPTunnel.open({ mode: mode, sound: soundOn() }).then(function (res) {
+        return window.CGPTunnel.open({ mode: mode, sound: soundOn(), test: true }).then(function (res) {
           if (res.result !== 'quit' && res.result !== 'error') toast('🚙 ' + (res.result === 'rescue' ? '救援抵達' : '冒險成功') + '：⭐' + res.stars + (mode !== 'story' ? '、' + (res.chestKind === 'mystery' ? '神祕寶箱' : '一般寶箱') + ' ×' + res.chest : '') + '（試玩，不會存檔）', 'pos');
           location.replace('#home'); render();
         });
@@ -3015,12 +3015,31 @@
    * 前 5 秒：每 0.67 秒出現 1 顆、停留 1.7 秒；後 5 秒加快：每 0.47 秒出現 2 顆、停留 1.3 秒、大小 0.5 倍。
    * 抓的是「銀色星星」；結束後先排出抓到的銀色星星，再每 3 顆合成 1 顆能量星星（無條件進位，最多 GAME.MINIGAME_MAX_STARS 顆）；按「收下」才寫入。
    */
+  /** 火山隧道快車（2026-12-03 整合）：開始畫面選一般／王者 → 玩 → 結算發獎（只一次）；中途離開這趟不算、小遊戲留著 */
+  function openTunnelGame(childId, subtitle) {
+    if (document.getElementById('tunnel-game') || !window.CGPTunnel) return;
+    document.body.classList.add('mg-open');
+    window.CGPTunnel.chooseMode(subtitle).then(function (mode) {
+      if (!mode) { document.body.classList.remove('mg-open'); toast('火山隧道快車留著，等一下再玩'); render(); return null; }
+      return window.CGPTunnel.open({ mode: mode, sound: soundOn() }).then(function (res) {
+        document.body.classList.remove('mg-open');
+        if (res.result === 'quit' || res.result === 'error') { toast('火山隧道快車留著，等一下再玩'); render(); return; }
+        try {
+          var r = store.finishTunnel(childId, res);
+          toast('🚙 ' + (r.result === 'rescue' ? '救援抵達' : '冒險成功') + '！得到 ⭐' + r.stars + ' 能量星星' + (r.chest ? '、' + (r.chestKind === 'chest' ? '一般寶箱' : '神祕寶箱') + ' ×1（在背包）' : ''), 'pos');
+        } catch (err) { toast(err.message, 'neg'); }
+        render(); announceAchievements(childId);
+      });
+    });
+  }
+
   function openMinigame(childId, subtitle, opts) {
     var practice = !!(opts && opts.practice);   // 試玩模式：不寫入存檔、不給星星、不算每日次數
     if (document.getElementById('mg')) return;
     if (!practice && !store.getPendingMinigame(childId)) return;
     if (practice ? opts.leaf : store.getPendingMinigame(childId).game === 'leaf') { openLeafMinigame(childId, subtitle, opts); return; }   // 木島：落葉找松果
     if (practice ? opts.lava : store.getPendingMinigame(childId).game === 'lava') { LAVA.open(childId, subtitle, opts); return; }   // 火島：熔岩跳跳路（2026-11-22）
+    if (!practice && store.getPendingMinigame(childId).game === 'tunnel') { openTunnelGame(childId, subtitle); return; }   // 火島：火山隧道快車（2026-12-03）
     if (practice ? opts.fish : store.getPendingMinigame(childId).game === 'fish') { document.body.classList.remove('mg-open'); openFishMinigame(childId, subtitle, opts); return; }   // 水島：珊瑚灣撈魚趣
     var MAX = GAME.MINIGAME_MAX_STARS, SEC = GAME.MINIGAME_SECONDS;
     // 2026-11-08 家長調整（孩子反映星星消失太快）：每顆多停留 0.5 秒、出現數量 1.5 倍（間隔縮為 2/3）
@@ -4129,7 +4148,16 @@
           '<button type="button" class="btn small" data-action="limit-step" data-key="' + r[0] + '" data-d="1" aria-label="增加"' + (v >= max ? ' disabled' : '') + '>＋</button></span></li>';
       }).join('') + '</ul>' +
       '<p class="muted small">每天 0～' + max + ' 次，全部孩子共用；改完當天就生效，已經用掉的次數照算。「再來 3 次」的額外次數另外計算。</p>' +
-      '<button class="btn block" data-action="limits-reset">↩️ 全部恢復預設</button></section>';
+      '<button class="btn block" data-action="limits-reset">↩️ 全部恢復預設</button></section>' + settingsTunnel();
+  }
+  /** 火山隧道快車：家長先解鎖（2026-12-03；第 5 批劇情上線後，孩子在第 80 格第 2 天搭過也會自動解鎖） */
+  function settingsTunnel() {
+    if (!GAME.fireOn) return '';
+    var on = !!(store.data.settings && store.data.settings.tunnelUnlock);
+    return '<section class="panel" data-testid="tunnel-unlock"><h2>🚙 火山隧道快車</h2>' +
+      '<p class="muted small">火島的新小遊戲（3D 跑酷）。打開後，火島的小遊戲格一半會是「熔岩跳跳路」、一半是「火山隧道快車」；開始時可以選一般挑戰或王者挑戰（大人難度）。一樣算每天的小遊戲次數。</p>' +
+      '<button class="btn block' + (on ? '' : ' primary') + '" data-action="tunnel-unlock" data-on="' + (on ? '0' : '1') + '">' + (on ? '🔒 關閉（只玩熔岩跳跳路）' : '🔓 先解鎖火山隧道快車') + '</button>' +
+      '<p class="muted small">目前：' + (on ? '已解鎖' : '還沒解鎖') + '</p></section>';
   }
 
   function settingsBackup() {
@@ -4639,6 +4667,7 @@
           });
           break;
         }
+        case 'tunnel-unlock': store.setTunnelUnlock(el.getAttribute('data-on') === '1'); toast(el.getAttribute('data-on') === '1' ? '🚙 火山隧道快車已解鎖' : '已關閉火山隧道快車'); render(); break;
         case 'limit-step': {
           var lk = el.getAttribute('data-key'), lv = store.getLimits()[lk] + Number(el.getAttribute('data-d'));
           store.setLimits((function () { var o = {}; o[lk] = lv; return o; })());

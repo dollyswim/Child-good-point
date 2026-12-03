@@ -250,7 +250,7 @@
     d.settings = (function () {
       var src = d.settings && typeof d.settings === 'object' && d.settings.limits && typeof d.settings.limits === 'object' ? d.settings.limits : {}, lim = {};
       Object.keys(DEFAULT_LIMITS).forEach(function (k) { if (src[k] != null && src[k] !== '') lim[k] = Math.max(0, Math.min(LIMIT_MAX, toInt(src[k], DEFAULT_LIMITS[k]))); });
-      return { limits: lim, typicalDay: normTypicalDay(d.settings && d.settings.typicalDay) };   // 舊資料沒有 typicalDay → 200（倍率 1）
+      return { limits: lim, typicalDay: normTypicalDay(d.settings && d.settings.typicalDay), tunnelUnlock: !!(d.settings && d.settings.tunnelUnlock) };   // tunnelUnlock：2026-12-03 家長先解鎖火山隧道快車   // 舊資料沒有 typicalDay → 200（倍率 1）
     })();
 
     var records = Array.isArray(d.records) ? d.records : [];
@@ -487,6 +487,7 @@
               if (w.seen && typeof w.seen === 'object') Object.keys(w.seen).forEach(function (k) { if (/^[a-z0-9]{1,16}$/.test(k) && w.seen[k]) seen[k] = true; });
               return { seen: seen, bucket: !!w.bucket, bottle: !!w.bottle, welcomed: !!w.welcomed, rulesSeen: !!w.rulesSeen, bossStage: Math.max(0, Math.min(3, toInt(w.bossStage, 0))), folkMet: !!w.folkMet, fishCaught: Math.max(0, Math.min(99, toInt(w.fishCaught, 0))) };   // fishCaught：2026-11-19 第 34 格撈魚累積   // folkMet：2026-11-18 看過結尾的火島居民
             })(),
+            tunnelUnlocked: /^\d{4}-\d{2}-\d{2}$/.test(p.tunnelUnlocked || '') ? p.tunnelUnlocked : undefined,   // 2026-12-03 第 80 格第 2 天搭過火山隧道快車的日期（第 5 批）
             belugaFeed: (function () {   // 2026-12-02 家長：魚桶存魚、每天餵小白鯨 1 次（stock＝魚桶裡的魚、count＝餵過幾次、date＝最近一次餵的日期）
               var b = p.belugaFeed && typeof p.belugaFeed === 'object' ? p.belugaFeed : {};
               return { stock: Math.max(0, Math.min(99, toInt(b.stock, 0))), count: Math.max(0, toInt(b.count, 0)), date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : undefined };
@@ -1613,6 +1614,14 @@
   /** 水島試玩模式建立的測試孩子 */
   Store.prototype.isTester = function (childId) { var c = this.getChild(childId); return !!(c && c.tester); };
   /** 家長修改每日上限（需家長密碼解鎖）；patch 裡沒有的項目不變；reset：全部恢復預設 */
+  /** 家長設定：火山隧道快車先解鎖（2026-12-03；第 5 批劇情上線前，家長可以先打開）——需家長密碼 */
+  Store.prototype.setTunnelUnlock = function (on) {
+    this._requireParent();
+    if (!this.data.settings) this.data.settings = { limits: {} };
+    this.data.settings.tunnelUnlock = !!on;
+    this.save();
+    return !!on;
+  };
   Store.prototype.setLimits = function (patch, reset) {
     if (this._requireParent) this._requireParent();
     if (!this.data.settings) this.data.settings = { limits: {} };
