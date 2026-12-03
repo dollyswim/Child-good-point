@@ -316,12 +316,14 @@
   }
 
   // 引路標記的旋律（公版童謠，2026-12-03）：兩隻老虎（法國童謠 Frère Jacques）、小星星（法國童謠，莫札特變奏曲）
-  var N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880 };
+  var N = { G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880 };
   var TUNES = {
+    // 〈火車快飛〉（沈秉廉詞曲；2026-12-03 家長確認：智慧財產局說明已是公共財）簡譜 1＝C：5 5 3 1｜5 5 3 1｜2 3 4 4｜3 4 5 5｜5 3 5 3｜2 3 1｜4 2 2 2｜3 1 1 1｜2 3 4 2｜1 7̣ 1
+    train: ['G5', 'G5', 'E5', 'C5', 'G5', 'G5', 'E5', 'C5', 'D5', 'E5', 'F5', 'F5', 'E5', 'F5', 'G5', 'G5', 'G5', 'E5', 'G5', 'E5', 'D5', 'E5', 'C5', 'F5', 'D5', 'D5', 'D5', 'E5', 'C5', 'C5', 'C5', 'D5', 'E5', 'F5', 'D5', 'C5', 'B4', 'C5'].map(function (k) { return N[k]; }),
     tigers: ['C5', 'D5', 'E5', 'C5', 'C5', 'D5', 'E5', 'C5', 'E5', 'F5', 'G5', 'E5', 'F5', 'G5', 'G5', 'A5', 'G5', 'F5', 'E5', 'C5', 'G5', 'A5', 'G5', 'F5', 'E5', 'C5', 'C5', 'G4', 'C5', 'C5', 'G4', 'C5'].map(function (k) { return N[k]; }),
     star: ['C5', 'C5', 'G5', 'G5', 'A5', 'A5', 'G5', 'F5', 'F5', 'E5', 'E5', 'D5', 'D5', 'C5', 'G5', 'G5', 'F5', 'F5', 'E5', 'E5', 'D5', 'G5', 'G5', 'F5', 'F5', 'E5', 'E5', 'D5'].map(function (k) { return N[k]; })
   };
-  var TUNE = 'tigers';   // 預設兩隻老虎；想換成小星星改成 'star'
+  var TUNE = 'train';   // 預設〈火車快飛〉；備用：'tigers'（兩隻老虎）、'star'（小星星）
 
   // ---------- 音效（Web Audio 合成，不需音檔；跟著 App 的音效開關） ----------
   function makeSound(on) {
@@ -1450,7 +1452,7 @@
     });
   }
 
-  var api = { chooseMode: chooseMode, DOUBLE: DOUBLE, CFG: CFG, MODES: MODES, POWERS: POWERS, buildCourse: buildCourse, validateCourse: validateCourse, open: open, testMenu: testMenu, PATTERNS: PATTERNS };
+  var api = { TUNES: TUNES, chooseMode: chooseMode, DOUBLE: DOUBLE, CFG: CFG, MODES: MODES, POWERS: POWERS, buildCourse: buildCourse, validateCourse: validateCourse, open: open, testMenu: testMenu, PATTERNS: PATTERNS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPTunnel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

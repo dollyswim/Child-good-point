@@ -3835,6 +3835,7 @@ test('火山隧道快車（2026-12-02 原型）：路線一定有路走、星星
     assert.ok(c.arrows.every(a => a.dir === 'j'));
     c.guides.forEach(g => assert.ok(!c.stars.some(x => Math.abs(x.s - g.s) < 2.6 && Math.abs(x.lane * T.CFG.lane - g.lat) < 1.2), '星星附近不放')); }));
   assert.equal(T.buildCourse('king', 1).guides.length, 0);
+  assert.equal(T.TUNES.train.length, 38, '火車快飛 38 個音（簡譜 jianpu.space 第 10 首）');
   // 防護罩示範區（2026-12-03 家長）：每趟一段——防護罩、同跑道兩顆石頭、第二顆後面一顆星星；其他兩條跑道空著；主線版固定
   ['story', 'challenge', 'king'].forEach(m => [1, 2, 3, 4].forEach(sd => {
     const c = T.buildCourse(m, sd), sh = c.powers.filter(p => p.show);
