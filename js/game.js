@@ -1846,6 +1846,7 @@
    */
   Store.prototype.fireRestToday = function (childId) {
     var p = this.getPlayer(childId);
+    if (this.isTester(childId)) return false;   // 2026-12-03 家長：測試孩子不用等隔天，演完可以直接接下一天
     return p.island === 'fire' && !!p.fire && p.fire.restDate === this.today();
   };
   Store.prototype._requireNoStoryRest = function (childId) {

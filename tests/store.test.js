@@ -3834,6 +3834,9 @@ test('火島第 80 格第 2、3 天（2026-12-03 第 5 批）：快車主線星�
     assert.equal(p.bag.magicDice - dice0, 1, '第 2 天另給神奇骰子');
     assert.equal(store.fireRestToday(a.id), true, '第 2 天也是劇情日');
     assert.equal(store.waterTaskHere(a.id), 'igniDay3');
+    store.getChild(a.id).tester = true;
+    assert.equal(store.fireRestToday(a.id), false, '測試孩子不用等隔天');
+    store.getChild(a.id).tester = false;
     store.now = () => new Date('2026-11-07T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
     assert.equal(store.fireRestToday(a.id), false);
     store.setFireFlag(a.id, 'd3', 1);
