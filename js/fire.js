@@ -941,6 +941,20 @@
       if (!store.fire80OneDay(child.id)) toast('🚙 今天的劇情冒險完成了！下次出發搭火山隧道快車下山', 'pos');
     }
     /* ================= 2026-12-03 第 5 批：第 2、3 天 ================= */
+    /**
+     * 2026-12-03 家長：伊格尼（右邊）、奧提斯爺爺（左邊）只有輪到他們說話時才站在場景上，其他人說話、旁白時收起來。
+     * 咚咚（第 3 天基地，左邊）不說話，一直站著，不受影響。
+     */
+    var IGNI_IMGS = Object.keys(IGNI).map(function (k) { return IGNI[k]; });
+    function standTalk(V, arr) {
+      return talkSeq(arr.map(function (L) {
+        return Object.assign({}, L, { onShow: function () {
+          V.right(IGNI_IMGS.indexOf(L.img) >= 0 ? L.img : null);
+          if (L.img === B5.otisTalk || L.img === B5.otisSmile) V.left(L.img);
+          else if (V.leftIsOtis()) V.left(null);
+        } });
+      }));
+    }
     /** 第 2、3 天的場景舞台：背景可以淡入換圖、左右各站一個角色、互動層、場景下方的按鈕區 */
     function sceneStage(bg, label) {
       var el = document.createElement('div');
@@ -962,6 +976,7 @@
         el: el, play: el.querySelector('#fs5-play'), pad: el.querySelector('#fs5-pad'), bgSrc: bg,
         say: function (t) { say.textContent = t || ''; },
         left: function (src) { stand('#fs5-left', src); },
+        leftIsOtis: function () { var im = el.querySelector('#fs5-left'); return !im.hidden && /otis_/.test(im.getAttribute('src') || ''); },
         right: function (src) { stand('#fs5-right', src); },
         /** 換背景：fadeMs＞0 淡入（祖傳石門亮起來用慢的） */
         bg: function (src, fadeMs) {
@@ -1036,9 +1051,7 @@
       var step = (p.fire && p.fire.d2) || 0, oneDay = store.fire80OneDay(child.id);
       var V = sceneStage(step === 0 ? B5.garage : B5.plaza, '第 80 格第 2 天');
       function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd2', n); }
-      // 2026-12-03 家長：伊格尼只有輪到他說話時才站在場景上（車庫、廣場），其他人說話時不一直待在畫面上
-      var IGNI_IMGS = Object.keys(IGNI).map(function (k) { return IGNI[k]; });
-      function talk(arr) { return talkSeq(arr.map(function (L) { return Object.assign({}, L, { onShow: function () { V.right(IGNI_IMGS.indexOf(L.img) >= 0 ? L.img : null); } }); })); }
+      function talk(arr) { return standTalk(V, arr); }
       var stars = 0, left = false;
       try {
         if (step === 0 && !oneDay) await stageCard(V, '<h2>🚙 第 2 天</h2><p class="muted small">上次：伊格尼決定下山道歉。</p><p>今天：搭火山隧道快車下山！</p>', '出發', 'fire-day2-start');
@@ -1111,7 +1124,7 @@
         // F｜奧提斯和祖傳石門
         await V.bg(B5.smoke); V.right(null);
         await talk([narr('（大家你一言、我一語，人群後面傳來一個聲音）'), line(otis('Talk'), '……我有辦法。'), line(lolo('Happy'), '奧提斯爺爺！'), line(otis('Talk'), '跟我來。')]);
-        await V.bg(B5.gateIdle, 700); V.left(B5.otisTalk);
+        await V.bg(B5.gateIdle, 700);
         await talk([narr('（奧提斯家的後院，立著一座古老的石頭拱門）'), line(otis('Talk'), '這是我家祖傳的石門，可以一下子把人送到很遠的地方。'),
           line(otis('Talk'), '我怕它被拿走、被弄壞，所以一直不敢讓人靠近。')]);
         for (;;) {
@@ -1120,7 +1133,7 @@
           await talk([line(lolo('Worried'), '等等，這是爺爺最寶貝的東西……要先讓他放心。')]);
         }
         await talk([line(me, '謝謝爺爺，我們一定會好好愛惜它。'), line(mis('Worried'), '我們村民也保證，會小心使用石門。'), line(lolo('Happy'), '我也保證，絕對不會弄壞它！')]);
-        V.left(B5.otisSmile);
+       
         await talk([line(otis('Smile'), '好……那我就借給你們。'), line(otis('Smile'), '石門很久沒用了，要充一個晚上的能量才能打開。'),
           line(ig('calm', true), oneDay ? '那我們準備好材料，等石門充好能量就出發！' : '那我們今晚準備好材料，明天一早出發！'), line(lolo('Happy'), oneDay ? '等一下，我們就能一起回基地幫忙了！' : '下次冒險，我們就能一起回基地幫忙了！')]);
         await stageCard(V, '<h2>⭐ 第 2 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星、🎲 神奇骰子 ×1</p><p class="muted small">' + (oneDay ? '接著穿過祖傳石門！' : '下次出發：穿過祖傳石門') + '</p>', '好！', 'fire-day2-card');
@@ -1184,13 +1197,14 @@
       var step = (p.fire && p.fire.d3) || 0, oneDay = store.fire80OneDay(child.id);
       var V = sceneStage(step === 0 ? B5.gateIdle : CORE.bg, '第 80 格第 3 天');
       function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd3', n); }
+      function talk(arr) { return standTalk(V, arr); }
       try {
         if (step === 0) {
-          V.left(B5.otisSmile);
+         
           if (!oneDay) await stageCard(V, '<h2>🚪 第 3 天</h2><p class="muted small">上次：奧提斯爺爺願意借出祖傳石門。</p><p>今天：穿過石門回基地！</p>', '出發', 'fire-day3-start');
           await sleep(A.reduceMotion ? 100 : 400);
           await V.bg(B5.gateGlow, 1400);   // 石門慢慢亮起來
-          await talkSeq([line(otis('Smile'), '石門充好能量了。去吧，我在這裡等你們回來。'), line(ig('calm', true), '謝謝你，奧提斯爺爺。我們會好好愛惜它。')]);
+          await talk([line(otis('Smile'), '石門充好能量了。去吧，我在這裡等你們回來。'), line(ig('calm', true), '謝謝你，奧提斯爺爺。我們會好好愛惜它。')]);
           await new Promise(function (r) {
             V.say('👆 點發光的石門！');
             V.play.innerHTML = '<button type="button" class="fs5-gate" data-testid="fs5-gate" aria-label="發光的祖傳石門"></button>';
@@ -1198,16 +1212,17 @@
           });
           await gatePick(V);
           await ringWarp(V, function () { V.bg(CORE.bg); V.left(FIRE_NPC.ddLead); V.right(null); });
-          await talkSeq([narr('（一陣光之後，大家站在基地入口，咚咚已經在等了）'), narr('（米斯和魯莫看到咚咚，停下了腳步）'),
+          await talk([narr('（一陣光之後，大家站在基地入口，咚咚已經在等了）'), narr('（米斯和魯莫看到咚咚，停下了腳步）'),
             line(mis('Worried'), '咚咚……我的田被砸壞，太著急了，就懷疑是你。'), line(mis('Worried'), '我沒有先問清楚。對不起。'),
             line(rumo('Sorry'), '我只看到你的腳印，從來沒看到你丟石頭。'), line(rumo('Sorry'), '是我把猜的事說成真的，害你被趕走。對不起。'),
             line(WHO.giant('Lead', true), '（咚咚看了他們一會兒，然後指了指基地裡的材料）'), line(lolo('Happy'), '咚咚好像在說：先一起把基地修好吧！')]);
           setStep(1);
         }
-        V.bg(CORE.bg); V.left(FIRE_NPC.ddLead); V.right(null);   // 右邊是控制台（安全檢查的燈），伊格尼只在對話框
-        await talkSeq([line(ig('calm', true), '修理之前，我們先做好安全檢查。')]);
+        V.bg(CORE.bg); V.left(FIRE_NPC.ddLead); V.right(null);   // 伊格尼只在說話時站上場景（standTalk）
+        await talk([line(ig('calm', true), '修理之前，我們先做好安全檢查。')]);
+        V.right(null);   // 檢查時伊格尼不擋住右邊控制台的燈
         await safetyCheck(V);
-        await talkSeq([line(ig('calm', true), '停機確認、危險區隔開、裝備也戴好了。'), line(ig('calm', true), '故障的地方在基地更裡面，我們一步一步過去。'), line(me, '大家一起，出發！')]);
+        await talk([line(ig('calm', true), '停機確認、危險區隔開、裝備也戴好了。'), line(ig('calm', true), '故障的地方在基地更裡面，我們一步一步過去。'), line(me, '大家一起，出發！')]);
         await stageCard(V, '<h2>⭐ 第 3 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p class="muted small">第 80 格的故事完成了！可以繼續往前走</p>', '好！', 'fire-day3-card');
       } finally { V.close(); }
       if (child.preview) return;
