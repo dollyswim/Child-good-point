@@ -1,0 +1,51 @@
+# 火山隧道快車：美術貼圖提示詞（方案 B，2026-12-03）
+
+> 用途：貼在 3D 快車的道路、岩壁、岩漿、廣場上，讓程式畫的場景更像火島的黏土美術。到貨後我會轉成 512×512 的 webp（每張約 50KB，4 張合計約 200KB），填進 `js/tunnel.js` 的 `TEX_ART` 就會自動換上；沒到貨前照舊用程式畫的貼圖。
+> 交件放 `art_inbox/fire/tunnel/`，檔名用下表。**不放進 SHELL**（第一次玩快車才下載）。
+
+## 共同規格（每張都要）
+- **正方形 1024×1024**（我會縮成 512×512）。
+- **無縫重複（seamless / tileable）**：左右、上下接起來看不出接縫——這是最重要的一條。
+- **正上方往下看、平面、沒有透視、沒有陰影方向**（光線平均），不要有單一的大物件（重複時會很明顯）。
+- 畫風：霧面黏土質感、柔和、有細細的手捏紋理，和火島其他圖一致（可附 `images/fire/map/scene01.webp` 當參考）。
+- 沒有文字、沒有人物、沒有邊框。
+
+## 1. 道路（`road`）
+> 程式會再乘上各區域的顏色（車庫偏灰藍、洞穴紅褐、出口淺石板），所以這張要**偏淺、低彩度的米灰色**。
+
+中文：
+> 一張可無縫重複的貼圖，正上方往下看的平面：壓實的火山泥土路面，夾雜大小不一的小碎石和細沙，有幾道淺淺的車輪壓痕方向一致（上下方向）。顏色偏淺、低彩度的米灰色，明暗變化柔和。霧面黏土質感、細細的手捏紋理，光線平均、沒有陰影方向。沒有大石頭、沒有文字。正方形 1024×1024，四邊可以無縫接起來。
+
+English:
+> A seamless tileable texture, top-down flat view: packed volcanic dirt road with small pebbles and fine sand, a few faint tire tracks running vertically. Light, low-saturation beige-grey colors with soft variation. Matte clay texture with subtle hand-sculpted detail, even lighting, no directional shadows. No large rocks, no text. Square 1024×1024, edges tile seamlessly.
+
+## 2. 岩壁（`wall`）
+> 隧道兩邊和天花板、路邊大石頭都用這張；程式會乘上區域顏色，所以也要**偏淺、低彩度的灰色**。
+
+中文：
+> 一張可無縫重複的貼圖，正面平視：凝固熔岩形成的玄武岩岩壁，有不規則的凹凸塊面、細小氣孔和幾道細裂縫。顏色偏淺、低彩度的灰色，明暗變化柔和。霧面黏土質感、細細的手捏紋理，光線平均、沒有陰影方向。沒有青苔、沒有文字。正方形 1024×1024，四邊可以無縫接起來。
+
+English:
+> A seamless tileable texture, flat front view: basalt rock wall formed from cooled lava, irregular faceted bumps, small pores and a few fine cracks. Light, low-saturation grey colors with soft variation. Matte clay texture with subtle hand-sculpted detail, even lighting, no directional shadows. No moss, no text. Square 1024×1024, edges tile seamlessly.
+
+## 3. 岩漿（`lava`）
+> 岩漿湖兩旁和路上的岩漿溝用這張，程式會讓它慢慢流動。這張**保留原本的鮮豔顏色**。
+
+中文：
+> 一張可無縫重複的貼圖，正上方往下看的平面：可愛的卡通岩漿表面，亮橘色和黃色的發亮岩漿，上面漂著幾塊深紅褐色的冷卻硬殼，有柔和的流動紋路。霧面黏土質感、明亮溫暖、不可怕。光線平均。沒有文字。正方形 1024×1024，四邊可以無縫接起來。
+
+English:
+> A seamless tileable texture, top-down flat view: cute cartoon lava surface, glowing bright orange and yellow lava with a few dark red-brown cooled crust pieces floating on it, soft flowing patterns. Matte clay texture, bright and warm, not scary. Even lighting. No text. Square 1024×1024, edges tile seamlessly.
+
+## 4. 廣場石板（`plaza`）
+> 道路盡頭團結火堆廣場的地面（比照港口村地圖上淺色的石板路）。程式會乘上淡淡的米色，所以要**偏淺**。
+
+中文：
+> 一張可無縫重複的貼圖，正上方往下看的平面：淺米色的圓潤石板地，石板大小不一、邊緣圓圓的，石縫之間是細細的深色縫線，像港口村地圖上的石板路。顏色偏淺、柔和。霧面黏土質感、細細的手捏紋理，光線平均、沒有陰影方向。沒有文字。正方形 1024×1024，四邊可以無縫接起來。
+
+English:
+> A seamless tileable texture, top-down flat view: light beige rounded flagstone paving, stones of varied sizes with rounded edges and thin darker gaps between them, like the stone path in the reference village map. Light, soft colors. Matte clay texture with subtle hand-sculpted detail, even lighting, no directional shadows. No text. Square 1024×1024, edges tile seamlessly.
+
+## 檢查方式（到貨時我會做）
+- 把每張 2×2 排在一起看有沒有接縫；有接縫我用程式修邊或請 Gemini 重畫。
+- 進遊戲截圖給你比較「程式畫 vs 美術貼圖」再決定要不要換。

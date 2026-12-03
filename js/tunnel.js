@@ -275,6 +275,8 @@
     if (!loading) loading = import(new URL('js/vendor/three-0.160.1.module.min.js', document.baseURI).href).then(function (m) { THREE = m; return m; });
     return loading;
   }
+  // 美術貼圖（2026-12-03 方案 B）：檔案到了就把檔名填進來（images/fire/tunnel/），沒填就用程式畫的貼圖
+  var TEX_ART = { road: '', wall: '', lava: '', plaza: '' };
   var IMG = { star: 'images/minigame/star.webp', chest: 'images/chest.webp',   // 透明背景的星星、一般寶箱圖
     lolo: 'images/fire/npc/lolo_happy.webp', loloWorried: 'images/fire/npc/lolo_worried.webp',
     mystery: 'images/fire/tunnel/mystery_chest.webp' };   // 王者版神祕寶箱（原圖只去除外框相連的白底）
@@ -423,7 +425,12 @@
       // ---- 場景 ----
       var view = $('.tg-view');
       var renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 1.5));
+      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;   // 電影感色調（2026-12-03 精修）
+      // 自動畫質（2026-12-03）：2 高、1 中、0 低；卡的時候自動往下降，記住這支手機的畫質
+      var QKEY = 'cgp-tunnel-quality', quality = 2;
+      try { var qv = parseInt(root.localStorage.getItem(QKEY), 10); if (qv >= 0 && qv <= 2) quality = qv; } catch (e) { /* 無法讀取就用高畫質 */ }
+      function pixelRatioFor(q) { var dpr = root.devicePixelRatio || 1; return q === 2 ? Math.min(dpr, 1.5) : q === 1 ? Math.min(dpr, 1) : 0.75; }
+      renderer.setPixelRatio(pixelRatioFor(quality));
       renderer.setSize(el.clientWidth, el.clientHeight);
       view.appendChild(renderer.domElement);
       var scene = new T.Scene();
@@ -504,6 +511,12 @@
           c.fillStyle = g; c.fillRect(0, 0, n, n);
         })
       };
+      TEX.plaza = TEX.rock.clone(); TEX.plaza.needsUpdate = true; disposables.push(TEX.plaza);
+      function artOverride(tex, url) {   // 美術貼圖到了：換掉程式畫的圖（換圖片內容，重複方式不變）
+        if (!url) return; var im = new Image();
+        im.onload = function () { tex.image = im; tex.needsUpdate = true; }; im.src = url;
+      }
+      artOverride(TEX.dirt, TEX_ART.road); artOverride(TEX.rock, TEX_ART.wall); artOverride(TEX.lava, TEX_ART.lava); artOverride(TEX.plaza, TEX_ART.plaza);
       TEX.lava2 = TEX.lava.clone(); TEX.lava2.needsUpdate = true; disposables.push(TEX.lava2);
       function ribbon(pos, uv, col, idx) {   // 建立帶 UV／顏色的網格
         var g = geo(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
@@ -540,7 +553,7 @@
             if (open > 0 && (j <= 2 || j >= M - 2)) ly *= (1 - 0.75 * open) * plazaFlat(s, lx);   // 出口：路旁的矮岩脊壓低，看得到後面的村莊；廣場附近完全壓平
             var v = FP[k].clone().add(FR[k].clone().multiplyScalar(lx)).add(FU[k].clone().multiplyScalar(ly - 0.4));
             pos.push(v.x, v.y, v.z); uv.push(j / M * 5, s / 7);
-            var d = 0.78 + hash(j, k * 1.3) * 0.3 - (ly > 6 ? 0.12 : 0), cc = c.clone();
+            var d = (0.78 + hash(j, k * 1.3) * 0.3 - (ly > 6 ? 0.12 : 0)) * (j <= 1 || j >= M - 1 ? 0.72 : 1), cc = c.clone();   // 貼地的地方暗一點（假的環境光遮蔽）
             if (z === 'steam' && hash(j * 3, Math.floor(k / 3)) > 0.84) cc = new T.Color(0xd9c24c);   // 硫磺
             if (z === 'lava' && j <= 3 || z === 'lava' && j >= M - 3) cc = cc.lerp(new T.Color(0x8a3a1a), 0.35);   // 岩漿照亮的下緣
             if (z === 'exit') cc = cc.lerp(new T.Color(0x5a4a42), open);   // 出口：深色火山土
@@ -602,6 +615,7 @@
         embers = { pts: new T.Points(g, m), data: data, pos: pos }; embers.pts.frustumCulled = false; scene.add(embers.pts);
       })();
       function updateEmbers(time) {
+        if (quality < 2) { embers.pts.visible = false; return; }   // 中、低畫質不畫火星
         if (zoneAt(S.s).id !== 'lava' && Math.abs(S.s - (zoneFrom('lava') * L)) > 80 && Math.abs(S.s - CFG.zones[2].to * L) > 80) { embers.pts.visible = false; return; }
         embers.pts.visible = true;
         embers.data.forEach(function (e, i) { var h = (e.h + time * e.sp) % 6, p = at(e.s, e.lat, h - 0.8); embers.pos[i * 3] = p.x; embers.pos[i * 3 + 1] = p.y; embers.pos[i * 3 + 2] = p.z; });
@@ -617,7 +631,12 @@
         });
         inst.count = list.length; scene.add(inst); return inst;
       }
-      var campfire = null;
+      var campfire = null, decor = [], glowAt = [];   // decor：低畫質時隱藏的裝飾；glowAt：[s, lat, h, 顏色, 大小] 柔光點
+      var glowTex = null;
+      function glowMat(color) {   // 柔和的發光（加法混合的光暈）
+        if (!glowTex) glowTex = canvasTex(64, function (c, n) { var g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, n, n); });
+        var m = new T.SpriteMaterial({ map: glowTex, color: color, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.75 }); disposables.push(m); return m;
+      }
       function M_SMOKE() { var m = new T.SpriteMaterial({ map: TEX.puff, color: 0xbdb6b0, transparent: true, opacity: 0.5, depthWrite: false }); disposables.push(m); return m; }
       function ceilingAt(z, lat) { var R = archR(z), H = archH(z), c = Math.max(-1, Math.min(1, -lat / R)); return Math.sin(Math.acos(c)) * R * H - 0.4; }
       (function () {
@@ -635,7 +654,7 @@
           var lat = (hash(k, 7) - 0.5) * 10, len = 0.8 + hash(k, 8) * 1.8;
           spikes.push({ s: s2, lat: lat, h: ceilingAt(z2, lat) - len / 2 + 0.2, sx: 0.5 + hash(k, 9) * 0.5, sy: len, rx: Math.PI });
         }
-        instances(geo(new T.ConeGeometry(0.45, 1, 6)), mat({ color: 0x5f4d45 }), spikes);
+        decor.push(instances(geo(new T.ConeGeometry(0.45, 1, 6)), mat({ color: 0x5f4d45 }), spikes));
         // 岩漿湖的玄武岩柱（六角柱，一半泡在岩漿裡）
         for (var m = 0; m < 90; m++) {
           var s3 = zoneFrom('lava') * L + 4 + m * ((CFG.zones[2].to - zoneFrom('lava')) * L - 8) / 90, sd3 = hash(m, 1) < 0.5 ? -1 : 1;
@@ -647,7 +666,7 @@
           var s4 = zoneFrom('steam') * L + 5 + c * ((CFG.zones[3].to - zoneFrom('steam')) * L - 10) / 70, sd4 = hash(c, 11) < 0.5 ? -1 : 1;
           crystals.push({ s: s4, lat: sd4 * (5.4 + hash(c, 12) * 1.4), h: 0.2, sx: 0.35 + hash(c, 13) * 0.4, sy: 0.6 + hash(c, 14) * 0.9, rz: (hash(c, 15) - 0.5) * 0.8 });
         }
-        instances(geo(new T.OctahedronGeometry(0.6, 0)), mat({ color: 0xf2d64a, emissive: 0x6a5a10, emissiveIntensity: 0.5 }), crystals);
+        decor.push(instances(geo(new T.OctahedronGeometry(0.6, 0)), mat({ color: 0xf2d64a, emissive: 0x6a5a10, emissiveIntensity: 0.5 }), crystals));
         // 出口：綠色灌木
         for (var b = 0; b < 46; b++) {
           var s5 = CFG.zones[3].to * L + 18 + b * 2.6, sd5 = b % 2 ? -1 : 1;
@@ -676,12 +695,14 @@
         var lightM = mat({ color: 0xfff2c0, emissive: 0xffe08a, emissiveIntensity: 1.3 }), lamps = [];
         for (var l2 = 6; l2 < Lg; l2 += 9) [-1, 1].forEach(function (sd) { lamps.push({ s: l2, lat: sd * 4.2, h: 5.5 }); });
         instances(geo(new T.BoxGeometry(0.3, 0.2, 2.2)), lightM, lamps);
+        lamps.forEach(function (o) { glowAt.push([o.s, o.lat, o.h - 0.3, 0xffe4a0, 3]); });
         var crates = [[12, -5.2], [13.6, -5.0], [30, 5.3], [52, -5.3], [70, 5.2], [71.2, 4.6]].map(function (c2) { return { s: c2[0], lat: c2[1], h: 0.65, ry: hash(c2[0], 1) }; });
         instances(geo(new T.BoxGeometry(1.3, 1.3, 1.3)), mat({ color: 0xb07a40 }), crates);
         // 洞穴裡的暖色燈籠（發光的小方塊，沿岩壁）
         var lanterns = [];
         for (var t2 = Lg + 10; t2 < CFG.zones[3].to * L; t2 += 22) { var sd6 = (t2 / 22) % 2 < 1 ? -1 : 1; if (zoneAt(t2).id !== 'lava') lanterns.push({ s: t2, lat: sd6 * 6.2, h: 2.6 }); }
         instances(geo(new T.BoxGeometry(0.35, 0.5, 0.35)), mat({ color: 0xffb648, emissive: 0xff9a2a, emissiveIntensity: 1.6 }), lanterns);
+        lanterns.forEach(function (o) { glowAt.push([o.s, o.lat, o.h, 0xffa040, 2.6]); });
         // 出口：白牆橘屋頂的村莊、遠方冒煙的火山、海
         var wallM = mat({ color: 0xfff8ee, emissive: 0x2a2620, emissiveIntensity: 0.6, flatShading: false }), roofM = mat({ color: 0xea7a3a }), doorM = mat({ color: 0x3f86c4 }),
           baseM = mat({ color: 0x4a3c38, map: TEX.rock }), winM2 = mat({ color: 0xffd27a, emissive: 0xffb040, emissiveIntensity: 1.3 }), chimM = mat({ color: 0xfff8ee, flatShading: false });
@@ -704,12 +725,13 @@
         });
         // 道路盡頭：村莊中心的團結火堆廣場（2026-12-03 家長；呼應港口村第 8、10 格的團結火堆）
         var plaza = new T.Group(); plaza.position.copy(at(PS, 0, 0.04)); orient(plaza, PS); scene.add(plaza);
-        var stoneM = mat({ color: 0xd2b48e, map: TEX.rock, flatShading: false });
+        var stoneM = mat({ color: 0xd2b48e, map: TEX.plaza, flatShading: false });
         var floor = new T.Mesh(geo(new T.CylinderGeometry(PLAZA_R, PLAZA_R + 0.4, 0.14, 36)), stoneM); plaza.add(floor);   // 平的石板廣場
         var lpM = mat({ color: 0x6a5c54 }), lgM2 = mat({ color: 0xffd27a, emissive: 0xffb040, emissiveIntensity: 1.6 });
         [0.9, 2.3, 3.9, 5.4].forEach(function (a4) {   // 廣場邊的石燈籠
           var post = new T.Mesh(geo(new T.BoxGeometry(0.45, 1.2, 0.45)), lpM); post.position.set(Math.cos(a4) * 9, 0.6, Math.sin(a4) * 9); plaza.add(post);
           var lt = new T.Mesh(geo(new T.BoxGeometry(0.55, 0.5, 0.55)), lgM2); lt.position.set(Math.cos(a4) * 9, 1.45, Math.sin(a4) * 9); plaza.add(lt);
+          var lgw = new T.Sprite(glowMat(0xffc060)); lgw.scale.setScalar(2.6); lgw.position.copy(lt.position); plaza.add(lgw);
           var cap = new T.Mesh(geo(new T.ConeGeometry(0.5, 0.35, 4)), lpM); cap.position.set(Math.cos(a4) * 9, 1.85, Math.sin(a4) * 9); cap.rotation.y = Math.PI / 4; plaza.add(cap);
         });
         var pitM = mat({ color: 0x6a5f58 }), pitG = geo(new T.DodecahedronGeometry(0.42, 0));
@@ -801,7 +823,7 @@
       var loader = new T.TextureLoader();
       function sprite(src, size) {
         var tex = loader.load(src); tex.colorSpace = T.SRGBColorSpace; disposables.push(tex);
-        var m = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }); disposables.push(m);
+        var m = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }); disposables.push(m);
         var sp = new T.Sprite(m); sp.scale.set(size, size, 1); return sp;
       }
       var stars = course.stars.map(function (st) { var sp = sprite(IMG.star, 1.8); sp.position.copy(at(st.s, st.lane * CFG.lane, st.h)); scene.add(sp); return Object.assign({ sp: sp, got: false }, st); });
@@ -813,7 +835,7 @@
           cx.font = '64px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(P.icon, 64, 70);
           var tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; disposables.push(tx); powerTex[kind] = tx;
         }
-        var m = new T.SpriteMaterial({ map: powerTex[kind], transparent: true, depthWrite: false }); disposables.push(m);
+        var m = new T.SpriteMaterial({ map: powerTex[kind], transparent: true, depthWrite: false, toneMapped: false }); disposables.push(m);
         var sp = new T.Sprite(m); sp.scale.set(1.6, 1.6, 1); return sp;
       }
       var powers = (course.powers || []).map(function (pw) { var sp = powerSprite(pw.kind); sp.position.copy(at(pw.s, pw.lane * CFG.lane, 1.0)); scene.add(sp); return Object.assign({ sp: sp, got: false }, pw); });
@@ -833,7 +855,7 @@
       var car = new T.Group(), body = new T.Group(); car.add(body);
       (function () {
         function sm(o) { return mat(Object.assign({ flatShading: false, roughness: 0.75 }, o)); }   // 車子用平滑的黏土質感
-        var bodyM = sm({ color: 0xf0652c }), creamM = sm({ color: 0xfff0d8 }), winM = sm({ color: 0x1c2534, roughness: 0.35, metalness: 0.1 }),
+        var bodyM = sm({ color: 0xf0652c, roughness: 0.42 }), creamM = sm({ color: 0xfff0d8, roughness: 0.55 }), winM = sm({ color: 0x1c2534, roughness: 0.35, metalness: 0.1 }),
           darkM = sm({ color: 0x3a3836 }), tireM = sm({ color: 0x24201e, roughness: 0.95 }), hubM = sm({ color: 0xffb347 }),
           tl = sm({ color: 0xff3a2a, emissive: 0xff2010, emissiveIntensity: 1.6 }), hl = sm({ color: 0xfff6d0, emissive: 0xffeaa0, emissiveIntensity: 1.6 });
         var add = function (g, m, x, y, z) { var o = new T.Mesh(g, m); o.position.set(x, y, z); body.add(o); return o; };
@@ -875,6 +897,56 @@
         wings.visible = false; car.add(wings);
       })();
       scene.add(car);
+      // ---- 精修（2026-12-03）：燈的柔光、出口的漸層天空、車子影子、揚塵 ----
+      var glows = new T.Group(); scene.add(glows);
+      glowAt.forEach(function (g) { var sp = new T.Sprite(glowMat(g[3])); sp.scale.setScalar(g[4]); sp.position.copy(at(g[0], g[1], g[2])); glows.add(sp); });
+      obs.forEach(function (o) { if (o.k === 'lava' || o.k === 'crack') { var sp = new T.Sprite(glowMat(0xff7a2a)); sp.scale.set(2.4, 1.2, 1); sp.material.opacity = 0.5; sp.position.copy(at(o.s + o.len / 2, o.lane * CFG.lane, 0.3)); glows.add(sp); } });
+      var sky = (function () {
+        var g = geo(new T.SphereGeometry(230, 24, 12)), c = [], p = g.attributes.position, top = new T.Color(0x5aa8ea), hor = new T.Color(0xd4ecff);
+        for (var i = 0; i < p.count; i++) { var k = Math.max(0, Math.min(1, p.getY(i) / 120)); var cc = hor.clone().lerp(top, Math.pow(k, 0.7)); c.push(cc.r, cc.g, cc.b); }
+        g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+        var m = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }); disposables.push(m);
+        var mesh = new T.Mesh(g, m); mesh.visible = false; mesh.renderOrder = -1; scene.add(mesh); return mesh;
+      })();
+      var shadowTex = canvasTex(64, function (c, n) { var g = c.createRadialGradient(n / 2, n / 2, 2, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, n, n); });
+      var shadowM = new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.55 }); disposables.push(shadowM);
+      var carShadow = new T.Mesh(geo(new T.PlaneGeometry(3.0, 4.4)), shadowM); scene.add(carShadow);
+      var dustM = new T.SpriteMaterial({ map: TEX.puff, color: 0xb59070, transparent: true, depthWrite: false, opacity: 0.5 }); disposables.push(dustM);
+      var dusts = [];
+      function updatePolish(dt, pos, f) {
+        // 車子影子：貼在路面，跳越高越淡
+        var gp = f.p.clone().addScaledVector(f.r, S.lat).addScaledVector(f.u, 0.05); carShadow.position.copy(gp); orient(carShadow, S.s); carShadow.rotateX(-Math.PI / 2);
+        var hy = S.y + S.flyY; shadowM.opacity = 0.55 * Math.max(0.15, 1 - hy / 4); carShadow.scale.setScalar(1 + hy * 0.08);
+        // 出口：漸層天空
+        sky.visible = S.s > CFG.zones[3].to * L - 10; if (sky.visible) sky.position.copy(camera.position);
+        // 揚塵：在地面開動時從後輪冒出（低畫質不做）
+        if (quality > 0 && S.state === 'PLAYING' && hy < 0.05 && S.v > 5 && dusts.length < (quality === 2 ? 26 : 12) && Math.random() < (quality === 2 ? 0.55 : 0.3)) {
+          var sp = new T.Sprite(dustM.clone()); disposables.push(sp.material); sp.scale.setScalar(0.6);
+          sp.position.copy(pos).addScaledVector(f.t, 1.6).addScaledVector(f.r, (Math.random() < 0.5 ? -1 : 1) * 0.95).addScaledVector(f.u, 0.3); scene.add(sp);
+          dusts.push({ sp: sp, t: 0, v: f.u.clone().multiplyScalar(0.8).addScaledVector(f.t, 1.5) });
+        }
+        for (var i = dusts.length - 1; i >= 0; i--) {
+          var d = dusts[i]; d.t += dt; d.sp.position.addScaledVector(d.v, dt); d.sp.scale.setScalar(0.6 + d.t * 2.2); d.sp.material.opacity = 0.45 * (1 - d.t / 0.7);
+          if (d.t > 0.7) { scene.remove(d.sp); d.sp.material.dispose(); dusts.splice(i, 1); }
+        }
+      }
+      // ---- 自動畫質：每 2 秒看一次幀率，太低就往下降一級（不會再升回去，避免忽高忽低） ----
+      var fpsWin = { t: 0, n: 0, low: 0 };
+      function applyQuality() {
+        renderer.setPixelRatio(pixelRatioFor(quality)); renderer.setSize(el.clientWidth, el.clientHeight);
+        if (embers) embers.pts.visible = quality === 2 && embers.pts.visible;
+        glows.visible = quality > 0; decor.forEach(function (d) { d.visible = quality > 0; });
+        fog.near = quality === 0 ? 12 : 18;
+        try { root.localStorage.setItem(QKEY, String(quality)); } catch (e) { /* 無法儲存 */ }
+      }
+      function watchFps(dtReal) {
+        if (S.state !== 'PLAYING' || dtReal <= 0) return;
+        fpsWin.t += dtReal; fpsWin.n++;
+        if (fpsWin.t < 2) return;
+        var fps = fpsWin.n / fpsWin.t; fpsWin.t = 0; fpsWin.n = 0;
+        if (fps < 38) fpsWin.low++; else fpsWin.low = 0;
+        if (fpsWin.low >= 2 && quality > 0) { quality--; fpsWin.low = 0; applyQuality(); }
+      }
       var shield = new T.Mesh(G.shield, new T.MeshBasicMaterial({ color: 0x5ab4ff, transparent: true, opacity: 0, depthWrite: false })); disposables.push(shield.material);
       shield.position.y = 1.1; car.add(shield);
       var head = new T.PointLight(0xfff0c8, 1.2, 26, 1.5); car.add(head); head.position.set(0, 1.4, -3);
@@ -893,6 +965,7 @@
         fall: function () { var it = obs.filter(function (o) { return (o.k === 'crack' || o.k === 'lava') && o.s > S.s; })[0]; if (it) fallInto(it); },
         move: function (d) { input(d); },
         power: function (kind) { power({ kind: kind }); },
+        get quality() { return quality; }, set quality(v) { quality = Math.max(0, Math.min(2, v)); applyQuality(); },
         get fx() { return Object.assign({ flyY: S.flyY, v: S.v, powersGot: S.powersGot }, S.fx); }
       };
 
@@ -1147,6 +1220,7 @@
       function render(dtReal) {
         // 車子
         var f = frame(S.s), pos = f.p.clone().add(f.r.clone().multiplyScalar(S.lat)).add(f.u.clone().multiplyScalar(S.y + S.flyY));
+        updatePolish(dtReal, pos, f);
         // 道具效果：防護罩泡泡、飛行翅膀、加速尾焰、HUD 倒數、加速時鏡頭視角變寬
         if (S.state === 'PLAYING') shield.material.opacity = S.fx.shield > 0 ? 0.3 + Math.sin(S.time * 10) * 0.06 : 0;
         wings.visible = S.flyY > 0.3;
@@ -1207,7 +1281,7 @@
         raf = requestAnimationFrame(loop);
         var dtReal = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0; lastT = t;
         if (S.paused) return;
-        holdTick(dtReal);
+        holdTick(dtReal); watchFps(dtReal);
         var dt = dtReal * debug.timeScale, n = Math.max(1, Math.ceil(dt / (1 / 60)));
         for (var i = 0; i < n; i++) step(dt / n);
         render(dtReal);
@@ -1221,6 +1295,7 @@
       }
 
       // ---- 開始 ----
+      if (quality < 2) applyQuality();
       render(0);
       var issues = validateCourse(course); if (issues.length && root.console) console.warn('火山隧道快車路線檢查：', issues);
       el.insertAdjacentHTML('beforeend', '<div class="tg-card start" data-testid="tunnel-start"><h2>🚙 火山隧道快車</h2><p>' + (story ? '跟洛洛和伊格尼一起，穿過火山回到村莊！' : '閃過障礙、收集星星，安全抵達村莊！') + '</p>' +
