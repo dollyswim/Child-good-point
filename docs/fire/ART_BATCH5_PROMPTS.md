@@ -86,3 +86,15 @@
 | drone_remote | 道具，白底 | 1024×1024 |
 
 共 8 張。照 CLAUDE.md：火島的場景、劇情圖**不加入 SHELL**，第一次用到才下載並快取。
+
+---
+
+## 追加：第 86 格蒸氣閥危險格圖示（`hazard_steam`，2026-12-03 家長）
+> 用途：地圖上第 86 格（蒸氣閥危險格）的小圖示，取代目前暫用的 ♨️。和 `images/fire/tiles/hazard_rock.webp`（落石）、`hazard_lava.webp`（岩漿）放在同一種白色圓角格子裡，要一眼看出「會噴熱氣」。
+> 規格：**正方形 1024×1024、純白背景**（我會只去除和外框相連的白底）；物件置中、佔畫面約 80%；不要文字、不要邊框、不要陰影地板。交件放 `art_inbox/fire/tiles/hazard_steam.jpg`。
+
+中文：
+> 霧面黏土質感的兒童遊戲道具圖示，純白背景。一段短短的銅橘色金屬管子，上面有一個紅色的圓形轉輪閥門（和秘密基地地圖上的蒸氣閥一樣），管子側邊的噴嘴正「噗——」地噴出一大團圓圓胖胖的白色蒸氣雲，蒸氣邊緣帶一點點暖橘色的熱光，旁邊有幾顆小小的熱氣泡泡。造型可愛、圓潤、不可怕，輪廓清楚，縮小到很小也看得出是在噴熱氣。物件置中，沒有文字。正方形 1:1。
+
+English:
+> Matte clay-textured children's game icon on a plain white background. A short copper-orange metal pipe with a round red wheel valve on top (like the steam valve on the secret base map); from a nozzle on the side, a big round puffy cloud of white steam is bursting out with a "pfff", the steam edges tinted with a little warm orange glow, a few tiny hot bubbles around it. Cute, rounded, not scary, with a clear silhouette that still reads as "hot steam blowing" when shrunk very small. Centered object, no text. Square 1:1.
