@@ -2955,11 +2955,22 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fc-igni.bump { animation: fv-bump .35s ease-out; }
 .fc-dd { position: absolute; left: 17%; top: 99%; width: 44%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(20, 15, 30, .45)); pointer-events: none; transition: opacity .3s; }
 .fire-core.thermo-on .fc-dd { opacity: 0; }
-.fc-fit { position: absolute; left: 49.5%; top: 39.4%; width: 9.5%; transform: translate(-50%, -50%); pointer-events: none; }
+.fc-fit { position: absolute; left: 50%; top: 38.9%; width: 9.5%; transform: translate(-50%, -50%); pointer-events: none; }
 .fc-fit.snap { animation: fc-snap .8s ease-out; }
 @keyframes fc-snap { 0% { transform: translate(-50%, -50%) scale(1.5); filter: brightness(2) drop-shadow(0 0 12px #ffe58a); } 100% { transform: translate(-50%, -50%) scale(1); } }
-.fc-gap { position: absolute; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 10px; box-shadow: 0 0 0 3px #ffd75e, 0 0 18px 6px rgba(255, 190, 60, .8); animation: pick-glow 1s ease-in-out infinite; pointer-events: none; }
-.fc-block { position: absolute; left: 18%; top: 70%; width: 14%; transform-origin: center; margin: -7% 0 0 -7%; cursor: grab; touch-action: none; filter: drop-shadow(0 0 8px rgba(255, 236, 160, .9)); }
+/* 2026-12-03 家長：黃框對準火箭的洞（寬 10.6%、高 12.4%）；黑塊放在場景下方中間；黑塊、黃框一起閃，左邊箭頭指著洞 */
+.fc-gap { position: absolute; width: 10.6%; height: 12.4%; transform: translate(-50%, -50%); border-radius: 12px; box-shadow: 0 0 0 3px #ffd75e, 0 0 18px 6px rgba(255, 190, 60, .8); animation: fc-blink .9s ease-in-out infinite; pointer-events: none; }
+.fc-arrow { position: absolute; width: 9%; aspect-ratio: 1; transform: translate(-100%, -50%); pointer-events: none; animation: fc-poke .9s ease-in-out infinite;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M4 14h18V5l15 15-15 15v-9H4z' fill='%23ffd75e' stroke='%235a3517' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E"); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+.fc-block-wrap { display: grid; justify-items: center; gap: 2px; margin-top: 10px; }
+.fc-up { font-size: 1.9rem; line-height: 1; color: #ffd75e; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); animation: fc-up .9s ease-in-out infinite; }
+.fc-block { width: min(26vw, 110px); cursor: grab; touch-action: none; position: relative; z-index: 5; animation: fc-blk .9s ease-in-out infinite; }
+.fc-block.drag { animation: none; filter: drop-shadow(0 0 10px rgba(255, 236, 160, 1)); }
+@keyframes fc-blink { 50% { box-shadow: 0 0 0 4px #fff3b0, 0 0 26px 10px rgba(255, 210, 80, 1); opacity: .45; } }
+@keyframes fc-blk { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 236, 160, .5)); } 50% { filter: drop-shadow(0 0 16px rgba(255, 236, 160, 1)) brightness(1.5); } }
+@keyframes fc-poke { 50% { margin-left: 2%; } }
+@keyframes fc-up { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .fc-arrow, .fc-up, .fc-block { animation: none; } }
 .fc-thermo { position: absolute; left: 3%; top: 6%; height: 84%; width: 34%; display: flex; gap: 6px; z-index: 2; }
 .fc-thermo[hidden] { display: none; }
 .fc-bar { position: relative; width: 22px; height: 100%; border-radius: 12px; background: linear-gradient(#e33b2e, #f39b2a 45%, #f4d03f 55%, #5cc35a); box-shadow: 0 0 0 3px #fff, 0 3px 8px rgba(0, 0, 0, .4); }

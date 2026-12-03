@@ -437,7 +437,7 @@
           if (!drag || done) return;
           var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
           if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
-          blk.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+          blk.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; blk.classList.add('drag');
         });
         function up() {
           if (!drag || done) return;
@@ -502,7 +502,7 @@
 
 
     // ---------- 第 80 格三日篇章第 1 天：伊格尼和火箭 ＋ A 飛行夾爪 ＋ B 冷卻讀值（2026-12-01；台詞 docs/fire/BATCH4_STORYBOARD.md 家長定稿）----------
-    var CORE_GAP = { x: 49.5, y: 39.4 };   // 基地場景（第 3 版）火箭外殼缺口的中心（畫面百分比）
+    var CORE_GAP = { x: 50, y: 38.9 };   // 基地場景（第 3 版）火箭外殼缺口的中心（畫面百分比）；2026-12-03 量圖對齊（洞約寬 10.6%、高 12.4%）
     function coreStage() {
       var el = document.createElement('div');
       el.className = 'fire-village fire-core'; el.id = 'fire-core'; el.setAttribute('aria-label', '秘密基地的火箭');
@@ -596,12 +596,15 @@
     function fitBlock(V) {
       return new Promise(function (resolve) {
         V.say('把黑塊拖到火箭發亮的缺口！');
+        // 2026-12-03 家長：黃框對準火箭的洞；黑塊改放在場景下方中間（原本在左下角不明顯）；黑塊和黃框一起閃，旁邊加箭頭指著洞
         V.play.innerHTML = '<i class="fc-gap" style="left:' + CORE_GAP.x + '%;top:' + CORE_GAP.y + '%"></i>' +
-          '<img class="fc-block" id="fc-block" data-testid="fc-block" src="' + VILLAGE.block + '" alt="奇怪的黑塊" draggable="false">';
-        var blk = V.play.querySelector('#fc-block'), gap = V.play.querySelector('.fc-gap'), drag = null, moved = false, done = false;
+          '<i class="fc-arrow" aria-hidden="true" style="left:' + (CORE_GAP.x - 7.5) + '%;top:' + CORE_GAP.y + '%"></i>';
+        V.pad.innerHTML = '<div class="fc-block-wrap"><span class="fc-up" aria-hidden="true">⬆</span>' +
+          '<img class="fc-block" id="fc-block" data-testid="fc-block" src="' + VILLAGE.block + '" alt="奇怪的黑塊" draggable="false"></div>';
+        var blk = V.pad.querySelector('#fc-block'), gap = V.play.querySelector('.fc-gap'), drag = null, moved = false, done = false;
         function finish() {
           if (done) return; done = true; drag = null;
-          blk.remove(); gap.remove();
+          V.pad.innerHTML = ''; V.play.innerHTML = '';
           var fit = V.el.querySelector('#fc-fit'); fit.hidden = false; fit.classList.add('snap');
           V.say('喀！');
           setTimeout(function () { V.say(''); resolve(); }, A.reduceMotion ? 200 : 1000);
@@ -615,14 +618,14 @@
           if (!drag || done) return;
           var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
           if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
-          blk.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+          blk.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; blk.classList.add('drag');
         });
         blk.addEventListener('pointerup', function () {
           if (!drag || done) return; drag = null;
           if (!moved || near()) { finish(); return; }
-          blk.style.transform = ''; V.say('再靠近缺口一點！');
+          blk.style.transform = ''; blk.classList.remove('drag'); V.say('再靠近缺口一點！');
         });
-        blk.addEventListener('pointercancel', function () { drag = null; blk.style.transform = ''; });
+        blk.addEventListener('pointercancel', function () { drag = null; blk.style.transform = ''; blk.classList.remove('drag'); });
       });
     }
     /**
