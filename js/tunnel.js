@@ -382,7 +382,8 @@
     return loading;
   }
   // 美術貼圖（2026-12-03 方案 B）：檔案到了就把檔名填進來（images/fire/tunnel/），沒填就用程式畫的貼圖
-  var TEX_ART = { metal: '', gravel: '', road: 'images/fire/tunnel/road.webp', wall: 'images/fire/tunnel/wall.webp', lava: 'images/fire/tunnel/lava.webp', plaza: 'images/fire/tunnel/plaza.webp', sky: 'images/fire/tunnel/sky.webp' };   // 2026-12-03 家長 Gemini 貼圖（已修接縫、512×512）   // sky：村莊後方的天空背景（2048×512 橫幅）
+  var TEX_ART = { metal: 'images/fire/tunnel/metal.webp', gravel: 'images/fire/tunnel/gravel.webp', road: 'images/fire/tunnel/road2.webp',   // road2：2026-12-03 洞穴路面加強版（新檔名，快取才會立刻換）
+    wall: 'images/fire/tunnel/wall.webp', lava: 'images/fire/tunnel/lava.webp', plaza: 'images/fire/tunnel/plaza.webp', sky: 'images/fire/tunnel/sky.webp' };   // 2026-12-03 家長 Gemini 貼圖（已修接縫、512×512）   // sky：村莊後方的天空背景（2048×512 橫幅）
   var IMG = { star: 'images/minigame/star.webp', chest: 'images/chest.webp',   // 透明背景的星星、一般寶箱圖
     lolo: 'images/fire/npc/lolo_happy.webp', loloWorried: 'images/fire/npc/lolo_worried.webp',
     mystery: 'images/fire/tunnel/mystery_chest.webp' };   // 王者版神祕寶箱（原圖只去除外框相連的白底）
