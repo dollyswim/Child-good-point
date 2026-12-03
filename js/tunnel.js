@@ -185,6 +185,19 @@
       powers.push({ id: 'p' + pk, kind: kinds[pk], lane: lanes.length ? lanes[0] : 0, s: gs });
     }
     powers.sort(function (a, b) { return a.s - b.s; });
+    if (story) {   // 2026-12-03 家長：主線版吃到「飛起來」後，同一條跑道的空中有 2 顆星星（從同一區移過來，總數不變）
+      var fp = powers.filter(function (x) { return x.kind === 'fly'; })[0];
+      if (fp) {
+        fp.airStars = true;
+        [14, 26].forEach(function (d) {
+          var z3 = zoneAt(fp.s + d).id, cand3 = stars.filter(function (x) { return x.zone === z3 && !x.air && !patterns.some(function (p) { return p.mustStar && p.slots[0].s === x.s; }); });
+          if (!cand3.length) return;
+          var rm = cand3[cand3.length - 1]; stars.splice(stars.indexOf(rm), 1);
+          stars.push({ id: rm.id, lane: fp.lane, s: fp.s + d, h: 3.6, zone: z3, air: true });
+        });
+        stars.sort(function (a, b) { return a.s - b.s; });
+      }
+    }
     items.forEach(function (it, i) { it.id = 'o' + i; });
     var out = { mode: mode, items: items, arrows: arrows, stars: stars, chest: chest, powers: powers, patterns: patterns, length: L };
     out.guides = king ? [] : buildGuides(out);   // 王者挑戰版不放引路標記（大人難度）
@@ -198,43 +211,61 @@
    */
   var GUIDE_GAP = 3.5;
   function buildGuides(c) {
+    var JUMPABLE = { fence: 1, crack: 1, lava: 1 }, flyPw = (c.powers || []).filter(function (p) { return p.kind === 'fly' && p.airStars; })[0];
+    var flyA = flyPw ? flyPw.s : -1, flyB = flyPw ? flyPw.s + 40 : -1;   // 主線版：飛起來那段（空中星星）
     var rows = [];
     c.items.filter(function (it) { return !it.show; }).sort(function (a, b) { return a.s - b.s; }).forEach(function (it) {
       var row = rows[rows.length - 1];
-      if (row && Math.abs(it.s - row.s) < 1.5) { row.blocked[it.lane] = 1; row.end = Math.max(row.end, it.s + it.len); }
-      else { var b = {}; b[it.lane] = 1; rows.push({ s: it.s, end: it.s + it.len, blocked: b }); }
+      if (row && Math.abs(it.s - row.s) < 1.5) { row.blocked[it.lane] = it.k; row.end = Math.max(row.end, it.s + it.len); }
+      else { var bl = {}; bl[it.lane] = it.k; rows.push({ s: it.s, end: it.s + it.len, blocked: bl }); }
     });
-    (c.powers || []).forEach(function (pw) { if (pw.show) rows.push({ s: pw.s, end: pw.s, blocked: {}, force: pw.lane }); });   // 防護罩示範：帶到防護罩那條跑道
-    rows.sort(function (a, b) { return a.s - b.s; });
+    var events = rows.filter(function (r) { return !(r.s > flyA && r.s < flyB); }).map(function (r) { return { s: r.s, row: r }; });   // 飛行中不用閃障礙
+    function rockAhead(lane, from, to) { return c.items.some(function (o) { return (o.k === 'rock' || o.k === 'steam') && o.lane === lane && o.s + o.len > from && o.s < to; }); }
+    function target(s, lane, rowAt) {   // 引導到某條跑道（星星、寶箱、示範防護罩）；中途會撞到岩石或蒸氣就不引導
+      if (rockAhead(lane, s - 16, s + 0.5)) return;
+      if (rowAt && rowAt.blocked[lane]) { if (!JUMPABLE[rowAt.blocked[lane]]) return; rowAt.jumpLane = lane; }   // 星星在柵欄、裂縫上方：跳過去吃
+      events.push({ s: s - 0.02, force: lane });
+    }
+    (c.powers || []).forEach(function (pw) { if (pw.show || pw === flyPw) target(pw.s, pw.lane); });
+    c.stars.forEach(function (st) {
+      if (st.h > 3) { events.push({ s: st.s - 0.02, force: st.lane }); return; }   // 空中星星（飛行中）
+      var row = rows.filter(function (r) { return st.s >= r.s - 2 && st.s <= r.end + 1; })[0];
+      target(row ? Math.min(row.s, st.s) : st.s, st.lane, row);
+    });
+    if (c.chest) { var crow = rows.filter(function (r) { return Math.abs(r.s - (c.chest.s - 1.75)) < 0.5; })[0]; target(crow ? crow.s : c.chest.s, c.chest.lane, crow); }
+    events.sort(function (a, b) { return a.s - b.s; });
     var lane = 0, changes = [], jumps = [];
-    rows.forEach(function (r) {
-      if (r.force != null) { if (r.force !== lane) { changes.push({ s: r.s, from: lane, to: r.force }); lane = r.force; } return; }
-      var free = LANES.filter(function (l) { return !r.blocked[l]; });
-      if (!free.length) { jumps.push(r); return; }
+    events.forEach(function (e) {
+      if (e.force != null) { if (e.force !== lane) { changes.push({ s: e.s, from: lane, to: e.force }); lane = e.force; } return; }
+      var r = e.row, free = LANES.filter(function (l) { return !r.blocked[l]; });
       if (!r.blocked[lane]) return;
+      if (!free.length || r.jumpLane === lane) { jumps.push(r); return; }
       var to = free.slice().sort(function (a, b) { return Math.abs(a - lane) - Math.abs(b - lane); })[0];
       changes.push({ s: r.s, from: lane, to: to }); lane = to;
     });
+    var prevB = -1e9;
+    changes.forEach(function (ch) { ch.a = Math.max(ch.s - 16, prevB); ch.b = Math.max(ch.s - 6, ch.a + 4); prevB = ch.b; });   // 前一次換完才開始下一次
     function latAt(s) {
       var cur = 0;
       for (var i = 0; i < changes.length; i++) {
-        var ch = changes[i], a = ch.s - 16, b = ch.s - 6;
-        if (s < a) break;
-        if (s < b) return (ch.from + (ch.to - ch.from) * (s - a) / (b - a)) * CFG.lane;
+        var ch = changes[i];
+        if (s < ch.a) break;
+        if (s < ch.b) return (ch.from + (ch.to - ch.from) * (s - ch.a) / (ch.b - ch.a)) * CFG.lane;
         cur = ch.to;
       }
       return cur * CFG.lane;
     }
     function hAt(s) {
+      if (flyPw && s > flyA + 6 && s < flyB) return 3.4;   // 飛起來那段：標記也在空中
       for (var i = 0; i < jumps.length; i++) { var a = jumps[i].s - 7, b = jumps[i].end + 5; if (s > a && s < b) return 0.6 + 1.4 * Math.sin(Math.PI * (s - a) / (b - a)); }
       return 0.6;
     }
-    var out = [], end = c.chest ? c.chest.s - 20 : c.length - 30;
+    var out = [], end = c.chest ? c.chest.trenchEnd + 8 : c.length - 30;
     for (var s = 28; s < end; s += GUIDE_GAP) {
       var lat = latAt(s), h = hAt(s);
-      var near = c.stars.concat(c.powers || []).some(function (x) { return Math.abs(x.s - s) < 2.6 && Math.abs(x.lane * CFG.lane - lat) < 1.2; });
+      var near = c.stars.concat(c.powers || []).concat(c.chest ? [c.chest] : []).some(function (x) { return Math.abs(x.s - s) < 2.6 && Math.abs(x.lane * CFG.lane - lat) < 1.2; });
       if (c.items.some(function (o) { return o.show && s > o.s - 6 && s < o.s + o.len + 1 && Math.abs(o.lane * CFG.lane - lat) < 1.3; })) near = true;   // 示範石頭前後留空，看得清楚
-      var onObs = c.items.some(function (o) { return Math.abs(o.lane * CFG.lane - lat) < 1.3 && s > o.s - 1.5 && s < o.s + o.len + 1.5 && (o.k === 'rock' || o.k === 'steam' || h < 0.9); });
+      var onObs = h < 3 && c.items.some(function (o) { return Math.abs(o.lane * CFG.lane - lat) < 1.3 && s > o.s - 1.5 && s < o.s + o.len + 1.5 && (o.k === 'rock' || o.k === 'steam' || h < 0.9); });
       if (!near && !onObs) out.push({ s: s, lat: lat, h: h });
     }
     return out;
@@ -259,7 +290,7 @@
       if (Object.keys(blocked).length >= 3) bad.push('第 ' + Math.round(it.s) + ' 公尺三條都被擋住');
     });
     c.stars.forEach(function (st) {
-      if (c.items.some(function (o) { return (o.k === 'rock' || o.k === 'steam') && o.lane === st.lane && Math.abs(o.s - st.s) < 3; })) bad.push('星星 ' + st.id + ' 和岩石或蒸氣重疊');
+      if (st.h < 3 && c.items.some(function (o) { return (o.k === 'rock' || o.k === 'steam') && o.lane === st.lane && Math.abs(o.s - st.s) < 3; })) bad.push('星星 ' + st.id + ' 和岩石或蒸氣重疊');
     });
     // 一行 2 個障礙的排，前後兩排不能都是（中間要穿插 1 個障礙），王者版例外是同一組裡相隔 30 公尺以上
     var rows = [];
@@ -283,6 +314,14 @@
     });
     return bad;
   }
+
+  // 引路標記的旋律（公版童謠，2026-12-03）：兩隻老虎（法國童謠 Frère Jacques）、小星星（法國童謠，莫札特變奏曲）
+  var N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880 };
+  var TUNES = {
+    tigers: ['C5', 'D5', 'E5', 'C5', 'C5', 'D5', 'E5', 'C5', 'E5', 'F5', 'G5', 'E5', 'F5', 'G5', 'G5', 'A5', 'G5', 'F5', 'E5', 'C5', 'G5', 'A5', 'G5', 'F5', 'E5', 'C5', 'C5', 'G4', 'C5', 'C5', 'G4', 'C5'].map(function (k) { return N[k]; }),
+    star: ['C5', 'C5', 'G5', 'G5', 'A5', 'A5', 'G5', 'F5', 'F5', 'E5', 'E5', 'D5', 'D5', 'C5', 'G5', 'G5', 'F5', 'F5', 'E5', 'E5', 'D5', 'G5', 'G5', 'F5', 'F5', 'E5', 'E5', 'D5'].map(function (k) { return N[k]; })
+  };
+  var TUNE = 'tigers';   // 預設兩隻老虎；想換成小星星改成 'star'
 
   // ---------- 音效（Web Audio 合成，不需音檔；跟著 App 的音效開關） ----------
   function makeSound(on) {
@@ -314,9 +353,9 @@
         // 8-bit 風格的原創音效（2026-12-03 家長：每種事件不同音效）
         if (name === 'jump') tone(330, 0.16, 'square', 0.035, 880);
         else if (name === 'star') { tone(1319, 0.07, 'square', 0.04); tone(1760, 0.07, 'square', 0.04, null, 0.06); tone(2093, 0.16, 'triangle', 0.06, null, 0.12); }
-        else if (name.indexOf('guide') === 0) {   // 引路標記：連續碰到，音一路往上爬（五聲音階）
-          var st = parseInt(name.slice(5), 10) || 0, steps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
-          tone(784 * Math.pow(2, steps[Math.min(st, steps.length - 1)] / 12), 0.06, 'square', 0.022);
+        else if (name.indexOf('guide') === 0) {   // 引路標記：連續碰到，一個音接一個音彈出童謠旋律（2026-12-03 家長）
+          var st = parseInt(name.slice(5), 10) || 0, tune = TUNES[TUNE];
+          tone(tune[st % tune.length], 0.14, 'triangle', 0.07); tone(tune[st % tune.length] * 2, 0.06, 'square', 0.012);
         }
         else if (name === 'hit') { noise(0.22, 0.25, 500); tone(140, 0.2, 'sine', 0.08, 70); }
         else if (name === 'knock') { noise(0.18, 0.2, 900); tone(500, 0.15, 'square', 0.04, 900); }

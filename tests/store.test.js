@@ -3845,6 +3845,14 @@ test('火山隧道快車（2026-12-02 原型）：路線一定有路走、星星
     assert.ok(!c.items.some(o => !o.show && o.s > sh[0].s - 2 && o.s < sh[0].s + 26), '旁邊兩條跑道空著');
   }));
   assert.deepEqual(T.buildCourse('story', 1).powers.map(p => [p.kind, p.s]), T.buildCourse('story', 77).powers.map(p => [p.kind, p.s]), '主線版固定');
+  // 2026-12-03 家長：主線版飛起來後空中 2 顆星星（總數仍 8）；引路標記帶到星星、寶箱
+  const sc = T.buildCourse('story'), fp = sc.powers.find(p => p.kind === 'fly');
+  assert.deepEqual(sc.stars.filter(x => x.air).map(x => [x.lane, x.s - fp.s, x.h]), [[fp.lane, 14, 3.6], [fp.lane, 26, 3.6]]);
+  assert.equal(sc.stars.length, 8);
+  assert.ok(sc.guides.some(g => g.h > 3 && g.s > fp.s && g.s < fp.s + 40), '飛行那段標記在空中');
+  const near = (c, x) => c.guides.some(g => Math.abs(g.s - x.s) < 6 && Math.abs(g.lat - x.lane * T.CFG.lane) < 0.6);
+  sc.stars.forEach(st => assert.ok(near(sc, st), '主線版每顆星星都有標記帶過去：' + st.s));
+  [1, 2, 3, 4, 5].forEach(sd => { const c = T.buildCourse('challenge', sd); assert.ok(c.guides.some(g => Math.abs(g.s - c.chest.s) < 6 && Math.abs(g.lat) < 0.5 && g.h > 1), '標記跳過岩漿溝帶去寶箱'); });
   // 道具（2026-12-02）：主線 4 個四種各一；挑戰版 5 個；寶箱前 130 公尺內沒有道具；不和障礙重疊（validateCourse 已檢查）
   assert.deepEqual(T.buildCourse('story').powers.map(p => p.kind).sort(), ['boost', 'fly', 'shield', 'slow']);
   [1, 2, 3].forEach(sd => ['challenge', 'king'].forEach(m => { const c = T.buildCourse(m, sd); assert.equal(c.powers.length, 5); assert.ok(c.powers.every(p => p.s < c.chest.s - 130)); }));
