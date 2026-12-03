@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.03-324';
+  var APP_VERSION = '2026.12.03-325';
   var store;
   try {
     store = new CGP.Store();
@@ -5079,6 +5079,13 @@
   });
 
   window.addEventListener('resize', alignHeroLinks);
+  // 2026-12-03 家長：手機長按（深呼吸泡泡、拖黑塊等）會跳出「複製圖片」選單。
+  // 遊戲畫面（掛在 #app 外的全螢幕層）與圖片、按鈕、大地圖一律不跳長按選單；輸入框和家長頁的文字照常可選取。
+  document.addEventListener('contextmenu', function (e) {
+    var t = e.target;
+    if (!t || !t.closest || t.closest('input, textarea, select, [contenteditable]')) return;
+    if (!t.closest('#app') || t.closest('img, svg, canvas, button, [role="button"], .map-page')) e.preventDefault();
+  });
   window.addEventListener('hashchange', function () {
     if (modal.open) modal.close();
     ui.settingsQuery = '';

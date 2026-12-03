@@ -3152,3 +3152,10 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fcw-result { display: grid; gap: 4px; width: 100%; text-align: center; }
 .fcw-result b { font-size: 1.25rem; color: #fff3c4; }
 .fcw-result small { font-weight: 800; color: #fff; }
+
+/* 2026-12-03 家長：手機長按不跳「複製圖片／選取文字」選單（深呼吸泡泡要按住） */
+img, svg, canvas, button, [role="button"], .map-page { -webkit-touch-callout: none; }
+img { -webkit-user-drag: none; }
+button { -webkit-user-select: none; user-select: none; }
+body > :not(#app) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
