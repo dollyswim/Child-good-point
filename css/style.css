@@ -3125,13 +3125,7 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fs5-grid-panel { width: min(92vw, 420px); padding: 12px; border-radius: 18px; background: #3d2832; color: #fff3df; text-align: center; box-shadow: 0 10px 26px rgba(0, 0, 0, .5); }
 .fs5-grid-panel h3 { margin: 0 0 2px; }
 .fs5-grid-panel p { margin: 0 0 8px; font-weight: 800; color: #ffd98a; }
-.fs5-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
-.fs5-cell { display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; background: #5a4049; color: #a88d93; font-size: .62rem; font-weight: 700; }
-.fs5-cell.base { position: relative; z-index: 1; padding: 0; border: 0; background: #ffcf57; color: #6b3500; cursor: pointer; line-height: 1; animation: fs5-base 1s ease-in-out infinite; }
-.fs5-cell.base b { font-size: .95rem; }
-.fs5-cell.base small { font-size: .55rem; font-weight: 900; }
-.fs5-cell.base.picked { animation: none; transform: scale(1.4); box-shadow: 0 0 22px 10px #fff3b0; transition: transform .3s; }
-@keyframes fs5-base { 50% { transform: scale(1.25); box-shadow: 0 0 14px 6px rgba(255, 220, 120, .9); } }
+.fs5-warp { font-size: 1.2rem; padding: 14px; animation: pick-glow 1.2s ease-in-out infinite; }
 .fs5-ring { position: absolute; left: 64%; top: 42%; width: 24px; height: 24px; border-radius: 50%; transform: translate(-50%, -50%) scale(0); background: radial-gradient(circle, #fff 0 55%, #fff1c4 70%, rgba(255, 230, 160, 0) 72%); pointer-events: none; z-index: 4; }
 .fs5-ring.grow { transform: translate(-50%, -50%) scale(90); transition: transform 1s ease-in; }
 .fs5-ring.fade { opacity: 0; transition: opacity .8s ease-out; }
@@ -3148,7 +3142,7 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fs5-check button.on { background: #dcf6dc; color: #245b2c; }
 .fs5-check button i { font-style: normal; }
 .fs5-pad { width: 100%; }
-@media (prefers-reduced-motion: reduce) { .fs5-go, .fs5-remote, .fs5-pipe.bad, .fs5-gate, .fs5-cell.base, .fs5-lamp, .fs5-check button:not(.on), .fs5-flash.on { animation: none; } .fs5-ring.grow, .fs5-ring.fade, .fs5-tape, .fs5-gear { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fs5-go, .fs5-remote, .fs5-pipe.bad, .fs5-gate, .fs5-lamp, .fs5-check button:not(.on), .fs5-flash.on { animation: none; } .fs5-ring.grow, .fs5-ring.fade, .fs5-tape, .fs5-gear { transition: none; } }
 /* 無人機遙控器（每天 1 局）：倒數、扣分、結算 */
 .fire-claw.drone .fcw-count.hurry { color: #ff5a4a; }
 .fire-claw.drone .fcw-count.minus { animation: fs5-minus .6s ease-out; }

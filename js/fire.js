@@ -943,15 +943,15 @@
     /* ================= 2026-12-03 第 5 批：第 2、3 天 ================= */
     /**
      * 2026-12-03 家長：伊格尼（右邊）、奧提斯爺爺（左邊）只有輪到他們說話時才站在場景上，其他人說話、旁白時收起來。
-     * 咚咚（第 3 天基地，左邊）不說話，一直站著，不受影響。
+     * 2026-12-03 家長：第 3 天基地的咚咚也一樣，輪到牠（旁白配咚咚的頭像）才出現。
      */
     var IGNI_IMGS = Object.keys(IGNI).map(function (k) { return IGNI[k]; });
+    var DD_IMGS = ['ddStack', 'ddSad', 'ddFix', 'ddShake', 'ddNod', 'ddLead'].map(function (k) { return FIRE_NPC[k]; });
     function standTalk(V, arr) {
       return talkSeq(arr.map(function (L) {
         return Object.assign({}, L, { onShow: function () {
           V.right(IGNI_IMGS.indexOf(L.img) >= 0 ? L.img : null);
-          if (L.img === B5.otisTalk || L.img === B5.otisSmile) V.left(L.img);
-          else if (V.leftIsOtis()) V.left(null);
+          V.left(L.img === B5.otisTalk || L.img === B5.otisSmile || DD_IMGS.indexOf(L.img) >= 0 ? L.img : null);   // 左邊：奧提斯、咚咚
         } });
       }));
     }
@@ -976,7 +976,6 @@
         el: el, play: el.querySelector('#fs5-play'), pad: el.querySelector('#fs5-pad'), bgSrc: bg,
         say: function (t) { say.textContent = t || ''; },
         left: function (src) { stand('#fs5-left', src); },
-        leftIsOtis: function () { var im = el.querySelector('#fs5-left'); return !im.hidden && /otis_/.test(im.getAttribute('src') || ''); },
         right: function (src) { stand('#fs5-right', src); },
         /** 換背景：fadeMs＞0 淡入（祖傳石門亮起來用慢的） */
         bg: function (src, fadeMs) {
@@ -1143,21 +1142,15 @@
       if (first) toast('⭐ 完成「' + GAME.STORIES.igniDay2.name + '」：+' + GAME.STORY_STARS + ' 能量星星、🎲 神奇骰子 ×1', 'pos');
       if (!oneDay) toast('🚪 今天的劇情冒險完成了！下次出發穿過祖傳石門', 'pos');
     }
-    /** G：虛擬地圖畫面（沒有角色），只有第 80 格（基地）發光可以點 */
+    /** G：點石門後跳出一個按鈕「傳送到火箭發射基地」（2026-12-03 家長：原本的 100 格虛擬地圖改成一個按鈕） */
     function gatePick(V) {
       return new Promise(function (resolve) {
-        var cells = '';
-        for (var row = 9; row >= 0; row--) {   // 第 1 格在左下角，蛇形往上
-          for (var c = 0; c < 10; c++) {
-            var n = row * 10 + (row % 2 ? 10 - c : c + 1);
-            cells += n === 80 ? '<button type="button" class="fs5-cell base" data-testid="fs5-cell-80" aria-label="第 80 格：基地"><b>🏠</b><small>基地</small></button>' : '<span class="fs5-cell" aria-hidden="true">' + n + '</span>';
-          }
-        }
         var box = document.createElement('div');
-        box.className = 'fs5-grid-wrap'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '祖傳石門：選擇要去的地方');
-        box.innerHTML = '<div class="fs5-grid-panel"><h3>🚪 祖傳石門</h3><p>點基地那一格，石門就會帶大家過去！</p><div class="fs5-grid">' + cells + '</div></div>';
+        box.className = 'fs5-grid-wrap'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '祖傳石門');
+        box.innerHTML = '<div class="fs5-grid-panel"><h3>🚪 祖傳石門</h3><p>要去哪裡呢？</p>' +
+          '<button type="button" class="btn primary block fs5-warp" data-testid="fs5-warp">🚀 傳送到火箭發射基地</button></div>';
         V.el.appendChild(box);
-        box.querySelector('.base').onclick = function () { box.querySelector('.base').classList.add('picked'); setTimeout(function () { box.remove(); resolve(); }, A.reduceMotion ? 50 : 450); };
+        box.querySelector('.fs5-warp').onclick = function () { box.remove(); resolve(); };
       });
     }
     /** 光圈轉場：白光從石門中間擴散蓋滿畫面 → 換場景 → 光慢慢退掉 */
@@ -1211,14 +1204,14 @@
             V.play.querySelector('button').onclick = function () { V.play.innerHTML = ''; V.say(''); r(); };
           });
           await gatePick(V);
-          await ringWarp(V, function () { V.bg(CORE.bg); V.left(FIRE_NPC.ddLead); V.right(null); });
+          await ringWarp(V, function () { V.bg(CORE.bg); V.left(null); V.right(null); });
           await talk([narr('（一陣光之後，大家站在基地入口，咚咚已經在等了）'), narr('（米斯和魯莫看到咚咚，停下了腳步）'),
             line(mis('Worried'), '咚咚……我的田被砸壞，太著急了，就懷疑是你。'), line(mis('Worried'), '我沒有先問清楚。對不起。'),
             line(rumo('Sorry'), '我只看到你的腳印，從來沒看到你丟石頭。'), line(rumo('Sorry'), '是我把猜的事說成真的，害你被趕走。對不起。'),
             line(WHO.giant('Lead', true), '（咚咚看了他們一會兒，然後指了指基地裡的材料）'), line(lolo('Happy'), '咚咚好像在說：先一起把基地修好吧！')]);
           setStep(1);
         }
-        V.bg(CORE.bg); V.left(FIRE_NPC.ddLead); V.right(null);   // 伊格尼只在說話時站上場景（standTalk）
+        V.bg(CORE.bg); V.left(null); V.right(null);   // 伊格尼只在說話時站上場景（standTalk）
         await talk([line(ig('calm', true), '修理之前，我們先做好安全檢查。')]);
         V.right(null);   // 檢查時伊格尼不擋住右邊控制台的燈
         await safetyCheck(V);

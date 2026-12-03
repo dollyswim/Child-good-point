@@ -1600,9 +1600,9 @@ async function main() {
     await talkUntil('[data-testid=fs5-gate]'); await shot('gate-glow');
     assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'gate_glow', '石門亮起來');
     await q.click('[data-testid=fs5-gate]');
-    await q.waitForSelector('[data-testid=fs5-cell-80]'); await shot('grid');
-    assert.equal(await q.locator('.fs5-grid button').count(), 1, '只有第 80 格可以點');
-    await q.locator('[data-testid=fs5-cell-80]').dispatchEvent('click');   // 發光格一直在放大縮小（Playwright 會等它停）
+    await q.waitForSelector('[data-testid=fs5-warp]'); await shot('warp');
+    assert.match(await q.locator('[data-testid=fs5-warp]').innerText(), /傳送到火箭發射基地/);
+    await q.locator('[data-testid=fs5-warp]').dispatchEvent('click');   // 按鈕一直在發光（Playwright 會等它停）
     await talkUntil('[data-testid=fs5-check]');
     assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'base_core', '傳送到基地');
     assert.ok(log.includes('魯莫：是我把猜的事說成真的，害你被趕走。對不起。'));
@@ -1631,7 +1631,7 @@ async function main() {
     await shot('drone-carry');
     await q.waitForFunction(() => !document.querySelector('#pawn .pawn-drone') && !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.droneRide, kid), 1);
-    console.log('✔ 火島第 5 批：第 2 天快車（主線星星、解鎖）→ 廣場道歉（選對米斯說的話）→ 收下遙控器 → 監控螢幕找紅色管線 → 奧提斯和祖傳石門 ⭐3＋神奇骰子、劇情日；無人機遙控器每天 1 局；第 3 天石門點格子、安全檢查 ⭐3 解鎖；無人機載我往前');
+    console.log('✔ 火島第 5 批：第 2 天快車（主線星星、解鎖）→ 廣場道歉（選對米斯說的話）→ 收下遙控器 → 監控螢幕找紅色管線 → 奧提斯和祖傳石門 ⭐3＋神奇骰子、劇情日；無人機遙控器每天 1 局；第 3 天石門傳送按鈕、安全檢查 ⭐3 解鎖；無人機載我往前');
     await c.close();
   }
 
