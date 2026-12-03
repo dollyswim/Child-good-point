@@ -1036,18 +1036,21 @@
       var step = (p.fire && p.fire.d2) || 0, oneDay = store.fire80OneDay(child.id);
       var V = sceneStage(step === 0 ? B5.garage : B5.plaza, '第 80 格第 2 天');
       function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd2', n); }
+      // 2026-12-03 家長：伊格尼只有輪到他說話時才站在場景上（車庫、廣場），其他人說話時不一直待在畫面上
+      var IGNI_IMGS = Object.keys(IGNI).map(function (k) { return IGNI[k]; });
+      function talk(arr) { return talkSeq(arr.map(function (L) { return Object.assign({}, L, { onShow: function () { V.right(IGNI_IMGS.indexOf(L.img) >= 0 ? L.img : null); } }); })); }
       var stars = 0, left = false;
       try {
         if (step === 0 && !oneDay) await stageCard(V, '<h2>🚙 第 2 天</h2><p class="muted small">上次：伊格尼決定下山道歉。</p><p>今天：搭火山隧道快車下山！</p>', '出發', 'fire-day2-start');
-        if (step > 0) { toast('接著上次的地方繼續', 'pos'); V.right(IGNI.calm); }
+        if (step > 0) { toast('接著上次的地方繼續', 'pos'); }
         if (step === 0) {
           // C｜火山隧道快車（主線任務版）
-          V.right(IGNI.calm);
-          await talkSeq([line(ig('calm', true), '這條隧道是我挖來運材料的，可以直接通到山腳下。'), line(lolo('Worried'), '咚咚，你不一起去嗎？'),
+         
+          await talk([line(ig('calm', true), '這條隧道是我挖來運材料的，可以直接通到山腳下。'), line(lolo('Worried'), '咚咚，你不一起去嗎？'),
             line(WHO.giant('Shake', true), '（咚咚搖搖頭，指了指基地裡堆著的材料）'), line(me, '咚咚要留下來整理材料，等我們回來吧！'),
             line(ig('sorry', true), '等一下見到大家……我好緊張。'), line(me, '別怕，我們會陪著你。')]);
           await padButton(V, '🚙 坐上隧道快車', 'fs5-ride');
-          await talkSeq([line(lolo('Happy'), '要出發囉——大家抓緊！')]);
+          await talk([line(lolo('Happy'), '要出發囉——大家抓緊！')]);
           var ride = await storyTunnel(V);
           if (!ride) { left = true; return; }   // 先休息：下次從快車開始
           if (!child.preview) {
@@ -1056,26 +1059,26 @@
           }
           setStep(1);
           await V.bg(B5.plaza);
-          await talkSeq([narr('（快車衝出隧道，眼前就是港口村）')]);
+          await talk([narr('（快車衝出隧道，眼前就是港口村）')]);
         }
         if (step === 1) {
           // D｜村莊廣場，伊格尼親自道歉
-          await V.bg(B5.plaza); V.right(IGNI.sorry);
-          await talkSeq([narr('（村民聽到快車的聲音，都圍到團結火堆旁）'), line(mis('Upset'), '你們怎麼跟一個不認識的人一起來？'), line(lolo('Happy'), '他叫伊格尼，他有很重要的事要跟大家說。'),
+          await V.bg(B5.plaza);
+          await talk([narr('（村民聽到快車的聲音，都圍到團結火堆旁）'), line(mis('Upset'), '你們怎麼跟一個不認識的人一起來？'), line(lolo('Happy'), '他叫伊格尼，他有很重要的事要跟大家說。'),
             line(ig('sorry', true), '大家好……黑煙、巨響和田裡的黑塊，都是我造成的。'), line(ig('sorry', true), '我在火山裡偷偷做火箭，試驗失敗時零件噴到田裡。'),
             line(ig('sorry', true), '我已經停止試驗，也先把田裡的碎片撿回來了。'), line(ig('sorry', true), '對不起。我不會再讓火箭發射實驗影響到別人了。'),
             line(ig('sorry', true), '我會繼續清理、修好田地，也會賠償大家。'), line(mis('Upset'), '我的田真的被砸壞了，還有好多事要處理。'),
             line(mis('Upset'), '你說對不起，不代表我就不生氣了。'), line(ig('sorry', true), '我知道。你可以生氣，我會用行動負責。')]);
           for (;;) {
-            var c1 = await talkSeq([line(lolo('Worried'), '要對米斯說什麼？', { choices: [{ label: '他都道歉了，你就原諒他嘛！', val: 'forgive' }, { label: '米斯，你的田被弄壞，一定很難過。', val: 'feel', primary: true }] })]);
+            var c1 = await talk([line(lolo('Worried'), '要對米斯說什麼？', { choices: [{ label: '他都道歉了，你就原諒他嘛！', val: 'forgive' }, { label: '米斯，你的田被弄壞，一定很難過。', val: 'feel', primary: true }] })]);
             if (c1 === 'feel') break;
-            await talkSeq([line(lolo('Worried'), '等等，米斯的田真的受傷了，生氣是可以的。')]);
+            await talk([line(lolo('Worried'), '等等，米斯的田真的受傷了，生氣是可以的。')]);
           }
-          await talkSeq([line(me, '米斯，你的田被弄壞，一定很難過。'), line(mis('Worried'), '……謝謝你懂。我需要一點時間。'),
+          await talk([line(me, '米斯，你的田被弄壞，一定很難過。'), line(mis('Worried'), '……謝謝你懂。我需要一點時間。'),
             line(rumo('Sorry'), '原來黑塊是火箭的零件，不是岩石巨怪丟的……'), line(rumo('Sorry'), '我只看到牠的腳印，就跟大家說是牠丟的。'),
             line(lolo('Happy'), '牠叫咚咚，現在在基地幫忙整理材料。'), line(rumo('Sorry'), '那我一定要當面跟咚咚說對不起。')]);
-          V.right(IGNI.calm);
-          await talkSeq([line(ig('calm', true), '我還想每天幫火島撿垃圾，當作補償。'), line(ig('calm', true), child.name + '，這是飛行夾爪的遙控器，送給你。'),
+         
+          await talk([line(ig('calm', true), '我還想每天幫火島撿垃圾，當作補償。'), line(ig('calm', true), child.name + '，這是飛行夾爪的遙控器，送給你。'),
             line(ig('calm', true), '你在火島的時候，歡迎來陪我一起操作無人機！')]);
           await new Promise(function (r) {
             V.play.innerHTML = '<img class="fs5-remote" src="' + B5.remote + '" alt="無人機遙控器" draggable="false">';
@@ -1084,41 +1087,41 @@
           });
           var gotRemote = child.preview ? true : store.giveDroneRemote(child.id);
           await sleep(A.reduceMotion ? 100 : 700); V.play.innerHTML = '';
-          await talkSeq([narr(gotRemote ? '（得到「無人機遙控器」！在火島每天可以用 1 次）' : '（遙控器已經在背包裡了，在火島每天可以用 1 次）')]);
+          await talk([narr(gotRemote ? '（得到「無人機遙控器」！在火島每天可以用 1 次）' : '（遙控器已經在背包裡了，在火島每天可以用 1 次）')]);
           step = 2;
         }
         if (step === 2) {
           // E｜再度巨響！冷卻系統隱藏故障
-          await V.bg(B5.plaza); V.right(IGNI.calm);
+          await V.bg(B5.plaza);
           await sleep(A.reduceMotion ? 100 : 500);
           V.shake(); V.flash();
-          await V.bg(B5.smoke, 900); V.right(IGNI.annoyed);
-          await talkSeq([narr('（「轟——！！」一聲巨響，火山的黑煙突然變得好濃）'), line(mis('Upset'), '又來了！你不是說已經停了嗎？'), line(ig('annoyed', true), '火箭真的停了……我看一下基地的監控。')]);
+          await V.bg(B5.smoke, 900);
+          await talk([narr('（「轟——！！」一聲巨響，火山的黑煙突然變得好濃）'), line(mis('Upset'), '又來了！你不是說已經停了嗎？'), line(ig('annoyed', true), '火箭真的停了……我看一下基地的監控。')]);
           await pipeMonitor(V);
-          V.right(IGNI.sorry);
-          await talkSeq([line(ig('sorry', true), '糟了！冷卻管線藏在暗處的地方壞了，熱一直累積。')]);
-          V.right(IGNI.calm);
-          await talkSeq([line(ig('calm', true), '我把能源閥關小了，可以先撐一陣子，但撐不了太久。')]);
-          V.right(IGNI.sorry);
-          await talkSeq([line(ig('sorry', true), '我一個人沒辦法完成……請大家幫幫我！'), line(mis('Upset'), '那是我們的島，當然要保護！'),
+         
+          await talk([line(ig('sorry', true), '糟了！冷卻管線藏在暗處的地方壞了，熱一直累積。')]);
+         
+          await talk([line(ig('calm', true), '我把能源閥關小了，可以先撐一陣子，但撐不了太久。')]);
+         
+          await talk([line(ig('sorry', true), '我一個人沒辦法完成……請大家幫幫我！'), line(mis('Upset'), '那是我們的島，當然要保護！'),
             line(mis('Worried'), '我會修水管，冷卻管線我應該幫得上忙。'), line(rumo('Sorry'), '我會綁繩子、固定支架！'),
             line(lolo('Worried'), '可是基地在好高的山上，這麼多人和東西要怎麼送上去？')]);
           setStep(3);
         }
         // F｜奧提斯和祖傳石門
         await V.bg(B5.smoke); V.right(null);
-        await talkSeq([narr('（大家你一言、我一語，人群後面傳來一個聲音）'), line(otis('Talk'), '……我有辦法。'), line(lolo('Happy'), '奧提斯爺爺！'), line(otis('Talk'), '跟我來。')]);
+        await talk([narr('（大家你一言、我一語，人群後面傳來一個聲音）'), line(otis('Talk'), '……我有辦法。'), line(lolo('Happy'), '奧提斯爺爺！'), line(otis('Talk'), '跟我來。')]);
         await V.bg(B5.gateIdle, 700); V.left(B5.otisTalk);
-        await talkSeq([narr('（奧提斯家的後院，立著一座古老的石頭拱門）'), line(otis('Talk'), '這是我家祖傳的石門，可以一下子把人送到很遠的地方。'),
+        await talk([narr('（奧提斯家的後院，立著一座古老的石頭拱門）'), line(otis('Talk'), '這是我家祖傳的石門，可以一下子把人送到很遠的地方。'),
           line(otis('Talk'), '我怕它被拿走、被弄壞，所以一直不敢讓人靠近。')]);
         for (;;) {
-          var c2 = await talkSeq([line(lolo('Worried'), '要怎麼跟奧提斯爺爺說？', { choices: [{ label: '太棒了！快借我們用！', val: 'grab' }, { label: '謝謝爺爺，我們一定會好好愛惜它。', val: 'thank', primary: true }] })]);
+          var c2 = await talk([line(lolo('Worried'), '要怎麼跟奧提斯爺爺說？', { choices: [{ label: '太棒了！快借我們用！', val: 'grab' }, { label: '謝謝爺爺，我們一定會好好愛惜它。', val: 'thank', primary: true }] })]);
           if (c2 === 'thank') break;
-          await talkSeq([line(lolo('Worried'), '等等，這是爺爺最寶貝的東西……要先讓他放心。')]);
+          await talk([line(lolo('Worried'), '等等，這是爺爺最寶貝的東西……要先讓他放心。')]);
         }
-        await talkSeq([line(me, '謝謝爺爺，我們一定會好好愛惜它。'), line(mis('Worried'), '我們村民也保證，會小心使用石門。'), line(lolo('Happy'), '我也保證，絕對不會弄壞它！')]);
+        await talk([line(me, '謝謝爺爺，我們一定會好好愛惜它。'), line(mis('Worried'), '我們村民也保證，會小心使用石門。'), line(lolo('Happy'), '我也保證，絕對不會弄壞它！')]);
         V.left(B5.otisSmile);
-        await talkSeq([line(otis('Smile'), '好……那我就借給你們。'), line(otis('Smile'), '石門很久沒用了，要充一個晚上的能量才能打開。'),
+        await talk([line(otis('Smile'), '好……那我就借給你們。'), line(otis('Smile'), '石門很久沒用了，要充一個晚上的能量才能打開。'),
           line(ig('calm', true), oneDay ? '那我們準備好材料，等石門充好能量就出發！' : '那我們今晚準備好材料，明天一早出發！'), line(lolo('Happy'), oneDay ? '等一下，我們就能一起回基地幫忙了！' : '下次冒險，我們就能一起回基地幫忙了！')]);
         await stageCard(V, '<h2>⭐ 第 2 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星、🎲 神奇骰子 ×1</p><p class="muted small">' + (oneDay ? '接著穿過祖傳石門！' : '下次出發：穿過祖傳石門') + '</p>', '好！', 'fire-day2-card');
       } finally { V.close(); }

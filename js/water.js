@@ -90,6 +90,7 @@
         el.className = 'pilot-talk water-talk'; el.id = 'water-talk'; el.setAttribute('role', 'dialog');
         function draw() {
           var L = lines[i], last = i === lines.length - 1, ch = L.choices || [{ label: last ? '好！' : '繼續', val: true, primary: true }];
+          if (L.onShow) L.onShow();   // 2026-12-03：每一句出現時通知（火島第 2 天：輪到伊格尼說話才站上場景）
           el.setAttribute('aria-label', L.who || '對話');
           el.innerHTML = '<div class="we-talk pilot-box">' + (L.img ? talkPortrait(L.img, L.me).replace('we-portrait', 'we-portrait' + (L.big ? ' we-big' : '')) : '') + '<span class="we-who">' + h(L.who || '') + '</span><p class="we-line">' + h(L.text) + '</p>' +
             '<div class="pilot-acts' + (ch.length < 2 ? ' one' : ch.some(function (c) { return c.label.length > 8; }) ? ' list' : '') + '">' + ch.map(function (c, k) { return '<button type="button" class="btn' + (c.primary ? ' primary' : '') + '" data-talk="' + k + '">' + h(c.label) + '</button>'; }).join('') + '</div></div>';
