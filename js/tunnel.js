@@ -442,7 +442,7 @@
         cave: { wall: 0x5a4741, road: 0x8a5a3c, fog: 0x2a1f1b },
         lava: { wall: 0x3b2d2a, road: 0x6e4a36, fog: 0x3a1c12 },
         steam: { wall: 0x6a6150, road: 0x86603f, fog: 0x5b5648 },
-        exit: { wall: 0x4f4a46, road: 0x96704a, fog: 0xbfe3ff }
+        exit: { wall: 0x4f4a46, road: 0xcdb08a, fog: 0xbfe3ff }   // 出口：淺色石板路（比照港口村地圖）
       };
       function zcol(s, key) {   // 區域交界附近漸變
         var f = s / L, prev = 0, zs = CFG.zones;
@@ -455,6 +455,13 @@
           }
           prev = zs[i].to;
         }
+      }
+      // 出口地形（2026-12-03 家長：比照港口村地圖——深色火山土、苔蘚、玄武岩，廣場是平的石板地，不是草地）
+      var PLAZA_S = L + 23, PLAZA_R = 12;
+      function plazaFlat(s, lat) { var d = Math.sqrt((s - PLAZA_S) * (s - PLAZA_S) + lat * lat); return Math.max(0, Math.min(1, (d - PLAZA_R) / 8)); }   // 廣場附近壓平
+      function exitGround(s, lat) {   // 出口兩旁地面高度（廣場附近是平的）
+        var a = Math.abs(lat); if (a <= 4.2) return 0.02;
+        var q = Math.sqrt((a - 4.2) / 1.6); return (-0.1 + q * 0.5 + hash(Math.round(s), Math.round(lat)) * 0.3) * plazaFlat(s, lat) + 0.02;
       }
       function hash(a, b) { var h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); }
 
@@ -530,13 +537,13 @@
           for (var j = 0; j <= M; j++) {
             var ang = Math.PI * j / M, jit = (hash(Math.floor(k / 2) * 0.7, j) - 0.5) * (z === 'garage' ? 0.25 : 1.3) + (hash(k, j * 2) - 0.5) * 0.25;
             var rr = R + jit, lx = -Math.cos(ang) * rr, ly = Math.sin(ang) * rr * H;
-            if (open > 0 && (j <= 2 || j >= M - 2)) ly *= 1 - 0.75 * open;   // 出口：路旁的矮岩脊壓低，看得到後面的村莊
+            if (open > 0 && (j <= 2 || j >= M - 2)) ly *= (1 - 0.75 * open) * plazaFlat(s, lx);   // 出口：路旁的矮岩脊壓低，看得到後面的村莊；廣場附近完全壓平
             var v = FP[k].clone().add(FR[k].clone().multiplyScalar(lx)).add(FU[k].clone().multiplyScalar(ly - 0.4));
             pos.push(v.x, v.y, v.z); uv.push(j / M * 5, s / 7);
             var d = 0.78 + hash(j, k * 1.3) * 0.3 - (ly > 6 ? 0.12 : 0), cc = c.clone();
             if (z === 'steam' && hash(j * 3, Math.floor(k / 3)) > 0.84) cc = new T.Color(0xd9c24c);   // 硫磺
             if (z === 'lava' && j <= 3 || z === 'lava' && j >= M - 3) cc = cc.lerp(new T.Color(0x8a3a1a), 0.35);   // 岩漿照亮的下緣
-            if (z === 'exit') cc = cc.lerp(new T.Color(j <= 2 || j >= M - 2 ? 0x6aa64e : 0x7cb85a), open);   // 出口植被
+            if (z === 'exit') cc = cc.lerp(new T.Color(0x5a4a42), open);   // 出口：深色火山土
             col.push(cc.r * d, cc.g * d, cc.b * d);
           }
           var openPrev = k > 0 && zoneAt((k - 1) * STEP).id === 'exit' ? Math.min(1, ((k - 1) * STEP / L - 0.87) / 0.03) : 0;
@@ -546,15 +553,16 @@
           }
         }
         scene.add(new T.Mesh(ribbon(pos, uv, col, idx), mat({ vertexColors: true, map: TEX.rock, side: T.DoubleSide })));
-        // 出口兩旁的綠色緩坡
+        // 出口兩旁的地面：深色火山土＋一塊塊苔蘚（廣場附近壓平）
         var gp = [], gc = [], gi = [], n = 0, from = CFG.zones[3].to * L + 22;
         for (var s2 = from; s2 <= L + 40; s2 += 3) {
           var fr = frame(s2);
           [-1, 1].forEach(function (sd) {
             for (var q = 0; q <= 6; q++) {
-              var lat = sd * (4.2 + q * q * 1.6), h = q === 0 ? 0.02 : -0.1 + q * 0.5 + hash(Math.round(s2), q + sd) * 0.6;   // 第一排貼齊路邊，不留縫
+              var lat = sd * (4.2 + q * q * 1.6), h = exitGround(s2, lat);   // 第一排貼齊路邊，不留縫
               var v = fr.p.clone().addScaledVector(fr.r, lat).addScaledVector(fr.u, h); gp.push(v.x, v.y, v.z);
-              var gcol = new T.Color(q === 0 ? 0x7a6a50 : 0x6fae52).multiplyScalar(0.85 + hash(q, Math.round(s2)) * 0.25); gc.push(gcol.r, gcol.g, gcol.b);
+              var moss = hash(Math.round(s2 / 6), q * 3 + sd) > 0.82 && q > 0 && plazaFlat(s2, lat) > 0.5;   // 苔蘚只是零星幾塊
+              var gcol = new T.Color(q === 0 ? 0xb59a7a : moss ? 0x6e9a48 : 0x5c4c44).multiplyScalar(0.85 + hash(q, Math.round(s2)) * 0.25); gc.push(gcol.r, gcol.g, gcol.b);
             }
           });
           if (n > 0) [0, 1].forEach(function (side) {
@@ -643,9 +651,20 @@
         // 出口：綠色灌木
         for (var b = 0; b < 46; b++) {
           var s5 = CFG.zones[3].to * L + 18 + b * 2.6, sd5 = b % 2 ? -1 : 1;
-          bushes.push({ s: Math.min(L + 20, s5), lat: sd5 * (CFG.lane * 1.5 + 1.8 + hash(b, 21) * 3), h: 0.4, sx: 0.8 + hash(b, 22) * 0.9 });
+          var bl = sd5 * (CFG.lane * 1.5 + 1.8 + hash(b, 21) * 3); if (plazaFlat(s5, bl) < 1) continue;
+          bushes.push({ s: Math.min(L + 20, s5), lat: bl, h: exitGround(s5, bl) + 0.3, sx: 0.6 + hash(b, 22) * 0.7, sy: 0.45 });   // 苔蘚團
         }
-        instances(geo(new T.IcosahedronGeometry(0.9, 0)), mat({ color: 0x5c9a46 }), bushes);
+        instances(geo(new T.IcosahedronGeometry(0.9, 1)), mat({ color: 0x6fa34a }), bushes);
+        // 出口：玄武岩大石塊（部分有岩漿光的裂縫），避開廣場
+        var boulders = [], glows = [];
+        for (var bo = 0; bo < 60; bo++) {
+          var sb = CFG.zones[3].to * L + 25 + hash(bo, 31) * (L + 40 - CFG.zones[3].to * L - 25), lb = (hash(bo, 32) < 0.5 ? -1 : 1) * (6.5 + hash(bo, 33) * 18);
+          if (plazaFlat(sb, lb) < 1) continue;
+          var sc2 = 0.8 + hash(bo, 34) * 1.4; boulders.push({ s: sb, lat: lb, h: exitGround(sb, lb) + sc2 * 0.4, sx: sc2, sy: sc2 * 0.75, ry: hash(bo, 35) * 3 });
+          if (hash(bo, 36) > 0.7) glows.push({ s: sb + 0.3, lat: lb + (lb > 0 ? -sc2 * 0.6 : sc2 * 0.6), h: exitGround(sb, lb) + 0.15, sx: sc2 * 0.35 });
+        }
+        instances(geo(new T.DodecahedronGeometry(0.9, 0)), mat({ color: 0x4a3c38, map: TEX.rock }), boulders);
+        instances(geo(new T.DodecahedronGeometry(0.9, 0)), mat({ color: 0xff7a2a, emissive: 0xff5a10, emissiveIntensity: 1.4 }), glows);
         // 車庫：鋼架拱門（警示條紋柱）、管線、燈條、木箱
         var postM = mat({ map: TEX.hazard, flatShading: false }), beamM = mat({ color: 0x55606c, metalness: 0.2, roughness: 0.6 }), posts = [], beams = [];
         for (var g2 = 8; g2 < Lg; g2 += 10) { [-1, 1].forEach(function (sd) { posts.push({ s: g2, lat: sd * 5.4, h: 2.6 }); }); beams.push({ s: g2, lat: 0, h: 5.9 }); }
@@ -664,19 +683,35 @@
         for (var t2 = Lg + 10; t2 < CFG.zones[3].to * L; t2 += 22) { var sd6 = (t2 / 22) % 2 < 1 ? -1 : 1; if (zoneAt(t2).id !== 'lava') lanterns.push({ s: t2, lat: sd6 * 6.2, h: 2.6 }); }
         instances(geo(new T.BoxGeometry(0.35, 0.5, 0.35)), mat({ color: 0xffb648, emissive: 0xff9a2a, emissiveIntensity: 1.6 }), lanterns);
         // 出口：白牆橘屋頂的村莊、遠方冒煙的火山、海
-        var wallM = mat({ color: 0xf6f1e8, flatShading: false }), roofM = mat({ color: 0xe0773a }), doorM = mat({ color: 0x4f8fc0 });
-        var houseG = geo(new T.BoxGeometry(3.4, 2.6, 3)), roofG = geo(new T.ConeGeometry(2.7, 1.5, 4)), doorG = geo(new T.BoxGeometry(0.8, 1.3, 0.1));
-        function groundH(lat) { var q = Math.sqrt(Math.max(0, (Math.abs(lat) - 4.2) / 1.6)); return -0.1 + q * 0.5 + 0.35; }   // 出口綠坡在這個橫向位置的高度
-        [[L - 36, -8.6], [L - 24, 9], [L - 12, -9.2], [L - 2, 8.8], [L + 8, -8.8], [L - 30, 15], [L - 18, -16], [L + 6, 16], [L + 15, -10.5], [L + 15, 10.5], [L + 29, -11], [L + 29, 11], [L + 37, -5.5], [L + 37, 5.5], [L + 34, -16], [L + 33, 16]].forEach(function (h) {
-          // 2026-12-03 家長：房子放到高地上，不要陷進坡裡
-          var s = h[0], b2 = new T.Mesh(houseG, wallM); b2.position.copy(at(s, h[1], groundH(h[1]) + 1.3)); orient(b2, s); b2.rotateY(hash(h[0], 2) * 0.6); scene.add(b2);
-          var r = new T.Mesh(roofG, roofM); r.position.set(0, 2.05, 0); r.rotation.y = Math.PI / 4; b2.add(r);
-          var dr = new T.Mesh(doorG, doorM); dr.position.set(0, -0.65, 1.52); b2.add(dr);
+        var wallM = mat({ color: 0xfff8ee, emissive: 0x2a2620, emissiveIntensity: 0.6, flatShading: false }), roofM = mat({ color: 0xea7a3a }), doorM = mat({ color: 0x3f86c4 }),
+          baseM = mat({ color: 0x4a3c38, map: TEX.rock }), winM2 = mat({ color: 0xffd27a, emissive: 0xffb040, emissiveIntensity: 1.3 }), chimM = mat({ color: 0xfff8ee, flatShading: false });
+        var houseG = geo(new T.BoxGeometry(3.4, 2.6, 3)), roofG = geo(new T.ConeGeometry(2.75, 1.4, 4)), doorG = geo(new T.BoxGeometry(0.8, 1.3, 0.1)),
+          baseG = geo(new T.BoxGeometry(4.2, 0.8, 3.8)), winG = geo(new T.BoxGeometry(0.6, 0.6, 0.08)), chimG = geo(new T.BoxGeometry(0.5, 0.9, 0.5));
+        function groundH(s, lat) { return exitGround(s, lat) + 0.35; }   // 房子底下的地面高度（廣場附近是平的）
+        var PS = PLAZA_S;
+        [[L - 36, -8.6], [L - 24, 9], [L - 12, -9.2], [L - 30, 15], [L - 18, -16],
+          [PS - 9, -13.5], [PS - 9, 13.5], [PS + 3, -14.5], [PS + 3, 14.5], [PS + 12, -9.5], [PS + 12, 9.5], [PS + 16, 0], [PS + 10, -19], [PS + 9, 20]].forEach(function (h, hi) {
+          // 2026-12-03 家長：白牆橘屋頂、藍門、亮著的窗，坐在玄武岩石台上；圍著廣場一圈
+          var s = h[0], g0 = groundH(s, h[1]), hs = new T.Group(); hs.position.copy(at(s, h[1], g0)); orient(hs, s);
+          var toCenter = Math.atan2(-h[1], PS - s);   // 面向廣場或道路
+          hs.rotateY(s > PS - 12 ? toCenter : hash(h[0], 2) * 0.6); scene.add(hs);
+          var base = new T.Mesh(baseG, baseM); base.position.y = 0.0; hs.add(base);
+          var b2 = new T.Mesh(houseG, wallM); b2.position.y = 1.7; hs.add(b2);
+          var r = new T.Mesh(roofG, roofM); r.position.y = 3.7; r.rotation.y = Math.PI / 4; hs.add(r);
+          var dr = new T.Mesh(doorG, doorM); dr.position.set(-0.6, 1.05, 1.52); hs.add(dr);
+          var wn = new T.Mesh(winG, winM2); wn.position.set(0.8, 1.9, 1.52); hs.add(wn);
+          if (hi % 3 === 0) { var ch = new T.Mesh(chimG, chimM); ch.position.set(1.0, 4.0, -0.6); hs.add(ch); }
         });
         // 道路盡頭：村莊中心的團結火堆廣場（2026-12-03 家長；呼應港口村第 8、10 格的團結火堆）
-        var PS = L + 23, plaza = new T.Group(); plaza.position.copy(at(PS, 0, 0.04)); orient(plaza, PS); scene.add(plaza);
-        var stoneM = mat({ color: 0xd9cdbb, map: TEX.rock, flatShading: false });
-        var floor = new T.Mesh(geo(new T.CylinderGeometry(9.5, 9.8, 0.12, 28)), stoneM); plaza.add(floor);
+        var plaza = new T.Group(); plaza.position.copy(at(PS, 0, 0.04)); orient(plaza, PS); scene.add(plaza);
+        var stoneM = mat({ color: 0xd2b48e, map: TEX.rock, flatShading: false });
+        var floor = new T.Mesh(geo(new T.CylinderGeometry(PLAZA_R, PLAZA_R + 0.4, 0.14, 36)), stoneM); plaza.add(floor);   // 平的石板廣場
+        var lpM = mat({ color: 0x6a5c54 }), lgM2 = mat({ color: 0xffd27a, emissive: 0xffb040, emissiveIntensity: 1.6 });
+        [0.9, 2.3, 3.9, 5.4].forEach(function (a4) {   // 廣場邊的石燈籠
+          var post = new T.Mesh(geo(new T.BoxGeometry(0.45, 1.2, 0.45)), lpM); post.position.set(Math.cos(a4) * 9, 0.6, Math.sin(a4) * 9); plaza.add(post);
+          var lt = new T.Mesh(geo(new T.BoxGeometry(0.55, 0.5, 0.55)), lgM2); lt.position.set(Math.cos(a4) * 9, 1.45, Math.sin(a4) * 9); plaza.add(lt);
+          var cap = new T.Mesh(geo(new T.ConeGeometry(0.5, 0.35, 4)), lpM); cap.position.set(Math.cos(a4) * 9, 1.85, Math.sin(a4) * 9); cap.rotation.y = Math.PI / 4; plaza.add(cap);
+        });
         var pitM = mat({ color: 0x6a5f58 }), pitG = geo(new T.DodecahedronGeometry(0.42, 0));
         for (var ps = 0; ps < 12; ps++) { var a2 = ps / 12 * Math.PI * 2, st = new T.Mesh(pitG, pitM); st.position.set(Math.cos(a2) * 1.5, 0.28, Math.sin(a2) * 1.5); st.rotation.y = a2; plaza.add(st); }
         var logM = mat({ color: 0x7a4a26 }), logG = geo(new T.CylinderGeometry(0.16, 0.16, 1.9, 7));
