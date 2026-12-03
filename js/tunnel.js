@@ -515,6 +515,7 @@
           for (var j = 0; j <= M; j++) {
             var ang = Math.PI * j / M, jit = (hash(Math.floor(k / 2) * 0.7, j) - 0.5) * (z === 'garage' ? 0.25 : 1.3) + (hash(k, j * 2) - 0.5) * 0.25;
             var rr = R + jit, lx = -Math.cos(ang) * rr, ly = Math.sin(ang) * rr * H;
+            if (open > 0 && (j <= 2 || j >= M - 2)) ly *= 1 - 0.75 * open;   // 出口：路旁的矮岩脊壓低，看得到後面的村莊
             var v = FP[k].clone().add(FR[k].clone().multiplyScalar(lx)).add(FU[k].clone().multiplyScalar(ly - 0.4));
             pos.push(v.x, v.y, v.z); uv.push(j / M * 5, s / 7);
             var d = 0.78 + hash(j, k * 1.3) * 0.3 - (ly > 6 ? 0.12 : 0), cc = c.clone();
@@ -648,8 +649,10 @@
         // 出口：白牆橘屋頂的村莊、遠方冒煙的火山、海
         var wallM = mat({ color: 0xf6f1e8, flatShading: false }), roofM = mat({ color: 0xe0773a }), doorM = mat({ color: 0x4f8fc0 });
         var houseG = geo(new T.BoxGeometry(3.4, 2.6, 3)), roofG = geo(new T.ConeGeometry(2.7, 1.5, 4)), doorG = geo(new T.BoxGeometry(0.8, 1.3, 0.1));
-        [[L - 40, -10], [L - 30, 11.5], [L - 18, -12.5], [L - 10, 10], [L - 2, -9], [L + 4, 13], [L + 9, -14], [L + 14, 9.5]].forEach(function (h) {
-          var s = Math.min(L - 0.5, h[0]), b2 = new T.Mesh(houseG, wallM); b2.position.copy(at(s, h[1], 1.3)); orient(b2, s); b2.rotateY(hash(h[0], 2) * 0.6); scene.add(b2);
+        function groundH(lat) { var q = Math.sqrt(Math.max(0, (Math.abs(lat) - 4.2) / 1.6)); return -0.1 + q * 0.5 + 0.35; }   // 出口綠坡在這個橫向位置的高度
+        [[L - 36, -8.6], [L - 24, 9], [L - 12, -9.2], [L - 2, 8.8], [L + 8, -8.8], [L - 30, 15], [L - 18, -16], [L + 6, 16], [L + 26, -7], [L + 28, 7.5], [L + 37, 0], [L + 34, -14], [L + 33, 14]].forEach(function (h) {
+          // 2026-12-03 家長：房子放到高地上，不要陷進坡裡
+          var s = h[0], b2 = new T.Mesh(houseG, wallM); b2.position.copy(at(s, h[1], groundH(h[1]) + 1.3)); orient(b2, s); b2.rotateY(hash(h[0], 2) * 0.6); scene.add(b2);
           var r = new T.Mesh(roofG, roofM); r.position.set(0, 2.05, 0); r.rotation.y = Math.PI / 4; b2.add(r);
           var dr = new T.Mesh(doorG, doorM); dr.position.set(0, -0.65, 1.52); b2.add(dr);
         });
