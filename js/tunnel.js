@@ -381,7 +381,7 @@
     return loading;
   }
   // 美術貼圖（2026-12-03 方案 B）：檔案到了就把檔名填進來（images/fire/tunnel/），沒填就用程式畫的貼圖
-  var TEX_ART = { road: '', wall: '', lava: '', plaza: '', sky: '' };   // sky：村莊後方的天空背景（2048×512 橫幅）
+  var TEX_ART = { road: 'images/fire/tunnel/road.webp', wall: 'images/fire/tunnel/wall.webp', lava: 'images/fire/tunnel/lava.webp', plaza: 'images/fire/tunnel/plaza.webp', sky: '' };   // 2026-12-03 家長 Gemini 貼圖（已修接縫、512×512）   // sky：村莊後方的天空背景（2048×512 橫幅）
   var IMG = { star: 'images/minigame/star.webp', chest: 'images/chest.webp',   // 透明背景的星星、一般寶箱圖
     lolo: 'images/fire/npc/lolo_happy.webp', loloWorried: 'images/fire/npc/lolo_worried.webp',
     mystery: 'images/fire/tunnel/mystery_chest.webp' };   // 王者版神祕寶箱（原圖只去除外框相連的白底）
@@ -617,6 +617,7 @@
         })
       };
       TEX.plaza = TEX.rock.clone(); TEX.plaza.needsUpdate = true; disposables.push(TEX.plaza);
+      TEX.rockObj = TEX.rock.clone(); TEX.rockObj.needsUpdate = true; disposables.push(TEX.rockObj);   // 岩石、大石塊、石台保留程式畫的岩石紋（岩壁的美術圖是石牆，用在石頭上會像磚塊）
       function artOverride(tex, url) {   // 美術貼圖到了：換掉程式畫的圖（換圖片內容，重複方式不變）
         if (!url) return; var im = new Image();
         im.onload = function () { tex.image = im; tex.needsUpdate = true; }; im.src = url;
@@ -801,7 +802,7 @@
           var sc2 = 0.8 + hash(bo, 34) * 1.4; boulders.push({ s: sb, lat: lb, h: exitGround(sb, lb) + sc2 * 0.4, sx: sc2, sy: sc2 * 0.75, ry: hash(bo, 35) * 3 });
           if (hash(bo, 36) > 0.7) glows.push({ s: sb + 0.3, lat: lb + (lb > 0 ? -sc2 * 0.6 : sc2 * 0.6), h: exitGround(sb, lb) + 0.15, sx: sc2 * 0.35 });
         }
-        instances(geo(new T.DodecahedronGeometry(0.9, 0)), mat({ color: 0x4a3c38, map: TEX.rock }), boulders);
+        instances(geo(new T.DodecahedronGeometry(0.9, 0)), mat({ color: 0x4a3c38, map: TEX.rockObj }), boulders);
         instances(geo(new T.DodecahedronGeometry(0.9, 0)), mat({ color: 0xff7a2a, emissive: 0xff5a10, emissiveIntensity: 1.4 }), glows);
         // 車庫：鋼架拱門（警示條紋柱）、管線、燈條、木箱
         var postM = mat({ map: TEX.hazard, flatShading: false }), beamM = mat({ color: 0x55606c, metalness: 0.2, roughness: 0.6 }), posts = [], beams = [];
@@ -824,7 +825,7 @@
         lanterns.forEach(function (o) { glowAt.push([o.s, o.lat, o.h, 0xffa040, 2.6]); });
         // 出口：白牆橘屋頂的村莊、遠方冒煙的火山、海
         var wallM = mat({ color: 0xfff8ee, emissive: 0x2a2620, emissiveIntensity: 0.6, flatShading: false }), roofM = mat({ color: 0xea7a3a }), doorM = mat({ color: 0x3f86c4 }),
-          baseM = mat({ color: 0x4a3c38, map: TEX.rock }), winM2 = mat({ color: 0xffd27a, emissive: 0xffb040, emissiveIntensity: 1.3 }), chimM = mat({ color: 0xfff8ee, flatShading: false });
+          baseM = mat({ color: 0x4a3c38, map: TEX.rockObj }), winM2 = mat({ color: 0xffd27a, emissive: 0xffb040, emissiveIntensity: 1.3 }), chimM = mat({ color: 0xfff8ee, flatShading: false });
         var houseG = geo(new T.BoxGeometry(3.4, 2.6, 3)), roofG = geo(new T.ConeGeometry(2.75, 1.4, 4)), doorG = geo(new T.BoxGeometry(0.8, 1.3, 0.1)),
           baseG = geo(new T.BoxGeometry(4.2, 0.8, 3.8)), winG = geo(new T.BoxGeometry(0.6, 0.6, 0.08)), chimG = geo(new T.BoxGeometry(0.5, 0.9, 0.5));
         function groundH(s, lat) { return exitGround(s, lat) + 0.35; }   // 房子底下的地面高度（廣場附近是平的）
@@ -892,10 +893,10 @@
         puff: geo(new T.IcosahedronGeometry(0.45, 0)), shield: geo(new T.SphereGeometry(2.3, 24, 16))
       };
       var M = {
-        rock: mat({ color: 0x3d3432, map: TEX.rock }), rockLight: mat({ color: 0x5b4d47, map: TEX.rock }),
+        rock: mat({ color: 0x3d3432, map: TEX.rockObj }), rockLight: mat({ color: 0x5b4d47, map: TEX.rockObj }),
         board: mat({ map: TEX.stripe, flatShading: false }), leg: mat({ color: 0x4a4440 }), lamp: mat({ color: 0xffa040, emissive: 0xff8a20, emissiveIntensity: 1.8 }),
         crack: mat({ color: 0x120a08 }), crackGlow: mat({ color: 0xff7a2a, emissive: 0xff5a10, emissiveIntensity: 1.3 }), rim: mat({ color: 0x3a302c }),
-        lava: new T.MeshBasicMaterial({ map: TEX.lava2 }), vent: mat({ color: 0xc9b23a, map: TEX.rock }), ventHole: mat({ color: 0x1a1410 }),
+        lava: new T.MeshBasicMaterial({ map: TEX.lava2 }), vent: mat({ color: 0xc9b23a, map: TEX.rockObj }), ventHole: mat({ color: 0x1a1410 }),
         puff: new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }),
         steamSp: new T.SpriteMaterial({ map: TEX.puff, transparent: true, opacity: 0.9, depthWrite: false })
       };
