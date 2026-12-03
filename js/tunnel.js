@@ -1120,7 +1120,7 @@
         renderer.setPixelRatio(pixelRatioFor(quality)); renderer.setSize(el.clientWidth, el.clientHeight);
         if (embers) embers.pts.visible = quality === 2 && embers.pts.visible;
         glows.visible = quality > 0; decor.forEach(function (d) { d.visible = quality > 0; });
-        fog.near = quality === 0 ? 12 : 18;
+        fog.near = quality === 0 ? 12 : 18;   // 出口附近另外在畫面更新時加大
         try { root.localStorage.setItem(QKEY, String(quality)); } catch (e) { /* 無法儲存 */ }
       }
       function watchFps(dtReal) {
@@ -1458,7 +1458,7 @@
           campfire.smoke.forEach(function (sp, i) { var ph = (S.time * 0.25 + i / 4) % 1; sp.position.set(Math.sin(ph * 6 + i) * 0.6, 3 + ph * 7, 0); sp.scale.setScalar(1.5 + ph * 3.5); sp.material.opacity = 0.5 * (1 - ph); });
         }
         if (car.flag) car.flag.rotation.y = Math.PI / 2 + Math.sin(S.time * 12) * 0.35;
-        fog.far = 110 + 90 * ek;
+        fog.near = (quality === 0 ? 12 : 18) + 70 * ek; fog.far = 110 + 330 * ek;   // 2026-12-03 家長：出口兩側的山壁不要被淡藍的霧洗成白色（出口霧變薄、變遠）
         // 蒸氣：車子接近時先冒白煙（預警），再噴發，車子過了才停
         obs.forEach(function (o) {
           if (o.k !== 'steam') return;
