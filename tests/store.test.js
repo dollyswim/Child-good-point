@@ -2674,7 +2674,7 @@ test('加分時另外給能量星星：馬上入帳、只限加分、上限 20�
 
 test('冒險每日上限：全部孩子共用、0～10、要家長密碼；擲骰、小遊戲、前進道具、傳送門、神奇骰子、星星呼喚、松果躲躲都照設定', () => {
   const { store, a, push } = p3Store();
-  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, beluga: 3, sub: 1, shoes: 1 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增）');
+  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增；遙控器 2026-12-03）');
   assert.throws(() => store.setLimits({ dice: 5 }), /家長密碼/);
   store.allowPinReset();
   assert.equal(store.setLimits({ dice: 99, minigame: -3 }).dice, 10, '最多 10');
@@ -3753,7 +3753,7 @@ test('火島第 1、2 批劇情（2026-11-29）：第 5 格經過就觸發（不
     // 重置任務：沿路短句、黑塊重來；洛洛登場只播一次
     p.storyAsk = 'fire';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.fire, { intro: true, friend: false, seen: {}, block: false, d1: 0 });
+    assert.deepEqual(p.fire, { intro: true, friend: false, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: false });
     assert.ok(!p.story.farm && !p.story.otis);
   } finally { delete G.BOARDS.fire; }
 });
@@ -3807,6 +3807,95 @@ test('火島第 80 格第 1 天（2026-12-01）：走到就停、看完 ⭐3、�
     assert.throws(() => store.useSkates(a.id), /今天的劇情冒險已經完成了/);
     store.now = () => new Date('2026-11-07T10:00:00');
     assert.equal(store.fireRestToday(a.id), false, '隔天恢復');
+  } finally { delete G.BOARDS.fire; }
+});
+
+test('火島第 80 格第 2、3 天（2026-12-03 第 5 批）：快車主線星星只算一次並解鎖、遙控器只給一個、第 2 天 ⭐3＋神奇骰子＋劇情日、第 3 天解鎖往前；重玩一天演完', () => {
+  assert.deepEqual(['igniDay2', 'igniDay3'].map(k => [G.STORIES[k].tile, G.STORIES[k].gate]), [[80, true], [80, true]]);
+  const fb = G.buildFire();
+  const { store, a, big } = p3Store();
+  G.registerBoard('fire', fb);
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'fire'; store.setPlayerTile(a.id, 80); p.bag.d12 = 5;
+    ['otis', 'farm', 'dongdong', 'igniDay1'].forEach((k) => { p.story[k] = '2026-11-01'; });
+    assert.equal(store.waterTaskHere(a.id), 'igniDay2');
+    assert.throws(() => store.finishStoryTunnel('nobody'), /./);
+    const bal0 = store.getStarBalance(a.id), dice0 = p.bag.magicDice;
+    assert.equal(store.finishStoryTunnel(a.id, 12), 8, '主線星星最多 8 顆');
+    assert.equal(store.tunnelUnlocked(a.id), true, '搭過快車：小遊戲格開始出現快車');
+    assert.equal(store.finishStoryTunnel(a.id, 5), 0, '同一輪只算一次');
+    assert.equal(store.giveDroneRemote(a.id), true);
+    assert.equal(store.giveDroneRemote(a.id), false, '遙控器只給一個');
+    store.setFireFlag(a.id, 'd2', 3);
+    assert.equal(migrate(JSON.parse(JSON.stringify(store.data))).adventure.players[a.id].fire.d2, 3, '中斷進度存回');
+    assert.equal(store.finishFireDay2(a.id), true);
+    assert.equal(store.getStarBalance(a.id) - bal0, 11, '快車 8＋第 2 天 3');
+    assert.equal(p.bag.magicDice - dice0, 1, '第 2 天另給神奇骰子');
+    assert.equal(store.fireRestToday(a.id), true, '第 2 天也是劇情日');
+    assert.equal(store.waterTaskHere(a.id), 'igniDay3');
+    store.now = () => new Date('2026-11-07T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    assert.equal(store.fireRestToday(a.id), false);
+    store.setFireFlag(a.id, 'd3', 1);
+    assert.equal(store.finishFireDay3(a.id), true);
+    assert.equal(store.fireRestToday(a.id), false, '第 3 天看完可以照常擲骰');
+    assert.equal(store.waterTaskHere(a.id), null, '第 80 格解鎖');
+    assert.equal(p.fire.done80, true);
+    // 重玩（任務重置）：三天一天演完、遙控器不再給第二個、神奇骰子照給
+    store.data.adventure.players[a.id].storyAsk = 'fire';
+    store.answerStoryReset(a.id, true);
+    assert.equal(p.fire.done80, true, '任務重置保留「演完過」');
+    ['otis', 'farm', 'dongdong'].forEach((k) => { p.story[k] = '2026-11-07'; });
+    assert.equal(store.waterTaskHere(a.id), 'igniDay1');
+    store.finishFireDay1(a.id);
+    assert.equal(store.fireRestToday(a.id), false, '重玩：第 1 天不算劇情日');
+    assert.equal(store.giveDroneRemote(a.id), false);
+    const d1 = p.bag.magicDice; store.finishFireDay2(a.id);
+    assert.equal(p.bag.magicDice - d1, 1); assert.equal(p.bag.droneRemote, 1);
+    assert.equal(store.fireRestToday(a.id), false);
+    store.finishFireDay3(a.id);
+    assert.equal(store.waterTaskHere(a.id), null);
+  } finally { delete G.BOARDS.fire; }
+});
+
+test('火島無人機遙控器（2026-12-03 第 5 批）：只在火島、每天 1 次、30 分以上 ⭐5＋無人機載我 ×2、10～20 分 ⭐1、0 分沒有；無人機載我只能往前 1～3 格、任務格擋住', () => {
+  const fb = G.buildFire();
+  const { store, a, big } = p3Store();
+  G.registerBoard('fire', fb);
+  try {
+    const p = store.getPlayer(a.id);
+    assert.equal(require('../js/store.js').DEFAULT_LIMITS.remote, 1);
+    assert.throws(() => store.startDrone(a.id), /沒有無人機遙控器/);
+    p.bag.droneRemote = 1;
+    assert.throws(() => store.startDrone(a.id), /只能在火島/);
+    p.island = 'fire'; store.setPlayerTile(a.id, 60);
+    const bal0 = store.getStarBalance(a.id);
+    store.startDrone(a.id);
+    assert.equal(store.startDrone(a.id), true, '開了還沒結算可以接著玩');
+    let r = store.finishDrone(a.id, 30);
+    assert.deepEqual([r.pass, r.stars, r.rides, p.bag.droneRide], [true, 5, 2, 2]);
+    assert.throws(() => store.finishDrone(a.id, 30), /沒有可以結算/, '只結算一次');
+    assert.throws(() => store.startDrone(a.id), /充電中/);
+    assert.equal(p.bag.droneRemote, 1, '遙控器不會用掉');
+    store.now = () => new Date('2026-11-07T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    store.startDrone(a.id); r = store.finishDrone(a.id, 20);
+    assert.deepEqual([r.pass, r.stars, r.rides], [false, 1, 0]);
+    store.now = () => new Date('2026-11-08T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    store.startDrone(a.id); r = store.finishDrone(a.id, 0);
+    assert.deepEqual([r.stars, r.rides], [0, 0]);
+    assert.equal(store.getStarBalance(a.id) - bal0, 6 + 40, '＋兩天的生活點數換的星星');
+    // 無人機載我
+    ['otis', 'farm', 'dongdong'].forEach((k) => { p.story[k] = '2026-11-01'; });
+    assert.deepEqual(store.droneRideOptions(a.id).targets, [61, 62, 63], '只能往前');
+    const lim0 = store.getItemLimitsToday(a.id).move;
+    r = store.useDroneRide(a.id, 63);
+    assert.deepEqual([r.from, p.pos, p.bag.droneRide], [60, 63, 1]);
+    assert.equal(store.getItemLimitsToday(a.id).move, lim0, '不占前進道具次數');
+    store.setPlayerTile(a.id, 79);
+    assert.deepEqual(store.droneRideOptions(a.id).targets, [80], '第 80 格任務擋住');
+    assert.throws(() => store.useDroneRide(a.id, 81), /往前載 1～1 格/);
+    p.island = 'gold';
+    assert.throws(() => store.useDroneRide(a.id, 80), /只能在火島/);
   } finally { delete G.BOARDS.fire; }
 });
 

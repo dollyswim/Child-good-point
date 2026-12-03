@@ -46,7 +46,7 @@
   var ITEM_KINDS = ['bonus', 'penalty', 'task'];
   var SCORE_TYPES = ['bonus', 'penalty', 'task']; // 計入今日淨得分的紀錄類型
   // 2026-11-09 家長決定：冒險世界每日使用上限的預設值（設定裡可調 0～LIMIT_MAX）
-  var DEFAULT_LIMITS = { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, beluga: 3, sub: 1, shoes: 1 };   // bubbleNet／lavaShoes：水島、火島小遊戲道具（2026-12-02）   // shoes：魔法鞋（2026-11-25）   // beluga／sub：水島小白鯨、潛水艇（2026-11-16）
+  var DEFAULT_LIMITS = { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 };   // remote：火島無人機遙控器（2026-12-03 第 5 批）   // bubbleNet／lavaShoes：水島、火島小遊戲道具（2026-12-02）   // shoes：魔法鞋（2026-11-25）   // beluga／sub：水島小白鯨、潛水艇（2026-11-16）
   var LIMIT_MAX = 10;
   // 2026-11-24 家長：家庭點數尺度。typicalDay＝「表現不錯的一天大約拿幾分」，倍率 scale＝typicalDay / 200（我們家 200＝倍率 1，行為完全不變）
   var TYPICAL_DAY_DEFAULT = 200, TYPICAL_DAY_MIN = 1, TYPICAL_DAY_MAX = 100000;
@@ -66,7 +66,7 @@
   };
   var SPECIAL_TASK_POINTS = 20;
   /** 冒險背包的道具代號（穩定、唯一；不以中文名稱判斷） */
-  var BAG_KEYS = ['d6', 'd12', 'skates', 'shield', 'magicDice', 'luckyMedal', 'wings', 'door', 'airplane', 'goldenKey', 'magnet', 'rerollTicket', 'bonusPlay', 'starCall', 'pineHide', 'bubbleNet', 'lavaShoes', 'submarine', 'magicShoes',
+  var BAG_KEYS = ['d6', 'd12', 'skates', 'shield', 'magicDice', 'luckyMedal', 'wings', 'door', 'airplane', 'goldenKey', 'magnet', 'rerollTicket', 'bonusPlay', 'starCall', 'pineHide', 'bubbleNet', 'lavaShoes', 'submarine', 'magicShoes', 'droneRemote', 'droneRide',   // droneRemote／droneRide：火島無人機遙控器（不會用掉）、無人機載我（2026-12-03 第 5 批）
     'chest', 'giftMysteryChest', 'mysteryChest']; // 寶箱庫存：一般寶箱、神諭祝福的神祕寶箱（免鑰匙）、地圖撿到的神祕寶箱（要鑰匙）
   function emptyBag() { var b = {}; BAG_KEYS.forEach(function (k) { b[k] = 0; }); return b; }
   var SPECIAL_TASK_DAYS = 3;
@@ -495,7 +495,7 @@
             fire: (function () {   // 火島故事進度（2026-11-29）：洛洛登場、沿路短句、奇怪的黑塊
               var f = p.fire && typeof p.fire === 'object' ? p.fire : {}, seen = {};
               if (f.seen && typeof f.seen === 'object') Object.keys(f.seen).forEach(function (k) { if (/^[a-z0-9]{1,16}$/.test(k) && f.seen[k]) seen[k] = true; });
-              return { intro: !!f.intro, seen: seen, block: !!f.block, friend: !!f.friend, d1: Math.max(0, Math.min(3, toInt(f.d1, 0))), restDate: /^\d{4}-\d{2}-\d{2}$/.test(f.restDate || '') ? f.restDate : undefined };   // 2026-12-01 第 80 格第 1 天進度、劇情日
+              return { intro: !!f.intro, seen: seen, block: !!f.block, friend: !!f.friend, d1: Math.max(0, Math.min(3, toInt(f.d1, 0))), d2: Math.max(0, Math.min(3, toInt(f.d2, 0))), d3: Math.max(0, Math.min(1, toInt(f.d3, 0))), done80: !!f.done80, droneOpen: /^\d{4}-\d{2}-\d{2}$/.test(f.droneOpen || '') ? f.droneOpen : undefined, restDate: /^\d{4}-\d{2}-\d{2}$/.test(f.restDate || '') ? f.restDate : undefined };   // 2026-12-01 第 80 格第 1 天進度、劇情日；2026-12-03 第 2、3 天進度（d2、d3）、done80＝第 80 格三天都演完過（重玩時一天演完）、droneOpen＝無人機小遊戲開了還沒結算的日期
             })(),
             // 齒輪小屋（2026-11-19；2026-11-23 補上：之前重新載入會被洗掉，神祕寶箱可能重複給）
             gearHouse: (function () {

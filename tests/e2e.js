@@ -1484,7 +1484,7 @@ async function main() {
     await say(3);
     // 收尾
     const end = await say(4);
-    assert.equal(end[3], '伊格尼：明天我們搭礦車下山吧。');
+    assert.equal(end[3], '伊格尼：明天我們搭隧道快車下山吧。');
     await q.waitForSelector('[data-testid=fire-day1-card]');
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d1-card.png') });
     await q.click('#fc-day-ok');
@@ -1497,6 +1497,141 @@ async function main() {
     await q.waitForSelector('#fire-claw'); await say(2);
     await q.waitForSelector('#fire-claw:not(.teach)');
     console.log('✔ 火島第 4 批＋第 1 天：沿路短句、黑塊放進缺口、情緒溫度計（觀察 3 次、深呼吸、聊火箭、倒數）、飛行夾爪 8 塊、緊急停機、⭐3、劇情日');
+    await c.close();
+  }
+
+  // ---------- 2026-12-03 火島第 5 批：第 80 格第 2 天（快車→廣場道歉、遙控器→冷卻故障、監控螢幕→奧提斯和祖傳石門）、第 3 天（石門點格子→道歉→安全檢查）、無人機遙控器、無人機載我 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpStoryTunnel = { result: 'arrive', stars: 6 }; window.__cgpDroneSecs = 4; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire'; s.setPlayerTile(a.id, 80);
+      p.fire.intro = true; p.fire.friend = true; ['otis', 'farm', 'dongdong', 'igniDay1'].forEach((k) => { p.story[k] = '2026-11-01'; }); p.bag.d12 = 3; s.save(); return a.id; });
+    const log = [];
+    async function say(n, pick) {
+      for (let i = 0; i < n; i++) {
+        await q.waitForSelector('#water-talk [data-talk]', { timeout: 15000 });
+        const t = await q.locator('#water-talk .we-line').innerText();
+        log.push(await q.locator('#water-talk .we-who').innerText() + '：' + t);
+        const btns = q.locator('#water-talk [data-talk]');
+        await (pick != null && i === n - 1 ? btns.nth(pick) : btns.last()).click();
+        await q.waitForFunction((t) => { const el = document.querySelector('#water-talk .we-line'); return !el || el.textContent !== t; }, t, { timeout: 5000 }).catch(() => {});
+      }
+    }
+    /** 一直按「下一句」，直到出現 sel（或出現選擇題） */
+    async function talkUntil(sel) {
+      for (let i = 0; i < 120; i++) {
+        if (await q.locator(sel).count()) return;
+        if (await q.locator('#water-talk [data-talk]').count()) {
+          if (await q.locator('#water-talk [data-talk]').count() > 1) return;   // 選擇題
+          await say(1); continue;
+        }
+        await q.waitForTimeout(150);
+      }
+      throw new Error('等不到 ' + sel);
+    }
+    const shot = async (name) => { if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d23-' + name + '.png') }); };
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal(await q.locator('.story-guide[data-story="igniDay2"]').count(), 1, '第 2 天：伊格尼站在第 80 格旁');
+    assert.equal(await q.locator('.story-guide[data-story="igniDay3"]').count(), 0, '同一格只顯示一段');
+    const stars0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    await q.click('.dice-btn.d12');   // 停在第 80 格：開始第 2 天（不擲骰）
+    await q.waitForSelector('[data-testid=fire-day2-start]'); await shot('start');
+    await q.click('#fs5-card-ok');
+    await talkUntil('[data-testid=fs5-ride]'); await shot('garage');
+    assert.deepEqual(log.slice(0, 2), ['伊格尼：這條隧道是我挖來運材料的，可以直接通到山腳下。', '洛洛：咚咚，你不一起去嗎？']);
+    await q.click('[data-testid=fs5-ride]');
+    await say(1);   // 要出發囉
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).fire.d2 === 1, kid, { timeout: 8000 });
+    assert.equal(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).tunnelUnlocked, kid), true, '搭過主線快車：小遊戲格會出現快車');
+    await talkUntil('#water-talk [data-talk] + [data-talk]'); await shot('choice-mis');
+    assert.ok(log.includes('伊格尼：對不起。我不會再讓火箭發射實驗影響到別人了。'));
+    await say(1, 0); assert.match(log[log.length - 1], /要對米斯說什麼/);
+    await say(1); assert.match(log[log.length - 1], /生氣是可以的/);
+    await say(1, 1);
+    await talkUntil('[data-testid=fs5-remote]'); await shot('remote');
+    assert.ok(log.includes('伊格尼：小安，這是飛行夾爪的遙控器，送給你。'), '第 17 句顯示孩子的名字');
+    await q.click('[data-testid=fs5-remote]');
+    await say(1); assert.match(log[log.length - 1], /得到「無人機遙控器」/);
+    await talkUntil('[data-testid=fs5-monitor]'); await shot('monitor');
+    assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'village_plaza_smoke', '巨響後火山冒濃煙');
+    await q.locator('[data-testid=fs5-pipe]:not([data-bad])').first().dispatchEvent('click');
+    assert.match(await q.locator('#fs5-say').innerText(), /這段是綠色的，很正常/);
+    await q.locator('[data-testid=fs5-pipe][data-bad]').dispatchEvent('click');
+    await talkUntil('#water-talk [data-talk] + [data-talk]');
+    assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'gate_idle', '奧提斯家後院的石門');
+    await shot('choice-otis');
+    await say(1, 0); assert.match(log[log.length - 1], /要怎麼跟奧提斯爺爺說/);
+    await say(1); assert.match(log[log.length - 1], /要先讓他放心/);
+    await say(1, 1);
+    await talkUntil('[data-testid=fire-day2-card]'); await shot('day2-card');
+    assert.ok(log.includes('奧提斯：石門很久沒用了，要充一個晚上的能量才能打開。'));
+    await q.click('#fs5-card-ok');
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.igniDay2, kid, { timeout: 10000 });
+    await q.waitForFunction(() => !document.getElementById('fire-s5') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
+    assert.deepEqual(await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [s.getStarBalance(cid), s.fireRestToday(cid), p.bag.droneRemote, p.bag.magicDice]; }, kid), [stars0 + 6 + 3, true, 1, 1], '快車 ⭐6＋第 2 天 ⭐3、劇情日、遙控器、神奇骰子');
+    assert.match(await q.locator('.map-hint').innerText(), /下次出發：穿過祖傳石門/);
+    assert.equal(await q.locator('.story-guide[data-story="igniDay3"]').count(), 1);
+    await q.locator('.story-guide[data-story="igniDay3"]').click();   // 劇情日：點伊格尼不會接著演第 3 天
+    await q.waitForTimeout(600);
+    assert.equal(await q.locator('#fire-s5').count(), 0, '同一天不能接著看第 3 天');
+    await shot('map-rest');
+    // 無人機遙控器（劇情日照常可以玩；測試把 3 分鐘縮成 4 秒）
+    assert.match(await q.locator('[data-action=use-drone]').innerText(), /玩一局/);
+    await q.click('[data-action=use-drone]');
+    await q.waitForSelector('#fire-claw.drone'); await say(1);
+    assert.match(log[log.length - 1], /今天也拜託你了！小心別碰到作物喔！/);
+    assert.deepEqual(await q.evaluate(() => ['', '[data-bad=stone]', '[data-bad=crop]'].map((b) => document.querySelectorAll('[data-testid=fcl-piece]' + (b ? b : ':not([data-bad])')).length)), [10, 5, 5], '黑塊 10、石頭 5、作物 5');
+    await shot('drone');
+    await q.waitForSelector('[data-testid=drone-result]', { timeout: 10000 });
+    assert.match(await q.locator('[data-testid=drone-result]').innerText(), /0 分/);
+    await q.click('[data-testid=fcl-done]');
+    await q.waitForFunction(() => !document.getElementById('fire-claw'), null, { timeout: 5000 });
+    assert.match(await q.locator('[data-action=use-drone]').innerText(), /遙控器充電中，明天再來/);
+    // 第 3 天（隔天）
+    await q.evaluate(() => { const s = window.__cgpStore, t = s.now().getTime(); s.now = () => new Date(t + 86400000); });
+    await q.evaluate((cid) => { const s = window.__cgpStore, it = s.addItem({ kind: 'bonus', name: '大2', points: 100 }); s.recordItem(cid, it.id); s.settleToday(cid); s.getPlayer(cid).bag.droneRide = 2; s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.locator('.story-guide[data-story="igniDay3"]').click();
+    await q.waitForSelector('[data-testid=fire-day3-start]'); await q.click('#fs5-card-ok');
+    await talkUntil('[data-testid=fs5-gate]'); await shot('gate-glow');
+    assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'gate_glow', '石門亮起來');
+    await q.click('[data-testid=fs5-gate]');
+    await q.waitForSelector('[data-testid=fs5-cell-80]'); await shot('grid');
+    assert.equal(await q.locator('.fs5-grid button').count(), 1, '只有第 80 格可以點');
+    await q.click('[data-testid=fs5-cell-80]');
+    await talkUntil('[data-testid=fs5-check]');
+    assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'base_core', '傳送到基地');
+    assert.ok(log.includes('魯莫：是我把猜的事說成真的，害你被趕走。對不起。'));
+    await shot('check');
+    for (const k of ['stop', 'tape', 'gear']) { await q.click('[data-testid=fs5-chk-' + k + ']'); await q.waitForTimeout(150); }
+    await shot('check-done');
+    await talkUntil('[data-testid=fire-day3-card]'); await shot('day3-card');
+    assert.equal(log[log.length - 1], '小安：大家一起，出發！');
+    await q.click('#fs5-card-ok');
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.igniDay3, kid, { timeout: 10000 });
+    await q.waitForFunction(() => !document.getElementById('fire-s5') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.fireRestToday(cid), kid), false, '第 3 天看完可以照常擲骰');
+    // 無人機載我：往前 1～3 格
+    await q.click('[data-action=pick-drone]');
+    assert.match(await q.locator('.map-hint').innerText(), /無人機載我/);
+    await q.waitForSelector('.mtile.mt-pick[data-n="83"]');
+    assert.deepEqual(await q.$$eval('.mtile.mt-pick', (els) => els.map((e) => +e.dataset.n).sort((x, y) => x - y)), [81, 82, 83], '只能往前 1～3 格');
+    await shot('drone-pick');
+    const db = await q.locator('.mtile[data-n="82"]').boundingBox();
+    await q.mouse.click(db.x + db.width / 2, db.y + db.height / 2);
+    await q.waitForSelector('#confirm[open]');
+    assert.match(await q.locator('#confirm').innerText(), /無人機載你飛到第 82 格/);
+    await q.click('#confirm [data-yes]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 82, kid, { timeout: 8000 });
+    await q.waitForSelector('#pawn .pawn-drone');
+    await shot('drone-carry');
+    await q.waitForFunction(() => !document.querySelector('#pawn .pawn-drone') && !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.droneRide, kid), 1);
+    console.log('✔ 火島第 5 批：第 2 天快車（主線星星、解鎖）→ 廣場道歉（選對米斯說的話）→ 收下遙控器 → 監控螢幕找紅色管線 → 奧提斯和祖傳石門 ⭐3＋神奇骰子、劇情日；無人機遙控器每天 1 局；第 3 天石門點格子、安全檢查 ⭐3 解鎖；無人機載我往前');
     await c.close();
   }
 

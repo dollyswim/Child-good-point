@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.03-315';
+  var APP_VERSION = '2026.12.03-316';
   var store;
   try {
     store = new CGP.Store();
@@ -1227,7 +1227,10 @@
         otis: { type: 'fire', hide: true, guide: [0, 0], cam: [-260, -40], hint: '' },   // 鏡頭對準第 5 格左邊那棟房子的藍門（奧提斯從那裡探頭）
         farm: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '米斯', img: 'images/fire/npc/mis_worried.webp', iw: 640, ih: 640, w: 90 }, hint: '農夫米斯好像很煩惱……走到第 30 格看看！' },
         dongdong: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '岩石巨怪', img: 'images/fire/npc/dongdong_stack.webp', iw: 640, ih: 640, w: 130 }, hint: '峭壁上有個大大的身影在堆石頭……走到第 55 格看看！' },
-        igniDay1: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '有人在忙', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '前面的大房間好像有人在忙……走到第 80 格看看！' }
+        igniDay1: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '有人在忙', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '前面的大房間好像有人在忙……走到第 80 格看看！' },
+        // 2026-12-03 第 5 批：第 80 格第 2、3 天（同一格；伊格尼在基地等你）
+        igniDay2: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼準備好下山道歉了，點我出發！' },
+        igniDay3: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm.webp', iw: 640, ih: 640, w: 90 }, hint: '祖傳石門充好能量了，點我出發！' }
       }
     }
   };
@@ -1243,7 +1246,12 @@
   function storyOpen(board, player) {
     var cfg = ISLAND_STORY[board.id];
     if (!cfg || window.__cgpNoStory) return [];   // __cgpNoStory：自動測試用，劇情另有專門測試
-    return Object.keys(cfg.spots).filter(function (id) { return !player.story[id] && board.tiles[GAME.STORIES[id].tile]; });
+    var seen = {};   // 同一格有好幾段（第 80 格第 1～3 天）：只算還沒完成的第一段
+    return Object.keys(cfg.spots).filter(function (id) {
+      var t = GAME.STORIES[id].tile;
+      if (player.story[id] || !board.tiles[t] || seen[t]) return false;
+      seen[t] = true; return true;
+    });
   }
   /** 導遊的樣子（金島技師用圖，木島小精靈先用表情符號） */
   function guideArt(g) {
@@ -1872,7 +1880,7 @@
     var noRolls = store.getRollsLeft(child.id) <= 0;
     var pending = player.pendingRoll;
     var picking = ui.doorPick === child.id;
-    var shoeTargets = picking && ui.pickKind === 'shoes' ? store.magicShoesOptions(child.id).targets : null;
+    var shoeTargets = picking && ui.pickKind === 'shoes' ? store.magicShoesOptions(child.id).targets : picking && ui.pickKind === 'drone' ? store.droneRideOptions(child.id).targets : null;   // 無人機載我：往前 1～3 格發亮
     function act(kind, label, count, disabled, note) {
       return '<button class="dice-btn ' + kind + '" data-action="' + (kind === 'skates' ? 'use-skates' : 'roll') + '" data-kind="' + kind + '"' +
         (disabled ? ' disabled' : '') + '>' + itemArt(kind, 'dice-icon') + '<b>' + label + '</b><small>背包 ×' + count + (note || '') + '</small></button>';
@@ -1880,8 +1888,8 @@
     var lim = store.getItemLimitsToday(child.id);
     var ended = store.isAdventureEnded(child.id);
     var reason = ended ? '🏁 今天的冒險已經結束了，明天見！' : !canPlay ? '🔒 今日冒險還沒出發，先回任務頁按「進入今日冒險」'
-      : picking ? (ui.pickKind === 'shoes' ? '👟 魔法鞋：點地圖上發亮的格子（前後 3 格內）' : ui.pickKind === 'sub' ? '🚤 潛水艇：點地圖上的格子選擇要開到哪裡（可以用 ◀ ▶ 換場景）' : '🚪 傳送門：點地圖上的格子選擇要去的地方')
-      : store.fireRestToday(child.id) ? '🚂 今天的劇情冒險完成了！下次出發搭礦車下山（小遊戲、商店照常）'
+      : picking ? (ui.pickKind === 'shoes' ? '👟 魔法鞋：點地圖上發亮的格子（前後 3 格內）' : ui.pickKind === 'drone' ? '🚁 無人機載我：點地圖上發亮的格子（往前 1～3 格）' : ui.pickKind === 'sub' ? '🚤 潛水艇：點地圖上的格子選擇要開到哪裡（可以用 ◀ ▶ 換場景）' : '🚪 傳送門：點地圖上的格子選擇要去的地方')
+      : store.fireRestToday(child.id) ? (player.story.igniDay2 ? '🚪 今天的劇情冒險完成了！下次出發：穿過祖傳石門（小遊戲、商店、無人機遙控器照常）' : '🚙 今天的劇情冒險完成了！下次出發：搭火山隧道快車下山（小遊戲、商店照常）')
       : store.waterTaskHere(child.id) ? '⭐ 先完成「' + GAME.STORIES[store.waterTaskHere(child.id)].name + '」才能繼續前進：點擲骰或地圖上的角色開始'
       : atEnd ? (board.tiles[player.pos].type === 'end' ? '🏁 已抵達' + (board.goalName || '終點') + '、通關' + board.name + '！' + (store.flightReady(child.id) ? '飛行員阿翔在城堡旁等你，點他搭「飛行者」前往「' + store.flightReady(child.id).name + '」' : GAME.nextIsland(player.island) ? '下次出發前往「' + GAME.BOARDS[GAME.nextIsland(player.island)].name + '」' : '下次出發從起點開始新的一輪') : '🚪 已抵達目前開放區域的終點！下次出發從起點開始新的一輪')
         : noRolls ? '今天的 ' + limit + ' 次骰子用完了，明天再來！' + (lim.move && (bag.skates || bag.wings) ? '（前進道具今天還可以用 ' + lim.move + ' 次）' : '')
@@ -1923,7 +1931,7 @@
         return '<div class="map-chest" data-chest="' + c.n + '" style="left:' + cp.x.toFixed(1) + 'px;top:' + cp.y.toFixed(1) + 'px" title="神祕寶箱"><img src="images/items/mystery_chest.webp" alt="神祕寶箱" width="256" height="256" draggable="false"></div>';
       }).join('') +
       (pawnShown ? '<div class="pawn" id="pawn" data-char="' + h(characterId(child)) + '" data-pos="' + shownN + '" data-tile="' + h(board.tiles[shownN].id) + '" style="left:' + pp.x.toFixed(1) + 'px;top:' + pp.y.toFixed(1) + 'px">' +
-      '<div class="pawn-inner">' + characterArt(child) + '</div>' + (ui.ride ? '<img class="pawn-ride" src="' + WATER_NPC.beluga + '" alt="" aria-hidden="true" draggable="false">' : '') + '</div>' : '') +
+      '<div class="pawn-inner">' + characterArt(child) + '</div>' + (ui.ride === 'drone' ? DRONE_PAWN.replace('pawn-drone"', 'pawn-drone in grab"') : ui.ride ? '<img class="pawn-ride" src="' + WATER_NPC.beluga + '" alt="" aria-hidden="true" draggable="false">' : '') + '</div>' : '') +
       '</div>' +
       '<div class="map-ctrl"><button type="button" data-map="in" aria-label="放大">＋</button><button type="button" data-map="out" aria-label="縮小">－</button>' +
       '<button type="button" data-map="follow" aria-label="回到角色位置">🎯</button></div>' +
@@ -1932,7 +1940,7 @@
       '<div class="dice-overlay" id="dice-overlay" hidden><div class="die-face" id="die-face">?</div></div>' +
       '</section>' +
       '<p class="map-hint">' + reason + '</p>' +
-      (picking ? '<button type="button" class="btn block" data-action="cancel-door">' + (ui.pickKind === 'sub' ? '取消潛水艇' : ui.pickKind === 'shoes' ? '取消魔法鞋' : '取消傳送門') + '</button>' : '') +
+      (picking ? '<button type="button" class="btn block" data-action="cancel-door">' + (ui.pickKind === 'sub' ? '取消潛水艇' : ui.pickKind === 'shoes' ? '取消魔法鞋' : ui.pickKind === 'drone' ? '取消無人機' : '取消傳送門') + '</button>' : '') +
       (canPlay && pending ? '<button type="button" class="btn primary block" data-action="roll" data-kind="' + pending.die + '">🎲 已擲出 ' + pending.value + '，點這裡繼續</button>' : '') +
       (player.medalArmed ? '<p class="medal-on">🥇 好運金牌已啟用：下一個寶箱升級成神祕寶箱、機會格效果 2 次</p>' : '') +
       (canPlay && store.getPendingMinigame(child.id) ? '<button type="button" class="btn primary block mg-resume" data-action="play-minigame">🎮 今天的小遊戲還沒玩完，點這裡開始</button>' : '') +
@@ -1982,7 +1990,7 @@
     waterLeave = WATER.waterLeave, openFishMinigame = WATER.openFishMinigame;
   // ---------- 火島劇情在 js/fire.js（2026-11-29 第 1、2 批）----------
   var FIRE = window.CGPFire({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages, partyPanel: partyPanel, announceAchievements: announceAchievements,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages, partyPanel: partyPanel, announceAchievements: announceAchievements, soundOn: soundOn,
     get reduceMotion() { return reduceMotion; }
   });
   // ---------- 火島小遊戲「熔岩跳跳路」在 js/lava.js（2026-11-22）----------
@@ -2285,6 +2293,15 @@
     if (!hit) return;
     var n = Number(hit.dataset.n), p = store.getPlayer(child.id), end = store.getBoard(child.id).tiles.length - 1;
     if (n === p.pos) { toast('你已經在這一格了'); return; }
+    if (ui.pickKind === 'drone') {   // 2026-12-03 無人機載我：往前 1～3 格
+      var dro = store.droneRideOptions(child.id);
+      if (dro.targets.indexOf(n) < 0) { toast(n > p.pos && n - p.pos <= 3 && dro.reason ? '這次往前最多 ' + dro.forwardMax + ' 格：' + dro.reason : '無人機只能往前載 1～3 格（點發亮的格子）', 'neg'); return; }
+      confirmThen('用 🚁 無人機載你飛到第 ' + n + ' 格？', '起飛', false, function () {
+        ui.doorPick = null; ui.pickKind = null;
+        setTimeout(function () { playMove(child.id, 'droneRide', n); }, 0);
+      });
+      return;
+    }
     if (ui.pickKind === 'shoes') {   // 魔法鞋：前後 3 格內
       var so = store.magicShoesOptions(child.id);
       if (so.targets.indexOf(n) < 0) { toast(n > p.pos && n - p.pos <= 3 && so.reason ? '這次往前最多 ' + so.forwardMax + ' 格：' + so.reason : '魔法鞋只能走到前後 3 格內發亮的格子', 'neg'); return; }
@@ -2332,7 +2349,31 @@
   }
 
   ui.busy = false;
+  /** 2026-12-03 無人機載我：飛行器、鋼索、夾住的夾爪（沿用娃娃機的分件圖），掛在角色頭上 */
+  var DRONE_PAWN = '<span class="pawn-drone" aria-hidden="true"><img class="pd-body" src="images/fire/items/drone_body.webp" alt="" draggable="false"><i class="pd-cable"></i><img class="pd-claw" src="images/fire/items/claw_open.webp" alt="" draggable="false"></span>';
+  /** 演出：無人機飛到角色頭上 → 放下夾爪夾住 → 拉起來、飛到選的格子 → 放下來、飛走 */
+  async function droneCarry(child, path) {
+    var pw = document.getElementById('pawn');
+    if (!pw) { await hopAlong(child, path); return; }
+    pw.insertAdjacentHTML('beforeend', DRONE_PAWN); pw.classList.add('drone-on');
+    var dr = pw.querySelector('.pawn-drone'), claw = dr.querySelector('.pd-claw');
+    void dr.offsetWidth; dr.classList.add('in');   // 從上面飛下來
+    await sleep(reduceMotion ? 50 : 900);
+    claw.src = 'images/fire/items/claw_closed.webp'; dr.classList.add('grab');   // 夾住
+    await sleep(reduceMotion ? 50 : 400);
+    pw.classList.add('carried');   // 拉起來
+    await sleep(reduceMotion ? 50 : 500);
+    ui.ride = 'drone';
+    try { await hopAlong(child, path); } finally { ui.ride = false; }
+    pw = document.getElementById('pawn'); if (!pw) return;
+    dr = pw.querySelector('.pawn-drone');
+    pw.classList.remove('carried');   // 放下來
+    await sleep(reduceMotion ? 50 : 500);
+    if (dr) { dr.querySelector('.pd-claw').src = 'images/fire/items/claw_open.webp'; dr.classList.remove('grab'); await sleep(reduceMotion ? 50 : 300); dr.classList.add('out'); await sleep(reduceMotion ? 50 : 700); dr.remove(); }
+    pw.classList.remove('drone-on');
+  }
   /**
+   * （無人機載我的演出在 droneCarry）
    * 移動：kind = 'd6'｜'d12'｜'magic'（擲骰，可能先問命運重骰券）、'skates'、'wings'、'door'（arg＝目的地格號）
    */
   async function playMove(childId, kind, arg) {
@@ -2365,6 +2406,7 @@
       } else if (kind === 'skates') { res = store.useSkates(childId); toast('🛼 溜冰鞋前進 3 格！', 'pos'); }
       else if (kind === 'wings') { res = store.useWings(childId); toast('🪽 飛行翼起飛！', 'pos'); }
       else if (kind === 'magicShoes') { res = store.useMagicShoes(childId, arg); toast('👟 魔法鞋' + (res.back ? '往後' : '往前') + '走 ' + res.value + ' 格！', 'pos'); }
+      else if (kind === 'droneRide') { res = store.useDroneRide(childId, arg); toast('🚁 無人機載你飛 ' + res.value + ' 格！', 'pos'); }
       else if (kind === 'door') { res = store.useDoor(childId, arg); toast('🚪 傳送門傳送到第 ' + arg + ' 格！', 'pos'); }
       else if (kind === 'beluga') { res = store.belugaRide(childId); toast('🐳 小白鯨載你游了 ' + res.value + ' 格！' + (res.ridesLeft ? '' : '牠游累了，明天再載你。'), 'pos'); }
       else if (kind === 'submarine') { res = store.useSubmarine(childId, arg); toast('🚤 潛水艇開到第 ' + arg + ' 格！', 'pos'); }
@@ -2395,7 +2437,8 @@
         var rd = pw && pw.querySelector('.pawn-ride');
         if (rd) { rd.classList.add('leave'); await sleep(reduceMotion ? 50 : 600); rd.remove(); }
         if (pw) pw.classList.remove('riding');
-      } else await hopAlong(child, res.path);
+      } else if (kind === 'droneRide') await droneCarry(child, res.path);   // 2026-12-03：無人機放下夾爪夾住角色、飛過去、放下來
+      else await hopAlong(child, res.path);
       if (ev && ev.extraPath && ev.extraPath.length) {
         var cu = cartUI(store.getPlayer(childId).island);
         if (ev.cart) await cartBoard(cu.text(ev.extraPath.length), cu);   // 機會卡礦車（木島藤蔓）：按「上車！」才出發
@@ -3679,6 +3722,8 @@
     if (bag.rerollTicket) btn('rerollTicket', 'item-info', '命運重骰券', '×' + bag.rerollTicket + '・擲骰後可用', false);
     if (bag.airplane) btn('airplane', 'item-info', '呼叫專機', '×' + bag.airplane + '・其他島嶼開放後', false);
     if (bag.goldenKey) btn('goldenKey', 'item-info', '黃金鑰匙', '×' + bag.goldenKey + '・開神祕寶箱', false);
+    if (player.island === 'fire' && bag.droneRemote) { var ds = store.droneState(child.id); btn('droneRemote', 'use-drone', '無人機遙控器', ds.open ? '還沒玩完・接著玩' : ds.left ? '回收垃圾・玩一局' : '遙控器充電中，明天再來', !st.canPlay || st.pending || st.picking || (!ds.left && !ds.open)); }   // 2026-12-03 第 5 批
+    if (player.island === 'fire' && bag.droneRide) btn('droneRide', 'pick-drone', '無人機載我', '×' + bag.droneRide + '・往前 1～3 格', busy || store.fireRestToday(child.id));
     if (player.island === 'fire' && player.fire && player.fire.block) btn('blackBlock', 'item-info', '奇怪的黑塊', '×3・故事物品', false);   // 2026-11-29 火島第 30 格撿到
     var games = st.quota.games ? '<p class="medal-on">🎮 再來 3 次：今天還有 ' + st.quota.rolls + ' 次擲骰、' + st.quota.games + ' 次小遊戲</p>' : '';
     return games + (list.length ? '<section class="item-bar" data-testid="item-bar"><h3 class="item-bar-title">🎒 背包道具</h3>' + list.join('') + '</section>' : '');
@@ -3735,7 +3780,9 @@
     chest: { name: '一般寶箱', img: 'images/tiles/chest.webp', open: true },
     giftMysteryChest: { name: '神祕寶箱', img: 'images/items/mystery_chest.webp', open: true },
     mysteryChest: { name: '神祕寶箱（要鑰匙）', img: 'images/items/mystery_chest.webp', open: true },
-    blackBlock: { name: '奇怪的黑塊', img: 'images/fire/items/black_block.webp', note: '故事物品' }   // 火島第 30 格（不能使用）
+    blackBlock: { name: '奇怪的黑塊', img: 'images/fire/items/black_block.webp', note: '故事物品' },   // 火島第 30 格（不能使用）
+    droneRemote: { name: '無人機遙控器', img: 'images/fire/items/drone_remote.webp', note: '只能在火島用・每天 1 次' },   // 2026-12-03 第 5 批
+    droneRide: { name: '無人機載我', img: 'images/fire/items/drone_body.webp', note: '只能在火島用' }
   };
 
 
@@ -4134,7 +4181,8 @@
     ['lavaShoes', '🌋 熔岩跳鞋（熔岩跳跳路）', '火島開放後才買得到'],
     ['beluga', '🐳 小白鯨載著前進（水島）', '餵過小白鯨後才有，不用骰子、不算擲骰次數'],
     ['sub', '🚤 潛水艇（水島）', ''],
-    ['shoes', '👟 魔法鞋（自選 1～6 步）', '不占擲骰和前進道具次數']
+    ['shoes', '👟 魔法鞋（自選 1～6 步）', '不占擲骰和前進道具次數'],
+    ['remote', '🚁 無人機遙控器（火島）', '第 80 格第 2 天拿到；和小遊戲格分開算']   // 2026-12-03 第 5 批
   ];
   function settingsLimits() {
     var L = store.getLimits(), D = window.CGP.DEFAULT_LIMITS, max = window.CGP.LIMIT_MAX;
@@ -4905,6 +4953,8 @@
         }
         case 'pick-door': ui.doorPick = childId; ui.pickKind = 'door'; render(); break;
         case 'pick-shoes': ui.doorPick = childId; ui.pickKind = 'shoes'; render(); break;   // 2026-11-29：魔法鞋改成在地圖上選格子
+        case 'pick-drone': ui.doorPick = childId; ui.pickKind = 'drone'; render(); break;   // 2026-12-03 無人機載我
+        case 'use-drone': FIRE.droneGame(store.getChild(childId)); break;   // 2026-12-03 無人機遙控器：每天 1 局
         case 'pick-sub': ui.doorPick = childId; ui.pickKind = 'sub'; render(); break;
         case 'cancel-door': ui.doorPick = null; ui.pickKind = null; ui.sceneView = null; render(); break;   // 取消時回到角色所在場景（還沒走到的場景不能停留）
         case 'beluga-ride': playMove(childId, 'beluga'); break;

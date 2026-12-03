@@ -24,6 +24,11 @@
     var CORE = { bg: 'images/fire/task/base_core.webp', droneOpen: I + 'drone_open.webp', droneHold: I + 'drone_hold.webp', cart: I + 'recycle_cart.webp', field: 'images/fire/task/field_find.webp',
       clawBg: 'images/fire/task/field_claw.webp', body: I + 'drone_body.webp', clawOpen: I + 'claw_open.webp', clawShut: I + 'claw_closed.webp' };   // 2026-12-01 娃娃機版分件
     var BATCH4_ART = [IGNI.rage, IGNI.annoyed, IGNI.sorry, IGNI.calm, CORE.bg, CORE.cart, CORE.clawBg, CORE.body, CORE.clawOpen, CORE.clawShut].concat(['part_plate', 'part_bracket', 'part_pipe', 'part_gear'].map(function (n) { return I + n + '.webp'; }));
+    // 2026-12-03 第 5 批（docs/fire/BATCH5_STORYBOARD.md）：第 2 天車庫、村莊廣場（冒煙版）、奧提斯 2 張、祖傳石門（沒啟動／發光）、無人機遙控器
+    var T5 = 'images/fire/task/';
+    var B5 = { garage: T5 + 'tunnel_garage.webp', plaza: T5 + 'village_plaza.webp', smoke: T5 + 'village_plaza_smoke.webp', gateIdle: T5 + 'gate_idle.webp', gateGlow: T5 + 'gate_glow.webp',
+      otisTalk: N + 'otis_talk.webp', otisSmile: N + 'otis_smile.webp', remote: I + 'drone_remote.webp' };
+    var BATCH5_ART = Object.keys(B5).map(function (k) { return B5[k]; });
     var VILLAGE = { bg: 'images/fire/task/stone_village.webp', up: I + 'statue_up.webp', fallen: I + 'statue_fallen.webp', stone: I + 'dongdong_stone.webp', block: I + 'black_block.webp' };
     // 第 30 格田裡的東西（ok＝要找的奇怪黑塊；hint＝點錯時的溫和提示）
     var FIELD_ITEMS = [
@@ -46,17 +51,19 @@
       // 伊格尼：冷靜下來自我介紹之前叫「發明家」（第 66～79 格、第 80 格開頭都不提名字）
       igni: function (k, named) { return { who: named ? '伊格尼' : '發明家', img: IGNI[k] }; },
       giant: function (k, named) { return { who: named ? '咚咚' : '岩石巨怪', img: FIRE_NPC['dd' + k] }; },
-      me: function (child) { return { who: child.name, img: 'images/characters/v2/' + charIdOf(child) + '.webp', me: true }; }
+      me: function (child) { return { who: child.name, img: 'images/characters/v2/' + charIdOf(child) + '.webp', me: true }; },
+      otis: function (k) { return { who: '奧提斯', img: k === 'Smile' ? B5.otisSmile : B5.otisTalk }; }   // 2026-12-03 第 5 批：嚴肅地說話／放心微笑
     };
     function noStory() { return !!window.__cgpNoStory; }
 
     /** 火島圖片提前下載：在火島第 40 格以前，背景下載這兩批會用到的角色與物件（每張都很小） */
-    var preloaded = false, preloaded3 = false, preloaded4 = false;
+    var preloaded = false, preloaded3 = false, preloaded4 = false, preloaded5 = false;
     function firePreload(board, player) {
       if (!board || board.id !== 'fire') return;
       if (!preloaded && player.pos <= 40) { preloaded = true; A.preloadImages(ALL_ART, 15000); }
       if (!preloaded3 && player.pos >= 33 && player.pos <= 65) { preloaded3 = true; A.preloadImages(BATCH3_ART, 15000); }   // 第 3 批：第 33 格起先下載
       if (!preloaded4 && player.pos >= 60 && player.pos <= 80) { preloaded4 = true; A.preloadImages(BATCH4_ART, 15000); }   // 第 4 批：第 60 格起先下載
+      if (!preloaded5 && player.pos >= 76 && player.pos <= 80) { preloaded5 = true; A.preloadImages(BATCH5_ART, 20000); }   // 第 5 批：第 76 格起先下載（約 700KB）
     }
 
     // 2026-11-30 家長：洛洛原本站在第 1 格旁的預留空地（x 360、y 1250），太靠左下角、被商店按鈕擋住 → 移到起點畫面的正中間（港口大岩石右邊）
@@ -161,7 +168,22 @@
       if (id === 'otis') return fireOtis(child);
       if (id === 'farm') return fireFarm(child);
       if (id === 'dongdong') return fireDongdong(child);
-      if (id === 'igniDay1') return fireDay1(child);
+      if (/^igniDay[123]$/.test(id)) return fire80(child, id);
+    }
+    /**
+     * 第 80 格三天（2026-12-03 第 5 批）：劇情日當天不能接著看下一天；第二次以上走火島（done80）三天一天連著演完。
+     */
+    async function fire80(child, id) {
+      if (!child.preview && store.fireRestToday(child.id)) { toast('今天的劇情冒險已經完成了，下次出發再繼續喔！'); return; }
+      for (;;) {
+        if (id === 'igniDay1') await fireDay1(child);
+        else if (id === 'igniDay2') await fireDay2(child);
+        else await fireDay3(child);
+        if (child.preview || store.fireRestToday(child.id)) return;
+        var next = store.waterTaskHere(child.id);
+        if (!next || next === id || !/^igniDay[23]$/.test(next) || !store.getPlayer(child.id).story[id]) return;   // 中途離開、或第 3 天演完
+        id = next;
+      }
     }
     function fireDone(child, id) {
       var first = store.completeStory(child.id, id);
@@ -622,21 +644,41 @@
     };
     /** 遠近大小（2026-12-01 家長）：越上面（越遠）越小，畫面下方 1 倍、田地最上緣約 0.65 倍；只用在碎片和瞄準圈 */
     function depthScale(y) { return Math.max(0.65, Math.min(1.05, 0.65 + (y - 40) / 40 * 0.35)); }
-    function clawGame(child) {
+    /**
+     * opts.drone（2026-12-03 第 5 批，每天的無人機遙控器）：黑塊 10 塊（每塊 10 分）、石頭類 5 個（0 分）、農作物 5 個（夾到扣 20 分，最低 0 分）；
+     * 計時 3 分鐘；黑塊收完或時間到就結算。回傳分數（任務版不回傳）。
+     */
+    var DRONE_GAME = { blocks: 10, stones: 5, crops: 5, secs: 180, block: 10, crop: 20, pass: 30 };
+    function clawGame(child, opts) {
+      var drone = !!(opts && opts.drone);
       var pieces = [], tries = 0, kinds = CLAW.kinds.slice(), stones = CLAW.stones.slice().sort(function () { return Math.random() - .5; });
-      kinds.push(CLAW.crop);
-      for (var b0 = Math.floor(Math.random() * 3); b0 > 0; b0--) kinds.push(stones.pop());   // 干擾物共 1～3 個
+      var need = drone ? DRONE_GAME.blocks : CLAW.count, gap = drone ? 9.5 : 13, size = drone ? 9 : 11, score = 0;
+      if (drone) {
+        kinds = [];
+        for (var d0 = 0; d0 < DRONE_GAME.blocks; d0++) kinds.push('black_block');
+        for (var d1 = 0; d1 < DRONE_GAME.stones; d1++) kinds.push(CLAW.stones[d1 % CLAW.stones.length]);
+        for (var d2 = 0; d2 < DRONE_GAME.crops; d2++) kinds.push(CLAW.crop);
+      } else {
+        kinds.push(CLAW.crop);
+        for (var b0 = Math.floor(Math.random() * 3); b0 > 0; b0--) kinds.push(stones.pop());   // 干擾物共 1～3 個
+      }
       for (var i = kinds.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t0 = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t0; }
       var area = CLAW.field.map(function (r) { return (r[1] - r[0]) * (r[3] - r[2]); }), total = area[0] + area[1];
-      while (pieces.length < kinds.length && tries++ < 4000) {
+      for (var att = 0; att < 30 && pieces.length < kinds.length; att++) {   // 無人機版東西多：放不下就整盤重來
+        pieces = []; tries = 0;
+        while (pieces.length < kinds.length && tries++ < 4000) {
         var r = CLAW.field[Math.random() * total < area[0] ? 0 : 1], x = r[0] + Math.random() * (r[1] - r[0]), y = r[2] + Math.random() * (r[3] - r[2]);
-        if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.8) > 13; })) pieces.push({ x: x, y: y, kind: kinds[pieces.length], bad: kinds[pieces.length] === CLAW.crop ? 'crop' : CLAW.stones.indexOf(kinds[pieces.length]) >= 0 ? 'stone' : '', rot: Math.round(Math.random() * 50 - 25), got: false });
+        if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.8) > gap; })) pieces.push({ x: x, y: y, kind: kinds[pieces.length], bad: kinds[pieces.length] === CLAW.crop ? 'crop' : CLAW.stones.indexOf(kinds[pieces.length]) >= 0 ? 'stone' : '', rot: Math.round(Math.random() * 50 - 25), got: false });
+        }
       }
+      function headText() { return drone ? '⭐ ' + score + ' 分・⏱ ' + Math.floor(secs / 60) + ':' + ('0' + secs % 60).slice(-2) : '回收 ' + got + ' / ' + CLAW.count; }
+      var secs = window.__cgpDroneSecs || DRONE_GAME.secs;
       var el = document.createElement('div');
-      el.className = 'fire-claw'; el.id = 'fire-claw'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', '飛行夾爪回收碎片');
-      el.innerHTML = '<div class="fcw-head"><b>🚁 飛行夾爪回收碎片</b><span class="fcw-count" id="fcl-count" data-testid="fcl-count">回收 0 / ' + CLAW.count + '</span></div>' +
+      el.className = 'fire-claw'; el.id = 'fire-claw'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', drone ? '無人機回收垃圾' : '飛行夾爪回收碎片');
+      if (drone) el.classList.add('drone');
+      el.innerHTML = '<div class="fcw-head"><b>' + (drone ? '🚁 無人機回收垃圾' : '🚁 飛行夾爪回收碎片') + '</b><span class="fcw-count" id="fcl-count" data-testid="fcl-count">' + (drone ? '⭐ 0 分' : '回收 0 / ' + CLAW.count) + '</span></div>' +
         '<div class="fcw-stage" id="fcw-stage" data-testid="fcl-art"><img class="fcw-bg" src="' + CORE.clawBg + '" alt="" draggable="false">' +
-        pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece"' + (q.bad ? ' data-bad="' + q.bad + '"' : '') + ' src="' + I + q.kind + '.webp" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;width:' + (11 * depthScale(q.y)).toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
+        pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece"' + (q.bad ? ' data-bad="' + q.bad + '"' : '') + ' src="' + I + q.kind + '.webp" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;width:' + (size * depthScale(q.y)).toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
         '<div class="fcw-truck" style="left:' + CLAW.truck.x + '%;top:' + CLAW.truck.y + '%;width:' + CLAW.truck.w + '%"><img src="' + CORE.cart + '" alt="裝載車" draggable="false">' +
         '<span class="fcw-bed" id="fcl-bed" data-testid="fcl-bed" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
         '<span class="fcw-pile" id="fcl-pile" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
@@ -652,7 +694,7 @@
       var stage = el.querySelector('#fcw-stage'), aim = el.querySelector('#fcl-aim'), beam = el.querySelector('#fcw-beam'), body = el.querySelector('#fcl-drone'), cable = el.querySelector('#fcw-cable');
       var claw = el.querySelector('#fcw-claw'), clawImg = el.querySelector('#fcw-clawimg'), held = el.querySelector('#fcw-held'), pile = el.querySelector('#fcl-pile'), bed = el.querySelector('#fcl-bed');
       var say = el.querySelector('#fcl-say'), grab = el.querySelector('#fcl-grab'), drop = el.querySelector('#fcl-drop'), cnt = el.querySelector('#fcl-count');
-      var tx = 50, ty = 58, drop0 = 0, holding = -1, got = 0, busy = false;
+      var tx = 50, ty = 58, drop0 = 0, holding = -1, got = 0, busy = false, over = false, tick = 0, finishGame = null;
       /** 依瞄準圈位置排好飛行器、鋼索、夾爪（drop0＝夾爪往下伸了多少，0～1） */
       function place() {
         tx = Math.max(CLAW.aim[0], Math.min(CLAW.aim[1], tx)); ty = Math.max(CLAW.aim[2], Math.min(CLAW.aim[3], ty));
@@ -682,17 +724,31 @@
         var r = bed.getBoundingClientRect(), a = aim.getBoundingClientRect(), px = a.x + a.width / 2, py = a.y + a.height / 2;
         return px >= r.x && px <= r.x + r.width && py >= r.y && py <= r.y + r.height;
       }
-      function sync() { grab.disabled = busy || holding >= 0; drop.disabled = busy || holding < 0; }
+      function sync() { grab.disabled = over || busy || holding >= 0; drop.disabled = over || busy || holding < 0; }
       return new Promise(function (resolve) {
         (async function () {
           // 伊格尼說明玩法（兩個標籤都顯示）
           el.classList.add('teach');
           busy = true; sync();
-          await talkSeq([line(WHO.igni('calm', true), '看到地上的圈圈了嗎？用方向鍵把它移到廢料上，按「抓取」。'),
+          if (drone) await talkSeq([line(WHO.igni('calm', true), '今天也拜託你了！小心別碰到作物喔！')]);   // 2026-12-02 家長：常態版開場一句
+          else await talkSeq([line(WHO.igni('calm', true), '看到地上的圈圈了嗎？用方向鍵把它移到廢料上，按「抓取」。'),
             line(WHO.igni('calm', true), '抓起來以後，移到裝載車的車斗上，按「放下」就好了！')]);
           el.classList.remove('teach');   // 開始操作：只留「裝載車」
           busy = false; sync();
+          if (drone) {   // 3 分鐘倒數
+            cnt.textContent = headText(); say.textContent = '黑塊 1 塊 10 分，30 分就過關！';
+            tick = setInterval(function () { secs = Math.max(0, secs - 1); cnt.textContent = headText(); if (secs <= 10) cnt.classList.add('hurry'); if (!secs) finishGame('time'); }, 1000);
+          }
         })();
+        /** 無人機版結算畫面：分數、獎勵（30 分以上 ⭐5＋無人機載我 ×2；10～20 分 ⭐1；0 分沒有） */
+        finishGame = function (why) {
+          if (over) return; over = true; clearInterval(tick); sync();
+          var pass = score >= DRONE_GAME.pass, prize = pass ? '⭐ 5 能量星星＋🚁 無人機載我 ×2' : score > 0 ? '⭐ 1 能量星星' : '這次沒有星星，明天再加油！';
+          say.textContent = why === 'time' ? '⏱️ 時間到！' : '🎉 10 塊黑塊都回收了！';
+          el.querySelector('.fcw-ctrl').innerHTML = '<div class="fcw-result" data-testid="drone-result"><b>' + (pass ? '過關！' : '再接再厲！') + ' ' + score + ' 分</b><small>' + prize + '</small>' +
+            '<button type="button" class="btn primary block" id="fcl-done" data-testid="fcl-done">收下</button></div>';
+          el.querySelector('#fcl-done').onclick = function () { window.removeEventListener('resize', place); el.remove(); resolve(score); };
+        };
         var mv = null, timer = 0;
         function step() { if (!mv || busy) return; tx += mv[0] * 1.1; ty += mv[1] * 1.0; place(); }
         el.querySelectorAll('[data-mv]').forEach(function (b) {
@@ -710,7 +766,7 @@
         stage.addEventListener('pointerup', function () { drag = null; });
         stage.addEventListener('pointercancel', function () { drag = null; });
         grab.onclick = async function () {
-          if (busy || holding >= 0) return;
+          if (over || busy || holding >= 0) return;
           busy = true; sync();
           var W = stage.clientWidth, H = stage.clientHeight, best = -1, bd = 1e9;
           pieces.forEach(function (q, k) { if (q.got) return; var d = Math.hypot((q.x - tx) / 100 * W, (q.y - ty) / 100 * H); if (d < bd) { bd = d; best = k; } });
@@ -725,8 +781,9 @@
             hold(best);
             await sleep(A.reduceMotion ? 50 : 250);
             await animDrop(0, 650);   // 拉上來
-            if (pieces[best].bad) {   // 干擾物：提示、放回田裡（不扣分）
-              say.textContent = pieces[best].bad === 'crop' ? '🌱 那是農作物！不能破壞農作物，輕輕放回去。' : '🪨 這不是火箭碎片喔！放回去，再找找黑黑的零件。';
+            if (pieces[best].bad) {   // 干擾物：提示、放回田裡（任務版不扣分；無人機版夾到農作物扣 20 分）
+              if (drone && pieces[best].bad === 'crop') { score = Math.max(0, score - DRONE_GAME.crop); cnt.textContent = headText(); cnt.classList.remove('minus'); void cnt.offsetWidth; cnt.classList.add('minus'); }
+              say.textContent = pieces[best].bad === 'crop' ? (drone ? '🌱 碰到作物了！扣 ' + DRONE_GAME.crop + ' 分，輕輕放回去。' : '🌱 那是農作物！不能破壞農作物，輕輕放回去。') : (drone ? '🪨 這不是垃圾喔！放回去，找黑黑的黑塊。' : '🪨 這不是火箭碎片喔！放回去，再找找黑黑的零件。');
               await sleep(A.reduceMotion ? 200 : 900);
               await animDrop(1, 550); hold(-1); pel.classList.remove('got'); await animDrop(0, 450);
             } else {
@@ -737,7 +794,7 @@
           busy = false; sync();
         };
         drop.onclick = async function () {
-          if (busy || holding < 0) return;
+          if (over || busy || holding < 0) return;
           if (!overBed()) { say.textContent = '要移到回收車的車斗上面再放喔！'; return; }
           busy = true; sync();
           var k = holding;
@@ -750,12 +807,14 @@
           void fall.offsetWidth; fall.style.top = (br.y + br.height * 0.6 - sr.y) + 'px';
           await sleep(A.reduceMotion ? 60 : 420);
           fall.remove();
-          var slot = got;   // 車斗裡一格一格排好（4 × 2）
-          pile.insertAdjacentHTML('beforeend', '<img src="' + I + pieces[k].kind + '.webp" alt="" draggable="false" style="left:' + (16 + (slot % 4) * 22) + '%;top:' + (38 + Math.floor(slot / 4) * 30) + '%">');
+          var slot = got, cols = drone ? 5 : 4;   // 車斗裡一格一格排好（任務版 4 × 2、無人機版 5 × 2）
+          pile.insertAdjacentHTML('beforeend', '<img src="' + I + pieces[k].kind + '.webp" alt="" draggable="false" style="left:' + (drone ? 12 + (slot % cols) * 19 : 16 + (slot % cols) * 22) + '%;top:' + (38 + Math.floor(slot / cols) * 30) + '%">');
           holding = -1; got++;
-          cnt.textContent = '回收 ' + got + ' / ' + CLAW.count;
+          if (drone && !over) score += DRONE_GAME.block;
+          cnt.textContent = headText();
           await animDrop(0, 300);
           busy = false; sync();
+          if (drone) { if (got >= need) finishGame('all'); else if (!over) say.textContent = '+10 分！' + (score >= DRONE_GAME.pass ? '已經過關了，繼續加油！' : '還差 ' + (DRONE_GAME.pass - score) + ' 分過關。'); return; }
           if (got < CLAW.count) { say.textContent = '放進車斗了！還有 ' + (CLAW.count - got) + ' 塊。'; return; }
           say.textContent = '8 塊碎片都回收了！';
           el.querySelector('.fcw-ctrl').innerHTML = '<button type="button" class="btn primary block" id="fcl-done" data-testid="fcl-done">🎉 全部回收了！</button>';
@@ -869,9 +928,9 @@
         // 第 1 天收尾（在基地；礦車當天不發車）
         V.el.classList.add('lights-off'); V.igni('calm');
         await talkSeq([narr('（伊格尼把要帶下山的資料，一張一張收進背包）'), line(lolo('Happy'), '你真的願意自己去跟村民說清楚嗎？'),
-          line(ig('calm', true), '是我造成的，我應該親自面對。'), line(ig('calm', true), '明天我們搭礦車下山吧。')]);
+          line(ig('calm', true), '是我造成的，我應該親自面對。'), line(ig('calm', true), '明天我們搭隧道快車下山吧。')]);
         await new Promise(function (r) {
-          V.play.innerHTML = '<div class="fc-card" data-testid="fire-day1-card"><h2>⭐ 第 1 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p class="muted small">下次出發：搭礦車下山</p>' +
+          V.play.innerHTML = '<div class="fc-card" data-testid="fire-day1-card"><h2>⭐ 第 1 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p class="muted small">' + (store.fire80OneDay(child.id) ? '接著搭火山隧道快車下山！' : '下次出發：搭火山隧道快車下山') + '</p>' +
             '<button type="button" class="btn primary block" id="fc-day-ok">好！</button></div>';
           V.play.querySelector('#fc-day-ok').onclick = r;
         });
@@ -879,9 +938,293 @@
       if (child.preview) return;
       var first = store.finishFireDay1(child.id);
       if (first) toast('⭐ 完成「' + GAME.STORIES.igniDay1.name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
-      toast('🚂 今天的劇情冒險完成了！下次出發搭礦車下山', 'pos');
+      if (!store.fire80OneDay(child.id)) toast('🚙 今天的劇情冒險完成了！下次出發搭火山隧道快車下山', 'pos');
+    }
+    /* ================= 2026-12-03 第 5 批：第 2、3 天 ================= */
+    /** 第 2、3 天的場景舞台：背景可以淡入換圖、左右各站一個角色、互動層、場景下方的按鈕區 */
+    function sceneStage(bg, label) {
+      var el = document.createElement('div');
+      el.className = 'fire-village fire-s5'; el.id = 'fire-s5'; el.setAttribute('aria-label', label || '第 80 格的故事');
+      el.innerHTML = '<div class="fv-box"><div class="fv-scene fs5-scene" id="fs5-scene" style="background-image:url(' + bg + ')">' +
+        '<img class="fs5-fade" id="fs5-fade" alt="" draggable="false">' +
+        '<img class="fs5-left" id="fs5-left" alt="" hidden draggable="false"><img class="fs5-right" id="fs5-right" alt="" hidden draggable="false">' +
+        '<i class="fs5-flash" id="fs5-flash"></i><div class="fv-play" id="fs5-play"></div></div>' +
+        '<p class="fv-say" id="fs5-say" aria-live="polite"></p><div class="fc-pad fs5-pad" id="fs5-pad"></div></div>';
+      document.body.appendChild(el);
+      var scene = el.querySelector('#fs5-scene'), fade = el.querySelector('#fs5-fade'), say = el.querySelector('#fs5-say');
+      function stand(sel, src) {
+        var im = el.querySelector(sel);
+        if (!src) { im.hidden = true; return; }
+        if (im.getAttribute('src') !== src) { im.src = src; im.classList.remove('bump'); void im.offsetWidth; im.classList.add('bump'); }
+        im.hidden = false;
+      }
+      var V = {
+        el: el, play: el.querySelector('#fs5-play'), pad: el.querySelector('#fs5-pad'), bgSrc: bg,
+        say: function (t) { say.textContent = t || ''; },
+        left: function (src) { stand('#fs5-left', src); },
+        right: function (src) { stand('#fs5-right', src); },
+        /** 換背景：fadeMs＞0 淡入（祖傳石門亮起來用慢的） */
+        bg: function (src, fadeMs) {
+          V.bgSrc = src; el.setAttribute('data-bg', src.replace(/^.*\/|\.webp$/g, ''));
+          if (!fadeMs || A.reduceMotion) { scene.style.backgroundImage = 'url(' + src + ')'; return Promise.resolve(); }
+          return new Promise(function (res) {
+            fade.style.transition = 'none'; fade.style.opacity = '0'; fade.src = src; void fade.offsetWidth;
+            fade.style.transition = 'opacity ' + fadeMs + 'ms ease-in-out'; fade.style.opacity = '1';
+            setTimeout(function () { scene.style.backgroundImage = 'url(' + src + ')'; fade.style.transition = 'none'; fade.style.opacity = '0'; res(); }, fadeMs + 30);
+          });
+        },
+        shake: function () { if (A.reduceMotion) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); },
+        flash: function () { var f = el.querySelector('#fs5-flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); },
+        close: function () { el.remove(); }
+      };
+      el.setAttribute('data-bg', bg.replace(/^.*\/|\.webp$/g, ''));
+      return V;
+    }
+    /** 舞台上的卡片（每天開頭的接續提示、結束卡片）：按按鈕才繼續 */
+    function stageCard(V, html, btn, testid) {
+      return new Promise(function (r) {
+        V.play.innerHTML = '<div class="fc-card" data-testid="' + testid + '">' + html + '<button type="button" class="btn primary block" id="fs5-card-ok">' + btn + '</button></div>';
+        V.play.querySelector('#fs5-card-ok').onclick = function () { V.play.innerHTML = ''; r(); };
+      });
+    }
+    /** 場景下方的大按鈕（例如「坐上隧道快車」） */
+    function padButton(V, label, testid) {
+      return new Promise(function (r) {
+        V.pad.innerHTML = '<button type="button" class="btn primary block fs5-go" data-testid="' + testid + '">' + label + '</button>';
+        V.pad.querySelector('button').onclick = function () { V.pad.innerHTML = ''; r(); };
+      });
+    }
+    /** C：主線任務版火山隧道快車（只有星星、沒有寶箱；中途離開可以再搭一次；手機不支援 3D 就直接到村莊） */
+    async function storyTunnel(V) {
+      if (window.__cgpStoryTunnel) return window.__cgpStoryTunnel;   // 自動測試：不開 3D 畫面
+      for (;;) {
+        if (!window.CGPTunnel) return { result: 'error', stars: 0 };
+        V.el.hidden = true; document.body.classList.add('mg-open');
+        var res;
+        try { res = await window.CGPTunnel.open({ mode: 'story', sound: A.soundOn ? A.soundOn() : true }); }
+        finally { V.el.hidden = false; document.body.classList.remove('mg-open'); }
+        if (res.result !== 'quit') return res;
+        var again = await talkSeq([line(WHO.lolo('Worried'), '快車停下來了……要再搭一次嗎？', { choices: [{ label: '再搭一次！', val: 'go', primary: true }, { label: '先休息，下次再搭', val: 'rest' }] })]);
+        if (again !== 'go') return null;
+      }
+    }
+    /** E：伊格尼手上的監控螢幕，基地的管線圖；找出閃紅光的那一段（點錯：這段是綠色的，很正常） */
+    var PIPES = ['M16 40 H112 V92', 'M112 92 H206', 'M206 92 V150 H300', 'M60 40 V150 H150', 'M150 150 V118 H248 V40', 'M248 40 H304'];
+    function pipeMonitor(V) {
+      return new Promise(function (resolve) {
+        var bad = Math.floor(Math.random() * PIPES.length);
+        V.say('👆 監控螢幕上，找出閃紅光的那一段管子！');
+        V.play.innerHTML = '<div class="fs5-monitor" data-testid="fs5-monitor"><b>基地冷卻管線</b><svg viewBox="0 0 320 180" aria-label="基地管線圖">' +
+          '<rect x="6" y="26" width="308" height="140" rx="10" class="fs5-room"></rect><rect x="168" y="104" width="120" height="58" rx="8" class="fs5-dark"></rect>' +
+          PIPES.map(function (d, i) { return '<path d="' + d + '" class="fs5-pipe' + (i === bad ? ' bad' : '') + '" data-pipe="' + i + '" data-testid="fs5-pipe"' + (i === bad ? ' data-bad="1"' : '') + '></path>'; }).join('') +
+          '</svg></div>';
+        var busy = false;
+        V.play.querySelector('svg').addEventListener('click', function (e) {
+          var pth = e.target.closest('[data-pipe]');
+          if (!pth || busy) return;
+          if (Number(pth.getAttribute('data-pipe')) !== bad) { V.say('這段是綠色的，很正常。再找找看！'); pth.classList.remove('ok'); pth.classList.add('ok'); return; }
+          busy = true; pth.classList.add('found');
+          V.say('找到了！就是這裡！');
+          setTimeout(function () { V.play.innerHTML = ''; V.say(''); resolve(); }, A.reduceMotion ? 200 : 1100);
+        });
+      });
+    }
+    /** 第 2 天：C 火山隧道快車 → D 廣場道歉、收下遙控器 → E 冷卻故障 → F 奧提斯和祖傳石門 */
+    async function fireDay2(child) {
+      var p = store.getPlayer(child.id), me = WHO.me(child), lolo = WHO.lolo, ig = WHO.igni, mis = WHO.mis, rumo = WHO.rumo, otis = WHO.otis;
+      var narr = function (text) { return line({ who: '', img: '' }, text); };
+      var step = (p.fire && p.fire.d2) || 0, oneDay = store.fire80OneDay(child.id);
+      var V = sceneStage(step === 0 ? B5.garage : B5.plaza, '第 80 格第 2 天');
+      function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd2', n); }
+      var stars = 0, left = false;
+      try {
+        if (step === 0 && !oneDay) await stageCard(V, '<h2>🚙 第 2 天</h2><p class="muted small">上次：伊格尼決定下山道歉。</p><p>今天：搭火山隧道快車下山！</p>', '出發', 'fire-day2-start');
+        if (step > 0) { toast('接著上次的地方繼續', 'pos'); V.right(IGNI.calm); }
+        if (step === 0) {
+          // C｜火山隧道快車（主線任務版）
+          V.right(IGNI.calm);
+          await talkSeq([line(ig('calm', true), '這條隧道是我挖來運材料的，可以直接通到山腳下。'), line(lolo('Worried'), '咚咚，你不一起去嗎？'),
+            line(WHO.giant('Shake', true), '（咚咚搖搖頭，指了指基地裡堆著的材料）'), line(me, '咚咚要留下來整理材料，等我們回來吧！'),
+            line(ig('sorry', true), '等一下見到大家……我好緊張。'), line(me, '別怕，我們會陪著你。')]);
+          await padButton(V, '🚙 坐上隧道快車', 'fs5-ride');
+          await talkSeq([line(lolo('Happy'), '要出發囉——大家抓緊！')]);
+          var ride = await storyTunnel(V);
+          if (!ride) { left = true; return; }   // 先休息：下次從快車開始
+          if (!child.preview) {
+            stars = store.finishStoryTunnel(child.id, ride.result === 'error' ? 0 : ride.stars);
+            if (stars) toast('🚙 火山隧道快車：+' + stars + ' 能量星星', 'pos');
+          }
+          setStep(1);
+          await V.bg(B5.plaza);
+          await talkSeq([narr('（快車衝出隧道，眼前就是港口村）')]);
+        }
+        if (step === 1) {
+          // D｜村莊廣場，伊格尼親自道歉
+          await V.bg(B5.plaza); V.right(IGNI.sorry);
+          await talkSeq([narr('（村民聽到快車的聲音，都圍到團結火堆旁）'), line(mis('Upset'), '你們怎麼跟一個不認識的人一起來？'), line(lolo('Happy'), '他叫伊格尼，他有很重要的事要跟大家說。'),
+            line(ig('sorry', true), '大家好……黑煙、巨響和田裡的黑塊，都是我造成的。'), line(ig('sorry', true), '我在火山裡偷偷做火箭，試驗失敗時零件噴到田裡。'),
+            line(ig('sorry', true), '我已經停止試驗，也先把田裡的碎片撿回來了。'), line(ig('sorry', true), '對不起。我不會再讓火箭發射實驗影響到別人了。'),
+            line(ig('sorry', true), '我會繼續清理、修好田地，也會賠償大家。'), line(mis('Upset'), '我的田真的被砸壞了，還有好多事要處理。'),
+            line(mis('Upset'), '你說對不起，不代表我就不生氣了。'), line(ig('sorry', true), '我知道。你可以生氣，我會用行動負責。')]);
+          for (;;) {
+            var c1 = await talkSeq([line(lolo('Worried'), '要對米斯說什麼？', { choices: [{ label: '他都道歉了，你就原諒他嘛！', val: 'forgive' }, { label: '米斯，你的田被弄壞，一定很難過。', val: 'feel', primary: true }] })]);
+            if (c1 === 'feel') break;
+            await talkSeq([line(lolo('Worried'), '等等，米斯的田真的受傷了，生氣是可以的。')]);
+          }
+          await talkSeq([line(me, '米斯，你的田被弄壞，一定很難過。'), line(mis('Worried'), '……謝謝你懂。我需要一點時間。'),
+            line(rumo('Sorry'), '原來黑塊是火箭的零件，不是岩石巨怪丟的……'), line(rumo('Sorry'), '我只看到牠的腳印，就跟大家說是牠丟的。'),
+            line(lolo('Happy'), '牠叫咚咚，現在在基地幫忙整理材料。'), line(rumo('Sorry'), '那我一定要當面跟咚咚說對不起。')]);
+          V.right(IGNI.calm);
+          await talkSeq([line(ig('calm', true), '我還想每天幫火島撿垃圾，當作補償。'), line(ig('calm', true), child.name + '，這是飛行夾爪的遙控器，送給你。'),
+            line(ig('calm', true), '你在火島的時候，歡迎來陪我一起操作無人機！')]);
+          await new Promise(function (r) {
+            V.play.innerHTML = '<img class="fs5-remote" src="' + B5.remote + '" alt="無人機遙控器" draggable="false">';
+            V.pad.innerHTML = '<button type="button" class="btn primary block fs5-go" data-testid="fs5-remote">🎮 收下遙控器</button>';
+            V.pad.querySelector('button').onclick = function () { V.pad.innerHTML = ''; V.play.querySelector('.fs5-remote').classList.add('got'); r(); };
+          });
+          var gotRemote = child.preview ? true : store.giveDroneRemote(child.id);
+          await sleep(A.reduceMotion ? 100 : 700); V.play.innerHTML = '';
+          await talkSeq([narr(gotRemote ? '（得到「無人機遙控器」！在火島每天可以用 1 次）' : '（遙控器已經在背包裡了，在火島每天可以用 1 次）')]);
+          step = 2;
+        }
+        if (step === 2) {
+          // E｜再度巨響！冷卻系統隱藏故障
+          await V.bg(B5.plaza); V.right(IGNI.calm);
+          await sleep(A.reduceMotion ? 100 : 500);
+          V.shake(); V.flash();
+          await V.bg(B5.smoke, 900); V.right(IGNI.annoyed);
+          await talkSeq([narr('（「轟——！！」一聲巨響，火山的黑煙突然變得好濃）'), line(mis('Upset'), '又來了！你不是說已經停了嗎？'), line(ig('annoyed', true), '火箭真的停了……我看一下基地的監控。')]);
+          await pipeMonitor(V);
+          V.right(IGNI.sorry);
+          await talkSeq([line(ig('sorry', true), '糟了！冷卻管線藏在暗處的地方壞了，熱一直累積。')]);
+          V.right(IGNI.calm);
+          await talkSeq([line(ig('calm', true), '我把能源閥關小了，可以先撐一陣子，但撐不了太久。')]);
+          V.right(IGNI.sorry);
+          await talkSeq([line(ig('sorry', true), '我一個人沒辦法完成……請大家幫幫我！'), line(mis('Upset'), '那是我們的島，當然要保護！'),
+            line(mis('Worried'), '我會修水管，冷卻管線我應該幫得上忙。'), line(rumo('Sorry'), '我會綁繩子、固定支架！'),
+            line(lolo('Worried'), '可是基地在好高的山上，這麼多人和東西要怎麼送上去？')]);
+          setStep(3);
+        }
+        // F｜奧提斯和祖傳石門
+        await V.bg(B5.smoke); V.right(null);
+        await talkSeq([narr('（大家你一言、我一語，人群後面傳來一個聲音）'), line(otis('Talk'), '……我有辦法。'), line(lolo('Happy'), '奧提斯爺爺！'), line(otis('Talk'), '跟我來。')]);
+        await V.bg(B5.gateIdle, 700); V.left(B5.otisTalk);
+        await talkSeq([narr('（奧提斯家的後院，立著一座古老的石頭拱門）'), line(otis('Talk'), '這是我家祖傳的石門，可以一下子把人送到很遠的地方。'),
+          line(otis('Talk'), '我怕它被拿走、被弄壞，所以一直不敢讓人靠近。')]);
+        for (;;) {
+          var c2 = await talkSeq([line(lolo('Worried'), '要怎麼跟奧提斯爺爺說？', { choices: [{ label: '太棒了！快借我們用！', val: 'grab' }, { label: '謝謝爺爺，我們一定會好好愛惜它。', val: 'thank', primary: true }] })]);
+          if (c2 === 'thank') break;
+          await talkSeq([line(lolo('Worried'), '等等，這是爺爺最寶貝的東西……要先讓他放心。')]);
+        }
+        await talkSeq([line(me, '謝謝爺爺，我們一定會好好愛惜它。'), line(mis('Worried'), '我們村民也保證，會小心使用石門。'), line(lolo('Happy'), '我也保證，絕對不會弄壞它！')]);
+        V.left(B5.otisSmile);
+        await talkSeq([line(otis('Smile'), '好……那我就借給你們。'), line(otis('Smile'), '石門很久沒用了，要充一個晚上的能量才能打開。'),
+          line(ig('calm', true), oneDay ? '那我們準備好材料，等石門充好能量就出發！' : '那我們今晚準備好材料，明天一早出發！'), line(lolo('Happy'), oneDay ? '等一下，我們就能一起回基地幫忙了！' : '下次冒險，我們就能一起回基地幫忙了！')]);
+        await stageCard(V, '<h2>⭐ 第 2 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星、🎲 神奇骰子 ×1</p><p class="muted small">' + (oneDay ? '接著穿過祖傳石門！' : '下次出發：穿過祖傳石門') + '</p>', '好！', 'fire-day2-card');
+      } finally { V.close(); }
+      if (child.preview || left) return;
+      var first = store.finishFireDay2(child.id);
+      if (first) toast('⭐ 完成「' + GAME.STORIES.igniDay2.name + '」：+' + GAME.STORY_STARS + ' 能量星星、🎲 神奇骰子 ×1', 'pos');
+      if (!oneDay) toast('🚪 今天的劇情冒險完成了！下次出發穿過祖傳石門', 'pos');
+    }
+    /** G：虛擬地圖畫面（沒有角色），只有第 80 格（基地）發光可以點 */
+    function gatePick(V) {
+      return new Promise(function (resolve) {
+        var cells = '';
+        for (var row = 9; row >= 0; row--) {   // 第 1 格在左下角，蛇形往上
+          for (var c = 0; c < 10; c++) {
+            var n = row * 10 + (row % 2 ? 10 - c : c + 1);
+            cells += n === 80 ? '<button type="button" class="fs5-cell base" data-testid="fs5-cell-80" aria-label="第 80 格：基地"><b>🏠</b><small>基地</small></button>' : '<span class="fs5-cell" aria-hidden="true">' + n + '</span>';
+          }
+        }
+        var box = document.createElement('div');
+        box.className = 'fs5-grid-wrap'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '祖傳石門：選擇要去的地方');
+        box.innerHTML = '<div class="fs5-grid-panel"><h3>🚪 祖傳石門</h3><p>點基地那一格，石門就會帶大家過去！</p><div class="fs5-grid">' + cells + '</div></div>';
+        V.el.appendChild(box);
+        box.querySelector('.base').onclick = function () { box.querySelector('.base').classList.add('picked'); setTimeout(function () { box.remove(); resolve(); }, A.reduceMotion ? 50 : 450); };
+      });
+    }
+    /** 光圈轉場：白光從石門中間擴散蓋滿畫面 → 換場景 → 光慢慢退掉 */
+    async function ringWarp(V, swap) {
+      var ring = document.createElement('i'); ring.className = 'fs5-ring';
+      V.el.querySelector('#fs5-scene').appendChild(ring);
+      void ring.offsetWidth; ring.classList.add('grow');
+      await sleep(A.reduceMotion ? 50 : 1000);
+      swap();
+      ring.classList.add('fade');
+      await sleep(A.reduceMotion ? 50 : 800);
+      ring.remove();
+    }
+    /** G：安全檢查清單（不計時、不會失敗）：點 3 個項目打勾，畫面跟著變化 */
+    function safetyCheck(V) {
+      var ITEMS = [{ id: 'stop', label: '確認火箭已經停機', done: '控制台的燈變成綠色了' }, { id: 'tape', label: '把危險的地方圍起來', done: '拉起黃黑色的隔離線' }, { id: 'gear', label: '大家戴好手套和護目鏡', done: '裝備都戴好了' }];
+      return new Promise(function (resolve) {
+        V.say('👆 一項一項點，做完安全檢查！');
+        V.play.innerHTML = '<i class="fs5-lamp" id="fs5-lamp"></i><i class="fs5-tape" id="fs5-tape"></i><span class="fs5-gear" id="fs5-gear">🧤🥽</span>';
+        V.pad.innerHTML = '<ul class="fs5-check" data-testid="fs5-check">' + ITEMS.map(function (it) { return '<li><button type="button" data-chk="' + it.id + '" data-testid="fs5-chk-' + it.id + '"><i>☐</i>' + it.label + '</button></li>'; }).join('') + '</ul>';
+        var left = ITEMS.length;
+        V.pad.querySelector('ul').onclick = function (e) {
+          var b = e.target.closest('[data-chk]');
+          if (!b || b.classList.contains('on')) return;
+          var id = b.getAttribute('data-chk'), it = ITEMS.filter(function (x) { return x.id === id; })[0];
+          b.classList.add('on'); b.querySelector('i').textContent = '✅';
+          V.el.querySelector(id === 'stop' ? '#fs5-lamp' : id === 'tape' ? '#fs5-tape' : '#fs5-gear').classList.add('on');
+          V.say('✔ ' + it.done);
+          if (--left === 0) setTimeout(function () { V.pad.innerHTML = ''; V.say(''); resolve(); }, A.reduceMotion ? 200 : 1000);
+        };
+      });
+    }
+    /** 第 3 天（G）：祖傳石門亮起來 → 點石門 → 虛擬地圖點第 80 格 → 光圈轉場 → 基地入口集結、米斯和魯莫當面向咚咚道歉 → 安全檢查 */
+    async function fireDay3(child) {
+      var p = store.getPlayer(child.id), me = WHO.me(child), lolo = WHO.lolo, ig = WHO.igni, mis = WHO.mis, rumo = WHO.rumo, otis = WHO.otis;
+      var narr = function (text) { return line({ who: '', img: '' }, text); };
+      var step = (p.fire && p.fire.d3) || 0, oneDay = store.fire80OneDay(child.id);
+      var V = sceneStage(step === 0 ? B5.gateIdle : CORE.bg, '第 80 格第 3 天');
+      function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd3', n); }
+      try {
+        if (step === 0) {
+          V.left(B5.otisSmile);
+          if (!oneDay) await stageCard(V, '<h2>🚪 第 3 天</h2><p class="muted small">上次：奧提斯爺爺願意借出祖傳石門。</p><p>今天：穿過石門回基地！</p>', '出發', 'fire-day3-start');
+          await sleep(A.reduceMotion ? 100 : 400);
+          await V.bg(B5.gateGlow, 1400);   // 石門慢慢亮起來
+          await talkSeq([line(otis('Smile'), '石門充好能量了。去吧，我在這裡等你們回來。'), line(ig('calm', true), '謝謝你，奧提斯爺爺。我們會好好愛惜它。')]);
+          await new Promise(function (r) {
+            V.say('👆 點發光的石門！');
+            V.play.innerHTML = '<button type="button" class="fs5-gate" data-testid="fs5-gate" aria-label="發光的祖傳石門"></button>';
+            V.play.querySelector('button').onclick = function () { V.play.innerHTML = ''; V.say(''); r(); };
+          });
+          await gatePick(V);
+          await ringWarp(V, function () { V.bg(CORE.bg); V.left(FIRE_NPC.ddLead); V.right(null); });
+          await talkSeq([narr('（一陣光之後，大家站在基地入口，咚咚已經在等了）'), narr('（米斯和魯莫看到咚咚，停下了腳步）'),
+            line(mis('Worried'), '咚咚……我的田被砸壞，太著急了，就懷疑是你。'), line(mis('Worried'), '我沒有先問清楚。對不起。'),
+            line(rumo('Sorry'), '我只看到你的腳印，從來沒看到你丟石頭。'), line(rumo('Sorry'), '是我把猜的事說成真的，害你被趕走。對不起。'),
+            line(WHO.giant('Lead', true), '（咚咚看了他們一會兒，然後指了指基地裡的材料）'), line(lolo('Happy'), '咚咚好像在說：先一起把基地修好吧！')]);
+          setStep(1);
+        }
+        V.bg(CORE.bg); V.left(FIRE_NPC.ddLead); V.right(null);   // 右邊是控制台（安全檢查的燈），伊格尼只在對話框
+        await talkSeq([line(ig('calm', true), '修理之前，我們先做好安全檢查。')]);
+        await safetyCheck(V);
+        await talkSeq([line(ig('calm', true), '停機確認、危險區隔開、裝備也戴好了。'), line(ig('calm', true), '故障的地方在基地更裡面，我們一步一步過去。'), line(me, '大家一起，出發！')]);
+        await stageCard(V, '<h2>⭐ 第 3 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p class="muted small">第 80 格的故事完成了！可以繼續往前走</p>', '好！', 'fire-day3-card');
+      } finally { V.close(); }
+      if (child.preview) return;
+      var first = store.finishFireDay3(child.id);
+      if (first) toast('⭐ 完成「' + GAME.STORIES.igniDay3.name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
+      toast('🎉 第 80 格的故事完成了！可以繼續往前走', 'pos');
+    }
+    /** 無人機遙控器（2026-12-03 第 5 批）：每天 1 局「無人機回收垃圾」，3 分鐘、達到 30 分過關 */
+    async function droneGame(child) {
+      if (document.getElementById('fire-claw')) return;
+      try { store.startDrone(child.id); } catch (err) { toast(err.message, 'neg'); return; }
+      render();
+      var score = await clawGame(child, { drone: true });
+      var r;
+      try { r = store.finishDrone(child.id, score); } catch (err) { toast(err.message, 'neg'); render(); return; }
+      toast('🚁 無人機回收垃圾 ' + r.score + ' 分' + (r.stars ? '：+' + r.stars + ' 能量星星' : '') + (r.rides ? '、🚁 無人機載我 ×' + r.rides : ''), r.stars ? 'pos' : '');
+      render();
+      if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();

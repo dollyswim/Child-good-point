@@ -1696,7 +1696,10 @@
     // 2026-11-30 火島第 3 批（docs/fire/BATCH3_STORYBOARD.md）：第 55 格岩石巨怪的石頭村莊（四幕，走到就停）
     dongdong: { island: 'fire', tile: 55, name: '岩石巨怪的石頭村莊', gate: true },
     // 2026-12-01 火島第 4 批＋第 1 天（docs/fire/BATCH4_STORYBOARD.md）：第 80 格三日篇章第 1 天（80＋A＋B）。第 2、3 天第 5 批再加（同一格、gate）
-    igniDay1: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 1 天）', gate: true }
+    igniDay1: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 1 天）', gate: true },
+    // 2026-12-03 火島第 5 批（docs/fire/BATCH5_STORYBOARD.md）：第 2 天（C 火山隧道快車、D 廣場道歉、E 冷卻故障、F 祖傳石門）、第 3 天（G 穿過石門回基地）
+    igniDay2: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 2 天）', gate: true },
+    igniDay3: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 3 天）', gate: true }
   };
   /** 某座島的劇情代號（依 STORIES 的順序） */
   function storiesOf(island) { return Object.keys(STORIES).filter(function (k) { return STORIES[k].island === island; }); }
@@ -1730,11 +1733,13 @@
     this._requirePlay(childId);
     var p = this.getPlayer(childId), offer = this.storyResetOffer(childId);
     p.storyAsk = null;
+    var droneOpen = p.fire && p.fire.droneOpen;   // 無人機小遊戲開著還沒結算：任務重置也保留
     if (offer && yes) {
       storiesOf(p.island).forEach(function (id) { delete p.story[id]; });
       if (p.island === 'gold') { p.maxReached = p.pos || 0; p.towerIntro = false; }   // 能源塔看「走到過第幾格」，一起歸零才會再沒電
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
-      if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0 };   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80 };
+      if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -1864,17 +1869,127 @@
   };
   // ---------- 火島故事進度（2026-11-29）：intro＝第 0 格洛洛登場看過、seen＝沿路短句、block＝背包裡的故事物品「奇怪的黑塊」 ----------
   Store.prototype.setFireFlag = function (childId, key, val) {
-    if (['intro', 'block', 'friend', 'd1'].indexOf(key) < 0) throw new Error('沒有這個火島紀錄');   // friend＝第 55 格和咚咚當朋友（成就用，任務重置也保留）
-    this.getPlayer(childId).fire[key] = key === 'd1' ? Math.max(0, Math.min(3, Number(val) || 0)) : !!val;   // d1＝第 1 天演到哪（1 停止測試、2 夾爪回收完、3 冷卻讀值完），中斷後從這裡接
+    if (['intro', 'block', 'friend', 'd1', 'd2', 'd3'].indexOf(key) < 0) throw new Error('沒有這個火島紀錄');   // friend＝第 55 格和咚咚當朋友（成就用，任務重置也保留）
+    var STEP_MAX = { d1: 3, d2: 3, d3: 1 };   // d2＝第 2 天演到哪（1 快車到村莊、2 收下遙控器、3 冷卻故障）；d3＝第 3 天（1 穿過石門、道歉完）
+    this.getPlayer(childId).fire[key] = STEP_MAX[key] ? Math.max(0, Math.min(STEP_MAX[key], Number(val) || 0)) : !!val;   // d1＝第 1 天演到哪（1 停止測試、2 夾爪回收完、3 冷卻讀值完），中斷後從這裡接
     this.save();
   };
   /** 第 80 格第 1 天演完：⭐3（completeStory）、今天剩下的擲骰作廢（劇情日） */
   Store.prototype.finishFireDay1 = function (childId) {
     var p = this.getPlayer(childId);
     var first = this.completeStory(childId, 'igniDay1');
-    p.fire.d1 = 0; p.fire.restDate = this.today();
+    p.fire.d1 = 0;
+    if (!p.fire.done80) p.fire.restDate = this.today();   // 2026-12-03 第二次以上走火島：第 80 格一天演完，不算劇情日
     this.save();
     return first;
+  };
+  /** 第 80 格三天是不是一天演完（第二次以上走火島，家長 2026-12-02 定） */
+  Store.prototype.fire80OneDay = function (childId) { return !!this.getPlayer(childId).fire.done80; };
+  /**
+   * 第 2 天 C：主線任務版的火山隧道快車跑完（只有星星、沒有寶箱、不占每天的小遊戲次數）。
+   * 星星最多 8 顆；同一輪只算一次（d2 已經 ≥1 就不再給）；記下搭過的日期 → 小遊戲格開始會出現快車。
+   * @returns {number} 這次入帳的星星
+   */
+  Store.prototype.finishStoryTunnel = function (childId, stars) {
+    var p = this.getPlayer(childId);
+    if (this.waterTaskHere(childId) !== 'igniDay2') throw new Error('現在不在第 2 天的劇情');
+    if (!p.tunnelUnlocked) p.tunnelUnlocked = this.today();
+    if (p.fire.d2 >= 1) { this.save(); return 0; }
+    var n = Math.max(0, Math.min(TUNNEL_MAX_STARS, Math.floor(Number(stars) || 0)));
+    if (n) this._ledger(childId, n, '劇情：火山隧道快車（主線任務版）');
+    p.fire.d2 = 1;
+    this.save();
+    return n;
+  };
+  /** 第 2 天 D：收下無人機遙控器（已經有了就不再給第二個） @returns {boolean} 這次有給 */
+  Store.prototype.giveDroneRemote = function (childId) {
+    var p = this.getPlayer(childId);
+    if (this.waterTaskHere(childId) !== 'igniDay2') throw new Error('現在不在第 2 天的劇情');
+    var got = !(p.bag.droneRemote > 0);
+    if (got) { p.bag.droneRemote = 1; this._logItem(childId, 'grant', 'droneRemote', 1, '劇情', '第 80 格第 2 天：伊格尼送的無人機遙控器'); }
+    if (p.fire.d2 < 2) p.fire.d2 = 2;
+    this.save();
+    return got;
+  };
+  /** 第 2 天演完：⭐3、神奇骰子 ×1（第一次完成才給；任務重置後再給）、劇情日（一天演完的重玩不算） */
+  Store.prototype.finishFireDay2 = function (childId) {
+    var p = this.getPlayer(childId);
+    var first = this.completeStory(childId, 'igniDay2');
+    if (first) { p.bag.magicDice++; this._logItem(childId, 'grant', 'magicDice', 1, '劇情', '第 80 格第 2 天完成'); }
+    if (!(p.bag.droneRemote > 0)) p.bag.droneRemote = 1;   // 保險：中斷時沒拿到也補給
+    p.fire.d2 = 0;
+    if (!p.fire.done80) p.fire.restDate = this.today();
+    this.save();
+    return first;
+  };
+  /** 第 3 天演完：⭐3、第 80 格的劇情鎖解除（可以照常擲骰，不是劇情日）、記下三天演完過 */
+  Store.prototype.finishFireDay3 = function (childId) {
+    var p = this.getPlayer(childId);
+    var first = this.completeStory(childId, 'igniDay3');
+    p.fire.d3 = 0; p.fire.done80 = true;
+    this.save();
+    return first;
+  };
+  /**
+   * 無人機遙控器（2026-12-03 第 5 批，docs/fire/DRONE_GAME_PLAN.md）：只能在火島用、每天 limits.remote 次；和地圖小遊戲格分開算；劇情日照常可以玩。
+   * 開始時就算用過（記在道具紀錄）；結算只算一次。
+   */
+  var DRONE = { pass: 30, passStars: 5, rides: 2, failStars: 1, block: 10, crop: -20 };
+  Store.prototype.droneState = function (childId) {
+    var p = this.getPlayer(childId), L = this.getLimits(childId);
+    var used = this._usesToday(childId, ['droneRemote']);
+    return { has: p.bag.droneRemote > 0, onFire: p.island === 'fire', left: Math.max(0, L.remote - used), open: p.fire.droneOpen === this.today() };
+  };
+  Store.prototype.startDrone = function (childId) {
+    this._requirePlay(childId);
+    var p = this.getPlayer(childId), st = this.droneState(childId);
+    if (!st.has) throw new Error('背包裡沒有無人機遙控器');
+    if (!st.onFire) throw new Error('無人機遙控器只能在火島用喔！');
+    if (st.open) return true;   // 開了還沒結算（例如重新整理）：可以接著玩
+    if (!st.left) throw new Error('遙控器充電中，明天再來！');
+    p.fire.droneOpen = this.today();
+    this._logItem(childId, 'use', 'droneRemote', 1, '背包', '無人機回收垃圾');
+    this.save();
+    return true;
+  };
+  /** 結算：30 分以上 ⭐5＋無人機載我 ×2；10～20 分 ⭐1；0 分沒有 @returns {{score, stars, rides, pass}} */
+  Store.prototype.finishDrone = function (childId, score) {
+    var p = this.getPlayer(childId);
+    if (p.fire.droneOpen !== this.today()) throw new Error('今天沒有可以結算的無人機小遊戲');
+    score = Math.max(0, Math.min(100, Math.floor(Number(score) || 0)));
+    var pass = score >= DRONE.pass, stars = pass ? DRONE.passStars : score > 0 ? DRONE.failStars : 0, rides = pass ? DRONE.rides : 0;
+    p.fire.droneOpen = undefined;
+    if (stars) this._ledger(childId, stars, '小遊戲：無人機回收垃圾（' + score + ' 分）');
+    if (rides) { p.bag.droneRide += rides; this._logItem(childId, 'grant', 'droneRide', rides, '無人機回收垃圾', score + ' 分過關'); }
+    this.save();
+    return { score: score, stars: stars, rides: rides, pass: pass };
+  };
+  /**
+   * 無人機載我：往前 1～3 格（像魔法鞋選格子，只能往前；任務格擋住）；只能在火島用；不占擲骰、溜冰鞋／飛行翼、魔法鞋的次數。
+   */
+  Store.prototype.droneRideOptions = function (childId) {
+    var o = this.magicShoesOptions(childId), p = this.getPlayer(childId);
+    return { targets: o.targets.filter(function (n) { return n > p.pos; }), forwardMax: o.forwardMax, reason: o.reason };
+  };
+  Store.prototype.useDroneRide = function (childId, n) {
+    this._requirePlay(childId);
+    this._requireNoStoryRest(childId);
+    var p = this.getPlayer(childId);
+    if (p.pendingRoll) throw new Error('先完成上一次擲骰');
+    if (p.island !== 'fire') throw new Error('無人機載我只能在火島用喔！');
+    if (!(p.bag.droneRide > 0)) throw new Error('背包裡沒有無人機載我');
+    n = Math.floor(Number(n));
+    var opt = this.droneRideOptions(childId);
+    if (opt.targets.indexOf(n) < 0) throw new Error(opt.forwardMax ? '無人機只能往前載 1～' + opt.forwardMax + ' 格' + (opt.reason ? '（' + opt.reason + '）' : '') : '前面' + (opt.reason || '沒有可以去的格子') + '，現在不能飛');
+    this._markDayStart(childId);
+    var from = p.pos;
+    p.bag.droneRide--;
+    this._found = 0;
+    var path = this._advance(childId, n - from);
+    this._logItem(childId, 'use', 'droneRide', 1, '背包', '第 ' + from + ' → ' + p.pos + ' 格');
+    var event = this._resolveTile(childId, 0);
+    this.save();
+    return { die: 'droneRide', value: n - from, back: false, from: from, path: path, event: event, found: this._found, lap: false, travel: null };
   };
   /** 火島沿路短句看過了：同一輪不再播（重置任務後會再播） */
   Store.prototype.markFireNote = function (childId, id) {

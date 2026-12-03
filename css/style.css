@@ -3077,3 +3077,82 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fcw-grab:active:not(:disabled), .fcw-drop:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
 @media (prefers-reduced-motion: reduce) { .fcw-fall, .fcw-claw .fcw-clawimg { transition: none; } }
 .fcw-piece[data-bad="crop"], .fcw-piece[data-bad="stone"] { filter: drop-shadow(0 3px 2px rgba(40, 15, 5, .45)); }
+
+/* 2026-12-03 火島第 5 批：無人機載我（飛行器、鋼索、夾爪掛在角色頭上） */
+.pawn-drone { position: absolute; left: 50%; bottom: 82%; width: 150%; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -260px); opacity: 0; transition: transform .85s cubic-bezier(.2, .8, .3, 1), opacity .35s; pointer-events: none; z-index: 3; }
+.pawn-drone.in { transform: translate(-50%, 0); opacity: 1; }
+.pawn-drone.out { transform: translate(-50%, -300px); opacity: 0; transition: transform .7s ease-in, opacity .7s ease-in; }
+.pawn-drone .pd-body { width: 100%; height: auto; filter: drop-shadow(0 4px 4px rgba(20, 15, 30, .35)); animation: pd-hover .5s ease-in-out infinite alternate; }
+.pawn-drone .pd-cable { display: block; width: 3px; height: 26px; margin-top: -8%; background: #555a63; border-radius: 2px; transition: height .4s; }
+.pawn-drone .pd-claw { width: 46%; height: auto; margin-top: -2px; }
+.pawn-drone.grab .pd-cable { height: 18px; }
+.pawn.carried { transition: left .36s linear, top .36s linear; }
+.pawn.carried .pawn-inner, .pawn.carried .pawn-drone.in { transform: translateY(-46px); transition: transform .5s ease-out; }
+.pawn.carried .pawn-drone.in { transform: translate(-50%, -46px); }
+.pawn.carried::after { opacity: .35; }
+.pawn.drone-on .pawn-inner { transition: transform .5s ease-out; }
+.pawn.drone-on::after { transition: opacity .5s; }
+@keyframes pd-hover { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .pawn-drone, .pawn-drone.out, .pawn.carried .pawn-inner { transition: none; } .pawn-drone .pd-body { animation: none; } }
+
+/* 2026-12-03 火島第 5 批：第 80 格第 2、3 天的場景舞台 */
+.fs5-fade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; }
+.fs5-left, .fs5-right { position: absolute; top: 99%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(20, 15, 30, .45)); pointer-events: none; }
+.fs5-left { left: 20%; width: 40%; }
+.fs5-right { left: 80%; width: 40%; }
+.fs5-left.bump, .fs5-right.bump { animation: fv-bump .35s ease-out; }
+.fs5-flash { position: absolute; inset: 0; background: #fff6d8; opacity: 0; pointer-events: none; }
+.fs5-flash.on { animation: fs5-flash .7s ease-out; }
+@keyframes fs5-flash { 0% { opacity: 0; } 15% { opacity: .9; } 100% { opacity: 0; } }
+.fs5-go { margin-top: 10px; font-size: 1.15rem; padding: 12px; animation: pick-glow 1.2s ease-in-out infinite; }
+.fs5-remote { position: absolute; left: 50%; top: 50%; width: 46%; transform: translate(-50%, -50%); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); animation: fs5-pop .6s cubic-bezier(.2, 1.4, .4, 1); }
+.fs5-remote.got { transition: transform .6s ease-in, opacity .6s; transform: translate(-50%, 60%) scale(.3); opacity: 0; }
+@keyframes fs5-pop { from { transform: translate(-50%, -50%) scale(.2); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.fs5-monitor { position: absolute; left: 50%; top: 50%; width: 88%; transform: translate(-50%, -50%); padding: 8px 10px 10px; border-radius: 14px; background: #1d2a30; border: 4px solid #8a96a0; box-shadow: 0 8px 20px rgba(0, 0, 0, .5); color: #bfe9c9; text-align: center; }
+.fs5-monitor b { display: block; font-size: .9rem; margin-bottom: 4px; }
+.fs5-monitor svg { display: block; width: 100%; height: auto; }
+.fs5-room { fill: #22343c; stroke: #4d6470; stroke-width: 2; }
+.fs5-dark { fill: rgba(0, 0, 0, .4); }
+.fs5-pipe { fill: none; stroke: #3fbf6a; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; cursor: pointer; pointer-events: stroke; }
+.fs5-pipe.bad { stroke: #e53935; animation: fs5-blink .8s ease-in-out infinite; }
+.fs5-pipe.found { animation: none; stroke: #ff6b5a; filter: drop-shadow(0 0 6px #ff3b30); }
+.fs5-pipe.ok { animation: fs5-ok .5s ease-out; }
+@keyframes fs5-blink { 50% { stroke: #ffb3a8; } }
+@keyframes fs5-ok { 50% { stroke: #9cf0b6; } }
+.fs5-gate { position: absolute; left: 64%; top: 40%; width: 22%; height: 50%; transform: translate(-50%, -50%); border: 0; border-radius: 48% 48% 10px 10px; background: transparent; cursor: pointer; animation: fs5-gate 1.2s ease-in-out infinite; }
+@keyframes fs5-gate { 0%, 100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, .7), 0 0 18px 6px rgba(255, 220, 140, .6); } 50% { box-shadow: 0 0 0 5px #fff, 0 0 30px 12px rgba(255, 230, 160, .95); } }
+.fs5-grid-wrap { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 12px; background: rgba(25, 12, 22, .72); }
+.fs5-grid-panel { width: min(92vw, 420px); padding: 12px; border-radius: 18px; background: #3d2832; color: #fff3df; text-align: center; box-shadow: 0 10px 26px rgba(0, 0, 0, .5); }
+.fs5-grid-panel h3 { margin: 0 0 2px; }
+.fs5-grid-panel p { margin: 0 0 8px; font-weight: 800; color: #ffd98a; }
+.fs5-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.fs5-cell { display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; background: #5a4049; color: #a88d93; font-size: .62rem; font-weight: 700; }
+.fs5-cell.base { position: relative; z-index: 1; padding: 0; border: 0; background: #ffcf57; color: #6b3500; cursor: pointer; line-height: 1; animation: fs5-base 1s ease-in-out infinite; }
+.fs5-cell.base b { font-size: .95rem; }
+.fs5-cell.base small { font-size: .55rem; font-weight: 900; }
+.fs5-cell.base.picked { animation: none; transform: scale(1.4); box-shadow: 0 0 22px 10px #fff3b0; transition: transform .3s; }
+@keyframes fs5-base { 50% { transform: scale(1.25); box-shadow: 0 0 14px 6px rgba(255, 220, 120, .9); } }
+.fs5-ring { position: absolute; left: 64%; top: 42%; width: 24px; height: 24px; border-radius: 50%; transform: translate(-50%, -50%) scale(0); background: radial-gradient(circle, #fff 0 55%, #fff1c4 70%, rgba(255, 230, 160, 0) 72%); pointer-events: none; z-index: 4; }
+.fs5-ring.grow { transform: translate(-50%, -50%) scale(90); transition: transform 1s ease-in; }
+.fs5-ring.fade { opacity: 0; transition: opacity .8s ease-out; }
+.fs5-lamp { position: absolute; left: 78.5%; top: 44%; width: 5.5%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: #ff4a3d; box-shadow: 0 0 10px 4px rgba(255, 70, 50, .8); animation: fs5-blink2 .8s ease-in-out infinite; }
+.fs5-lamp.on { background: #4ee37a; box-shadow: 0 0 14px 6px rgba(80, 230, 120, .9); animation: none; }
+@keyframes fs5-blink2 { 50% { opacity: .5; } }
+.fs5-tape { position: absolute; left: 4%; right: 4%; top: 74%; height: 5%; border-radius: 3px; background: repeating-linear-gradient(-45deg, #ffd21f 0 14px, #222 14px 28px); box-shadow: 0 3px 6px rgba(0, 0, 0, .35); transform: scaleX(0); transform-origin: left center; transition: transform .7s ease-out; }
+.fs5-tape.on { transform: scaleX(1); }
+.fs5-gear { position: absolute; right: 5%; top: 5%; font-size: 2rem; opacity: 0; transform: scale(.4); transition: opacity .4s, transform .4s cubic-bezier(.2, 1.5, .4, 1); }
+.fs5-gear.on { opacity: 1; transform: scale(1); }
+.fs5-check { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; width: 100%; }
+.fs5-check button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-radius: 12px; background: #fff8ea; color: #4a2c12; font-size: 1.02rem; font-weight: 800; text-align: left; cursor: pointer; }
+.fs5-check button:not(.on) { animation: pick-glow 1.2s ease-in-out infinite; }
+.fs5-check button.on { background: #dcf6dc; color: #245b2c; }
+.fs5-check button i { font-style: normal; }
+.fs5-pad { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .fs5-go, .fs5-remote, .fs5-pipe.bad, .fs5-gate, .fs5-cell.base, .fs5-lamp, .fs5-check button:not(.on), .fs5-flash.on { animation: none; } .fs5-ring.grow, .fs5-ring.fade, .fs5-tape, .fs5-gear { transition: none; } }
+/* 無人機遙控器（每天 1 局）：倒數、扣分、結算 */
+.fire-claw.drone .fcw-count.hurry { color: #ff5a4a; }
+.fire-claw.drone .fcw-count.minus { animation: fs5-minus .6s ease-out; }
+@keyframes fs5-minus { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); color: #ff5a4a; } 75% { transform: translateX(4px); color: #ff5a4a; } }
+.fcw-result { display: grid; gap: 4px; width: 100%; text-align: center; }
+.fcw-result b { font-size: 1.25rem; color: #fff3c4; }
+.fcw-result small { font-weight: 800; color: #fff; }
