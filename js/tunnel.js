@@ -381,7 +381,7 @@
     return loading;
   }
   // 美術貼圖（2026-12-03 方案 B）：檔案到了就把檔名填進來（images/fire/tunnel/），沒填就用程式畫的貼圖
-  var TEX_ART = { road: 'images/fire/tunnel/road.webp', wall: 'images/fire/tunnel/wall.webp', lava: 'images/fire/tunnel/lava.webp', plaza: 'images/fire/tunnel/plaza.webp', sky: '' };   // 2026-12-03 家長 Gemini 貼圖（已修接縫、512×512）   // sky：村莊後方的天空背景（2048×512 橫幅）
+  var TEX_ART = { road: 'images/fire/tunnel/road.webp', wall: 'images/fire/tunnel/wall.webp', lava: 'images/fire/tunnel/lava.webp', plaza: 'images/fire/tunnel/plaza.webp', sky: 'images/fire/tunnel/sky.webp' };   // 2026-12-03 家長 Gemini 貼圖（已修接縫、512×512）   // sky：村莊後方的天空背景（2048×512 橫幅）
   var IMG = { star: 'images/minigame/star.webp', chest: 'images/chest.webp',   // 透明背景的星星、一般寶箱圖
     lolo: 'images/fire/npc/lolo_happy.webp', loloWorried: 'images/fire/npc/lolo_worried.webp',
     mystery: 'images/fire/tunnel/mystery_chest.webp' };   // 王者版神祕寶箱（原圖只去除外框相連的白底）
@@ -540,7 +540,7 @@
       view.appendChild(renderer.domElement);
       var scene = new T.Scene();
       var fog = new T.Fog(0x2a211d, 18, 110); scene.fog = fog; scene.background = new T.Color(0x2a211d);
-      var camera = new T.PerspectiveCamera(62, el.clientWidth / el.clientHeight, 0.3, 260);
+      var camera = new T.PerspectiveCamera(62, el.clientWidth / el.clientHeight, 0.3, 700);   // 看得到村莊後方的天空背景（約 300 公尺外）
       var hemi = new T.HemisphereLight(0xfff1df, 0x3a2a22, 1.15); scene.add(hemi);
       var sun = new T.DirectionalLight(0xffe2c0, 1.0); sun.position.set(20, 40, 10); scene.add(sun); scene.add(sun.target);
       var lavaLight = new T.PointLight(0xff6a20, 0, 40, 1.6); scene.add(lavaLight);
@@ -751,6 +751,7 @@
         inst.count = list.length; scene.add(inst); return inst;
       }
       var loaderInst = null; function loader0() { return loaderInst || (loaderInst = new T.TextureLoader()); }
+      var farVolcano = null;
       var campfire = null, decor = [], glowAt = [];   // decor：低畫質時隱藏的裝飾；glowAt：[s, lat, h, 顏色, 大小] 柔光點
       var glowTex = null;
       function glowMat(color) {   // 柔和的發光（加法混合的光暈）
@@ -879,8 +880,9 @@
         sea.position.copy(at(L - 1, 0, -2.5)).add(fe.t.clone().multiplyScalar(140)); sea.rotation.x = -Math.PI / 2; scene.add(sea);
         var volcano = new T.Mesh(geo(new T.ConeGeometry(70, 60, 9, 1, true)), mat({ color: 0x5a4a44 }));
         volcano.position.copy(at(L - 1, -110, 24)).add(fe.t.clone().multiplyScalar(60)); scene.add(volcano);
+        farVolcano = new T.Group(); scene.remove(volcano); farVolcano.add(volcano); scene.add(farVolcano);
         var smokeM = new T.SpriteMaterial({ map: TEX.puff, color: 0x777070, transparent: true, opacity: 0.7, depthWrite: false }); disposables.push(smokeM);
-        for (var sm = 0; sm < 5; sm++) { var sp = new T.Sprite(smokeM); sp.scale.setScalar(18 + sm * 6); sp.position.copy(volcano.position).add(new T.Vector3(sm * 4, 34 + sm * 9, 0)); scene.add(sp); }
+        for (var sm = 0; sm < 5; sm++) { var sp = new T.Sprite(smokeM); sp.scale.setScalar(18 + sm * 6); sp.position.copy(volcano.position).add(new T.Vector3(sm * 4, 34 + sm * 9, 0)); farVolcano.add(sp); }
       })();
 
       // ---- 障礙物 ----
@@ -1051,11 +1053,11 @@
       glowAt.forEach(function (g) { var sp = new T.Sprite(glowMat(g[3])); sp.scale.setScalar(g[4]); sp.position.copy(at(g[0], g[1], g[2])); glows.add(sp); });
       obs.forEach(function (o) { if (o.k === 'lava' || o.k === 'crack') { var sp = new T.Sprite(glowMat(0xff7a2a)); sp.scale.set(2.4, 1.2, 1); sp.material.opacity = 0.5; sp.position.copy(at(o.s + o.len / 2, o.lane * CFG.lane, 0.3)); glows.add(sp); } });
       var sky = (function () {
-        var g = geo(new T.SphereGeometry(230, 24, 12)), c = [], p = g.attributes.position, top = new T.Color(0x5aa8ea), hor = new T.Color(0xd4ecff);
+        var g = geo(new T.SphereGeometry(230, 24, 12)), c = [], p = g.attributes.position, top = new T.Color(TEX_ART.sky ? 0x4a90d0 : 0x5aa8ea), hor = new T.Color(0xd4ecff);   // 有天空背景圖時，天頂顏色配合背景圖上緣
         for (var i = 0; i < p.count; i++) { var k = Math.max(0, Math.min(1, p.getY(i) / 120)); var cc = hor.clone().lerp(top, Math.pow(k, 0.7)); c.push(cc.r, cc.g, cc.b); }
         g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
         var m = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }); disposables.push(m);
-        var mesh = new T.Mesh(g, m); mesh.visible = false; mesh.renderOrder = -1; scene.add(mesh); return mesh;
+        var mesh = new T.Mesh(g, m); mesh.visible = false; mesh.renderOrder = -2; scene.add(mesh); return mesh;
       })();
       // 出口的天空：程式畫的卡通白雲；美術天空背景（TEX_ART.sky）到了就掛在村莊後方
       var EXIT_MOUTH = CFG.zones[3].to * L + 18;
@@ -1080,8 +1082,14 @@
       if (TEX_ART.sky) {   // 美術天空背景：一段圓弧形的大看板，面向道路盡頭
         var bt = loader0().load(TEX_ART.sky); bt.colorSpace = T.SRGBColorSpace; disposables.push(bt);
         var bm = new T.MeshBasicMaterial({ map: bt, transparent: true, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false }); disposables.push(bm);
-        backdrop = new T.Mesh(geo(new T.CylinderGeometry(210, 210, 105, 32, 1, true, -Math.PI / 3, Math.PI * 2 / 3)), bm);
-        var fe3 = frame(L - 1); backdrop.position.copy(at(L - 1, 0, 40)); backdrop.lookAt(backdrop.position.clone().add(fe3.t)); backdrop.rotateY(Math.PI); backdrop.visible = false; backdrop.renderOrder = -1; scene.add(backdrop);
+        // 弧長 210×2π/3≈440、圖 2048×394 → 高約 85；下緣（海）放在海面高度附近
+        backdrop = new T.Mesh(geo(new T.CylinderGeometry(210, 210, 85, 32, 1, true, -Math.PI / 3, Math.PI * 2 / 3)), bm);
+        var fe3 = frame(L - 1); backdrop.position.copy(at(L - 1, 0, 39)); backdrop.lookAt(backdrop.position.clone().add(fe3.t)); backdrop.visible = false; backdrop.renderOrder = -1; scene.add(backdrop);
+        bm.map.wrapS = T.RepeatWrapping; bm.map.repeat.x = -1;   // 從圓弧內側看，左右翻回來（火山在左邊）
+        if (farVolcano) farVolcano.visible = false;   // 背景圖已經有火山
+      }
+      if (backdrop) clouds.children.forEach(function (c) { c.visible = false; });   // 背景圖已經有雲
+      if (false) {
       }
       var shadowTex = canvasTex(64, function (c, n) { var g = c.createRadialGradient(n / 2, n / 2, 2, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, n, n); });
       var shadowM = new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.55 }); disposables.push(shadowM);
