@@ -3954,9 +3954,9 @@ test('火山隧道快車（2026-12-02 原型）：路線一定有路走、星星
   const near = (c, x) => c.guides.some(g => Math.abs(g.s - x.s) < 6 && Math.abs(g.lat - x.lane * T.CFG.lane) < 0.6);
   sc.stars.forEach(st => assert.ok(near(sc, st), '主線版每顆星星都有標記帶過去：' + st.s));
   [1, 2, 3, 4, 5].forEach(sd => { const c = T.buildCourse('challenge', sd); assert.ok(c.guides.some(g => Math.abs(g.s - c.chest.s) < 6 && Math.abs(g.lat) < 0.5 && g.h > 1), '標記跳過岩漿溝帶去寶箱'); });
-  // 道具（2026-12-02）：主線 4 個四種各一；挑戰版 5 個；寶箱前 130 公尺內沒有道具；不和障礙重疊（validateCourse 已檢查）
+  // 道具（2026-12-02）：主線 4 個四種各一；挑戰版 10 個（2026-12-04 由 5 加倍）；寶箱前 130 公尺內沒有道具；不和障礙重疊（validateCourse 已檢查）
   assert.deepEqual(T.buildCourse('story').powers.map(p => p.kind).sort(), ['boost', 'fly', 'shield', 'slow']);
-  [1, 2, 3].forEach(sd => ['challenge', 'king'].forEach(m => { const c = T.buildCourse(m, sd); assert.equal(c.powers.length, 5); assert.ok(c.powers.every(p => p.s < c.chest.s - 130)); }));
+  [1, 2, 3].forEach(sd => ['challenge', 'king'].forEach(m => { const c = T.buildCourse(m, sd); assert.equal(c.powers.length, 10, '2026-12-04 家長：挑戰版道具加倍'); assert.ok(c.powers.every(p => p.s < c.chest.s - 130)); }));
   assert.deepEqual(Object.keys(T.POWERS).map(k => [k, T.POWERS[k].secs]), [['boost', 3], ['slow', 5], ['fly', 4], ['shield', 3]]);
   assert.deepEqual(['story', 'challenge', 'king'].map(m => T.MODES[m].fxScale || 1), [1, 2, 2], '2026-12-04：一般、王者挑戰版道具效果時間加倍');
   const a = T.buildCourse('story', 1), b = T.buildCourse('story', 99);

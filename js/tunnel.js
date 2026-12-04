@@ -39,6 +39,7 @@
     shield: { name: '防護罩', icon: '🛡️', color: '#3d8bff', secs: 3, tip: '🛡️ 防護罩！把石頭撞飛' }
   };
   var POWER_KINDS = ['boost', 'slow', 'fly', 'shield'];
+  var POWER_COUNT = 10;   // 一般、王者挑戰版每趟的道具數（2026-12-04 家長：從 5 個加倍）
   var POWER_CLEAR = 130;   // 寶箱挑戰前 130 公尺內不放道具（不能飛過去或撞過去拿寶箱）
   // 三種模式（2026-12-02 家長：普通挑戰版改名「一般挑戰版」、新增「王者挑戰版」給大人）
   var MODES = {
@@ -176,8 +177,15 @@
     });
     var powers = [];
     patterns.forEach(function (p) { if (p.shield) powers.push({ id: 'ps', kind: 'shield', lane: p.shield.lane, s: p.shield.s, show: true }); });   // 示範區的防護罩
-    var want = (story ? 4 : 5) - powers.length, kinds = story ? ['slow', 'fly', 'boost'] : ['boost', 'slow', 'fly'];
-    if (!story) { for (var q = kinds.length - 1; q > 0; q--) { var w2 = Math.floor(r() * (q + 1)), t2 = kinds[q]; kinds[q] = kinds[w2]; kinds[w2] = t2; } kinds.push(pick(r, POWER_KINDS)); }
+    // 2026-12-04 家長：一般、王者挑戰版的道具（特殊效果標記）數量加倍：5 → 10（含示範區防護罩）
+    var want = (story ? 4 : POWER_COUNT) - powers.length, kinds = story ? ['slow', 'fly', 'boost'] : [];
+    if (!story) {
+      while (kinds.length < want) {   // 加速、慢動作、飛起來輪流洗牌放，最後不足的隨機補（四種都可能）
+        var bag = want - kinds.length >= 3 ? ['boost', 'slow', 'fly'] : [pick(r, POWER_KINDS)];
+        for (var q = bag.length - 1; q > 0; q--) { var w2 = Math.floor(r() * (q + 1)), t2 = bag[q]; bag[q] = bag[w2]; bag[w2] = t2; }
+        kinds = kinds.concat(bag);
+      }
+    }
     if (!powers.length) kinds = story ? ['slow', 'shield', 'fly', 'boost'] : POWER_KINDS.concat([pick(r, POWER_KINDS)]);   // 沒有示範區（理論上不會）就照舊
     for (var pk = 0; pk < want && gaps.length; pk++) {
       var gs = gaps[Math.min(gaps.length - 1, Math.floor((pk + 0.5) * gaps.length / want))];
@@ -307,7 +315,7 @@
       if (c.items.some(function (o) { return (o.k === 'rock' || o.k === 'steam') && Math.abs(o.lane * CFG.lane - g.lat) < 1.3 && g.s > o.s - 1.5 && g.s < o.s + o.len + 1.5; })) bad.push('引路標記在第 ' + Math.round(g.s) + ' 公尺壓到障礙');
     });
     var pw = c.powers || [];
-    if (pw.length !== (c.mode === 'story' ? 4 : 5)) bad.push('道具數量不對：' + pw.length);
+    if (pw.length !== (c.mode === 'story' ? 4 : POWER_COUNT)) bad.push('道具數量不對：' + pw.length);
     if (c.mode === 'story' && POWER_KINDS.some(function (k) { return !pw.some(function (x) { return x.kind === k; }); })) bad.push('主線版要四種道具各一');
     pw.forEach(function (x) {
       if (c.chest && x.s > c.chest.s - POWER_CLEAR) bad.push('道具 ' + x.id + ' 太靠近寶箱');
