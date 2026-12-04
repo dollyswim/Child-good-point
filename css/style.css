@@ -2862,7 +2862,7 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .shoes-opt:disabled { opacity: .45; cursor: not-allowed; }
 /* 魔法鞋可以去的格子（2026-11-29） */
 /* 2026-12-04 家長：魔法鞋／無人機載我只框能走的格子（淡黃色）；不能走的格子不加框，免得以為跟傳送門一樣每格都能點 */
-.mtile.mt-pick { outline: 4px solid #fff1a8; outline-offset: 2px; border-radius: 10px; box-shadow: 0 0 12px 3px rgba(255, 228, 120, .75); animation: pick-glow 1.2s ease-in-out infinite; }
+.mtile.mt-pick { outline: 5px solid #fff09a; outline-offset: 2px; border-radius: 10px; box-shadow: 0 0 0 9px rgba(214, 150, 20, .85), 0 0 16px 10px rgba(255, 214, 90, .8); animation: pick-glow 1.2s ease-in-out infinite; }   /* 淡黃框＋外圈深金色細邊，淺色石板上也看得到 */
 .map-view.picking.pick-some .mtile::after { display: none; }
 @keyframes pick-glow { 50% { outline-color: #ffd75e; } }
 @media (prefers-reduced-motion: reduce) { .mtile.mt-pick { animation: none; } }
