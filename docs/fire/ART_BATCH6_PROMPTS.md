@@ -1,6 +1,6 @@
 # 火島第 6 批（第 81～100 格）：美術提示詞（2026-12-04）
 
-> 第一部分：第 100 格發射（14 張）；第二部分：第 90 格火箭搶修隊＋成就徽章（11 張，見後半）。第 81～89、91～99 格只有沿路短句，不用美術。
+> 第一部分：第 100 格發射（14 張，**先做第 0 張完整火箭參考圖 `rocket_ref`**）；第二部分：第 90 格火箭搶修隊＋成就徽章（11 張，見後半）。第 81～89、91～99 格只有沿路短句，不用美術。
 
 > 台詞與分鏡：`BATCH6_STORYBOARD.md`（第 90 格 2026-12-04 家長照草稿定稿）。
 > 交件後照慣例先收齊檢查規格（白底、亮度、大小統一），給家長看過再換上。
@@ -13,7 +13,8 @@
 - **道具、徽章**：正方形 1024×1024、**純白背景**（沒有透明格子、沒有光暈、沒有地面陰影）。
 - 畫風：霧面黏土質感的 3D、細細的黏土紋理，和火島其他圖一致。
 - 畫面中**沒有文字、沒有數字、沒有標誌**（倒數數字、時鐘都由程式疊上）。
-- **火箭要和基地裡的同一枝**：請每張都附 `images/fire/task/base_core.webp`（基地核心裡的火箭）當參考——奶油白色圓胖機身、紅色尖頭、紅色尾翼、機身上方一個圓形橘黃色舷窗、下方一塊方形艙門板。
+- **火箭要和基地裡的同一枝，而且是修好的完整火箭**：基地核心的圖 `images/fire/task/base_core.webp` 裡，火箭中間開了一個**放黑塊的方洞**，直接拿它當參考，畫出來的火箭也會有洞。所以**先做第 0 張 `rocket_ref`（完整火箭）**，家長看過後，**畫火箭的每一張都附 `rocket_ref`**，不再附 base_core——奶油白色圓胖機身、紅色尖頭、紅色尾翼、機身上方一個圓形橘黃色舷窗、下方一塊**關好的**方形艙門板。
+- 每段提示詞後面都加一句：「火箭機身是完整的，艙門板關好、沒有洞、看不到裡面。」（英文：The rocket body is complete: the hatch panel is closed, no hole, nothing inside is visible.）
 - 基地外觀請附 `images/fire/map/scene04.webp`（秘密基地地圖），火山、岩石的顏色要一致。
 
 ### 關於氣勢（家長提供的參考照片）
@@ -23,6 +24,11 @@
 - 不可怕：沒有爆炸碎片、沒有危險的感覺；是「好壯觀！」不是「好可怕」。
 
 ---
+
+## 0. 完整火箭參考圖 `rocket_ref`（**最先做**，只當後面的參考，遊戲裡不用）
+請附 `images/fire/task/base_core.webp`，說明「只參考火箭的造型和顏色，不要畫房間」。
+> 霧面黏土質感的 3D 兒童遊戲角色設定圖：參考圖裡**同一枝火箭**，畫兩次並排——**左邊是正面**，**右邊是稍微轉到斜側面**。奶油白色、圓胖的蛋形機身，紅色圓圓的尖頭，三片紅色圓弧尾翼（中間一片朝前），機身上方一個圓形橘黃色舷窗、外圈是橘色的框。**參考圖機身中間的方洞已經修好**：洞的位置蓋上一塊**和機身同樣奶油白的方形艙門板**，和機身齊平，只看得到一圈細細的接縫和四周一圈小小的圓鉚釘，**沒有洞、看不到裡面的機器、沒有黑色的東西**。底部是灰色的圓形噴嘴。兩枝火箭一樣大、站直、下面沒有發射台。乾淨、可愛、看起來可以出發了。純白背景，沒有陰影、沒有光暈、沒有文字。正方形 2000×2000。
+> Matte clay-textured 3D children's game model sheet: the **same rocket** as in the reference, drawn twice side by side — **front view on the left**, **slightly turned three-quarter view on the right**. Cream-white chubby egg-shaped body, round red nose cone, three rounded red fins (the middle one facing forward), a round orange-yellow porthole with an orange rim on the upper body. **The square hole in the middle of the body in the reference is now repaired**: it is covered by a **square hatch panel in the same cream-white as the body**, flush with the body, showing only a thin seam and a ring of small round rivets — **no hole, no machinery visible inside, nothing black**. A grey round nozzle at the bottom. Both rockets the same size, standing upright, no launch platform. Clean, cute, ready to go. Plain white background, no shadow, no glow, no text. Square 2000×2000.
 
 ## 1. 發射台場景 `launch_pad`（A 奧提斯送行、B 第 11～14 句）
 > 霧面黏土質感的 3D 兒童遊戲場景，稍微俯視的正面視角，白天、晴朗的藍天。火山秘密基地外面的火箭發射台：畫面中間偏後，參考圖裡那枝**奶油白色、紅色尖頭和紅色尾翼的圓胖火箭**筆直地立在圓形的金屬發射台上，旁邊是一座比火箭還高一點的灰色鋼架發射塔，有一條連到火箭的橋臂。發射台四周是黑色火山岩地面，遠方是一座可愛的火山（不冒黑煙）和藍天白雲。**畫面前方有一條長長的黃色安全線**橫過地面，線的這一側是平坦的石板空地（大家會站在這裡）。明亮、期待、有一點莊嚴的氣氛。沒有人物、沒有文字。橫式 4:3，1600×1200。
@@ -98,9 +104,10 @@
 
 ---
 
-## 交件清單（第 100 格，共 14 張）
+## 交件清單（第 100 格，共 14 張＋參考圖 rocket_ref）
 | 檔名 | 類型 | 用在 |
 |---|---|---|
+| rocket_ref | 白底 2000（只當參考） | 後面所有畫火箭的圖都附它 |
 | launch_pad | 場景 | A 送行、B 第 11～14 句 |
 | mission_control | 場景 | B 第 14～17 句、GO／NO GO |
 | mission_patch | 白底 1024 | 畫面角落、成就 |
@@ -116,7 +123,7 @@
 | launch_far | 場景 | C-2 第 19～19c 句 |
 | rocket_sky | 場景 | C-2 第 24 句 |
 
-> 建議先做 `launch_pad`，確認火箭和發射塔的樣子後，再拿它當後面幾張的參考圖，整組才會一致。
+> 順序：**先做 `rocket_ref`**（完整火箭，給家長確認沒有洞），再做 `launch_pad`，確認火箭和發射塔的樣子後，再拿它當後面幾張的參考圖，整組才會一致。
 
 
 ---
@@ -129,7 +136,7 @@
 > **新畫的工作姿勢圖**：選對時換上，畫面上角色「正在做那件事」（家長定：每個角色一張工作姿勢圖）。
 
 ## 共同規格（第二部分）
-- **場景**：同第一部分（橫式 4:3、1600×1200、不畫主要角色、沒有文字）。請附 `images/fire/task/base_core.webp`，要看得出是同一個基地。
+- **場景**：同第一部分（橫式 4:3、1600×1200、不畫主要角色、沒有文字）。請附 `images/fire/task/base_core.webp`，要看得出是同一個基地；畫面裡如果看得到火箭，另外附 `rocket_ref`，火箭要是修好的、沒有洞。
 - **角色工作姿勢圖**：正方形 2000×2000、**純白背景**（沒有陰影、沒有光暈、沒有文字）；**角色手上的道具（管子、繩子、冷卻槽、梯子）也畫在圖裡**。請附該角色現有的圖當造型參考，要是同一個角色：咚咚 `images/fire/npc/dongdong_lead.webp`、米斯 `images/fire/npc/mis_worried.webp`、魯莫 `images/fire/npc/rumo_unsure.webp`、洛洛 `images/fire/npc/lolo_happy.webp`、伊格尼 `images/fire/npc/igni_calm.webp`。
 - **表情**：認真、努力、可靠，可以帶一點點笑；不要痛苦、不要害怕。
 
