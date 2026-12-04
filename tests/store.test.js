@@ -3720,7 +3720,7 @@ test('火島骨架（2026-11-28）：預設不開放；預覽時 101 格、4 個
     push(0.5 / 6, 0);
     r = store.rollDice(a.id, 'd6');
     assert.deepEqual([r.event.type, r.event.extraPath, r.event.flyOver, p.pos], ['chance', [58, 59, 60], true, 60], '飛過危險格停在 60');
-    assert.match(r.event.text, /額外前進 2 格[\s\S]*飛過危險區，多前進 1 格/);
+    assert.equal(r.event.text, '一架小無人機飛過來！抓住它飛過落石區，額外前進 3 格！', '一句話、前進 3 格');
     assert.ok(!r.event.then, '第 60 格是一般格，不再觸發事件');
   } finally { delete G.BOARDS.fire; }
 });

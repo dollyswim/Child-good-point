@@ -190,7 +190,7 @@
       '一群水母在前面飄來飄去，停下來等牠們飄走。'
     ] };
   // 2026-12-01 家長：火島的機會卡、命運卡、路障改成火島相關（效果與機率不變）
-  CARD_TEXT.fire = { cart: '一陣溫暖的熱氣流吹過來，載你額外前進 2 格！', ore: '發現一顆發光的火山晶石，得到 ⭐2', oreLedger: '機會：火山晶石',
+  CARD_TEXT.fire = { cart: '一陣溫暖的熱氣流吹過來，載你額外前進 2 格！', cartOver: '一架小無人機飛過來！抓住它飛過{zone}，額外前進 {n} 格！', ore: '發現一顆發光的火山晶石，得到 ⭐2', oreLedger: '機會：火山晶石',
     d6: '在火山石縫裡撿到一顆 🎲 6 面骰', chest: '在黑沙底下找到一個小寶箱，得到 ⭐', skates: '在大岩石旁撿到一雙 🛼 溜冰鞋',
     backShield: '火山噴出一陣煙灰，🛡️ 防護罩擋住了！沒有後退。', back: '火山噴出一陣煙灰，往回退了 {n} 格！',
     roadblocks: [
@@ -332,6 +332,7 @@
   })();
   /** 熔岩危險格：停在格上才觸發；有防護罩自動擋住（用掉 1 個），沒有就後退 2 格（落點不觸發事件） */
   var HAZARD_BACK = 2;
+  var HAZARD_ZONE = { rockfall: '落石區', 'lava-stream': '岩漿小溪', 'lava-fissure': '岩漿裂縫', 'lava-fountain': '岩漿噴泉', 'steam-valve': '蒸氣閥' };   // 機會卡飛過危險格時的說法
   var HAZARD_TEXT = { 'lava-stream': '一道岩漿小溪流過路面！', 'lava-fissure': '岩縫裡的岩漿流過路面！', rockfall: '上面有落石滾下來！',
     'lava-fountain': '岩漿噴泉噴出來，溢到走道上了！', 'steam-valve': '蒸氣閥「噗——」地噴出熱氣！' };
   function buildFire() {
@@ -805,11 +806,16 @@
           lines.push(T.cart);
           ev.extraPath = ev.extraPath.concat(this._advance(childId, 2));
           cart = true;
-          // 2026-12-03 家長：熱氣流剛好落在危險格（火島第 57→59 格）會又被退 2 格，前後矛盾 → 熱氣流帶你飛過去，多前進 1 格
+          // 2026-12-03 家長：前進 2 格剛好落在危險格（火島第 57→59 格）會又被退 2 格，前後矛盾
+          // 2026-12-04 家長：改成一句話「抓住無人機飛過危險區，額外前進 3 格」（不再寫 2＋1）
           var landT = this.getBoard(childId).tiles[p.pos];
           if (landT.type === 'hazard') {
             var over = this._advance(childId, 1);
-            if (over.length) { ev.extraPath = ev.extraPath.concat(over); ev.flyOver = true; lines.push(T.flyOver || '熱氣流帶你飛過危險區，多前進 1 格！'); }
+            if (over.length) {
+              ev.extraPath = ev.extraPath.concat(over); ev.flyOver = true;
+              var zone = HAZARD_ZONE[landT.hazard] || '危險區';
+              ev.cartLine = lines[lines.length - 1] = (T.cartOver || '{zone}就在前面！有人拉你一把，額外前進 {n} 格！').replace('{zone}', zone).replace('{n}', ev.extraPath.length);
+            }
           }
         } else if (c === 1 || (c === 0 && depth >= 1)) {
           ev.stars += 2; this._ledger(childId, 2, T.oreLedger); lines.push(T.ore);

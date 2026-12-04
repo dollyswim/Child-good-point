@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.03-328';
+  var APP_VERSION = '2026.12.04-329';
   var store;
   try {
     store = new CGP.Store();
@@ -1151,6 +1151,7 @@
     water: { icon: '🐬', title: '🐬 海豚來了！', text: function (n) { return '一群海豚游過來，載你額外前進 ' + n + ' 格！'; }, btn: '🐬 抓住背鰭！' },
     fire: { icon: '💨', title: '💨 熱氣流來了！', text: function (n) { return '一陣溫暖的熱氣流吹過來，載你額外前進 ' + n + ' 格！'; }, btn: '💨 乘著熱氣流！' }   // 2026-12-01 家長：火島改成火島相關
   };
+  var CART_OVER_UI = { title: '🚁 無人機來了！', btn: '🚁 抓住無人機！' };   // 機會卡前進 2 格會落在危險格時，改成抓住無人機飛過去
   function cartUI(island) { return CART_UI[island] || CART_UI.gold; }
   /** 礦車來了：按「上車！」才出發（資料已經前進，這裡是演出與互動）；木島是藤蔓「抓住！」 */
   function cartBoard(text, ui0) {
@@ -2445,7 +2446,7 @@
       else await hopAlong(child, res.path);
       if (ev && ev.extraPath && ev.extraPath.length) {
         var cu = cartUI(store.getPlayer(childId).island);
-        if (ev.cart) await cartBoard(ev.flyOver ? cu.text(ev.extraPath.length - 1) + '還會帶你飛過前面的危險格，多前進 1 格！' : cu.text(ev.extraPath.length), cu);   // 2026-12-03 家長：落點是危險格就飛過去   // 機會卡礦車（木島藤蔓）：按「上車！」才出發
+        if (ev.cart) await (ev.flyOver ? cartBoard(ev.cartLine, CART_OVER_UI) : cartBoard(cu.text(ev.extraPath.length), cu));   // 2026-12-04 家長：落點是危險格 → 抓住無人機飛過去（一句話、前進 3 格）   // 機會卡礦車（木島藤蔓）：按「上車！」才出發
         toast((ev.shielded ? '' : cu.icon + ' ') + ev.text.split('\n')[0], 'pos');   // 礦車或防護罩推開路障
         await sleep(400);
         await hopAlong(child, ev.extraPath);
