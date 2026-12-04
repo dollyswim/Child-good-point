@@ -1032,10 +1032,10 @@ async function main() {
     const h0 = await q.locator('.tg-hearts i:not(.lost)').count();
     await q.evaluate(() => { window.__tunnelDebug.hit(); });
     assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), h0, '防護罩：撞到不扣愛心');
-    assert.match(await q.locator('[data-testid=tunnel-fx]').innerText(), /防護罩 3/);
+    assert.match(await q.locator('[data-testid=tunnel-fx]').innerText(), /防護罩 6/, '挑戰版效果時間加倍（3 → 6 秒）');
     await q.evaluate(() => { window.__tunnelDebug.power('fly'); });
     await q.waitForFunction(() => window.__tunnelDebug.fx.flyY > 2.5, null, { timeout: 5000 });
-    await q.waitForFunction(() => window.__tunnelDebug.fx.shield === 0 && window.__tunnelDebug.fx.fly === 0 && window.__tunnelDebug.fx.flyY === 0, null, { timeout: 10000 });
+    await q.waitForFunction(() => window.__tunnelDebug.fx.shield === 0 && window.__tunnelDebug.fx.fly === 0 && window.__tunnelDebug.fx.flyY === 0, null, { timeout: 16000 });
     assert.equal(await q.locator('[data-testid=tunnel-fx] span').count(), 0, '時間到效果消失');
     await q.waitForFunction(() => window.__tunnelDebug.state.s > 130, null, { timeout: 20000 });
     await q.click('.tg-pause'); await q.click('[data-quit]');

@@ -43,8 +43,9 @@
   // 三種模式（2026-12-02 家長：普通挑戰版改名「一般挑戰版」、新增「王者挑戰版」給大人）
   var MODES = {
     story: { name: '主線任務版', speed: 1, hearts: 0, chest: null },
-    challenge: { name: '一般挑戰版', speed: 1, hearts: 3, chest: 'chest' },
-    king: { name: '王者挑戰版', speed: 1.5, hearts: 3, chest: 'mystery' }
+    // 2026-12-04 家長：一般、王者挑戰版的道具效果時間加倍（fxScale）
+    challenge: { name: '一般挑戰版', speed: 1, hearts: 3, chest: 'chest', fxScale: 2 },
+    king: { name: '王者挑戰版', speed: 1.5, hearts: 3, chest: 'mystery', fxScale: 2 }
   };
 
   // ---------- 亂數（同一個種子 → 同一條路線） ----------
@@ -1398,7 +1399,7 @@
       function power(pw) {   // 吃到道具
         snd.play(pw.kind === 'shield' ? 'shield' : 'power');
         if (pw.got !== undefined) { pw.got = true; pw.sp.visible = false; pop(pw.sp.position); }
-        var P = POWERS[pw.kind]; S.fx[pw.kind] = P.secs; S.powersGot++;
+        var P = POWERS[pw.kind]; S.fx[pw.kind] = P.secs * (MD.fxScale || 1); S.powersGot++;   // 挑戰版效果時間 ×2
         if (pw.show) { var t1 = '🛡️ 防護罩！前面的石頭直接撞過去！'; tip(t1); setTimeout(function () { if ($('.tg-tip').textContent === t1) tip(''); }, 2200 / Math.max(1, debug.timeScale)); return; }
         if (pw.kind === 'fly') { S.jumpT = -1; S.y = 0; }
         tip(P.tip); var t0 = P.tip; setTimeout(function () { if ($('.tg-tip').textContent === t0) tip(''); }, 1300 / Math.max(1, debug.timeScale));
