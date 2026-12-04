@@ -8,7 +8,7 @@
 > **沿用、不用重畫**：伊格尼 4 張、洛洛 3 張、米斯、魯莫、咚咚、奧提斯（說話、微笑）。
 > 交件請放 `art_inbox/fire/batch6/`，檔名用下面每一節的名字。
 
-> **收件進度（2026-12-04）**：已收、通過：`rumo_rope`、`dongdong_hold`、`lolo_climb`、`mis_fix`（原圖在 `art_inbox/fire/batch6/`）。`stone_shard` 已收但要重畫：顏色偏紅、質感偏寫實，請 Codex 改成和石門一樣的灰褐色霧面黏土風。家長決定**美術收齊再開始寫第 6 批程式**，第 100 格台詞屆時再確認。
+> **收件進度（2026-12-04）**：已收、通過：`rumo_rope`、`dongdong_hold`、`lolo_climb`、`mis_fix`、`dongdong_carry`、`igni_control`、`launch_console`（原圖在 `art_inbox/fire/batch6/`）。`mission_patch`、`mission_control` 已收但火箭有洞，要用「直接改圖」提示詞補成完整火箭。`stone_shard` 已收但要重畫：顏色偏紅、質感偏寫實，請 Codex 改成和石門一樣的灰褐色霧面黏土風。家長決定**美術收齊再開始寫第 6 批程式**，第 100 格台詞屆時再確認。
 
 ## 共同規格
 - **場景**：橫式 4:3、1600×1200，完整場景、不是白底；場景裡**不要畫主要角色**（伊格尼、洛洛、米斯、魯莫、奧提斯、咚咚、孩子的夥伴都由程式疊上去）。遠景裡可以有很小的、看不清臉的村民。
