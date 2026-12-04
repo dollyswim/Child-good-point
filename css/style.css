@@ -3172,3 +3172,79 @@ img { -webkit-user-drag: none; }
 button { -webkit-user-select: none; user-select: none; }
 body > :not(#app) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
+
+/* ===== 2026-12-04 火島第 6 批：第 90 格火箭搶修隊、第 100 格安全發射 ===== */
+.fire-crew .fv-scene, .fire-launch .fv-scene { aspect-ratio: 4 / 3; }
+.f6-temp { position: absolute; left: 3%; top: 3%; width: 46%; display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; background: rgba(20, 16, 24, .72); z-index: 2; }
+.f6-temp div { flex: 1; height: 12px; border-radius: 999px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.f6-temp i { display: block; height: 100%; border-radius: 999px; transition: width .7s ease-out, background-color .7s; background: #e53935; }
+.f6-temp i.warm { background: #f6b821; } .f6-temp i.ok { background: #3fbf6a; }
+.f6-steam { position: absolute; inset: 0; pointer-events: none; transition: opacity 1s ease-out; }
+.f6-steam b { position: absolute; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 68%); animation: f6-puff 3.2s ease-in-out infinite; }
+.f6-steam b:nth-child(1) { left: 8%; top: 30%; } .f6-steam b:nth-child(2) { left: 32%; top: 12%; animation-delay: .8s; }
+.f6-steam b:nth-child(3) { left: 54%; top: 34%; animation-delay: 1.6s; } .f6-steam b:nth-child(4) { left: 22%; top: 50%; animation-delay: 2.4s; }
+@keyframes f6-puff { 0% { transform: translateY(10%) scale(.8); opacity: .3; } 50% { opacity: 1; } 100% { transform: translateY(-25%) scale(1.15); opacity: .2; } }
+.f6-window { position: absolute; right: 1.5%; top: 4%; width: 24%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #22343c; border: 3px solid #ffd75e; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); z-index: 2; }
+.f6-window img { width: 100%; height: 100%; object-fit: cover; }
+.f6-pose { position: absolute; left: 50%; top: 99%; width: 50%; transform: translate(-50%, -100%); filter: drop-shadow(0 6px 5px rgba(20, 15, 30, .45)); pointer-events: none; }
+.f6-pose.bump { animation: fv-bump .35s ease-out; }
+.f6-crew { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: 100%; margin-top: 6px; }
+.f6-crew button { display: grid; justify-items: center; gap: 1px; padding: 4px 2px 6px; border: 0; border-radius: 12px; background: #fff8ea; color: #4a2c12; font: inherit; cursor: pointer; outline: 3px solid transparent; }
+.f6-crew button img { width: 100%; max-width: 64px; aspect-ratio: 1; object-fit: contain; }
+.f6-crew button b { font-size: .95rem; } .f6-crew button small { font-size: .7rem; font-weight: 800; color: #8a4f12; line-height: 1.15; }
+.f6-crew button:disabled { opacity: .75; cursor: default; }
+.f6-crew.ask button { animation: pick-glow 1.2s ease-in-out infinite; }
+.f6-sensor { position: absolute; left: 50%; top: 50%; width: 82%; transform: translate(-50%, -50%); padding: 8px 10px 10px; border-radius: 14px; background: #1d2a30; border: 4px solid #8a96a0; color: #bfe9c9; text-align: center; box-shadow: 0 8px 20px rgba(0, 0, 0, .5); }
+.f6-sensor > b { display: block; margin-bottom: 6px; }
+.f6-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18%; }
+.f6-cols > div { display: grid; gap: 8px; }
+.f6-plug, .f6-sock { position: relative; padding: 8px; border: 3px solid #5d7380; border-radius: 12px; background: #2c3e46; color: #ffd75e; font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.f6-plug.sel { border-color: #ffd75e; background: #4a5a36; }
+.f6-plug.back { animation: otis-shake .4s ease-out; }
+.f6-plug.done, .f6-sock.done { border-color: #3fbf6a; background: #1f4a30; color: #8ff0ad; cursor: default; }
+.f6-sock i, .f6-plug i { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; transform: translateY(-50%); background: #ff4a3d; }
+.f6-plug i { right: -18px; width: 16px; height: 4px; border-radius: 2px; background: #8a96a0; }
+.f6-sock i { left: 6px; }
+.f6-sock.done i { background: #4ee37a; box-shadow: 0 0 8px #4ee37a; }
+.f6-ok { margin: 8px 0 0; font-weight: 900; color: #8ff0ad; }
+.f6-hud { position: absolute; left: 2%; top: 3%; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: rgba(10, 14, 22, .78); color: #fff; z-index: 3; font-variant-numeric: tabular-nums; }
+.f6-hud img { width: 34px; height: 34px; object-fit: contain; }
+.f6-hud b { font-size: 1rem; letter-spacing: .04em; color: #ffd75e; }
+.f6-hud span { font-size: .72rem; font-weight: 800; color: #bfe9ff; }
+.f6-hud span:empty { display: none; }
+.f6-big { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: grid; justify-items: center; pointer-events: none; z-index: 3; text-shadow: 0 4px 10px rgba(0, 0, 0, .7); }
+.f6-big b { font-size: clamp(64px, 24vw, 120px); line-height: 1; color: #fff; font-weight: 900; }
+.f6-big small { margin-top: 2px; padding: 2px 10px; border-radius: 999px; background: rgba(0, 0, 0, .45); color: #ffd75e; font-weight: 900; font-size: 1rem; }
+.f6-big.red b { color: #ff5a4a; font-size: clamp(80px, 30vw, 150px); }
+.f6-big.pop { animation: f6-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes f6-pop { 0% { transform: translate(-50%, -50%) scale(.5); opacity: .2; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.fire-launch .fs5-scene { transition: background-size 1s ease-out; background-size: cover; }
+.fire-launch .fs5-scene.push { background-size: 112%; }
+.f6-go { position: absolute; inset: 14% 3% 4%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; align-content: center; }
+.f6-go button { position: relative; display: grid; justify-items: center; gap: 2px; padding: 4px 2px 6px; border: 3px solid #6c7680; border-radius: 12px; background: rgba(60, 66, 74, .92); color: #fff; font: inherit; cursor: pointer; filter: grayscale(.7); outline: 3px solid transparent; }
+.f6-go button img { width: 100%; max-width: 60px; aspect-ratio: 1; object-fit: contain; }
+.f6-go button b { font-size: .78rem; }
+.f6-go button span { font-size: 1.1rem; font-weight: 900; color: #c9d2da; }
+.f6-go button.ask { filter: none; border-color: #ffd75e; animation: pick-glow .8s ease-in-out infinite, f6-blink .8s ease-in-out infinite; }
+.f6-go button.on { filter: none; border-color: #3fbf6a; background: rgba(30, 110, 60, .95); }
+.f6-go button.on span { color: #fff; font-size: 1.4rem; text-shadow: 0 0 8px #8ff0ad; }
+.f6-go button:disabled { cursor: default; }
+@keyframes f6-blink { 50% { background: rgba(140, 120, 40, .95); } }
+.f6-go-big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 10px 18px; border-radius: 16px; background: #1e8a46; color: #fff; font-size: 1.6rem; font-weight: 900; white-space: nowrap; box-shadow: 0 8px 20px rgba(0, 0, 0, .5); animation: f6-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+.f6-lid { position: absolute; left: 36%; top: 52%; width: 28%; height: 30%; border: 3px solid rgba(220, 245, 255, .95); border-radius: 14px; background: linear-gradient(160deg, rgba(220, 245, 255, .55), rgba(180, 220, 240, .18)); box-shadow: 0 0 0 4px rgba(255, 215, 94, .7); cursor: pointer; transform-origin: 50% 0; transition: transform .45s ease-in; animation: pick-glow 1s ease-in-out infinite; outline: 3px solid transparent; z-index: 2; }
+.f6-lid.open { transform: perspective(400px) rotateX(-80deg) translateY(-10%); box-shadow: none; animation: none; pointer-events: none; }
+.f6-fire { position: absolute; left: 50%; top: 66.7%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: transparent; cursor: pointer; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; z-index: 1; }
+.f6-ring { position: absolute; inset: -14%; border-radius: 50%; --p: 0; background: conic-gradient(#ffd75e calc(var(--p) * 360deg), rgba(255, 255, 255, .25) 0); -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%); mask: radial-gradient(circle, transparent 58%, #000 60%); box-shadow: 0 0 14px rgba(255, 215, 94, .7); }
+.f6-fire:not(.down):not(.full) .f6-ring { animation: f6-blink2 1s ease-in-out infinite; }
+.f6-fire.full .f6-ring { background: #4ee37a; }
+@keyframes f6-blink2 { 50% { box-shadow: 0 0 22px 6px rgba(255, 215, 94, .9); } }
+.f6-hand { position: absolute; left: 70%; top: 72%; font-size: 2.6rem; font-style: normal; opacity: 0; transform: translate(60%, 30%); transition: opacity .4s, transform .5s ease-out; pointer-events: none; z-index: 3; }
+.f6-hand.on { opacity: 1; transform: translate(-30%, -40%) rotate(-20deg); }
+.f6-shard { display: block; width: 46%; margin: 0 auto 4px; }
+.f6-nav { position: absolute; left: 50%; top: 54%; width: 64%; transform: translate(-50%, -50%); padding: 6px 8px 8px; border-radius: 12px; background: #0f1d26; border: 4px solid #5d7380; color: #bfe9ff; text-align: center; box-shadow: 0 8px 18px rgba(0, 0, 0, .5); }
+.f6-nav b { display: block; font-size: .85rem; }
+.f6-nav svg { display: block; width: 100%; height: auto; }
+.f6-route { fill: none; stroke: #4fc3f7; stroke-width: 3; stroke-dasharray: 6 5; }
+.f6-arrow path { fill: #ffd75e; }
+.f6-arrow { animation: f6-blink2 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .f6-steam b, .f6-crew.ask button, .f6-go button.ask, .f6-big.pop, .f6-go-big, .f6-lid, .f6-fire .f6-ring, .f6-arrow, .f6-pose.bump, .f6-plug.back { animation: none; } .fire-launch .fs5-scene, .f6-lid, .f6-hand { transition: none; } }

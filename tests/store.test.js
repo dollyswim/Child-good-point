@@ -3761,7 +3761,7 @@ test('火島第 1、2 批劇情（2026-11-29）：第 5 格經過就觸發（不
     // 重置任務：沿路短句、黑塊重來；洛洛登場只播一次
     p.storyAsk = 'fire';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.fire, { intro: true, friend: false, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: false });
+    assert.deepEqual(p.fire, { intro: true, friend: false, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: false, crew: false, launched: false });
     assert.ok(!p.story.farm && !p.story.otis);
   } finally { delete G.BOARDS.fire; }
 });
@@ -3866,6 +3866,59 @@ test('火島第 80 格第 2、3 天（2026-12-03 第 5 批）：快車主線星�
     assert.equal(store.fireRestToday(a.id), false);
     store.finishFireDay3(a.id);
     assert.equal(store.waterTaskHere(a.id), null);
+  } finally { delete G.BOARDS.fire; }
+});
+
+test('火島第 6 批（2026-12-04）：第 90 格火箭搶修隊走到就停、⭐3、全對才有成就旗標；第 100 格先安全發射才通關、石門碎片只給一塊、下一擲回金島；重置保留成就旗標', () => {
+  assert.deepEqual(['rocketCrew', 'launch'].map(k => [G.STORIES[k].tile, G.STORIES[k].gate]), [[90, true], [100, true]]);
+  const fb = G.buildFire();
+  const { store, a, push } = p3Store();
+  G.registerBoard('fire', fb);
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'fire'; store.setPlayerTile(a.id, 85); p.bag.d12 = 5;
+    ['otis', 'farm', 'dongdong', 'igniDay1', 'igniDay2', 'igniDay3'].forEach((k) => { p.story[k] = '2026-11-01'; });
+    push(11.5 / 12);
+    store.rollDice(a.id, 'd12');
+    assert.equal(p.pos, 90, '走到第 90 格就停');
+    assert.equal(store.waterTaskHere(a.id), 'rocketCrew');
+    assert.throws(() => store.rollDice(a.id, 'd12'), /先完成「火箭搶修隊」/);
+    assert.throws(() => store.finishFireLaunch(a.id), /不在火箭發射台/);
+    const bal0 = store.getStarBalance(a.id);
+    assert.equal(store.finishRocketCrew(a.id, false), true);
+    assert.equal(store.getStarBalance(a.id) - bal0, 3, '火箭搶修隊 ⭐3');
+    assert.equal(!!p.fire.crew, false, '有選錯：沒有成就旗標');
+    assert.equal(store.fireRestToday(a.id), false, '第 90 格不是劇情日');
+    assert.equal(store.waterTaskHere(a.id), null);
+    store.setPlayerTile(a.id, 95);
+    push(11.5 / 12);
+    const res = store.rollDice(a.id, 'd12');
+    assert.equal(p.pos, 100);
+    assert.equal(res.event.fireLaunch, true, '第 100 格先演發射');
+    assert.equal(!!res.event.clear, false, '還沒通關');
+    assert.equal(store.waterTaskHere(a.id), 'launch');
+    assert.equal(store.fireGetShard(a.id), true);
+    assert.equal(store.fireGetShard(a.id), false, '石門碎片只給一塊');
+    const chest0 = p.bag.giftMysteryChest || 0, bal1 = store.getStarBalance(a.id);
+    const ev = store.finishFireLaunch(a.id);
+    assert.equal(ev.clear.first, true);
+    assert.equal(ev.clear.next, '金島', '下一擲回金島（不提土島）');
+    assert.equal(p.bag.giftMysteryChest - chest0, 1, '第一次通關：神祕寶箱 ×1');
+    assert.equal(store.getStarBalance(a.id) - bal1, 3, '安全發射 ⭐3');
+    assert.equal(p.bag.stoneShard, 1);
+    assert.equal(p.fire.launched, true);
+    assert.equal(p.islandClears.fire, 1);
+    // 任務重置：成就旗標、石門碎片保留；第 90 格全對 → 成就旗標
+    p.fire.crew = false;
+    store.data.adventure.players[a.id].storyAsk = 'fire';
+    store.setPlayerTile(a.id, 90);
+    store.answerStoryReset(a.id, true);
+    assert.equal(p.fire.launched, true, '重置保留「看過發射」');
+    ['otis', 'farm', 'dongdong', 'igniDay1', 'igniDay2', 'igniDay3'].forEach((k) => { p.story[k] = '2026-11-07'; });
+    assert.equal(store.finishRocketCrew(a.id, true), true);
+    assert.equal(p.fire.crew, true, '全對：成就旗標');
+    assert.equal(migrate(JSON.parse(JSON.stringify(store.data))).adventure.players[a.id].fire.crew, true, '存檔保留');
+    assert.equal(p.bag.stoneShard, 1, '重置不會拿走碎片');
   } finally { delete G.BOARDS.fire; }
 });
 

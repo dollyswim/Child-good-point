@@ -66,7 +66,7 @@
   };
   var SPECIAL_TASK_POINTS = 20;
   /** 冒險背包的道具代號（穩定、唯一；不以中文名稱判斷） */
-  var BAG_KEYS = ['d6', 'd12', 'skates', 'shield', 'magicDice', 'luckyMedal', 'wings', 'door', 'airplane', 'goldenKey', 'magnet', 'rerollTicket', 'bonusPlay', 'starCall', 'pineHide', 'bubbleNet', 'lavaShoes', 'submarine', 'magicShoes', 'droneRemote', 'droneRide',   // droneRemote／droneRide：火島無人機遙控器（不會用掉）、無人機載我（2026-12-03 第 5 批）
+  var BAG_KEYS = ['d6', 'd12', 'skates', 'shield', 'magicDice', 'luckyMedal', 'wings', 'door', 'airplane', 'goldenKey', 'magnet', 'rerollTicket', 'bonusPlay', 'starCall', 'pineHide', 'bubbleNet', 'lavaShoes', 'submarine', 'magicShoes', 'droneRemote', 'droneRide', 'stoneShard',   // droneRemote／droneRide：火島無人機遙控器（不會用掉）、無人機載我（2026-12-03 第 5 批）
     'chest', 'giftMysteryChest', 'mysteryChest']; // 寶箱庫存：一般寶箱、神諭祝福的神祕寶箱（免鑰匙）、地圖撿到的神祕寶箱（要鑰匙）
   function emptyBag() { var b = {}; BAG_KEYS.forEach(function (k) { b[k] = 0; }); return b; }
   var SPECIAL_TASK_DAYS = 3;
@@ -495,7 +495,7 @@
             fire: (function () {   // 火島故事進度（2026-11-29）：洛洛登場、沿路短句、奇怪的黑塊
               var f = p.fire && typeof p.fire === 'object' ? p.fire : {}, seen = {};
               if (f.seen && typeof f.seen === 'object') Object.keys(f.seen).forEach(function (k) { if (/^[a-z0-9]{1,16}$/.test(k) && f.seen[k]) seen[k] = true; });
-              return { intro: !!f.intro, seen: seen, block: !!f.block, friend: !!f.friend, d1: Math.max(0, Math.min(3, toInt(f.d1, 0))), d2: Math.max(0, Math.min(3, toInt(f.d2, 0))), d3: Math.max(0, Math.min(1, toInt(f.d3, 0))), done80: !!f.done80, droneOpen: /^\d{4}-\d{2}-\d{2}$/.test(f.droneOpen || '') ? f.droneOpen : undefined, restDate: /^\d{4}-\d{2}-\d{2}$/.test(f.restDate || '') ? f.restDate : undefined };   // 2026-12-01 第 80 格第 1 天進度、劇情日；2026-12-03 第 2、3 天進度（d2、d3）、done80＝第 80 格三天都演完過（重玩時一天演完）、droneOpen＝無人機小遊戲開了還沒結算的日期
+              return { intro: !!f.intro, seen: seen, block: !!f.block, friend: !!f.friend, d1: Math.max(0, Math.min(3, toInt(f.d1, 0))), d2: Math.max(0, Math.min(3, toInt(f.d2, 0))), d3: Math.max(0, Math.min(1, toInt(f.d3, 0))), done80: !!f.done80, crew: !!f.crew, launched: !!f.launched, droneOpen: /^\d{4}-\d{2}-\d{2}$/.test(f.droneOpen || '') ? f.droneOpen : undefined, restDate: /^\d{4}-\d{2}-\d{2}$/.test(f.restDate || '') ? f.restDate : undefined };   // 2026-12-01 第 80 格第 1 天進度、劇情日；2026-12-03 第 2、3 天進度（d2、d3）、done80＝第 80 格三天都演完過（重玩時一天演完）、droneOpen＝無人機小遊戲開了還沒結算的日期；2026-12-04 第 6 批：crew＝火箭搶修隊全對（成就）、launched＝看過火箭發射（重玩可略過對話）
             })(),
             // 齒輪小屋（2026-11-19；2026-11-23 補上：之前重新載入會被洗掉，神祕寶箱可能重複給）
             gearHouse: (function () {

@@ -29,6 +29,14 @@
     var B5 = { garage: T5 + 'tunnel_garage.webp', plaza: T5 + 'village_plaza.webp', smoke: T5 + 'village_plaza_smoke.webp', gateIdle: T5 + 'gate_idle.webp', gateGlow: T5 + 'gate_glow.webp',
       otisTalk: N + 'otis_talk.webp', otisSmile: N + 'otis_smile.webp', remote: I + 'drone_remote.webp' };
     var BATCH5_ART = Object.keys(B5).map(function (k) { return B5[k]; });
+    // 2026-12-04 第 6 批（docs/fire/ART_BATCH6_PROMPTS.md）：第 90 格修復區＋工作姿勢、第 100 格發射台、控制中心、座艙、倒數鏡頭
+    var B6 = { smoke: T5 + 'repair_smoke.webp', clear: T5 + 'repair_clear.webp', igniCtl: N + 'igni_control.webp', ddHold: N + 'dongdong_hold.webp', ddCarry: N + 'dongdong_carry.webp',
+      misFix: N + 'mis_fix.webp', rumoRope: N + 'rumo_rope.webp', loloClimb: N + 'lolo_climb.webp',
+      pad: T5 + 'launch_pad.webp', control: T5 + 'mission_control.webp', cockpit: T5 + 'cockpit.webp', console: T5 + 'launch_console.webp', wide: T5 + 'pad_wide.webp', water: T5 + 'pad_water.webp',
+      ignite: T5 + 'engine_ignite.webp', white: T5 + 'engine_whiteout.webp', low: T5 + 'rocket_low.webp', liftoff: T5 + 'liftoff.webp', far: T5 + 'launch_far.webp', sky: T5 + 'rocket_sky.webp',
+      shard: I + 'stone_shard.webp', patch: I + 'mission_patch.webp' };
+    var BATCH6_CREW = ['smoke', 'clear', 'igniCtl', 'ddHold', 'ddCarry', 'misFix', 'rumoRope', 'loloClimb'].map(function (k) { return B6[k]; });
+    var BATCH6_LAUNCH = ['pad', 'shard', 'control', 'cockpit', 'patch', 'console', 'wide', 'water', 'ignite', 'white', 'low', 'liftoff', 'far', 'sky'].map(function (k) { return B6[k]; });
     var VILLAGE = { bg: 'images/fire/task/stone_village.webp', up: I + 'statue_up.webp', fallen: I + 'statue_fallen.webp', stone: I + 'dongdong_stone.webp', block: I + 'black_block.webp' };
     // 第 30 格田裡的東西（ok＝要找的奇怪黑塊；hint＝點錯時的溫和提示）
     var FIELD_ITEMS = [
@@ -57,13 +65,15 @@
     function noStory() { return !!window.__cgpNoStory; }
 
     /** 火島圖片提前下載：在火島第 40 格以前，背景下載這兩批會用到的角色與物件（每張都很小） */
-    var preloaded = false, preloaded3 = false, preloaded4 = false, preloaded5 = false;
+    var preloaded = false, preloaded3 = false, preloaded4 = false, preloaded5 = false, preloaded6a = false, preloaded6b = false;
     function firePreload(board, player) {
       if (!board || board.id !== 'fire') return;
       if (!preloaded && player.pos <= 40) { preloaded = true; A.preloadImages(ALL_ART, 15000); }
       if (!preloaded3 && player.pos >= 33 && player.pos <= 65) { preloaded3 = true; A.preloadImages(BATCH3_ART, 15000); }   // 第 3 批：第 33 格起先下載
       if (!preloaded4 && player.pos >= 60 && player.pos <= 80) { preloaded4 = true; A.preloadImages(BATCH4_ART, 15000); }   // 第 4 批：第 60 格起先下載
       if (!preloaded5 && player.pos >= 76 && player.pos <= 80) { preloaded5 = true; A.preloadImages(BATCH5_ART, 20000); }   // 第 5 批：第 76 格起先下載（約 700KB）
+      if (!preloaded6a && player.pos >= 84 && player.pos <= 90) { preloaded6a = true; A.preloadImages(BATCH6_CREW, 20000); }   // 第 6 批：第 90 格的圖，第 84 格起先下載
+      if (!preloaded6b && player.pos >= 94 && player.pos <= 100) { preloaded6b = true; A.preloadImages(BATCH6_LAUNCH, 30000); }   // 第 100 格發射（約 1.2MB），第 94 格起先下載
     }
 
     // 2026-11-30 家長：洛洛原本站在第 1 格旁的預留空地（x 360、y 1250），太靠左下角、被商店按鈕擋住 → 移到起點畫面的正中間（港口大岩石右邊）
@@ -143,6 +153,15 @@
       70: { id: 'n70', lines: [['giant', 'Lead', '（咚咚撿起地上一塊黑塊，和牆上的金屬板比了比）'], ['me', '', '咚咚找到的黑塊，跟牆上的金屬板一模一樣！']] },
       74: { id: 'n74', who: 'lolo', k: 'Worried', text: '這裡到處都是機器……不像是天然的山洞。' },
       78: { id: 'n78', who: 'me', text: '前面傳來「轟——」的聲音，就是我們在村子裡聽到的那種！' },
+      // 2026-12-04 第 6 批（docs/fire/BATCH6_STORYBOARD.md 家長定稿）：第 81～89 格往修復區、第 91～99 格先修好米斯的田
+      82: { id: 'n82', lines: [['igni', 'calm', '跟著地上的綠色箭頭走，那是安全的路。']] },
+      84: { id: 'n84', who: 'lolo', k: 'Worried', text: '黃黑線圍起來的地方很燙，我們不要靠近。' },
+      86: { id: 'n86', lines: [['giant', 'Lead', '（咚咚扛著一大捆材料，走在最前面）']] },
+      88: { id: 'n88', lines: [['mis', 'Worried', '前面就是冒白煙的地方了……大家小心。']] },
+      92: { id: 'n92', lines: [['narr', '', '（接下來幾天，伊格尼每天下山，到米斯的田裡幫忙）']] },
+      94: { id: 'n94', who: 'lolo', k: 'Happy', text: '咚咚也來了！田裡的大石頭一下就搬完了。' },
+      96: { id: 'n96', lines: [['mis', 'Worried', '新的芽冒出來了……田終於修好了。']] },
+      98: { id: 'n98', lines: [['rumo', 'Sorry', '田修好了，換我來幫忙檢查火箭！']] },
       // 第 65 格：岩石後面的金屬門（經過就播、沒有星星；2026-11-30 家長選）。不提基地主人、伊格尼、火箭、火星
       65: { id: 'n65', lines: [['lolo', 'Worried', '岩石後面……有一扇金屬門！'], ['me', '', '火山裡怎麼會有門？'], ['lolo', 'Happy', '我在火島住這麼久，從來不知道這裡有門……'],
         ['giant', 'Lead', '（咚咚走到門邊，回頭等你們）'], ['me', '', '我們三個一起進去看看吧！']] }
@@ -160,7 +179,10 @@
     async function playNote(child, F) {
       if (!store.markFireNote(child.id, F.id)) return;
       var rows = F.lines || [[F.who, F.k, F.text]];
-      await talkSeq(rows.map(function (r) { return line(r[0] === 'me' ? WHO.me(child) : r[0] === 'giant' ? WHO.giant(r[1], true) : WHO.lolo(r[1]), r[2]); }));
+      await talkSeq(rows.map(function (r) {
+        var w = r[0] === 'me' ? WHO.me(child) : r[0] === 'giant' ? WHO.giant(r[1], true) : r[0] === 'igni' ? WHO.igni(r[1], true) : r[0] === 'mis' ? WHO.mis(r[1]) : r[0] === 'rumo' ? WHO.rumo(r[1]) : r[0] === 'narr' ? { who: '', img: '' } : WHO.lolo(r[1]);
+        return line(w, r[2]);
+      }));
     }
 
     /** 火島任務入口（runStory 遇到火島時改走這裡）：每一關自己完成資料寫入 */
@@ -169,6 +191,8 @@
       if (id === 'farm') return fireFarm(child);
       if (id === 'dongdong') return fireDongdong(child);
       if (/^igniDay[123]$/.test(id)) return fire80(child, id);
+      if (id === 'rocketCrew') return fireCrew(child);
+      if (id === 'launch') return fireLaunch(child);
     }
     /**
      * 第 80 格三天（2026-12-03 第 5 批）：劇情日當天不能接著看下一天；第二次以上走火島（done80）三天一天連著演完。
@@ -1232,6 +1256,429 @@
       if (first) toast('⭐ 完成「' + GAME.STORIES.igniDay3.name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
       toast('🎉 第 80 格的故事完成了！可以繼續往前走', 'pos');
     }
+    /* ================= 2026-12-04 第 6 批：第 90 格火箭搶修隊、第 100 格安全發射（docs/fire/BATCH6_STORYBOARD.md） ================= */
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function shuffled(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    /** 重玩時問要不要略過對話（第二次以上走火島） */
+    async function askSkip(text) {
+      var v = await talkSeq([line(WHO.lolo('Happy'), text, { choices: [{ label: '⏩ 直接開始', val: 'skip', primary: true }, { label: '再看一次對話', val: 'watch' }] })]);
+      return v === 'skip';
+    }
+    // ---------- 第 90 格：火箭搶修隊 ----------
+    var CREW = [
+      { id: 'dd', name: '咚咚', skill: '力氣最大', img: FIRE_NPC.ddNod },
+      { id: 'mis', name: '米斯', skill: '很會修水管', img: FIRE_NPC.misWorried },
+      { id: 'rumo', name: '魯莫', skill: '很會綁繩結', img: FIRE_NPC.rumoUnsure },
+      { id: 'lolo', name: '洛洛', skill: '很會爬高高', img: FIRE_NPC.loloHappy },
+      { id: 'me', name: '我', skill: '眼睛最仔細', img: '' }
+    ];
+    var CREW_ROUNDS = [
+      { say: '大管子歪掉了，快要壓下來了！', ok: 'dd', pose: B6.ddHold, who: '咚咚', text: '（咚咚用雙手穩穩托住大管子）', hint: '要很大很大的力氣，誰的力氣最大？' },
+      { say: '冷卻水管裂了一條縫，一直在漏水！', ok: 'mis', pose: B6.misFix, who: '米斯', text: '田裡的水管我修過好多次，交給我！', hint: '誰很會修水管呢？' },
+      { say: '支架一直晃，要用繩子綁緊！', ok: 'rumo', pose: B6.rumoRope, who: '魯莫', text: '我綁的繩結，牛都拉不開！', hint: '誰很會綁繩結呢？' },
+      { say: '最上面的排氣口卡住了，煙出不去！', ok: 'lolo', pose: B6.loloClimb, who: '洛洛', text: '上面的排氣孔交給我，我爬得上去！', hint: '排氣口好高，誰最會爬高？' },
+      { say: '感測器的線鬆了，要接回對的接頭！', ok: 'me', hint: '要看得很仔細，那就是你啦！' },
+      { say: '新的冷卻槽好重，要搬到架子上！', ok: 'dd', pose: B6.ddCarry, who: '咚咚', text: '（咚咚把冷卻槽扛起來，輕輕放到架子上）', hint: '這個好重，誰的力氣最大？' },
+      { say: '最後一條新水管，要拉上去固定好！', ok: 'rumo', pose: B6.rumoRope, who: '魯莫', text: '拉繩子我最拿手，大家一起拉！', hint: '要用繩子拉上去，誰最會用繩子？' }
+    ];
+    /** 修復區舞台：沿用 sceneStage，再加上溫度條、白煙、控制室小窗（伊格尼）、工作姿勢圖 */
+    function crewStage() {
+      var V = sceneStage(B6.smoke, '第 90 格火箭搶修隊');
+      V.el.classList.add('fire-crew');
+      V.el.querySelector('#fs5-scene').insertAdjacentHTML('beforeend',
+        '<i class="f6-steam" id="f6-steam" aria-hidden="true"><b></b><b></b><b></b><b></b></i>' +
+        '<div class="f6-window" id="f6-window" hidden><img src="' + B6.igniCtl + '" alt="控制室裡的伊格尼" draggable="false"></div>' +
+        '<img class="f6-pose" id="f6-pose" alt="" hidden draggable="false">' +
+        '<div class="f6-temp" data-testid="f6-temp" aria-label="溫度條"><span>🌡️</span><div><i id="f6-temp-bar"></i></div></div>');
+      var bar = V.el.querySelector('#f6-temp-bar'), steam = V.el.querySelector('#f6-steam'), pose = V.el.querySelector('#f6-pose');
+      V.el.querySelector('#fs5-scene').appendChild(V.play);   // 互動層放最上面
+      V.setTemp = function (t) {
+        V.temp = t; bar.style.width = (t * 10).toFixed(0) + '%';
+        bar.className = t >= 7 ? 'hot' : t >= 4 ? 'warm' : 'ok';
+        steam.style.opacity = Math.max(0, (t - 1) / 9).toFixed(2);
+        V.el.setAttribute('data-temp', Math.round(t));
+      };
+      V.windowOn = function (on) { V.el.querySelector('#f6-window').hidden = !on; };
+      V.pose = function (src) {
+        if (!src) { pose.hidden = true; return; }
+        pose.src = src; pose.hidden = false; pose.classList.remove('bump'); void pose.offsetWidth; pose.classList.add('bump');
+      };
+      V.setTemp(10);
+      return V;
+    }
+    /** 搶修隊卡片：5 個頭像按鈕（第 1 回合後一直留在畫面下方）；pick() 等孩子點一個 */
+    function crewCard(V, child) {
+      V.pad.innerHTML = '<div class="f6-crew" data-testid="f6-crew">' + CREW.map(function (c) {
+        var img = c.id === 'me' ? 'images/characters/v2/' + charIdOf(child) + '.webp' : c.img;
+        return '<button type="button" data-crew="' + c.id + '" data-testid="f6-crew-' + c.id + '" disabled><img src="' + img + '" alt="" draggable="false"><b>' + c.name + '</b><small>' + c.skill + '</small></button>';
+      }).join('') + '</div>';
+      var box = V.pad.querySelector('.f6-crew');
+      return {
+        pick: function () {
+          return new Promise(function (r) {
+            box.classList.add('ask');
+            [].forEach.call(box.querySelectorAll('button'), function (b) { b.disabled = false; });
+            box.onclick = function (e) {
+              var b = e.target.closest('[data-crew]');
+              if (!b) return;
+              box.onclick = null; box.classList.remove('ask');
+              [].forEach.call(box.querySelectorAll('button'), function (x) { x.disabled = true; });
+              r(b.getAttribute('data-crew'));
+            };
+          });
+        }
+      };
+    }
+    /** 第 6 回合：感測器接頭配對（● ▲ ■；先點線頭再點形狀一樣的插座；不計時、不會失敗） */
+    function sensorMatch(V) {
+      var SH = [{ k: 'circle', t: '●' }, { k: 'tri', t: '▲' }, { k: 'square', t: '■' }];
+      return new Promise(function (resolve) {
+        var socks = shuffled(SH);
+        V.say('👆 先點一條線頭，再點形狀一樣的插座！');
+        V.play.innerHTML = '<div class="f6-sensor" data-testid="f6-sensor"><b>感測器接頭</b><div class="f6-cols"><div>' +
+          SH.map(function (s) { return '<button type="button" class="f6-plug" data-plug="' + s.k + '" data-testid="f6-plug-' + s.k + '">' + s.t + '<i></i></button>'; }).join('') + '</div><div>' +
+          socks.map(function (s) { return '<button type="button" class="f6-sock" data-sock="' + s.k + '" data-testid="f6-sock-' + s.k + '"><i></i>' + s.t + '</button>'; }).join('') +
+          '</div></div><p class="f6-ok" hidden>✅ 感測器正常</p></div>';
+        var box = V.play.querySelector('.f6-sensor'), sel = null, left = 3;
+        box.onclick = function (e) {
+          var pl = e.target.closest('[data-plug]'), so = e.target.closest('[data-sock]');
+          if (pl && !pl.classList.contains('done')) {
+            [].forEach.call(box.querySelectorAll('.f6-plug'), function (x) { x.classList.remove('sel'); });
+            pl.classList.add('sel'); sel = pl.getAttribute('data-plug'); return;
+          }
+          if (!so || so.classList.contains('done')) return;
+          if (!sel) { V.say('先點左邊的一條線頭喔！'); return; }
+          var plug = box.querySelector('[data-plug="' + sel + '"]');
+          if (so.getAttribute('data-sock') !== sel) {
+            plug.classList.remove('sel', 'back'); void plug.offsetWidth; plug.classList.add('back'); sel = null;
+            V.say('形狀不一樣喔，再看看！'); return;
+          }
+          plug.classList.remove('sel'); plug.classList.add('done'); so.classList.add('done'); sel = null;
+          V.say('喀！接上了！');
+          if (--left === 0) {
+            box.onclick = null; box.querySelector('.f6-ok').hidden = false; V.say('');
+            setTimeout(function () { V.play.innerHTML = ''; resolve(); }, A.reduceMotion ? 300 : 1200);
+          }
+        };
+      });
+    }
+    async function fireCrew(child) {
+      var p = store.getPlayer(child.id), me = WHO.me(child), lolo = WHO.lolo, ig = WHO.igni, mis = WHO.mis;
+      var narr = function (text) { return line({ who: '', img: '' }, text); };
+      var igCtl = { who: '伊格尼', img: B6.igniCtl };
+      var replay = !!(p.fire && p.fire.launched);
+      var V = crewStage(), perfect = true;
+      function talk(arr) { return standTalk(V, arr); }
+      A.preloadImages(BATCH6_CREW, 8000);
+      try {
+        var skip = replay && await askSkip('要再看一次開頭的對話嗎？');
+        if (!skip) {
+          await sleep(A.reduceMotion ? 100 : 500);
+          await talk([narr('（大家來到修復區，管子冒著白煙，警示燈一直閃）'), line(ig('annoyed', true), '讓開，我自己來！我一個人就能修好！'),
+            narr('（伊格尼用力抬大管子，管子動也不動）')]);
+          V.shake();
+          await talk([line(ig('rage', true), '為什麼抬不動！再拖下去就來不及了！'), line(me, '伊格尼，先停一下。我們一起深呼吸。')]);
+          V.right(null);
+          await breathe(V, 3, 10, 8);
+          await talk([line(ig('calm', true), '……呼。我又想一個人做完所有的事了。'), line(ig('calm', true), '這台機器太大了，我一個人做不到。'),
+            line(ig('sorry', true), '我需要大家幫忙。你們願意幫我嗎？'), line(lolo('Happy'), '當然願意！你告訴我們要做什麼。'),
+            line(ig('calm', true), '我去控制室看螢幕，哪裡壞了我來說。'), line(ig('calm', true), '你幫我想想：每件事交給誰最適合？')]);
+        } else V.setTemp(8);
+        V.right(null); V.windowOn(true);
+        var card = crewCard(V, child);
+        var rounds = replay ? shuffled(CREW_ROUNDS) : CREW_ROUNDS;
+        for (var k = 0; k < rounds.length; k++) {
+          var R = rounds[k];
+          V.el.setAttribute('data-round', k + 2);
+          await talk([line(igCtl, R.say)]);
+          for (;;) {
+            V.say('👆 這件事交給誰？');
+            var pick = await card.pick();
+            V.say('');
+            if (pick === R.ok) break;
+            perfect = false;
+            await talk([line(igCtl, R.hint)]);
+          }
+          if (R.ok === 'me') {
+            await talk([line(me, '讓我仔細看看形狀！')]);
+            await sensorMatch(V);
+          } else {
+            V.pose(R.pose);
+            await talk([line({ who: R.who, img: R.pose }, R.text)]);
+          }
+          V.setTemp(8 - (k + 1));
+          await sleep(A.reduceMotion ? 100 : 500);
+          V.pose(null);
+        }
+        V.pad.innerHTML = ''; V.windowOn(false);
+        await V.bg(B6.clear, 1200);
+        await talk([narr('（溫度條降到綠色，白煙慢慢散掉了）'), line(ig('calm', true), '溫度正常了……我們成功了！'), line(lolo('Happy'), '大家一起做，真的好厲害！'),
+          line(ig('calm', true), '一個人做不到的事，大家一起就做到了。'), line(ig('sorry', true), '謝謝你們。謝謝你，咚咚。'),
+          line(WHO.giant('Nod', true), '（咚咚點點頭，把最後一捆材料放好）'), line(mis('Worried'), '基地修好了，可是我的田還沒修好喔。'),
+          line(ig('sorry', true), '我記得。我每天都會去田裡幫忙，直到修好。')]);
+        V.right(null); V.left(null);
+        await stageCard(V, '<h2>⭐ 火箭搶修隊完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p>' + (perfect ? '<p class="muted small">每一回合都一次就選對了，好厲害！</p>' : ''), '好！', 'f6-crew-card');
+      } finally { V.close(); }
+      if (child.preview) return;
+      var first = store.finishRocketCrew(child.id, perfect);
+      if (first) toast('⭐ 完成任務「火箭搶修隊」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
+      if (A.announceAchievements) A.announceAchievements(child.id);
+    }
+
+    // ---------- 第 100 格：安全發射 ----------
+    var snd = { ctx: null, rumble: null };
+    function audio() {
+      if (A.soundOn && !A.soundOn()) return null;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        snd.ctx = snd.ctx || new AC();
+        if (snd.ctx.state === 'suspended') snd.ctx.resume();
+        return snd.ctx;
+      } catch (e) { return null; }
+    }
+    /** 無線電「嗶」（n 聲） */
+    function beep(n, hz) {
+      var c = audio(); if (!c) return;
+      try {
+        for (var i = 0; i < (n || 1); i++) {
+          var t = c.currentTime + 0.02 + i * 0.16, o = c.createOscillator(), g = c.createGain();
+          o.type = 'sine'; o.frequency.value = hz || 1320;
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+          o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.13);
+        }
+      } catch (e) { /* 音效失敗不影響畫面 */ }
+    }
+    /** 引擎轟鳴：雜訊＋低通；level 0～1；0 慢慢停 */
+    function rumble(level, sec) {
+      var c = audio(); if (!c) return;
+      try {
+        if (!snd.rumble && level > 0) {
+          var buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = buf.getChannelData(0);
+          for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+          var src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain();
+          src.buffer = buf; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 220; g.gain.value = 0.0001;
+          src.connect(lp); lp.connect(g); g.connect(c.destination); src.start();
+          snd.rumble = { src: src, g: g, lp: lp };
+        }
+        if (!snd.rumble) return;
+        var now = c.currentTime, R = snd.rumble;
+        R.g.gain.cancelScheduledValues(now); R.g.gain.setValueAtTime(Math.max(0.0001, R.g.gain.value), now);
+        R.g.gain.exponentialRampToValueAtTime(Math.max(0.0001, level * 0.5), now + (sec || 0.8));
+        R.lp.frequency.setValueAtTime(R.lp.frequency.value, now); R.lp.frequency.linearRampToValueAtTime(160 + level * 500, now + (sec || 0.8));
+        if (level <= 0) { setTimeout(function () { try { R.src.stop(); } catch (e) { /* 已停 */ } }, (sec || 0.8) * 1000 + 100); snd.rumble = null; }
+      } catch (e) { /* 音效失敗不影響畫面 */ }
+    }
+    function launchFast() { return !!window.__cgpLaunchFast; }
+    function tick(ms) { return sleep(launchFast() ? Math.min(ms, 60) : ms); }
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+    /** GO／NO GO：洛洛依序點名，孩子點閃的卡片 → 那一組喊 GO */
+    function goNoGo(V, talk) {
+      var ig = WHO.igni, lolo = WHO.lolo;
+      var G = [
+        { name: '天氣組', img: FIRE_NPC.loloTelescope, L: line(lolo('Telescope'), '天空晴朗，沒有東西擋路——GO！') },
+        { name: '地面組', img: FIRE_NPC.rumoUnsure, L: line(WHO.rumo('Unsure'), '大家都在安全線後面——GO！') },
+        { name: '冷卻組', img: FIRE_NPC.misWorried, L: line(WHO.mis('Worried'), '管線溫度正常——GO！') },
+        { name: '支撐組', img: FIRE_NPC.ddNod, L: line(WHO.giant('Nod', true), '（咚咚用力點頭，比出大拇指）——GO！') },
+        { name: '火箭組', img: IGNI.calm, L: line(ig('calm', true), '火箭一切正常——GO！') }
+      ];
+      return (async function () {
+        V.play.innerHTML = '<div class="f6-go" data-testid="f6-go">' + G.map(function (g, i) {
+          return '<button type="button" data-go="' + i + '" data-testid="f6-go-' + i + '" disabled><img src="' + g.img + '" alt="" draggable="false"><b>' + g.name + '</b><span>？</span></button>';
+        }).join('') + '</div>';
+        var box = V.play.querySelector('.f6-go');
+        for (var i = 0; i < G.length; i++) {
+          await talk([radio(G[i].name + '？')]);
+          var b = box.querySelector('[data-go="' + i + '"]');
+          b.disabled = false; b.classList.add('ask');
+          V.say('👆 點閃閃的「' + G[i].name + '」！');
+          await new Promise(function (r) { b.onclick = function () { b.onclick = null; r(); }; });
+          b.disabled = true; b.classList.remove('ask'); b.classList.add('on'); b.querySelector('span').textContent = 'GO';
+          V.say(''); beep(2);
+          await talk([G[i].L]);
+        }
+        box.insertAdjacentHTML('beforeend', '<p class="f6-go-big" data-testid="f6-go-big">發射許可：GO！</p>');
+        beep(3, 1560);
+        await tick(1400);
+        V.play.innerHTML = '';
+      })();
+    }
+    /** 洛洛的無線電台詞（前後各一聲嗶） */
+    function radio(text) { return line({ who: '洛洛（無線電）', img: FIRE_NPC.loloHappy, radio: true }, text); }
+    /** 啟動發射程序：點透明保護蓋 → 長按發射鈕 2 秒（伊格尼也伸手按下）；放開會停住 */
+    function launchButton(V) {
+      return new Promise(function (resolve) {
+        var need = launchFast() ? 150 : 2000;
+        V.say('👆 先點透明的安全保護蓋，把它掀開！');
+        V.play.innerHTML = '<button type="button" class="f6-lid" data-testid="f6-lid" aria-label="安全保護蓋"></button>' +
+          '<button type="button" class="f6-fire" data-testid="f6-fire" aria-label="長按發射鈕" hidden><i class="f6-ring"></i></button><i class="f6-hand" aria-hidden="true">✋</i>';
+        var lid = V.play.querySelector('.f6-lid'), btn = V.play.querySelector('.f6-fire'), ring = btn.querySelector('.f6-ring'), hand = V.play.querySelector('.f6-hand');
+        var held = 0, t0 = 0, raf = 0, done = false;
+        lid.onclick = function () {
+          lid.onclick = null; lid.classList.add('open'); beep(1, 600);
+          setTimeout(function () { btn.hidden = false; V.say('👆 長按紅色發射鈕 2 秒！'); }, A.reduceMotion ? 50 : 500);
+        };
+        function step() {
+          if (!t0 || done) return;
+          var p = Math.min(1, (held + performance.now() - t0) / need);
+          ring.style.setProperty('--p', p.toFixed(3));
+          if (p > 0.3) hand.classList.add('on');
+          if (p >= 1) {
+            done = true; t0 = 0; btn.classList.add('full'); beep(2, 1560);
+            V.say('');
+            setTimeout(function () { V.play.innerHTML = ''; resolve(); }, A.reduceMotion ? 200 : 700);
+            return;
+          }
+          raf = requestAnimationFrame(step);
+        }
+        btn.addEventListener('pointerdown', function (e) {
+          if (done) return;
+          e.preventDefault(); t0 = performance.now(); btn.classList.add('down'); V.say('按住……按住……');
+          try { btn.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能按 */ }
+          raf = requestAnimationFrame(step);
+        });
+        function up() {
+          if (!t0 || done) return;
+          held += performance.now() - t0; t0 = 0; cancelAnimationFrame(raf); btn.classList.remove('down');
+          V.say('要一直按住喔！');
+        }
+        btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up);
+        btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      });
+    }
+    var COUNT_SAY = ['升空', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+    async function fireLaunch(child) {
+      var p = store.getPlayer(child.id), me = WHO.me(child), lolo = WHO.lolo, ig = WHO.igni, mis = WHO.mis, otis = WHO.otis;
+      var narr = function (text) { return line({ who: '', img: '' }, text); };
+      var replay = !!(p.fire && p.fire.launched);
+      await A.preloadImages(BATCH6_LAUNCH.slice(0, 4), 5000);
+      A.preloadImages(BATCH6_LAUNCH, 15000);
+      var V = sceneStage(B6.pad, '第 100 格安全發射'), stand = true, teleTimer = 0;
+      V.el.classList.add('fire-launch');
+      var scene = V.el.querySelector('#fs5-scene');
+      scene.insertAdjacentHTML('beforeend', '<div class="f6-hud" id="f6-hud" hidden><img src="' + B6.patch + '" alt="火島任務徽章" draggable="false"><b id="f6-clock" data-testid="f6-clock">T−00:00:30</b><span id="f6-tele"></span></div>' +
+        '<div class="f6-big" id="f6-big" hidden><b></b><small>大聲一起數！</small></div>');
+      scene.appendChild(V.play);
+      var clock = V.el.querySelector('#f6-clock'), tele = V.el.querySelector('#f6-tele'), big = V.el.querySelector('#f6-big');
+      function talk(arr) {
+        return A.talkSeq(arr.map(function (L) {
+          return Object.assign({}, L, { onShow: function () {
+            V.right(stand && IGNI_IMGS.indexOf(L.img) >= 0 ? L.img : null);
+            V.left(stand && (L.img === B5.otisTalk || L.img === B5.otisSmile) ? L.img : null);
+            if (L.radio) beep(2);
+          } });
+        })).then(function (v) { if (arr.some(function (L) { return L.radio; })) beep(2); return v; });
+      }
+      var skip = false, ev = null;
+      try {
+        skip = replay && await askSkip('要再看一次發射前的對話嗎？（檢查和發射照玩）');
+        // A｜奧提斯送行＋古老石門碎片
+        if (!skip) {
+          await sleep(A.reduceMotion ? 100 : 500);
+          await talk([narr('（發射台前，大家都站在黃色安全線後面）')]);
+          V.flash();
+          await talk([narr('（石門的光一閃，奧提斯爺爺也來送行了）'), line(otis('Talk'), '伊格尼，你肯面對自己犯的錯，'), line(otis('Talk'), '還一步一步把弄壞的東西修好。'),
+            line(otis('Smile'), '這份勇氣，真的很了不起。'), line(otis('Smile'), '這是祖傳石門的碎片，送你們一人一塊。'), line(otis('Smile'), '想念火島的時候，就握著石門碎片吧。')]);
+        }
+        var gotShard = child.preview ? !replay : store.fireGetShard(child.id);
+        if (gotShard || !skip) {
+          V.left(null); V.right(null);
+          await stageCard(V, '<img class="f6-shard" src="' + B6.shard + '" alt="" draggable="false"><h2>' + (gotShard ? '得到 🪨 古老石門碎片' : '🪨 古老石門碎片') + '</h2><p class="muted small">' + (gotShard ? '放進背包了（紀念品）' : '石門碎片已經在背包裡了') + '</p>', '收下', 'f6-shard-card');
+        }
+        if (!skip) {
+          await talk([line(ig('sorry', true), '謝謝奧提斯爺爺，我會好好珍惜。'), line(me, '謝謝爺爺！我會一直帶在身上。'), line(mis('Worried'), '伊格尼，你說到做到。去吧，去看看你的火星。')]);
+          // B｜登上火箭
+          await talk([line(ig('sorry', true), '謝謝大家。一開始我只想著火箭，傷害了大家。'), line(ig('calm', true), '你願意和我一起坐火箭，飛去火星嗎？'), line(me, '好！我們一起出發！')]);
+          await V.bg(B6.control, 600);
+          await talk([line(lolo('Happy'), '那我來當發射指揮官！我會在控制中心看著你們。')]);
+          await V.bg(B6.cockpit, 600);
+          await talk([narr('（伊格尼和我坐進火箭，扣好安全帶；洛洛戴上耳機）')]);
+        }
+        V.el.querySelector('#f6-hud').hidden = false; V.right(null); V.left(null);
+        await V.bg(B6.control, skip ? 0 : 600);
+        stand = false;
+        await talk([radio('這裡是控制中心！開始發射許可確認！')]);
+        await goNoGo(V, talk);
+        await talk([radio('全部 GO！發射許可：通過！')]);
+        await V.bg(B6.cockpit, 500);
+        stand = true;
+        await talk([line(ig('calm', true), '準備好了嗎？讓我們一起開始倒數！')]);
+        stand = false; V.right(null);
+        await V.bg(B6.console, 500);
+        await launchButton(V);
+        await talk([radio('自動發射程序啟動！最後十秒——大家一起數！')]);
+        // C-1｜最後 10 秒（每秒一個鏡頭）
+        var SHOT = [B6.liftoff, B6.low, B6.white, B6.ignite, B6.cockpit, B6.cockpit, B6.water, B6.water, B6.wide, B6.wide, B6.console];
+        V.el.classList.add('counting');
+        for (var n = 10; n >= 0; n--) {
+          V.bg(SHOT[n]);
+          scene.classList.toggle('push', n === 8 || n === 6);
+          V.el.setAttribute('data-count', n);
+          clock.textContent = 'T−00:00:' + pad2(n);
+          big.hidden = false; big.classList.toggle('red', n <= 3);
+          big.querySelector('b').textContent = n === 0 ? '升空！' : n;
+          big.querySelector('small').hidden = n === 0;
+          big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+          V.say('📻 洛洛：「' + (n === 0 ? '三、二、一——升空！' : COUNT_SAY[n] + '！') + '」');
+          beep(1, n <= 3 ? 1760 : 1320);
+          if (n === 3) rumble(0.5, 0.6); else if (n === 2) rumble(0.8, 0.6); else if (n === 1) rumble(1, 0.5);
+          if (n === 4 || n === 1 || n === 0) V.shake();
+          if (n === 2 && !A.reduceMotion) V.flash();
+          await tick(1000);
+        }
+        big.hidden = true; V.say(''); scene.classList.remove('push');
+        // C-2｜升空之後：T＋時鐘、高度、速度一直變大
+        var tPlus = 0;
+        teleTimer = setInterval(function () {
+          tPlus += 0.25;
+          var s = Math.floor(tPlus), alt = tPlus * tPlus * 0.06, spd = Math.round(tPlus * 95);
+          clock.textContent = 'T＋00:' + pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
+          tele.textContent = '高度 ' + alt.toFixed(1) + ' 公里・速度 ' + spd + ' 公里/時';
+        }, 250);
+        rumble(0.7, 2);
+        await V.bg(B6.far, 600);
+        if (!skip) {
+          await talk([radio('LIFTOFF！火箭成功升空！'), radio('火箭已經離開發射塔！'), line(ig('calm', true), '震動好大……沒問題，一切正常！'), radio('通過最用力的那一段，火箭很穩！'),
+            line(ig('calm', true), '出發——飛向火星！')]);
+          rumble(0.3, 2);
+          await V.bg(B6.wide, 600);
+          await talk([narr('（地面上，大家用力揮手，咚咚開心地跳起來）')]);
+          await V.bg(B6.cockpit, 600);
+          await talk([line(ig('calm', true), '有夢想很好，可是照顧別人也一樣重要。'), line(me, '冷靜下來、大家一起合作，就做得到！')]);
+          V.play.innerHTML = '<div class="f6-nav" data-testid="f6-nav"><b>導航螢幕</b><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M20 100 Q100 20 180 30" class="f6-route"></path>' +
+            '<g class="f6-arrow" transform="translate(112 52) rotate(-38)"><path d="M-10 -6 L10 0 L-10 6 Z"></path></g></svg></div>';
+          await talk([narr('（座艙的導航螢幕上，火箭的小箭頭好像偏了一點點）'), line(ig('calm', true), '咦？航線好像有一點點偏……應該沒關係吧？')]);
+          V.play.innerHTML = '';
+          rumble(0.15, 2);
+          await V.bg(B6.sky, 900);
+          await talk([narr('（火箭穿過雲層，越飛越遠……）')]);
+        } else { await tick(1500); rumble(0.15, 1.5); await V.bg(B6.sky, 900); await tick(1500); }
+        rumble(0, 1.5);
+        clearInterval(teleTimer); teleTimer = 0;
+        V.right(null); V.left(null);
+        await stageCard(V, '<h2>🚀 火箭會飛到哪裡呢？</h2><p class="muted small">（待續）</p>', '繼續', 'f6-tbc');
+        ev = child.preview ? { clear: { first: !replay, next: '金島', island: 'fire' } } : store.finishFireLaunch(child.id);
+      } finally { clearInterval(teleTimer); rumble(0, 0.3); V.close(); }
+      await fireClearCard(child, ev);
+    }
+    /** 火島通關卡片（沿用三座島共用的通關卡） */
+    function fireClearCard(child, ev) {
+      return new Promise(function (resolve) {
+        var el = document.createElement('div');
+        el.className = 'clear-screen'; el.id = 'clear-screen';
+        el.innerHTML = '<div class="confetti" aria-hidden="true">' + new Array(25).join('<i></i>') + '</div>' +
+          A.islandCard({ testid: 'fire-end-card', badge: A.BADGE_IMG.fireClear1, title: '火島冒險完成！', quote: '「火箭飛上天了，<br>大家一起合作，就做得到！」',
+            first: ev.clear.first, chest: 1, chestName: '神祕寶箱', ach: '火島通關', soon: false,
+            next: '下次出發會前往「' + esc(ev.clear.next || '金島') + '」！', ok: 'data-fire-ok' });
+        document.body.appendChild(el);
+        el.querySelector('[data-fire-ok]').onclick = function () {
+          el.remove(); render();
+          if (!child.preview && A.announceAchievements) A.announceAchievements(child.id, ['fireClear1']);   // 卡片已列出「火島通關」，劇場不重複
+          resolve();
+        };
+      });
+    }
+
     /** 無人機遙控器（2026-12-03 第 5 批）：每天 1 局「無人機回收垃圾」，3 分鐘、達到 30 分過關 */
     async function droneGame(child) {
       if (document.getElementById('fire-claw')) return;

@@ -1635,6 +1635,119 @@ async function main() {
     await c.close();
   }
 
+  // ---------- 2026-12-04 火島第 6 批：第 90 格火箭搶修隊（深呼吸、7 回合選人、感測器配對）、第 100 格安全發射（石門碎片、GO／NO GO、保護蓋＋長按、倒數、升空、待續、通關） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpLaunchFast = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire'; s.setPlayerTile(a.id, 90);
+      p.fire.intro = true; p.fire.friend = true; ['otis', 'farm', 'dongdong', 'igniDay1', 'igniDay2', 'igniDay3'].forEach((k) => { p.story[k] = '2026-11-01'; }); p.bag.d12 = 3; s.save(); return a.id; });
+    const log = [];
+    async function say(n, pick) {
+      for (let i = 0; i < n; i++) {
+        await q.waitForSelector('#water-talk [data-talk]', { timeout: 15000 });
+        const t = await q.locator('#water-talk .we-line').innerText();
+        log.push(await q.locator('#water-talk .we-who').innerText() + '：' + t);
+        const btns = q.locator('#water-talk [data-talk]');
+        await (pick != null && i === n - 1 ? btns.nth(pick) : btns.last()).click();
+        await q.waitForFunction((t) => { const el = document.querySelector('#water-talk .we-line'); return !el || el.textContent !== t; }, t, { timeout: 5000 }).catch(() => {});
+      }
+    }
+    async function talkUntil(sel) {
+      for (let i = 0; i < 160; i++) {
+        if (await q.locator(sel).count()) return;
+        if (await q.locator('#water-talk [data-talk]').count()) {
+          if (await q.locator('#water-talk [data-talk]').count() > 1) return;
+          await say(1); continue;
+        }
+        await q.waitForTimeout(150);
+      }
+      throw new Error('等不到 ' + sel);
+    }
+    const shot = async (name) => { if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-b6-' + name + '.png') }); };
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal(await q.locator('.story-guide[data-story="rocketCrew"]').count(), 1, '第 90 格：伊格尼站在格子旁');
+    const stars0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    await q.click('.dice-btn.d12');   // 停在第 90 格：開始搶修（不擲骰）
+    await talkUntil('[data-testid=fc-bubble]'); await shot('crew-breathe');
+    assert.deepEqual(log.slice(0, 2), ['：（大家來到修復區，管子冒著白煙，警示燈一直閃）', '伊格尼：讓開，我自己來！我一個人就能修好！']);
+    for (let i = 0; i < 3; i++) {
+      const b = await q.locator('[data-testid=fc-bubble]').boundingBox();
+      await q.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await q.mouse.down(); await q.waitForTimeout(750); await q.mouse.up(); await q.waitForTimeout(150);
+    }
+    const ANS = { 大管子: 'dd', 冷卻水管: 'mis', 支架: 'rumo', 排氣口: 'lolo', 感測器: 'me', 冷卻槽: 'dd', 新水管: 'rumo' };
+    for (let r = 0; r < 7; r++) {
+      await talkUntil('[data-testid=f6-crew-dd]:not([disabled])');
+      const last = log[log.length - 1], key = Object.keys(ANS).find((k) => last.includes(k));
+      assert.ok(key, '伊格尼在控制室說狀況：' + last);
+      if (r === 0) {
+        await shot('crew-pick');
+        await q.click('[data-testid=f6-crew-mis]');   // 第 2 回合先選錯：提示、再選一次
+        await say(1); assert.equal(log[log.length - 1], '伊格尼：要很大很大的力氣，誰的力氣最大？');
+        await q.waitForSelector('[data-testid=f6-crew-dd]:not([disabled])');
+      }
+      await q.click('[data-testid=f6-crew-' + ANS[key] + ']');
+      if (ANS[key] === 'me') {
+        await talkUntil('[data-testid=f6-sensor]'); await shot('crew-sensor');
+        await q.click('[data-testid=f6-plug-circle]'); await q.click('[data-testid=f6-sock-tri]');
+        assert.match(await q.locator('#fs5-say').innerText(), /形狀不一樣喔/);
+        for (const k of ['circle', 'tri', 'square']) { await q.click('[data-testid=f6-plug-' + k + ']'); await q.click('[data-testid=f6-sock-' + k + ']'); }
+        await q.waitForSelector('[data-testid=f6-sensor]', { state: 'detached', timeout: 5000 });
+      } else if (r === 1) { await q.waitForSelector('#water-talk [data-talk]'); await shot('crew-pose'); }
+    }
+    await talkUntil('[data-testid=f6-crew-card]'); await shot('crew-card');
+    assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'repair_clear', '白煙散掉');
+    assert.equal(log[log.length - 1], '伊格尼：我記得。我每天都會去田裡幫忙，直到修好。');
+    await q.click('#fs5-card-ok');
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.rocketCrew, kid, { timeout: 10000 });
+    await q.waitForFunction(() => !document.getElementById('fire-s5') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
+    assert.deepEqual(await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [s.getStarBalance(cid), !!p.fire.crew, s.fireRestToday(cid)]; }, kid), [stars0 + 3, false, false], '⭐3；選錯過一次不拿成就；不是劇情日');
+    // 第 100 格
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 100); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    const chest0 = await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.giftMysteryChest || 0, kid);
+    await q.click('.dice-btn.d12');
+    await talkUntil('[data-testid=f6-shard-card]'); await shot('shard');
+    assert.ok(log.includes('奧提斯：想念火島的時候，就握著石門碎片吧。'));
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.stoneShard, kid), 1, '收下古老石門碎片');
+    await q.click('#fs5-card-ok');
+    await talkUntil('[data-testid=f6-go-0]:not([disabled])'); await shot('go');
+    assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'mission_control');
+    assert.equal(log[log.length - 1], '洛洛（無線電）：天氣組？');
+    for (let i = 0; i < 5; i++) {
+      await talkUntil('[data-testid=f6-go-' + i + ']:not([disabled])');
+      await q.locator('[data-testid=f6-go-' + i + ']').dispatchEvent('click');
+    }
+    await talkUntil('[data-testid=f6-lid]'); await shot('console');
+    assert.ok(log.includes('伊格尼：火箭一切正常——GO！'));
+    assert.ok(log.includes('洛洛（無線電）：全部 GO！發射許可：通過！'));
+    await q.locator('[data-testid=f6-lid]').dispatchEvent('click');
+    await q.waitForSelector('[data-testid=f6-fire]:not([hidden])');
+    const fb = await q.locator('[data-testid=f6-fire]').boundingBox();
+    await q.mouse.move(fb.x + fb.width / 2, fb.y + fb.height / 2);
+    await q.mouse.down(); await q.waitForTimeout(40); await q.mouse.up();
+    assert.match(await q.locator('#fs5-say').innerText(), /要一直按住喔/);
+    await q.mouse.down(); await q.waitForTimeout(400); await q.mouse.up();
+    await talkUntil('[data-testid=f6-nav]'); await shot('nav');
+    assert.ok(log.includes('洛洛（無線電）：自動發射程序啟動！最後十秒——大家一起數！'));
+    assert.ok(log.includes('洛洛（無線電）：LIFTOFF！火箭成功升空！'));
+    assert.match(await q.locator('#f6-clock').innerText(), /^T＋/);
+    await talkUntil('[data-testid=f6-tbc]'); await shot('tbc');
+    assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'rocket_sky');
+    await q.click('#fs5-card-ok');
+    await q.waitForSelector('[data-testid=fire-end-card]'); await shot('clear');
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [!!p.story.launch, p.fire.launched, (p.islandClears || {}).fire, p.bag.stoneShard]; }, kid), [true, true, 1, 1]);
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.giftMysteryChest || 0, kid), chest0 + 1, '第一次通關：神祕寶箱 ×1');
+    assert.match(await q.locator('[data-testid=fire-end-card]').innerText(), /下次出發會前往「金島」/);
+    await q.click('[data-fire-ok]');
+    await q.waitForFunction(() => !document.getElementById('clear-screen') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
+    console.log('✔ 火島第 6 批：第 90 格深呼吸 3 次、7 回合選人（選錯提示）、感測器配對、白煙散掉 ⭐3；第 100 格石門碎片、GO／NO GO 5 組、保護蓋＋長按（放開提示）、倒數升空、導航螢幕、待續、通關寶箱');
+    await c.close();
+  }
+
   // ---------- 2026-12-01 家長回報：火島走到地圖最後幾格時，先在這張地圖說完沿路短句，再換下一張 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });

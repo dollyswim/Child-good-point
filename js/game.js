@@ -938,6 +938,8 @@
     } else if (tile.type === 'end') {
       if (p.island === 'water' && !p.story.blanket) {   // 水島：第 100 格先幫萊莫找到寶貝，才算通關（finishWaterBoss）
         ev.waterBoss = true; ev.title = '🚪 萊莫的家'; ev.text = '門裡好像有人在翻箱倒櫃……「我的寶貝跑去哪裡了？」';
+      } else if (p.island === 'fire' && !p.story.launch) {   // 2026-12-04 火島：第 100 格先安全發射火箭，才算通關（finishFireLaunch）
+        ev.fireLaunch = true; ev.title = '🚀 火箭發射台'; ev.text = '火箭修好了，大家都在發射台前等你！';
       } else this._clearIsland(childId, ev);
     }
     return ev;
@@ -1089,6 +1091,13 @@
   ];
   if (BOARDS.fire || flagRoot.__cgpFireOpen) ACHIEVEMENTS.push.apply(ACHIEVEMENTS, LAVA_ACH);
   // 2026-11-30 火島第 3 批：第 55 格向岩石巨怪道歉、取名「咚咚」（火島開放後才出現）
+  // 2026-12-04 火島第 6 批：火島通關、火島小英雄、火箭搶修隊（放在金島／水島通關那一排之後）
+  if (BOARDS.fire || flagRoot.__cgpFireOpen) ACHIEVEMENTS.splice(ACHIEVEMENTS.findIndex(function (a) { return a.id === (waterOn ? 'waterHero' : 'woodHero'); }) + 1, 0,
+    { id: 'fireClear1', cat: 'adventure', icon: '🌋', name: '火島通關', desc: '走完火島 100 格，看到火箭升空', check: function (s, c) { return (s.getPlayer(c).islandClears.fire || 0) >= 1; } },
+    { id: 'fireHero', cat: 'adventure', icon: '🔥', name: '火島小英雄', desc: '完成火島全部主線：奧提斯的門縫、受損的農田、石頭村莊、伊格尼和火箭三天、火箭搶修隊、安全發射', check: function (s, c) {
+      var p = s.getPlayer(c);
+      return storiesOf('fire').every(function (k) { return !!p.story[k]; }); } },
+    { id: 'rocketCrew', cat: 'adventure', icon: '🛠️', name: '火箭搶修隊', desc: '第 90 格火箭搶修隊：每件事都一次就交給對的人', check: function (s, c) { return !!s.getPlayer(c).fire.crew; } });
   if (BOARDS.fire || flagRoot.__cgpFireOpen) ACHIEVEMENTS.push({ id: 'dongdongFriend', cat: 'adventure', icon: '🪨', name: '咚咚的朋友', desc: '在火山峭壁向岩石巨怪道歉，幫牠取名「咚咚」', check: function (s, c) { return !!s.getPlayer(c).fire.friend; } });
   /** 「抓住星星」單局最多抓到幾顆 */
   /** 落葉找松果單局最佳成績：key＝caught（找到的松果）或 squirrels（翻到的松鼠）；含封存結轉 */
@@ -1711,7 +1720,10 @@
     igniDay1: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 1 天）', gate: true },
     // 2026-12-03 火島第 5 批（docs/fire/BATCH5_STORYBOARD.md）：第 2 天（C 火山隧道快車、D 廣場道歉、E 冷卻故障、F 祖傳石門）、第 3 天（G 穿過石門回基地）
     igniDay2: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 2 天）', gate: true },
-    igniDay3: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 3 天）', gate: true }
+    igniDay3: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 3 天）', gate: true },
+    // 2026-12-04 火島第 6 批（docs/fire/BATCH6_STORYBOARD.md）：第 90 格火箭搶修隊（走到就停、不算劇情日）、第 100 格安全發射（完成才通關）
+    rocketCrew: { island: 'fire', tile: 90, name: '火箭搶修隊', gate: true },
+    launch: { island: 'fire', tile: 100, name: '安全發射', gate: true }
   };
   /** 某座島的劇情代號（依 STORIES 的順序） */
   function storiesOf(island) { return Object.keys(STORIES).filter(function (k) { return STORIES[k].island === island; }); }
@@ -1750,7 +1762,7 @@
       storiesOf(p.island).forEach(function (id) { delete p.story[id]; });
       if (p.island === 'gold') { p.maxReached = p.pos || 0; p.towerIntro = false; }   // 能源塔看「走到過第幾格」，一起歸零才會再沒電
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
-      if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80 };
+      if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
       if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
@@ -2074,6 +2086,42 @@
     var p = this.getPlayer(childId);
     this.completeStory(childId, 'blanket');
     p.water.bossStage = 0;
+    var ev = { tile: p.pos, type: 'end', title: '', text: '', stars: 0, items: {}, extraPath: [], backPath: [] };
+    this._clearIsland(childId, ev);
+    this.save();
+    return ev;
+  };
+  /**
+   * 2026-12-04 火島第 6 批：第 90 格火箭搶修隊完成（⭐3；第 2～8 回合都一次選對 → 成就「火箭搶修隊」）。
+   * @param {boolean} perfect 第 2～8 回合都一次就選對
+   * @returns {boolean} 第一次完成（有給星星）
+   */
+  Store.prototype.finishRocketCrew = function (childId, perfect) {
+    this._requirePlay(childId);
+    if (this.waterTaskHere(childId) !== 'rocketCrew') throw new Error('現在不在火箭搶修隊');
+    var p = this.getPlayer(childId);
+    if (perfect) p.fire.crew = true;
+    var first = this.completeStory(childId, 'rocketCrew');
+    this.save();
+    return first;
+  };
+  /** 第 100 格奧提斯送的古老石門碎片（紀念品，沒有使用功能；已經有了就不再給）@returns {boolean} 這次有給 */
+  Store.prototype.fireGetShard = function (childId) {
+    var p = this.getPlayer(childId);
+    if (p.island !== 'fire' || p.bag.stoneShard > 0) return false;
+    p.bag.stoneShard = 1;
+    this._logItem(childId, 'grant', 'stoneShard', 1, '劇情', '第 100 格：奧提斯爺爺送的古老石門碎片');
+    this.save();
+    return true;
+  };
+  /** 第 100 格：火箭升空 → 完成關卡（⭐3）並通關（第一次 1 個神祕寶箱，之後 10 星；下一擲回金島） */
+  Store.prototype.finishFireLaunch = function (childId) {
+    this._requirePlay(childId);
+    if (this.waterTaskHere(childId) !== 'launch') throw new Error('現在不在火箭發射台');
+    var p = this.getPlayer(childId);
+    this.fireGetShard(childId);   // 保險：中途離開沒拿到也補給
+    p.fire.launched = true;
+    this.completeStory(childId, 'launch');
     var ev = { tile: p.pos, type: 'end', title: '', text: '', stars: 0, items: {}, extraPath: [], backPath: [] };
     this._clearIsland(childId, ev);
     this.save();

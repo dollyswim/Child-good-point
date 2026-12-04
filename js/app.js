@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.04-333';
+  var APP_VERSION = '2026.12.04-334';
   var store;
   try {
     store = new CGP.Store();
@@ -1235,7 +1235,10 @@
         igniDay1: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '有人在忙', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '前面的大房間好像有人在忙……走到第 80 格看看！' },
         // 2026-12-03 第 5 批：第 80 格第 2、3 天（同一格；伊格尼在基地等你）
         igniDay2: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼準備好下山道歉了，點我出發！' },
-        igniDay3: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm.webp', iw: 640, ih: 640, w: 90 }, hint: '祖傳石門充好能量了，點我出發！' }
+        igniDay3: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm.webp', iw: 640, ih: 640, w: 90 }, hint: '祖傳石門充好能量了，點我出發！' },
+        // 2026-12-04 第 6 批：第 90 格修復區（伊格尼在冒白煙的機器旁）、第 100 格發射台（洛洛在等大家）
+        rocketCrew: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '修復區冒著白煙……走到第 90 格看看！' },
+        launch: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 90 }, hint: '火箭準備好了！走到第 100 格發射台！' }
       }
     }
   };
@@ -1996,7 +1999,8 @@
   // ---------- 火島劇情在 js/fire.js（2026-11-29 第 1、2 批）----------
   var FIRE = window.CGPFire({
     store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages, partyPanel: partyPanel, announceAchievements: announceAchievements, soundOn: soundOn,
-    get reduceMotion() { return reduceMotion; }
+    islandCard: islandCard,   // 2026-12-04 第 100 格通關卡
+    get reduceMotion() { return reduceMotion; }, get BADGE_IMG() { return BADGE_IMG; }
   });
   // ---------- 火島小遊戲「熔岩跳跳路」在 js/lava.js（2026-11-22）----------
   var LAVA = window.CGPLava({ store: store, h: h, toast: toast, render: render, charIdOf: charIdOf, talkPortrait: talkPortrait, defaultChar: GAME.DEFAULT_CHARACTER, lavaStars: GAME.LAVA_STARS });
@@ -2500,6 +2504,7 @@
     if (clearEv && clearEv.clear.island === 'wood') { await woodEnding(child, clearEv); return; }   // 木島：樹洞溜滑梯結局
     if (clearEv && clearEv.clear.island === 'water') { await waterEnding(child, clearEv); return; }   // 水島（第二輪以後直接通關）：小白鯨送回岸
     if (ev && ev.waterBoss) return;   // 水島第 100 格：萊莫的任務已在上面演出
+    if (ev && ev.fireLaunch) return;   // 2026-12-04 火島第 100 格：發射與通關已在上面演出（fire.js）
     if (clearEv) { await mapFireworks(); showClear(child, clearEv); return; }
     var mgEv = ev && ev.minigame ? ev : (ev && ev.then && ev.then.minigame ? ev.then : null);
     if (mgEv) { openMinigame(childId, head + '・停在第 ' + store.getPlayer(childId).pos + ' 格'); return; }
@@ -2650,7 +2655,8 @@
     .forEach(function (id) { BADGE_IMG[id] = 'images/badges/badge_' + id + '.webp'; });
   BADGE_IMG.woodClear1 = 'images/badges/badge_woodClear1v2.webp';
   ['waterHero', 'fish20', 'fish90'].forEach(function (id) { BADGE_IMG[id] = 'images/badges/badge_' + id + '.webp'; });   // 2026-11-19 家長 Gemini 圖（去外圍白底、256×256）；水島圖不放進 SHELL
-  BADGE_IMG.dongdongFriend = 'images/badges/badge_dongdongFriend.webp';   // 2026-11-30 火島第 3 批（家長 Gemini 圖，去外圍白底）；火島圖不放 SHELL
+  BADGE_IMG.dongdongFriend = 'images/badges/badge_dongdongFriend.webp';
+  ['fireClear1', 'fireHero', 'rocketCrew'].forEach(function (id) { BADGE_IMG[id] = 'images/badges/badge_' + id + '.webp'; });   // 2026-12-04 火島第 6 批（家長圖，只去外圍白底）；火島圖不放 SHELL   // 2026-11-30 火島第 3 批（家長 Gemini 圖，去外圍白底）；火島圖不放 SHELL
   ['lavaEasy', 'lavaHard', 'lavaKing'].forEach(function (id) { BADGE_IMG[id] = 'images/badges/badge_' + id + '.webp'; });   // 2026-11-24 熔岩跳跳路三關徽章（家長 Gemini 圖，紫框；火島開放後才出現，不放 SHELL）
   BADGE_IMG.waterClear1 = 'images/badges/badge_waterClear1.webp';   // 2026-11-17 家長提供（沉船＋小白鯨＋星星旗）；水島圖不放進 SHELL，第一次用到才下載   // 2026-11-13 換上家長提供的專屬圖（換檔名讓圖片快取立刻生效）
   /** 主徽章挑選：越高階／越稀有分數越高（只影響演出，不影響成就條件） */
@@ -3729,6 +3735,7 @@
     if (bag.goldenKey) btn('goldenKey', 'item-info', '黃金鑰匙', '×' + bag.goldenKey + '・開神祕寶箱', false);
     if (player.island === 'fire' && bag.droneRemote) { var ds = store.droneState(child.id); btn('droneRemote', 'use-drone', '無人機遙控器', ds.open ? '還沒玩完・接著玩' : ds.left ? '回收垃圾・玩一局' : '遙控器充電中，明天再來', !st.canPlay || st.pending || st.picking || (!ds.left && !ds.open)); }   // 2026-12-03 第 5 批
     if (player.island === 'fire' && bag.droneRide) btn('droneRide', 'pick-drone', '無人機載我', '×' + bag.droneRide + '・往前 1～3 格', busy || store.fireRestToday(child.id));
+    if (bag.stoneShard) btn('stoneShard', 'item-info', '古老石門碎片', '紀念品', false);   // 2026-12-04 火島第 6 批：奧提斯送的（沒有使用功能）
     if (player.island === 'fire' && player.fire && player.fire.block) btn('blackBlock', 'item-info', '奇怪的黑塊', '×3・故事物品', false);   // 2026-11-29 火島第 30 格撿到
     var games = st.quota.games ? '<p class="medal-on">🎮 再來 3 次：今天還有 ' + st.quota.rolls + ' 次擲骰、' + st.quota.games + ' 次小遊戲</p>' : '';
     return games + (list.length ? '<section class="item-bar" data-testid="item-bar"><h3 class="item-bar-title">🎒 背包道具</h3>' + list.join('') + '</section>' : '');
@@ -3737,6 +3744,7 @@
     shield: '🛡️ 防護罩：停在命運格抽到「往回退」或「路障」時會自動用掉 1 個：擋住往回退；推開路障還能前進 1 格。不用手動使用。',
     rerollTicket: '🎲 命運重骰券：擲骰後會先問你要不要重擲；重擲以新的點數為準，同一次只能用 1 張。',
     airplane: '✈️ 呼叫專機：可以直接飛到其他島嶼的入口，其他島嶼開放後才能使用。',
+    stoneShard: '🪨 古老石門碎片：這塊古老的碎片看起來很神祕……奧提斯爺爺說，想念火島的時候就握著它。',
     blackBlock: '⬛ 奇怪的黑塊 ×3：在火島受損的農田裡找到的。邊緣平平的，好像被切過一樣……說不定以後用得到。（故事物品，不能使用）',
     get goldenKey() { return '🔑 黃金鑰匙：打開地圖上撿到的神祕寶箱。累計得分每 +' + store.scalePoints(500) + ' 點送 1 把，星星商店也有賣。'; }   // 2026-11-24 跟著家庭點數尺度
   };
@@ -3787,7 +3795,8 @@
     mysteryChest: { name: '神祕寶箱（要鑰匙）', img: 'images/items/mystery_chest.webp', open: true },
     blackBlock: { name: '奇怪的黑塊', img: 'images/fire/items/black_block.webp', note: '故事物品' },   // 火島第 30 格（不能使用）
     droneRemote: { name: '無人機遙控器', img: 'images/fire/items/drone_remote.webp', note: '只能在火島用・每天 1 次' },   // 2026-12-03 第 5 批
-    droneRide: { name: '無人機載我', img: 'images/fire/items/drone_body.webp', note: '只能在火島用' }
+    droneRide: { name: '無人機載我', img: 'images/fire/items/drone_body.webp', note: '只能在火島用' },
+    stoneShard: { name: '古老石門碎片', img: 'images/fire/items/stone_shard.webp', note: '紀念品' }   // 2026-12-04 火島第 6 批
   };
 
 
