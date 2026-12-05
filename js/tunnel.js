@@ -1178,6 +1178,7 @@
         fall: function () { var it = obs.filter(function (o) { return (o.k === 'crack' || o.k === 'lava') && o.s > S.s; })[0]; if (it) fallInto(it); },
         move: function (d) { input(d); },
         power: function (kind) { power({ kind: kind }); },
+        clearPowers: function () { powers.forEach(function (pw) { pw.got = true; pw.sp.visible = false; }); },   // 測試用：跑道上剩下的道具都拿掉
         get quality() { return quality; }, set quality(v) { quality = Math.max(0, Math.min(2, v)); applyQuality(); },
         get fx() { return Object.assign({ flyY: S.flyY, v: S.v, powersGot: S.powersGot }, S.fx); }
       };

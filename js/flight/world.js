@@ -88,11 +88,14 @@ export function createWorld(THREE, scene, route) {
   const riverX = z => lineX(z) + sin(z*.037+1.8)*3.3 + sin(z*.071-.5)*1.45;
   const riverW = z => 3.4 + sin(z*.048)*.72 + sin(z*.087+1)*.29;
   const fields = (x,z) => sin(x*.089+z*.032)*.46 + cos(z*.087-x*.059)*.34 + sin(z*.026+x*.029)*.20;
+  // 大峽谷（2026-12-05 家長照片參考）：第 2 個金環前後一段，兩側高紅岩壁，右壁有瀑布落進藍綠水潭
+  const CANYON0=-96, CANYON1=-196, FALLS_Z=-124;
+  const inCanyon = z => smooth(CANYON0+12,CANYON0-6,z)*smooth(CANYON1-12,CANYON1+6,z);
   function ground(x,z) {
     const d = Math.abs(x-riverX(z))-riverW(z);
-    const n = fields(x,z);
+    const n = fields(x,z), flat = 1-.75*inCanyon(z);   // 峽谷谷底比較平，山坡交給岩壁
     return -.46 + smooth(-1.35,.65,d)*.93 + smooth(.15,3.4,d)*(.83+n*.58)
-      + smooth(3,19,d)*(3.4+2.5*n) + smooth(15,42,d)*(8.5+7*n)
+      + flat*(smooth(3,19,d)*(3.4+2.5*n) + smooth(15,42,d)*(8.5+7*n))
       + smooth(38,79,d)*(8+8*n);
   }
   function coloredMesh(name,positions,indices,colors,group=root, uv, material) {
@@ -306,15 +309,16 @@ export function createWorld(THREE, scene, route) {
       const pz=z+between(-1.8,1.8);
       const x=center+side*(w+between(4.4,19.9));
       const distance=Math.abs(x-lineX(pz));
-      const cliff=side===1 && (Math.abs(pz+50)<8 || Math.abs(pz+140)<12);   // 瀑布岩壁那一段不種
+      const cliff=side===1 && Math.abs(pz-FALLS_Z)<9;   // 瀑布水潭那一段不種
       if(distance>7.7 && !(Math.abs(pz+14)<5 && side===1) && !cliff) {
-        if(random()<.63) tree(x,pz,between(4.3,8.7),random()<.20);
+        const small=1-.4*inCanyon(pz);   // 峽谷裡的仙人掌矮一點，岩壁顯得更高
+        if(random()<.63) tree(x,pz,between(4.3,8.7)*small,random()<.20);
         else if(random()<.35) juniper(x,pz,between(1.8,3));
         else bush(x,pz,between(1.2,2.3),choose(leafColors));
       }
       if(random()<.63 && !cliff) {
         const xx=center+side*(w+between(19,37));
-        tree(xx,pz,between(6.5,11.0),random()<.39);
+        if(!(inCanyon(pz)>.2 && Math.abs(xx-lineX(pz))>20)) tree(xx,pz,between(6.5,11.0)*(1-.4*inCanyon(pz)),random()<.39);   // 峽谷裡岩壁會擋住
       }
       if(random()<.47) {
         const xx=center+side*(w+between(.7,4.4));
@@ -361,7 +365,32 @@ export function createWorld(THREE, scene, route) {
     place('pebble',rockBands[(start+3)%rockBands.length],x,top,z,r*.82,r*.42,r*.78*sq,0,ry);
   }
   for(let z=40;z>-405;z-=14) {
-    for(const side of [-1,1]) butte(lineX(z)+side*between(40,105),z+between(-4,4),between(18,36));
+    for(const side of [-1,1]) {
+      const bx=lineX(z)+side*between(40,105), bz=z+between(-4,4), bh=between(18,36);
+      if(inCanyon(bz)<.05) butte(bx,bz,bh);
+    }
+  }
+  // 峽谷岩壁：每 5 公尺一段，三層往後退的直壁（有直紋的岩柱並排）＋中間的斜坡平台，最上層顏色比較淡
+  // 岩壁離航線 26 公尺以上（金環、隧道判定都不變），兩端逐漸變矮接回原本的山坡
+  const wallTiers=[['#a9503a','#b85c3e','#9c4a34'],['#c06a46','#cd7a50','#b8623f'],['#d9a27a','#e0b08a','#cf9670']];
+  const wallFace=(z,side)=>lineX(z)+side*(27+2.2*sin(z*.13+side)+1.4*sin(z*.31));
+  for(let z=CANYON0+8;z>=CANYON1-8;z-=4.6){
+    const k=inCanyon(z); if(k<.05) continue;
+    for(const side of [-1,1]){
+      const fx=wallFace(z,side), g=ground(fx,z)-1.5, top=g+k*between(64,74);   // 家長：峽谷要比仙人掌高很多
+      const t1=g+(top-g)*between(.34,.42), t2=g+(top-g)*between(.72,.8);
+      // 山腳的斜坡（碎石坡）＋小灌木
+      if(!(side===1 && Math.abs(z-FALLS_Z)<7)) place('round','#b8653f',fx-side*1.5,g,z,6.5,3+k*3,4.2,0,between(-.3,.3));   // 瀑布水潭那裡不放
+      if(random()<.6) place('pebble',choose(juniperColors),fx-side*between(4,6),ground(fx-side*5,z)+.6,z+between(-2,2),.9,.7,.9,0,random()*tau);
+      const tiers=[[fx+side*3,g,t1,5.2,0],[fx+side*7.5,t1-1.2,t2,5.6,1],[fx+side*12,t2-1.2,top,5.8,2]];
+      for(const [x,b,t,r,i] of tiers){
+        if(t-b<.6) continue;
+        place('rib',choose(wallTiers[i]),x,(b+t)/2,z+between(-.6,.6),r,t-b,r*between(.9,1.1),0,random()*tau,0);
+        // 每層上方的岩層平台（深綠杜松點綴）
+        place('pebble',choose(wallTiers[Math.min(2,i+1)]),x-side*2.4,t,z,3.4,.9,3.1,0,random()*tau);
+        if(i<2 && random()<.55) place('pebble',choose(juniperColors),x-side*between(2.6,4),t+.7,z+between(-1.5,1.5),1,.8,1,0,random()*tau);
+      }
+    }
   }
   // Crowned with overlapping clay shingles, each cottage has a circular window and timber door.
   function cottage(x,z,s,roof) {
@@ -459,63 +488,42 @@ export function createWorld(THREE, scene, route) {
     }
   });
   const fallsMat=new THREE.MeshLambertMaterial({map:fallsTexture,side:THREE.DoubleSide});
-  // 2026-12-05 家長照片參考重做：一整面層層疊疊的紅岩壁（正面迎著飛來的方向），崖頂缺口流出瀑布，
-  // 直直落進水潭，再流成小溪進大河；崖頂後面有小溪，看得出水從上面的台地流過來。岩壁離河邊遠一點，不擋飛機。
-  function waterfall(z,size) {
-    const S=size, nx=riverX(z)+riverW(z)+4*S, base=ground(nx,z)-.2, H=8*S, top=base+H, face=z-2*S;
-    const bands=['#b9603f','#c46e48','#d08055','#a9573a','#c87850'];
-    const layers=Math.max(5,Math.round(H/(1.05*S)));
-    // 岩壁後面的實心岩體（從上面、側面看不會有洞）
-    place('round','#b35434',nx+4.6*S,base+H*.42,face-4.6*S,8.6*S,H*.62,4.6*S);
-    // 一層一層的岩層（圓圓扁扁、前後錯開），缺口在 lx=0
-    for(let k=0;k<layers;k++){
-      const y=base+(k+.5)*H/layers, shift=Math.floor(random()*bands.length);
-      for(let lx=-2.6*S;lx<=12.2*S;lx+=between(1.7,2.4)*S){
-        const notch=Math.abs(lx)<1.35*S;
-        if(notch && k===layers-1) continue;   // 崖頂缺口
-        const back=notch?-1.5*S:between(-.45,.35)*S-(k>layers*.6?between(0,.5)*S:0);
-        place('pebble',bands[(k+shift+Math.floor(lx/S+3))%bands.length],nx+lx,y,face-1.5*S+back,
-          between(1.35,1.8)*S,.62*S*H/(layers*1.05*S),2*S,between(-.06,.06),between(-.2,.2),between(-.05,.05));
-      }
-    }
-    // 崖頂台地（兩邊）＋小灌木、仙人掌
-    for(const [lx,w] of [[-2.4*S,1.6*S],[5.5*S,6*S]]){
-      place('pebble','#c46e48',nx+lx,top-.15*S,face-3.4*S,w,.45*S,3.6*S,0,between(-.1,.1));
-      for(let i=0;i<3;i++) bush(nx+lx+between(-.6,.6)*w,face-between(1.5,5)*S,between(.5,.9)*S,choose(leafColors));
-    }
-    for(let i=0;i<4;i++) {   // 岩層邊上的小灌木
-      const lx=between(2,11)*S, y=base+Math.floor(between(1,layers))*H/layers;
-      place('pebble',choose(juniperColors),nx+lx,y+.35*S,face+.15*S,.45*S,.35*S,.4*S,0,random()*tau);
-    }
-    // 水：崖頂小溪 → 缺口邊緣 → 直直落下（越往下越寬）
+  // 峽谷瀑布（2026-12-05 家長照片參考）：從右邊岩壁中上層的缺口直直落下，越往下越寬，
+  // 落進岩壁腳下的大水潭（藍綠色、白色水花），水潭再流成小溪進大河。水源在峽谷上方的高地。
+  function canyonFalls(z) {
+    const fx=wallFace(z,1), g=ground(fx,z)-1.5, lip=g+46, face=fx-2.6, W=7.5;
+    // 缺口後面的深色凹槽、兩邊的綠色青苔
+    place('rib','#7d3a2a',fx+.5,(g+lip)/2+1,z,2.4,lip-g+2,2.6,0,0,0);
+    for(const s of [-1,1]) for(let i=0;i<5;i++)
+      place('pebble',choose(['#5f8a4d','#6f9a55','#4f7a45']),face+.9,g+2+i*4.2+between(-1,1),z+s*(W*.5+between(.3,1.2)),.45,1.1,.5,0,random()*tau);
+    // 水：缺口上方一小段平流 → 邊緣 → 直直落下
     const pos=[],uv=[],idx=[],cols=6;
-    const rows=[[top+.06*S,face-6*S,.55],[top+.06*S,face-3.2*S,.62],[top+.05*S,face-1.25*S,.7],[top-.12*S,face-.75*S,.74],
-      [top-.6*S,face-.55*S,.78],[base+H*.6,face-.45*S,.86],[base+H*.3,face-.4*S,.94],[base+.35*S,face-.3*S,1.02]];
+    const rows=[[lip+.5,fx+5,.5],[lip+.3,fx+1.5,.56],[lip+.1,face+.4,.62],[lip-1.4,face-.2,.68],
+      [g+30,face-.45,.78],[g+15,face-.55,.92],[g+2.2,face-.7,1.08],[g+.5,face-.75,1.15]];
     let v=0;
-    rows.forEach(([y,zz,w],k)=>{
-      if(k) v+=Math.hypot(y-rows[k-1][0],zz-rows[k-1][1])/(2*S);
-      for(let j=0;j<=cols;j++){ const u=j/cols; pos.push(nx+(u-.5)*2*S*w,y,zz+Math.sin(u*PI)*.05*S); uv.push(u*1.4,v); }
+    rows.forEach(([y,xx,w],k)=>{
+      if(k) v+=Math.hypot(y-rows[k-1][0],xx-rows[k-1][1])/(2*W*.6);
+      for(let j=0;j<=cols;j++){ const u=j/cols; pos.push(xx-Math.sin(u*PI)*.15,y,z+(u-.5)*W*w); uv.push(u*1.6,v); }
     });
-    for(let k=0;k<rows.length-1;k++) for(let j=0;j<cols;j++){ const a=k*(cols+1)+j; idx.push(a,a+1,a+cols+1,a+1,a+cols+2,a+cols+1); }
-    coloredMesh('Waterfall sheet',pos,idx,null,chunk(z).group,uv,fallsMat);
-    // 水潭＋水花
-    const poolZ=face+1.1*S, poolY=base+.22*S;
-    place('round','#94d5c9',nx,poolY,poolZ,2.5*S,.16*S,1.6*S);
-    for(let j=0;j<13;j++){
-      const xx=nx+between(-1.3,1.3)*S, zz=face+between(.1,.9)*S;
-      place('bead',choose(['#d9f3de','#b8e5d8','#e8f6e1']),xx,poolY+.12*S,zz,between(.25,.5)*S,between(.14,.3)*S,between(.2,.4)*S);
-    }
+    for(let k=0;k<rows.length-1;k++) for(let j=0;j<cols;j++){ const a=k*(cols+1)+j; idx.push(a,a+cols+1,a+1,a+1,a+cols+1,a+cols+2); }
+    coloredMesh('Canyon waterfall',pos,idx,null,chunk(z).group,uv,fallsMat);
+    // 大水潭＋水花＋潭邊的大石頭
+    const px=face-5.5, py=Math.max(ground(px,z),g+.6)+.12;
+    place('round','#7fd0c8',px,py,z,6.2,.18,6.8);
+    place('round','#d4f1ea',face-1.4,py+.2,z,2.6,.6,W*.62);
+    for(let j=0;j<22;j++) place('bead',choose(['#e8f8f0','#d4f1ea','#ffffff']),face-between(.4,3.2),py+between(.3,1),z+between(-1,1)*W*.6,between(.5,.9),between(.35,.7),between(.5,.8));
+    for(let j=0;j<7;j++){ const a=between(.6,5.6); place('pebble',choose(['#b86a48','#9c5a3c','#c98a62']),px+Math.cos(a)*6.6,py,z+Math.sin(a)*7,between(.6,1.3),between(.4,.8),between(.6,1.2),0,random()*tau); }
     // 水潭流進大河的小溪
-    const spos=[],suv=[],sidx=[],sx0=nx-.8*S,sz0=poolZ+.6*S,sx1=riverX(z+2.5*S)+riverW(z+2.5*S)*.6,sz1=z+2.5*S;
-    for(let k=0;k<=8;k++){
-      const t=k/8, cx=sx0+(sx1-sx0)*t, cz=sz0+(sz1-sz0)*t+Math.sin(t*PI)*.8*S, w=.5*S*(1-.3*t);
-      const cy=Math.max(ground(cx,cz)+.1,.16);
-      spos.push(cx-.35*w,cy,cz-w,cx+.35*w,cy,cz+w); suv.push(0,t*3,1,t*3);
+    const spos=[],suv=[],sidx=[],sx0=px-5.5,sz0=z+1.5,sx1=riverX(z+5)+riverW(z+5)*.5,sz1=z+5;
+    for(let k=0;k<=10;k++){
+      const t=k/10, cx=sx0+(sx1-sx0)*t, cz=sz0+(sz1-sz0)*t+Math.sin(t*PI)*1.6, w=1.3*(1-.35*t);
+      const cy=Math.max(ground(cx,cz)+.12,.16);
+      spos.push(cx,cy,cz-w,cx,cy,cz+w); suv.push(0,t*4,1,t*4);
     }
-    for(let k=0;k<8;k++){ const a=k*2; sidx.push(a,a+1,a+2,a+1,a+3,a+2); }
-    coloredMesh('Waterfall creek',spos,sidx,null,chunk(z).group,suv,fallsMat);
+    for(let k=0;k<10;k++){ const a=k*2; sidx.push(a,a+1,a+2,a+1,a+3,a+2); }
+    coloredMesh('Canyon creek',spos,sidx,null,chunk(z).group,suv,fallsMat);
   }
-  waterfall(-46,1.15); waterfall(-135,1.80);
+  canyonFalls(FALLS_Z);
 
   // Form a single precomputed mesh from rails, repeated arches, and concentric entrance bands.
   const railPos=[],railNormal=[],railColor=[],railIdx=[];
@@ -604,6 +612,7 @@ export function createWorld(THREE, scene, route) {
   for(let z=12;z>=-413;z-=21) {
     const x=lineX(z)+choose([-1,1])*between(15,66),y=between(23,39);
     const s=between(1.1,2.1);
+    if(inCanyon(z)>.05) continue;   // 峽谷裡的雲會卡進岩壁
     for(let i=0;i<4;i++){
       const r=(i===1?2.9:between(1.3,2.3))*s;
       place('round','#fff4ea',x+(i-1.5)*2.18*s,y+(i===1?.65:0)*s,z+sin(i*2)*.32*s,r*1.20,r*.66,r*.77,.06,i);

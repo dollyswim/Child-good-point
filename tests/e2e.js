@@ -1028,7 +1028,7 @@ async function main() {
     assert.match(await q.locator('.tg-hud img[alt=神祕寶箱]').getAttribute('src'), /mystery_chest/);
     await q.click('[data-start]');
     // 道具（2026-12-02）：防護罩 3 秒內撞到不扣愛心、HUD 倒數；飛起來會升空；加速變快
-    await q.evaluate(() => { window.__tunnelDebug.power('shield'); });
+    await q.evaluate(() => { window.__tunnelDebug.clearPowers(); window.__tunnelDebug.power('shield'); });   // 先清掉跑道上的道具，等效果消失時車子才不會又吃到（2026-12-05 偶發失敗）
     const h0 = await q.locator('.tg-hearts i:not(.lost)').count();
     await q.evaluate(() => { window.__tunnelDebug.hit(); });
     assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), h0, '防護罩：撞到不扣愛心');
