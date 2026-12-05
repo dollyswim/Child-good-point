@@ -1090,7 +1090,8 @@ async function main() {
     assert.equal(st, 'flying');
     assert.match(await q.locator('#flight-game [data-f=stage]').innerText(), /紅土高原/);
     await q.click('#flight-game [data-f=pause]');
-    await q.waitForSelector('#flight-game [data-f=modal]:not([hidden])');
+    await q.waitForSelector('#flight-game [data-f=mActs] button:has-text("繼續飛")');   // 外層 modal 沒有尺寸，等裡面的按鈕
+    assert.equal(await q.evaluate(() => window.__cgpFlight.state()), 'paused');
     assert.equal(await q.locator('#flight-game [data-f=mActs] button:has-text("匯出紀錄")').count(), 0, '一般模式沒有匯出紀錄');
     await q.click('#flight-game [data-f=mActs] button:has-text("離開")');
     await q.waitForFunction(() => !document.getElementById('flight-game') && location.hash === '#home');
