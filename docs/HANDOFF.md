@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-05｜App 版本 `2026.12.05-340`｜Service Worker 快取 `cgp-shell-v350`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-05｜App 版本 `2026.12.05-341`｜Service Worker 快取 `cgp-shell-v351`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v350`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.05-340`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v351`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.05-341`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 199 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,11 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-05：飛行瀑布水源＋往下流、給星與空中寶箱（版本 2026.12.05-341）
+- 瀑布（`world.js` 的 `waterfall`）：家長說水源不明、水往上流。貼圖捲動方向改成往下（`fallsTexture.offset.y=1-…`）；加上段瀑布：從航線外側前方的高山（寬底座＋高岩柱＋土丘）山縫衝下來，接到原本的崖頂再落下，兩旁零星岩石。
+- 給星（家長定）：👑 王者挑戰版 0／1／2／3 環 → **1／3／5／8** 星＋空中**神祕寶箱** 1 個；一般挑戰版 → **1／2／4／6** 星＋空中**一般寶箱** 1 個；主線任務版照劇情給星、不放寶箱。`GAME.FLIGHT_STARS`、`flightStars(passed, mode)`。
+- 空中寶箱（`flight.js` 的 `course.chest`）：在彩虹隧道出口（.93）和第 3 環（1.0）之間的 .965、航線右邊 4.6 公尺（小孩難度 4.2）、高 1.3 公尺，不在航線上；飛機中心離寶箱 2 公尺內就拿到（toast＋叮聲）。家長選「第 3 環前」：去拿寶箱可能來不及回到第 3 環（比較難）；模擬確認兩種難度都來得及。拿寶箱時不跳偏離提示。寶箱圖和隧道快車同一套（`images/chest.webp`、`images/fire/tunnel/mystery_chest.webp`）。結果帶 `chestKind`、`chest`（0／1）；錯過第 3 環重試時已拿到的寶箱保留。正式接小遊戲時只在 `outcome==='completed'` 才發。
 
 ### 2026-12-05：飛行場景照家長照片重做（版本 2026.12.05-340）
 - 家長回饋：紅色山壁像房子、仙人掌頂端像大球；提供紅砂岩、仙人掌實景照片。家長選：仙人掌三種都有、尖塔岩群＋綠點坡地、少量加深綠樹。

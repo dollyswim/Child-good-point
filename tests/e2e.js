@@ -1093,7 +1093,7 @@ async function main() {
     for (let i = 0; i < 60 && st !== 'flying'; i++) { st = await q.evaluate(() => window.__cgpFlight.state()); if (st !== 'flying') await q.waitForTimeout(200); }
     assert.equal(st, 'flying');
     assert.match(await q.locator('#flight-game [data-f=stage]').innerText(), /紅土高原/);
-    assert.deepEqual(await q.evaluate(() => { const x = window.__cgpFlight.snapshot(); return [x.mode, x.level, x.assist]; }), ['king', 'adult', false]);
+    assert.deepEqual(await q.evaluate(() => { const x = window.__cgpFlight.snapshot(); return [x.mode, x.level, x.assist, x.chestKind, x.chest]; }), ['king', 'adult', false, 'mystery', 0], '王者挑戰版：空中神祕寶箱（還沒拿）');
     await q.click('#flight-game [data-f=pause]');
     await q.waitForSelector('#flight-game [data-f=mActs] button:has-text("繼續飛")');   // 外層 modal 沒有尺寸，等裡面的按鈕
     assert.equal(await q.evaluate(() => window.__cgpFlight.state()), 'paused');

@@ -16,10 +16,13 @@ const STAGES = ['紅土高原', '峽谷瀑布', '彩虹隧道'];
 // 三種模式，名稱比照火山隧道快車（2026-12-05 家長：統一）
 // 主線任務版＝小孩版難度＋阿翔遠端遙控；一般挑戰版＝小孩版難度；王者挑戰版＝大人版難度（原型）
 export const MODES = Object.freeze({
-  story: Object.freeze({name: '主線任務版', level: 'kid', assist: true}),
-  challenge: Object.freeze({name: '一般挑戰版', level: 'kid', assist: false}),
-  king: Object.freeze({name: '👑 王者挑戰版', level: 'adult', assist: false})
+  story: Object.freeze({name: '主線任務版', level: 'kid', assist: true, chest: null}),
+  challenge: Object.freeze({name: '一般挑戰版', level: 'kid', assist: false, chest: 'chest'}),
+  king: Object.freeze({name: '👑 王者挑戰版', level: 'adult', assist: false, chest: 'mystery'})
 });
+// 空中寶箱圖（和火山隧道快車同一套）
+const CHEST_IMG = {chest: 'images/chest.webp', mystery: 'images/fire/tunnel/mystery_chest.webp'};
+const CHEST_NAME = {chest: '一般寶箱', mystery: '神祕寶箱'};
 const clamp = THREE.MathUtils.clamp;
 let opened = null;   // 同一時間只開一個
 
@@ -132,12 +135,25 @@ function gateModel(scene, g, idx, shared) {
   scene.add(group); return group;
 }
 
+// 空中寶箱：面向鏡頭的寶箱圖（拿到前才顯示）
+function chestSprite(scene, course, kind) {
+  if (!kind) return null;
+  const tex = new THREE.TextureLoader().load(CHEST_IMG[kind]);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true, depthWrite: false}));
+  sprite.scale.set(2.4, 2.4, 1);
+  sprite.position.set(course.chest.x, course.chest.y, course.chest.z);
+  sprite.visible = false;
+  scene.add(sprite);
+  return sprite;
+}
+
 /**
  * 開啟飛行關卡。
  * @param {{test?:boolean, replay?:boolean, title?:string, mode?:'story'|'challenge'|'king', modes?:string[], sound?:boolean}} opts
  *   test：顯示 FPS 面板與匯出紀錄；replay：通關後可以「再飛一次」；mode：開始畫面預設選哪個模式；
  *   modes：開始畫面可以選哪些模式（預設三個都有；只有一個就不顯示選擇）；sound：偏離提示音。
- * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, passed:number, retries:number, elapsed:number, mode:string, level:'kid'|'adult', assists:number, sessionId:string|null, error?:string}>}
+ * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, passed:number, retries:number, elapsed:number, mode:string, level:'kid'|'adult', assists:number, chestKind:'chest'|'mystery'|null, chest:0|1, sessionId:string|null, error?:string}>}
  */
 export function open(opts = {}) {
   if (opened) return opened;
@@ -238,7 +254,7 @@ function run(opts, done) {
       loadMs: 0, pixelRatio: ratio, renderWidth: 0, renderHeight: 0,
       dprReductions: 0, slowFramesOver50ms: 0, longestFrameMs: 0,
       fullSeconds: 0, secondsAtLeast30Fps: 0, minFramesInFullSecond: null};
-    return {scene, camera, world, aircraft, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODES[mode].assist}), mode, wasAuto: false, lastDrift: null,
+    return {scene, camera, world, aircraft, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODES[mode].assist, chest: MODES[mode].chest}), mode, chestSprite: chestSprite(scene, course, MODES[mode].chest), wasAuto: false, lastDrift: null,
       wallTime: 0, target: new THREE.Vector3(), prev: 0, frameHistogram: new Uint32Array(501),
       secondBucket: 0, bucketFrames: 0, controlsUsed: {touch: 0, mouse: 0, pen: 0, keyboard: 0},
       pathHistory: [], sampleTime: 0, sampleFrames: 0, slowWindows: 0, cooldown: 0, toastUntil: 0, stage: -1,
@@ -301,6 +317,12 @@ function run(opts, done) {
     s.rings.forEach((ring, i) => { ring.visible = i === f.passed; });
     s.lights.forEach((mesh, i) => { mesh.visible = i === f.passed; });
     s.world.update(f.elapsed, p); s.aircraft.update(f.elapsed);
+    if (s.chestSprite) {
+      const c = f.course.chest;
+      s.chestSprite.visible = !!f.chest && !f.chest.taken && f.passed === 2 && f.progress > .6;
+      s.chestSprite.position.set(c.x, c.y + Math.sin(f.elapsed * 2.4) * .22, c.z);
+      s.chestSprite.material.rotation = Math.sin(f.elapsed * 1.7) * .12;
+    }
   }
   function getGuide(s) {
     if (!s.guidanceCache || s.flight.elapsed - s.guidanceAt >= .1 || s.lastCheckpoint !== s.flight.passed) {
@@ -358,10 +380,10 @@ function run(opts, done) {
     if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; }
   }
   // 輕輕的嘟嘟聲（跟著 App 的音效開關；同一種聲音 1.5 秒內不重複）
-  function beep(freq, secs, times) {
+  function beep(freq, secs, times, always) {
     if (!opts.sound) return;
     try {
-      const now = performance.now(); if (now - lastBeep < 1500) return; lastBeep = now;
+      const now = performance.now(); if (!always && now - lastBeep < 1500) return; lastBeep = now;
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state === 'suspended') audio.resume();
       for (let i = 0; i < times; i++) {
@@ -424,6 +446,8 @@ function run(opts, done) {
     hud(s);
     if (s.flight.status === 'missed') { missed(); return; }
     if (s.flight.status === 'won') { finish(); return; }
+    const chest = s.flight.chest;
+    if (chest && chest.taken && !s.chestToasted) { s.chestToasted = true; toast((chest.kind === 'mystery' ? '✨ 拿到神祕寶箱！' : '🎁 拿到一般寶箱！'), 1.6); beep(880, .1, 3, true); }
     if (s.flight.passed > s.lastCheckpoint) {
       s.lastCheckpoint = s.flight.passed;
       toast('✓ 通過金環 0' + s.flight.passed, 1.45);
@@ -446,10 +470,10 @@ function run(opts, done) {
     const s = session, f = s?.flight;
     const record = f ? {
       elapsed: f.elapsed, progress: f.progress, passed: f.passed, won: f.status === 'won', reason: f.reason, retries: f.retries,
-      mode: s.mode, level: f.course.level, assist: f.assist, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
+      mode: s.mode, level: f.course.level, assist: f.assist, chestKind: f.chest ? f.chest.kind : null, chest: f.chest && f.chest.taken ? 1 : 0, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
       checkpointResults: f.attempts.map(a => ({...a})), stats: statsSnapshot(s), controlsUsed: {...s.controlsUsed},
       surface: {width: innerWidth, height: innerHeight, devicePixelRatio}
-    } : lastRun || {elapsed: 0, progress: 0, passed: 0, won: false, retries: 0, mode, level: MODES[mode].level, assists: 0, stats: {}};
+    } : lastRun || {elapsed: 0, progress: 0, passed: 0, won: false, retries: 0, mode, level: MODES[mode].level, assists: 0, chestKind: MODES[mode].chest, chest: 0, stats: {}};
     return {...record, ...runLog?.fields(state, record), state, rendererAlive: !!s, rafActive: !!frameId};
   }
   function stopLoop() { cancelAnimationFrame(frameId); frameId = 0; }
@@ -490,6 +514,7 @@ function run(opts, done) {
     if (audio) audio.close().catch(() => {});
     done({outcome, won: !!snap.won, passed: snap.passed || 0, retries: snap.retries || 0, elapsed: snap.elapsed || 0,
       mode: snap.mode || mode, level: snap.level || MODES[mode].level, assists: snap.assists || 0,
+      chestKind: MODES[snap.mode || mode].chest, chest: snap.chest || 0,
       sessionId: runLog ? runLog.sessionId : null, error});
   }
   function contextLost(event) {
@@ -607,6 +632,7 @@ function run(opts, done) {
       STAGES.map(name => '<li><span>' + name + '</span><b>✓</b></li>').join('') + '</ul>' +
       '<p>' + MODES[lastRun.mode].name + '・飛了 ' + lastRun.elapsed.toFixed(1) + ' 秒・重試 ' + lastRun.retries + ' 次</p>' +
       (lastRun.assists ? '<p>🧑‍✈️ 阿翔遠端幫忙了 ' + lastRun.assists + ' 次</p>' : '') +
+      (lastRun.chestKind ? '<p>' + (lastRun.chest ? (lastRun.chestKind === 'mystery' ? '✨ ' : '🎁 ') + '拿到空中' + CHEST_NAME[lastRun.chestKind] + '！' : '空中' + CHEST_NAME[lastRun.chestKind] + '這次沒拿到，下次試試看～') + '</p>' : '') +
       (testMode ? '<p>平均 ' + (lastRun.stats.averageFps || 0).toFixed(1) + ' FPS</p>' : '');
     openModal('🎉 飛行成功！', body, [['done', '完成', true]].concat(opts.replay ? [['replay', '再飛一次', false]] : []).concat(testMode ? [['export', '匯出紀錄', false]] : []));
   }

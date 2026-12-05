@@ -3218,12 +3218,34 @@ test('金島小英雄改成 4 個任務（2026-11-19）：已經拿到的成就�
   assert.ok(s2.data.achievements[a.id].goldHero, '舊的徽章還在');
 });
 
-test('土島飛行學院（2026-12-05 草案）：王者挑戰版 0／2／5／8 星、一般挑戰版 0／2／4／6 星，超出範圍取最近值', () => {
-  assert.deepEqual(G.FLIGHT_STARS, { king: [0, 2, 5, 8], challenge: [0, 2, 4, 6] });
-  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'king')), [0, 2, 5, 8]);
-  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'challenge')), [0, 2, 4, 6]);
+test('土島飛行學院（2026-12-05 家長）：王者挑戰版 1／3／5／8 星、一般挑戰版 1／2／4／6 星，超出範圍取最近值', () => {
+  assert.deepEqual(G.FLIGHT_STARS, { king: [1, 3, 5, 8], challenge: [1, 2, 4, 6] });
+  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'king')), [1, 3, 5, 8]);
+  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'challenge')), [1, 2, 4, 6]);
   assert.equal(G.flightStars(3), 6, '沒寫模式當一般挑戰版');
-  assert.equal(G.flightStars(-1, 'king'), 0); assert.equal(G.flightStars(9, 'king'), 8); assert.equal(G.flightStars(undefined, 'challenge'), 0);
+  assert.equal(G.flightStars(-1, 'king'), 1); assert.equal(G.flightStars(9, 'king'), 8); assert.equal(G.flightStars(undefined, 'challenge'), 1);
+});
+
+test('土島飛行學院：空中寶箱在隧道出口到第 3 環之間、不在航線上；飛過去才拿得到，拿完還趕得上第 3 環', async () => {
+  const F = await import('../js/flight/flight.js');
+  for (const level of ['kid', 'adult']) {
+    const course = F.makeCourse(level), c = course.chest, line = course.point(c.at);
+    assert.ok(c.at > .93 && c.at < 1, '隧道出口（.93）和第 3 環（1）之間');
+    assert.ok(Math.hypot(c.x - line.x, c.y - line.y) > c.reach + 2, '不在航線上');
+    const fly = (chase) => {
+      const f = F.createFlight(course, { chest: 'chest' });
+      for (let i = 0; i < 3600 && f.status === 'flying'; i++) {
+        let t = F.guidance(f).target;
+        if (chase && !f.chest.taken && f.passed === 2 && f.progress > .9) t = c;
+        F.stepFlight(f, 1 / 60, Math.max(-1, Math.min(1, (Math.atan2(t.x - f.position.x, Math.max(.1, f.position.z - t.z)) - f.heading) * 3)), Math.max(-1, Math.min(1, (t.y - f.position.y) * .6)));
+      }
+      return f;
+    };
+    const plain = fly(false), chased = fly(true);
+    assert.equal(plain.status, 'won'); assert.equal(plain.chest.taken, false, level + '：照航線飛拿不到寶箱');
+    assert.equal(chased.status, 'won', level + '：去拿寶箱也能通關'); assert.equal(chased.chest.taken, true);
+  }
+  assert.equal(F.createFlight(F.makeCourse('kid')).chest, null, '沒指定就沒有寶箱（主線任務版）');
 });
 
 test('土島飛行學院：大人版航線＝原型；小孩版放寬；任務版阿翔遙控（模擬飛行）', async () => {

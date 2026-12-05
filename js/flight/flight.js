@@ -8,12 +8,15 @@ const LENGTH=300, SPEED=11.0, TURN_RATE=.60, CLIMB_RATE=5.1;
 const TURN_DEAD_ZONE=.05;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const LEVELS=Object.freeze({
-  adult:Object.freeze({id:'adult',name:'大人版',swing:1,radius:4.5,tunnelMargin:1,hint:false,severe:Infinity}),
+  adult:Object.freeze({id:'adult',name:'大人版',swing:1,radius:4.5,tunnelMargin:1,hint:false,severe:Infinity,chestOff:4.6}),
   // 小孩版：航線左右、上下擺動減半；金環半徑 4.5 → 6.5；隧道出界多容許 2 公尺；偏離 2 公尺起提示；偏離 6 公尺算嚴重
-  kid:Object.freeze({id:'kid',name:'小孩版',swing:.5,radius:6.5,tunnelMargin:3,hint:true,hintAt:2,severe:6})
+  kid:Object.freeze({id:'kid',name:'小孩版',swing:.5,radius:6.5,tunnelMargin:3,hint:true,hintAt:2,severe:6,chestOff:4.2})
 });
 const MID_Y=12;   // 縮小上下擺動時的中心高度
 const AUTO_SECONDS=2, AUTO_COOLDOWN=1.2;
+// 空中寶箱（2026-12-05 家長）：彩虹隧道出口和第 3 個金環之間、航線右上方（不在航線上），飛過去碰到才拿得到；
+// 去拿寶箱可能來不及回到第 3 環（比較難）。主線任務版不放寶箱。
+const CHEST_AT=.965, CHEST_UP=1.3, CHEST_REACH=2;
 const knots=[[0,0,11],[.08,2.1,12.1],[.235,14,17.3],[.36,6,14.5],
   [.52,-13,8.6],[.615,-11.2,11.6],[.67,-8,12.6],[.743,6.8,14.5],
   [.805,12.8,15],[.86,5.8,13.5],[.93,-8.2,11],[1,-11,12.2]];
@@ -38,6 +41,7 @@ export function makeCourse(level='adult'){
   const cfg=LEVELS[level]||LEVELS.adult, point=makeCurve(cfg.swing);
   return {level:cfg.id, cfg, point,
     gates:[.235,.52,1].map(at=>({at,...point(at),radius:cfg.radius})),
+    chest:(c=>({at:CHEST_AT,x:c.x+cfg.chestOff,y:c.y+CHEST_UP,z:c.z,reach:CHEST_REACH}))(point(CHEST_AT)),
     tunnelDeparture:buildTunnelCheck(point,cfg.tunnelMargin)};
 }
 const ADULT=makeCourse('adult');
@@ -46,7 +50,8 @@ export const gates=ADULT.gates;
 export function createFlight(course=ADULT,opts={}){
   return {course,assist:!!opts.assist,position:course.point(0),heading:0,bank:0,pitch:0,progress:0,elapsed:0,
     passed:0,attempts:[],retries:0,status:'flying',reason:null,
-    offset:0,drift:null,autopilot:0,autoElapsed:0,assistCooldown:0,assists:0};
+    offset:0,drift:null,autopilot:0,autoElapsed:0,assistCooldown:0,assists:0,
+    chest:opts.chest?{kind:opts.chest,taken:false,takenAt:null}:null};
 }
 export function guidance(f){
   const gate=f.course.gates[Math.min(2,f.passed)];
@@ -74,6 +79,10 @@ function advance(f,dt,x,y){
     const distance=f.course.tunnelDeparture(f);
     if(distance!==null){missed(f,'tunnel',distance);return}
   }
+  const chest=f.chest, spot=f.course.chest;
+  if(chest && !chest.taken && f.passed===2 && Math.hypot(p.x-spot.x,p.y-spot.y,p.z-spot.z)<spot.reach){
+    chest.taken=true; chest.takenAt=f.elapsed;
+  }
   if(start.z>=gate.z && p.z<=gate.z){
     const mix=(start.z-gate.z)/(start.z-p.z);
     const d=Math.hypot(start.x+(p.x-start.x)*mix-gate.x,start.y+(p.y-start.y)*mix-gate.y);
@@ -88,7 +97,8 @@ function watch(f){
   const dx=p.x-line.x, dy=p.y-line.y;
   f.offset=Math.hypot(dx,dy);
   f.drift=null;
-  if(cfg.hint && f.autopilot<=0){
+  const chasing=f.chest && !f.chest.taken && f.passed===2 && f.progress>.9;   // 去拿寶箱時不提示偏離
+  if(cfg.hint && f.autopilot<=0 && !chasing){
     if(Math.abs(dx)>=cfg.hintAt && Math.abs(dx)>=Math.abs(dy)) f.drift=dx>0?'left':'right';
     else if(Math.abs(dy)>=cfg.hintAt) f.drift=dy>0?'down':'up';
   }

@@ -479,6 +479,30 @@ export function createWorld(THREE, scene, route) {
       const a=k*13+j;idx.push(a,a+1,a+13,a+1,a+14,a+13);
     }
     coloredMesh('Waterfall sheet',pos,idx,null,chunk(z).group,uv,fallsMat);
+    // 2026-12-05 家長：水源要來自高山。上段瀑布從航線外側前方的高山山縫往下衝，接到崖頂再落下
+    const L=vec(x-.19*size,top+.12*size,z-1.82*size), S=vec(x+5.2*size,top+10.5*size,z-9.5*size);
+    const flat=vec(L.x-S.x,0,L.z-S.z).normalize(), side=vec(-flat.z,0,flat.x);
+    const upos=[],uuv=[],uidx=[],steps=9;
+    for(let k=0;k<=steps;k++){
+      const t=k/steps, cx=S.x+(L.x-S.x)*t, cz=S.z+(L.z-S.z)*t, cy=L.y+(S.y-L.y)*Math.pow(1-t,1.35);
+      const w=size*(.75+.35*t);   // 越往下越寬
+      for(let j=0;j<=6;j++){
+        const u=j/6, o=(u-.5)*2*w;
+        upos.push(cx+side.x*o,cy+sin(u*PI)*.08*size,cz+side.z*o); uuv.push(u*1.1,(k-steps)*.3);
+      }
+      if(k<steps) for(const sgn of [-1,1]) if((k+(sgn>0?1:0))%2===0) {   // 兩邊零星的岩石河岸
+        const bx=cx+side.x*sgn*w*between(1.25,1.5), bz=cz+side.z*sgn*w*between(1.25,1.5), r=size*between(.45,.7);
+        place('pebble',choose(['#c46e48','#b9603f','#d38758']),bx,cy-r*.5,bz,r*1.3,r*.8,r*1.1,0,random()*tau);
+      }
+    }
+    for(let k=0;k<steps;k++) for(let j=0;j<6;j++){ const a=k*7+j; uidx.push(a,a+1,a+7,a+1,a+8,a+7); }
+    coloredMesh('Upper waterfall',upos,uidx,null,chunk(z).group,uuv,fallsMat);
+    // 水源的高山：寬底座＋高岩柱，山腳一圈土丘
+    const M=S.clone().addScaledVector(flat,-2.4*size), g=ground(M.x,M.z);
+    place('round','#b65a38',M.x,g-size,M.z,size*6,size*5,size*5.5,0,random()*tau);
+    column(M.x,M.z,g,S.y+size*1.5,size*3.4);
+    for(const sgn of [-1,1]) column(M.x+side.x*sgn*size*3.2,M.z+side.z*sgn*size*3.2,g,S.y+size*between(2.5,5),size*between(1.8,2.4));
+    column(M.x-flat.x*size*2.5,M.z-flat.z*size*2.5,g,S.y+size*6.5,size*2.2);
     const poolX=x-size*1.13,poolZ=z+size*1.15,poolY=Math.max(.4,top-size*4.6);
     place('round','#94d5c9',poolX,poolY-.07,poolZ,size*2.25,.16*size,1.46*size);
     for(let j=0;j<13;j++) {
@@ -592,7 +616,7 @@ export function createWorld(THREE, scene, route) {
   }
   function update(t,progress) {
     streamTexture.offset.y=(t*.067)%1;
-    fallsTexture.offset.y=(t*.69)%1;
+    fallsTexture.offset.y=1-(t*.69)%1;   // 2026-12-05 家長：原本看起來往上流 → 改成往下流
     const z=-300*progress;
     for(const c of chunks.values()) c.group.visible=c.z<z+34 && c.z+stretch>z-185;
     tunnel.visible=z<-48 && z>-321;
