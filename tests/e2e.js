@@ -1082,9 +1082,10 @@ async function main() {
     await q.waitForSelector('#flight-game');
     assert.match(await q.locator('#flight-game').innerText(), /土島飛行學院/);
     assert.equal(await q.locator('#flight-game [data-f=diag]:visible').count(), 0, '一般模式不顯示測試面板');
-    assert.equal(await q.locator('#flight-game [data-level=kid]').getAttribute('aria-pressed'), 'true', '預設小孩版');
-    await q.click('#flight-game [data-level=adult]');   // 孩子可以自己選大人版
-    assert.equal(await q.locator('#flight-game [data-level=adult]').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await q.locator('#flight-game [data-mode]').allInnerTexts(), ['主線任務版', '一般挑戰版', '👑 王者挑戰版'], '名稱比照隧道快車');
+    assert.equal(await q.locator('#flight-game [data-mode=story]').getAttribute('aria-pressed'), 'true', '預設主線任務版');
+    await q.click('#flight-game [data-mode=king]');   // 孩子可以自己選王者挑戰版（大人難度）
+    assert.equal(await q.locator('#flight-game [data-mode=king]').getAttribute('aria-pressed'), 'true');
     await q.click('#flight-game button:has-text("不用全螢幕")');
     await q.waitForSelector('#flight-game [data-f=ready]:not([disabled])', { timeout: 30000 });
     await q.click('#flight-game [data-f=ready]');
@@ -1092,7 +1093,7 @@ async function main() {
     for (let i = 0; i < 60 && st !== 'flying'; i++) { st = await q.evaluate(() => window.__cgpFlight.state()); if (st !== 'flying') await q.waitForTimeout(200); }
     assert.equal(st, 'flying');
     assert.match(await q.locator('#flight-game [data-f=stage]').innerText(), /紅土高原/);
-    assert.equal(await q.evaluate(() => window.__cgpFlight.snapshot().level), 'adult');
+    assert.deepEqual(await q.evaluate(() => { const x = window.__cgpFlight.snapshot(); return [x.mode, x.level, x.assist]; }), ['king', 'adult', false]);
     await q.click('#flight-game [data-f=pause]');
     await q.waitForSelector('#flight-game [data-f=mActs] button:has-text("繼續飛")');   // 外層 modal 沒有尺寸，等裡面的按鈕
     assert.equal(await q.evaluate(() => window.__cgpFlight.state()), 'paused');
@@ -1102,17 +1103,16 @@ async function main() {
     assert.equal(await q.locator('canvas').count(), 0, '離開後畫布已移除');
     const after = await q.evaluate(() => localStorage.getItem('cgp-data') || JSON.stringify(Object.keys(localStorage).sort()));
     assert.equal(after, before, '試玩不寫存檔');
-    // 小孩版＋任務版：不碰搖桿 → 先跳偏離提示 → 阿翔遙控拉回 → 交還給孩子
+    // 主線任務版（小孩難度＋阿翔）：不碰搖桿 → 先跳偏離提示 → 阿翔遙控拉回 → 交還給孩子
     await q.goto(url + '#home'); await q.goto(url + '#flight-test');
-    await q.waitForSelector('#flight-game [data-level=kid][aria-pressed=true]');
-    assert.ok(await q.locator('#flight-game [data-f=assistBox]').isChecked(), '試玩預設開阿翔協助');
+    await q.waitForSelector('#flight-game [data-mode=story][aria-pressed=true]');
     await q.click('#flight-game button:has-text("不用全螢幕")');
     await q.waitForSelector('#flight-game [data-f=ready]:not([disabled])', { timeout: 30000 });
     await q.click('#flight-game [data-f=ready]');
     let sawDrift = false, sawAuto = false, handed = false;
     for (let i = 0; i < 150 && !handed; i++) {
-      const sn = await q.evaluate(() => { const x = window.__cgpFlight.snapshot(); return { level: x.level, drift: x.drift, auto: x.autopilot, assists: x.assists, state: x.state }; });
-      assert.equal(sn.level, 'kid');
+      const sn = await q.evaluate(() => { const x = window.__cgpFlight.snapshot(); return { mode: x.mode, level: x.level, drift: x.drift, auto: x.autopilot, assists: x.assists, state: x.state }; });
+      assert.equal(sn.mode + '/' + sn.level, 'story/kid');
       if (sn.drift) { sawDrift = true; assert.equal(await q.locator('#flight-game [data-f=drift]:visible').count(), 1, '偏離提示文字'); }
       if (sn.auto) { sawAuto = true; assert.match(await q.locator('#flight-game [data-f=assist]').innerText(), /阿翔/); }
       if (sawAuto && !sn.auto && sn.state === 'flying') handed = true;
@@ -1124,7 +1124,7 @@ async function main() {
     await q.click('#flight-game [data-f=mActs] button:has-text("離開")');
     await q.waitForFunction(() => !document.getElementById('flight-game'));
     await c.close();
-    console.log('✔ 土島飛行學院試玩：開始畫面選小孩版／大人版、飛行準備、倒數、紅土高原飛行、暫停離開；離開後畫布清掉、不寫存檔；小孩版偏離提示、任務版阿翔遙控拉回再交還');
+    console.log('✔ 土島飛行學院試玩：開始畫面選主線任務版／一般挑戰版／👑 王者挑戰版、飛行準備、倒數、紅土高原飛行、暫停離開；離開後畫布清掉、不寫存檔；主線任務版偏離提示、阿翔遙控拉回再交還');
   }
 
   // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------

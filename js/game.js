@@ -1237,9 +1237,10 @@
   // ---------- 火島《熔岩跳跳路》（2026-11-22 家長草稿；兩關合計一次小遊戲，整場結束才一次給星） ----------
   // 2026-11-24 家長：加第 3 關「熔岩王者路」，星星重分 8／12／15（上限不變）；救援保留前一關（簡易版救援 4）
   // 土島「飛行學院」小遊戲版（2026-12-05 草案，尚未開放）：依難度與穿過的金環數給星
-  // 大人版 0／1／2／3 環 → 0／2／5／8 星；小孩版 → 0／2／4／6 星（孩子可自選，大人版星星較多）
-  var FLIGHT_STARS = { adult: [0, 2, 5, 8], kid: [0, 2, 4, 6] };
-  function flightStars(passed, level) { var n = Math.max(0, Math.min(3, Math.floor(Number(passed) || 0))); return FLIGHT_STARS[level === 'adult' ? 'adult' : 'kid'][n]; }
+  // 名稱比照火山隧道快車：王者挑戰版（大人難度）0／1／2／3 環 → 0／2／5／8 星；一般挑戰版（小孩難度）→ 0／2／4／6 星
+  // 主線任務版是主線關卡（照劇情給星），這裡當一般挑戰版算
+  var FLIGHT_STARS = { king: [0, 2, 5, 8], challenge: [0, 2, 4, 6] };
+  function flightStars(passed, mode) { var n = Math.max(0, Math.min(3, Math.floor(Number(passed) || 0))); return FLIGHT_STARS[mode === 'king' ? 'king' : 'challenge'][n]; }
   var LAVA_STARS = { easyRescue: 3, easyClear: 5, hardRescue: 5, hardClear: 7, kingRescue: 7, kingClear: 8 };   // 2026-11-25 家長：原 4／8／8／12／12／15
   var LAVA_STAGES = ['easy', 'hard', 'king'];
   /**

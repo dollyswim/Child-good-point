@@ -3218,12 +3218,12 @@ test('金島小英雄改成 4 個任務（2026-11-19）：已經拿到的成就�
   assert.ok(s2.data.achievements[a.id].goldHero, '舊的徽章還在');
 });
 
-test('土島飛行學院（2026-12-05 草案）：大人版 0／2／5／8 星、小孩版 0／2／4／6 星，超出範圍取最近值', () => {
-  assert.deepEqual(G.FLIGHT_STARS, { adult: [0, 2, 5, 8], kid: [0, 2, 4, 6] });
-  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'adult')), [0, 2, 5, 8]);
-  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'kid')), [0, 2, 4, 6]);
-  assert.equal(G.flightStars(3), 6, '沒寫難度當小孩版');
-  assert.equal(G.flightStars(-1, 'adult'), 0); assert.equal(G.flightStars(9, 'adult'), 8); assert.equal(G.flightStars(undefined, 'kid'), 0);
+test('土島飛行學院（2026-12-05 草案）：王者挑戰版 0／2／5／8 星、一般挑戰版 0／2／4／6 星，超出範圍取最近值', () => {
+  assert.deepEqual(G.FLIGHT_STARS, { king: [0, 2, 5, 8], challenge: [0, 2, 4, 6] });
+  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'king')), [0, 2, 5, 8]);
+  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'challenge')), [0, 2, 4, 6]);
+  assert.equal(G.flightStars(3), 6, '沒寫模式當一般挑戰版');
+  assert.equal(G.flightStars(-1, 'king'), 0); assert.equal(G.flightStars(9, 'king'), 8); assert.equal(G.flightStars(undefined, 'challenge'), 0);
 });
 
 test('土島飛行學院：大人版航線＝原型；小孩版放寬；任務版阿翔遙控（模擬飛行）', async () => {

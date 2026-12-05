@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.05-338';
+  var APP_VERSION = '2026.12.05-339';
   var store;
   try {
     store = new CGP.Store();
@@ -285,9 +285,9 @@
     if (r.name === 'claw-test' && !document.getElementById('fire-claw')) FIRE.clawGame(null).then(function () { toast('🚁 8 塊碎片都回收了！（試玩，不會存檔）', 'pos'); location.replace('#home'); render(); });
     if (r.name === 'flight-test' && !document.getElementById('flight-game')) {
       import(new URL('js/flight/game.js', document.baseURI).href).then(function (m) {
-        return m.open({ test: /[?&]test=1/.test(location.search), replay: true, assistChoice: true, sound: soundOn() });
+        return m.open({ test: /[?&]test=1/.test(location.search), replay: true, sound: soundOn() });
       }).then(function (res) {
-        if (res && res.outcome === 'completed') toast('🛩️ ' + (res.level === 'adult' ? '大人版' : '小孩版') + '穿過 ' + res.passed + ' 個金環' + (res.assists ? '（阿翔幫忙 ' + res.assists + ' 次）' : '') + '：小遊戲版會得到 ⭐' + GAME.flightStars(res.passed, res.level) + '（試玩，不會存檔）', 'pos');
+        if (res && res.outcome === 'completed') toast('🛩️ ' + ({ story: '主線任務版', challenge: '一般挑戰版', king: '👑 王者挑戰版' }[res.mode] || '') + '穿過 ' + res.passed + ' 個金環' + (res.assists ? '（阿翔幫忙 ' + res.assists + ' 次）' : '') + (res.mode === 'story' ? '（試玩，不會存檔）' : '：小遊戲會得到 ⭐' + GAME.flightStars(res.passed, res.mode) + '（試玩，不會存檔）'), 'pos');
         else if (res && res.outcome === 'error') toast('飛行學院打不開：' + (res.error || '請換瀏覽器再試'), 'neg');
         location.replace('#home'); render();
       }, function (err) { toast('飛行學院載入失敗：' + (err && err.message || err), 'neg'); location.replace('#home'); render(); });
