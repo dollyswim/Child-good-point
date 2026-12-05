@@ -3218,6 +3218,12 @@ test('金島小英雄改成 4 個任務（2026-11-19）：已經拿到的成就�
   assert.ok(s2.data.achievements[a.id].goldHero, '舊的徽章還在');
 });
 
+test('土島飛行學院（2026-12-05 草案）：穿過 0／1／2／3 個金環 → 0／2／5／8 星，超出範圍取最近值', () => {
+  assert.deepEqual(G.FLIGHT_STARS, [0, 2, 5, 8]);
+  assert.deepEqual([0, 1, 2, 3].map(G.flightStars), [0, 2, 5, 8]);
+  assert.equal(G.flightStars(-1), 0); assert.equal(G.flightStars(9), 8); assert.equal(G.flightStars(undefined), 0);
+});
+
 test('火島《熔岩跳跳路》（2026-11-24 三關）：六種結果 3／5／5／7／7／8 星（2026-11-25 原 4／8／8／12／12／15）；只結算一次；三關只算一次小遊戲；中途保留成績；下一關要先正常過前一關；三關成就', () => {
   const { store, a } = p3Store();
   assert.equal(G.minigameOf('fire', () => 0.5), 'lava');

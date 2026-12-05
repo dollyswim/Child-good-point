@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f4e9">
+  <meta name="description" content="駕駛奶油黃小飛機，在木島的森林、瀑布與彩虹之間完成三站試飛。">
+  <title>木島飛行學院 V0.3 · 手動飛行挑戰</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232d5647'/%3E%3Cpath d='M5 14l9-1 2-8 2 8 9 1v2l-9 2-1 7-1 2-1-2-1-7-9-2z' fill='%23ffdb85'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./ui.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true" focusable="false">
+    <symbol id="wingmark" viewBox="0 0 72 47">
+      <g fill="currentColor">
+        <path d="M1 10h21l8 7-3 2H12c-5 0-8-4-11-9Zm8 12h17l2 4-5 2h-5c-4 0-7-3-9-6Zm10 9h10l3 3-2 2h-3c-3 0-6-2-8-5ZM71 10H50l-8 7 3 2h15c5 0 8-4 11-9ZM63 22H46l-2 4 5 2h5c4 0 7-3 9-6Zm-10 9H43l-3 3 2 2h3c3 0 6-2 8-5Z"/>
+        <circle cx="36" cy="23" r="14.6"/>
+      </g>
+      <circle cx="36" cy="23" r="11.5" fill="none" stroke="#f4f2dd" stroke-width="1"/>
+      <path d="M36.1 21c-.9-3.2-1-6 .3-8.4 2.8 1.8 4.4 6.6 1.3 9.6 3.4-.4 6.4.7 7.7 3.1-2.9 1.9-7.1 1.4-9-1.9-.6 3.3-2.7 6.1-5.2 6.6-1-3.2 1.4-7.3 4.9-7.8Z" fill="#f5e5b2"/>
+      <circle cx="36.4" cy="22.7" r="2" fill="#efb857"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M9.4 9a2.8 2.8 0 0 1 5.5.7c0 2.1-2.9 2.5-2.9 4.4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3.8H3.8V8m12-4.2h4.4V8m0 8v4.2H16m-8 0H3.8V16"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24"><path d="M3.5 17.5h17M4 14l4.5-4 3.6 2.4L19 5"/><circle cx="19" cy="5" r="1"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.6 3.6c0-1.3.7-2.4 1.4-2.4s1.4 1.1 1.4 2.4l.5 4.9 6.7 4.3v2l-6.9-2.1-.4 5.5 2.3 2v1.2L12 20.3l-3.6 1.1v-1.2l2.3-2-.4-5.5-6.9 2.1v-2l6.7-4.3z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.7v5.7l3.4 1.9"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11s-7-6-7-11a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2.2L21 3v15l-6 2.1-6-2.2L3 20zM9 3v14.9M15 5.2v14.9"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="3.2" d="M8.1 5.5v13m7.8-13v13"/></symbol>
+    <symbol id="forest" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill="#e5ecd9"/>
+      <circle cx="48" cy="16" r="6" fill="#f4ce75"/>
+      <path d="M0 48q14-15 30-8t34-1v16H0" fill="#c7d8b0"/><path d="M0 52q19-12 36-5t28-2v13H0" fill="#aec39b"/>
+      <g fill="#826341"><rect x="16.4" y="37" width="3" height="13" rx="1"/><rect x="32" y="32" width="3.5" height="17" rx="1"/><rect x="45.5" y="38" width="3" height="11" rx="1"/></g>
+      <path d="m18 18-7.3 12.5h3.2L8 41h20l-5.7-10.5h3.1Z" fill="#6c9465"/><path d="m33.5 9-9 16h3.6l-7.8 13h4L20 45.7h27L41.8 38h4.3l-7.7-13h3.4Z" fill="#3f7357"/><path d="m33.5 9 .5 36.7h13L41.8 38h4.3l-7.7-13h3.4Z" fill="#527f5d"/><path d="m47 24-6.1 11h2.5L38 44h17l-5.3-9h2.5Z" fill="#86a06a"/>
+      <path d="M9 51q11-5 26-2M39 52l10-1" fill="none" stroke="#829e76" stroke-width="1.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="falls" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill="#dbe9e6"/><circle cx="47" cy="14" r="5.5" fill="#eecb80"/>
+      <path d="M8 26 14 21l17-3 14 4 10 5v10l-9 3 5 7H13l5-9-10-3Z" fill="#9da896"/>
+      <path d="m15 29 6 5-2 12h-8l4-10-5-4Zm29 0-2 10 5 7h7l-5-10 5-5Z" fill="#7f9389"/>
+      <path d="M7 25q3-5 9-4 1-6 8-4 7-5 12 0 8-2 11 4 8-1 10 5l-4 3H10Z" fill="#6f9475"/>
+      <path d="M23 26q5-3 16-.5l-.5 8c-.4 8 2 11 7.5 15-5 5-22 6-29 .5 5-4 7-10 7-17Z" fill="#71b6ba"/>
+      <path d="M29 28c0 11-1 15-4 19m9-20c-.7 9 0 13 2 18" fill="none" stroke="#e1f6ee" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M10 49c5-2 8-2 12-.3 3-4 7-3 10-1 5-4 9-2 12-.2 4-2 8-.5 11 2-6 4-34 8-45-.5Z" fill="#acd8d1"/><path d="M20 54h15m4-2h5" stroke="#68a8aa" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="rainbow" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill="#f1e3da"/><circle cx="46" cy="13" r="4" fill="#f0cf84"/>
+      <g fill="none" stroke-width="4.1"><path d="M10 45C10 10 54 10 54 45" stroke="#d88770"/><path d="M14 45c0-30 36-30 36 0" stroke="#e5ab72"/><path d="M18 45c0-24 28-24 28 0" stroke="#e5ca81"/><path d="M22 45c0-19 20-19 20 0" stroke="#83ac98"/><path d="M26 45c0-13 12-13 12 0" stroke="#81a7b3"/></g>
+      <path d="M6 44c0-4 4-6 7-5 2-4 8-3 9 1 5-1 8 4 5 7H7Zm31 2c-1-4 2-7 6-6 2-4 7-5 10-.5 5-1 8 4 5 7.5H38Z" fill="#fff7e7"/><path d="M8 50h12m23 1h9" stroke="#c4aca3" stroke-width="1.5" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+  <main id="home" class="shell">
+    <header class="mast">
+      <div class="brand">
+        <svg class="brand-mark" aria-hidden="true"><use href="#wingmark"/></svg>
+        <div><div class="brand-name">木島飛行學院</div><span class="brand-en" lang="en">Wood Island Flight Academy</span></div>
+      </div>
+      <nav class="toolbar" aria-label="遊戲設定">
+        <button id="diagBtn" type="button" class="test-button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-graph"/></svg><span>測試模式</span><i class="switch" aria-hidden="true"></i></button>
+        <button id="helpBtn" type="button" class="icon-button" aria-label="操作說明" title="操作說明"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+      </nav>
+    </header>
+    <section class="hero" aria-labelledby="routeTitle">
+      <div class="hero-art" role="img" aria-label="奶油黃小飛機飛過木島森林、河谷瀑布與彩虹"></div>
+      <div class="shade"></div>
+      <svg class="compass" viewBox="0 0 58 69" aria-hidden="true">
+        <text x="29" y="9" text-anchor="middle" fill="currentColor" font-family="Arial" font-size="8" font-weight="700">N</text>
+        <g fill="none" stroke="currentColor"><circle cx="29" cy="38" r="21" stroke-width=".75"/><circle cx="29" cy="38" r="17.5" stroke-width=".55" stroke-dasharray="1 5.8"/><path d="M29 13v6m0 38v6M4 38h6m38 0h6" stroke-width="1"/></g>
+        <path d="m34 23-2.4 17.7-8.9 12.5 2.6-17.6Z" fill="currentColor" fill-opacity=".9"/><path d="m34 23-6 15.4-5.3 14.8 8.9-12.5Z" fill="#375c53" fill-opacity=".75"/>
+      </svg>
+      <div class="hero-copy">
+        <p class="route-id" lang="en"><span></span>Flight training · V0.3</p>
+        <h1 id="routeTitle">森林河谷<br>飛行挑戰</h1>
+        <p class="description">左右轉彎，上下升降。放手後保持航向，依序飛過三座金環即可通關。</p>
+        <div class="hero-stats"><span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>約 30 秒</span><i></i><span><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>3 個檢查點</span></div>
+        <div class="launch-options">
+          <button type="button" id="startBtn" class="launch"><svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg>全螢幕準備起飛</button>
+          <button type="button" id="windowedBtn" class="windowed-launch">一般畫面準備</button>
+        </div>
+      </div>
+      <span class="preview-tag"><i></i>航線預覽</span>
+    </section>
+    <section class="itinerary" aria-labelledby="itineraryTitle">
+      <div class="plan-heading"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><h2 id="itineraryTitle">航線導覽</h2><span class="plan-en" lang="en">Flight plan</span><i></i></div>
+      <ol class="stops">
+        <li><svg class="scene-icon" aria-hidden="true"><use href="#forest"/></svg><div><span lang="en">01 · Forest valley</span><strong>森林與山谷</strong></div></li>
+        <li><svg class="scene-icon" aria-hidden="true"><use href="#falls"/></svg><div><span lang="en">02 · Waterfall</span><strong>河流與瀑布</strong></div></li>
+        <li><svg class="scene-icon" aria-hidden="true"><use href="#rainbow"/></svg><div><span lang="en">03 · Rainbow tunnel</span><strong>彎曲彩虹隧道</strong></div></li>
+      </ol>
+    </section>
+    <footer class="folio"><div class="flight-files"><a href="./test-report.html">查看測試報告</a><button type="button" id="lastExportBtn" hidden>匯出上次飛行紀錄</button></div><span lang="en">Prototype V0.3</span></footer>
+  </main>
+  <section id="game" data-phase="home" hidden aria-label="飛行遊戲">
+    <div id="viewport"></div>
+    <header id="flightHud" class="flight-hud">
+      <div class="stage-indicator"><svg class="icon" aria-hidden="true"><use href="#i-plane"/></svg><strong id="flightStage">森林與山谷</strong></div>
+      <div class="hud-buttons"><button id="gameDiagBtn" type="button" class="game-button" aria-label="測試模式" title="測試模式" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-graph"/></svg></button><button id="pauseBtn" type="button" class="game-button" aria-label="暫停飛行" title="暫停飛行"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button></div>
+      <div class="flight-progress"><span class="track-bed"><span id="flightTrack"></span></span><span id="toast" role="status" aria-live="polite" hidden></span><span id="flightClock">0:00</span><span class="gate-pill"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span id="gateCount">0 / 3</span></span></div>
+      <div class="flight-guide"><div><strong id="guideTitle">檢查點 01</strong><span id="guideRange"></span><small id="retryCount"></small></div><b id="guideInstruction"></b></div>
+      <div id="diag" hidden aria-label="即時效能"></div>
+    </header>
+    <section id="preflight" hidden aria-labelledby="prepTitle">
+      <div class="prep-heading"><svg class="brand-mark" aria-hidden="true"><use href="#wingmark"/></svg><h2 id="prepTitle">飛行準備</h2></div>
+      <p id="fullscreenNote">等畫面上的提示消失，再試試下方搖桿。</p>
+      <ul class="prep-controls">
+        <li><i aria-hidden="true">↔</i><strong>左右拖曳</strong><span>控制方向</span></li>
+        <li><i aria-hidden="true">↕</i><strong>上下拖曳</strong><span>控制高度</span></li>
+        <li><i aria-hidden="true">○</i><strong>放開搖桿</strong><span>機身回平，保持航向</span></li>
+      </ul>
+      <div class="prep-actions"><button type="button" id="prepareReadyBtn" class="launch" disabled>準備好了，開始倒數</button><button type="button" id="prepExitBtn">回到學院</button></div>
+    </section>
+    <div id="practiceFeedback" aria-live="polite" aria-atomic="true">試著拖動搖桿</div>
+    <div id="countdown" role="status" aria-label="起飛倒數" aria-live="assertive" hidden></div>
+    <div id="joy" role="group" aria-label="飛行搖桿，拖曳控制上下左右"><i class="tick north"></i><i class="tick east"></i><i class="tick south"></i><i class="tick west"></i><div id="stick"></div></div>
+  </section>
+  <div id="modal" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <section class="modal-card"><svg class="dialog-mark" aria-hidden="true"><use href="#wingmark"/></svg><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalActions"></div></section>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

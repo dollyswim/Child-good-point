@@ -1,0 +1,70 @@
+{
+  "version": "V0.3",
+  "sourceType": "unpublished-development-snapshot",
+  "gitCommit": null,
+  "deploymentStatus": "no-saved-site-version",
+  "control": "gentle-turn-1",
+  "tunnelRule": "whole-aircraft-plus-margin",
+  "files": [
+    {
+      "path": "dist/aircraft.js",
+      "bytes": 11612,
+      "sha256": "fea9214361402021600e263195207dcf8ed457b44e47596dd00cfb5c0ff09a45"
+    },
+    {
+      "path": "dist/app.js",
+      "bytes": 29174,
+      "sha256": "f163d7bf5d2be42bf33ace44c8fb2ad2001e093052577a99d2a31c640c5e2b32"
+    },
+    {
+      "path": "dist/cover.webp",
+      "bytes": 336408,
+      "sha256": "6fa8895a6808489118e7d0c2ee88284fbe9bd4b897e2bfdac3a1a52a553165bc"
+    },
+    {
+      "path": "dist/flight.js",
+      "bytes": 3253,
+      "sha256": "bb75e0f8b6323de142f558a6842fad1cf85e2551c582e81f3850a96630d4b397"
+    },
+    {
+      "path": "dist/index.html",
+      "bytes": 11693,
+      "sha256": "3ae9becea9c7276908d20e248dbdf74a9842af5a85ff01e9272f7f36879daca7"
+    },
+    {
+      "path": "dist/record.js",
+      "bytes": 5200,
+      "sha256": "0208bd3cbba27d655f9aa4e4633f2047a7122f854998bfc14ec8896102c3a3fc"
+    },
+    {
+      "path": "dist/tunnel.js",
+      "bytes": 4390,
+      "sha256": "fcf6fe0db7be1907fd264c61fec5d99a0521ba6d08f36b9512de66cf181f750a"
+    },
+    {
+      "path": "dist/ui.css",
+      "bytes": 20409,
+      "sha256": "9792f783d9c2c76eb3b57cf80b7806ec2441b97fd36ba4079280ea6beeae86d6"
+    },
+    {
+      "path": "dist/vendor/THREE-LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d"
+    },
+    {
+      "path": "dist/vendor/three.module.min.js",
+      "bytes": 670681,
+      "sha256": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6"
+    },
+    {
+      "path": "dist/world.js",
+      "bytes": 23663,
+      "sha256": "f57285f58e29dbdd983971528e9c444e93c858000c547325557063c75eedd7e2"
+    },
+    {
+      "path": ".openai/hosting.json",
+      "bytes": 106,
+      "sha256": "563ab76dfd45af53c57e7b914f9c45c666c2f2eaa909883006ed791abf7bb98b"
+    }
+  ]
+}

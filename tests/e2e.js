@@ -1070,6 +1070,37 @@ async function main() {
     console.log('✔ 火山隧道快車原型：挑戰版 3 顆愛心、碰撞保護、愛心歸零洛洛最終救援（保底 ⭐1）；主線版沒有愛心、有教學、搖桿停在側邊連續換跑道、往上推住連續跳、跑完冒險成功；王者版、道具（防護罩不扣愛心、飛起來升空、時間到消失）');
   }
 
+  // ---------- 2026-12-05 土島飛行學院試玩（#flight-test）：開始畫面 → 準備 → 倒數 → 飛行 → 暫停離開；離開後畫布、監聽都清掉，不寫存檔 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block' });
+    await c.addInitScript(() => { window.__cgpFlightProbe = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const before = await q.evaluate(() => localStorage.getItem('cgp-data') || JSON.stringify(Object.keys(localStorage).sort()));
+    await q.goto(url + '#flight-test');
+    await q.waitForSelector('#flight-game');
+    assert.match(await q.locator('#flight-game').innerText(), /土島飛行學院/);
+    assert.equal(await q.locator('#flight-game [data-f=diag]:visible').count(), 0, '一般模式不顯示測試面板');
+    await q.click('#flight-game button:has-text("不用全螢幕")');
+    await q.waitForSelector('#flight-game [data-f=ready]:not([disabled])', { timeout: 30000 });
+    await q.click('#flight-game [data-f=ready]');
+    let st = '';
+    for (let i = 0; i < 60 && st !== 'flying'; i++) { st = await q.evaluate(() => window.__cgpFlight.state()); if (st !== 'flying') await q.waitForTimeout(200); }
+    assert.equal(st, 'flying');
+    assert.match(await q.locator('#flight-game [data-f=stage]').innerText(), /紅土高原/);
+    await q.click('#flight-game [data-f=pause]');
+    await q.waitForSelector('#flight-game [data-f=modal]:not([hidden])');
+    assert.equal(await q.locator('#flight-game [data-f=mActs] button:has-text("匯出紀錄")').count(), 0, '一般模式沒有匯出紀錄');
+    await q.click('#flight-game [data-f=mActs] button:has-text("離開")');
+    await q.waitForFunction(() => !document.getElementById('flight-game') && location.hash === '#home');
+    assert.equal(await q.locator('canvas').count(), 0, '離開後畫布已移除');
+    const after = await q.evaluate(() => localStorage.getItem('cgp-data') || JSON.stringify(Object.keys(localStorage).sort()));
+    assert.equal(after, before, '試玩不寫存檔');
+    await c.close();
+    console.log('✔ 土島飛行學院試玩：開始畫面、飛行準備、倒數、紅土高原飛行、暫停離開；離開後畫布清掉、不寫存檔');
+  }
+
   // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });

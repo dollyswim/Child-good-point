@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-05｜App 版本 `2026.12.04-334`｜Service Worker 快取 `cgp-shell-v344`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-05｜App 版本 `2026.12.05-336`｜Service Worker 快取 `cgp-shell-v346`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,8 +15,8 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v344`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.04-334`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
-2. 測試：`npm test`（單元，約 1 秒，目前 198 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v346`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.05-336`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+2. 測試：`npm test`（單元，約 1 秒，目前 199 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
 
@@ -36,6 +36,23 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-05：飛行學院土島版試玩 `#flight-test`（版本 2026.12.05-336）
+- 試玩網址：https://dollyswim.github.io/Child-good-point/#flight-test（加 `?test=1` 顯示 FPS 面板和「匯出紀錄」：https://dollyswim.github.io/Child-good-point/?test=1#flight-test）。**不寫存檔、不給星星、沒有入口**，結束時 toast 顯示「小遊戲版會得到幾顆星」。
+- 程式在 `js/flight/`（ES 模組，App 用動態 `import()` 載入）：
+  - `flight.js`、`tunnel.js`、`aircraft.js`、`record.js`：V0.3 原樣搬入，只在第一行加來源註解（手感、金環、隧道判定都沒改）。
+  - `world.js`：場景改土島：紅土地面＋河邊綠洲、柱狀仙人掌（取代樹）、圓球仙人掌（取代蘑菇）、紅色岩石、遠方紅砂岩平頂台地、紅土牆小屋。航線、金環、隧道位置照原型；裝飾物的亂數次數不同，擺放位置和原型不一樣。
+  - `game.js`：從原型 `app.js` 改寫。`open({test, replay})` 回傳 Promise `{outcome:'completed'|'exited'|'error', won, passed, retries, elapsed, sessionId}`；同時只開一個；關閉時移除所有監聽、釋放 3D 資源。段落名稱「紅土高原、峽谷瀑布、彩虹隧道」。
+- `game.js` 新增 `FLIGHT_STARS=[0,2,5,8]`、`flightStars(passed)`（依穿過的金環數，草案，正式接小遊戲格時再確認）。
+- `sw.js` 的 SHELL 加入 `js/flight/*.js`（Three.js 仍在圖片快取，第一次玩才下載）。
+- 測試：單元 1 項（給星）、E2E 1 項（開始 → 準備 → 倒數 → 飛行 → 暫停離開，畫布清掉、存檔不變）。
+- 還沒做：訓練二（分心事件）、訓練三（長航線）、小遊戲格接上、土島入口；等 V0.3 實機驗收結果再調。
+
+### 2026-12-05：飛行學院 V0.3 原型放進 labs（版本 2026.12.05-335）
+- 家長提供 V0.2、V0.3 原始碼（ZIP）。V0.3 的 `dist/` 原樣放進 `labs/flight-v03/`（說明 `labs/README.md`、原始說明 `labs/flight-v03/README_SOURCE.md`），給端端、波妞實機驗收：https://dollyswim.github.io/Child-good-point/labs/flight-v03/?test=1
+- `sw.js` 的 fetch 對 `/labs/` 直接放行（不快取、不影響 App）；App 程式不讀 labs。
+- 原型的 Three.js 和 App 的 `js/vendor/three-0.160.1.module.min.js` 完全相同（sha256 一樣）。評估見 `docs/earth/EARTH_ISLAND_PLAN.md`（飛行一節）。
+- 家長決定：飛行改寫成 App 模組（比照 `CGPTunnel.open`），先做土島版試玩 `#flight-test`。
 
 ### 2026-12-04：火島第 6 批：第 81～100 格、火箭搶修隊、安全發射、火島通關（版本 2026.12.04-334）
 - 台詞與演出照 `docs/fire/BATCH6_STORYBOARD.md`（家長 2026-12-04 定稿）；美術 25 張＋參考圖見 `docs/fire/ART_BATCH6_PROMPTS.md`（原圖在 `art_inbox/fire/batch6/`）。

@@ -1,0 +1,25 @@
+{
+  "runtime": [
+    {
+      "name": "three",
+      "version": "0.160.0",
+      "url": "https://registry.npmjs.org/three/-/three-0.160.0.tgz",
+      "integrity": "sha512-DLU8lc0zNIPkM7rH5/e1Ks1Z8tWCGRq6g8mPowdDJpw1CFBJMU7UoJjC6PefXW7z//SSl0b2+GCw14LB+uDhng==",
+      "bundledSHA256": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6",
+      "license": "MIT",
+      "requireInstall": false,
+      "browserEntry": "dist/vendor/three.module.min.js",
+      "originalSource": "third_party/three/src/",
+      "readableBundle": "third_party/three/build/three.module.js"
+    }
+  ],
+  "build": {
+    "tool": "Python 3.8+ standard library",
+    "bundledFile": "build.py",
+    "npmInstall": false
+  },
+  "optionalDeveloperChecks": {
+    "runtime": "Node.js 22+",
+    "dependencies": []
+  }
+}
