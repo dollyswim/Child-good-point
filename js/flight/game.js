@@ -66,11 +66,13 @@ const CSS = `
 #flight-game .cgf-levels{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
 #flight-game .cgf-level{min-height:52px;padding:6px 14px;border-radius:16px;border:3px solid #ead3b6;background:#fff;color:#5a3424;font-weight:900;font-size:18px}
 #flight-game .cgf-level[aria-pressed=true]{border-color:#e9a23b;background:#fff1c9}
-#flight-game .cgf-edge{position:absolute;inset:0;pointer-events:none;transition:opacity .2s}
-#flight-game .cgf-edge.left{box-shadow:inset 46px 0 40px -14px #ffd84dcc}
-#flight-game .cgf-edge.right{box-shadow:inset -46px 0 40px -14px #ffd84dcc}
-#flight-game .cgf-edge.up{box-shadow:inset 0 46px 40px -14px #ffd84dcc}
-#flight-game .cgf-edge.down{box-shadow:inset 0 -46px 40px -14px #ffd84dcc}
+#flight-game .cgf-arrow{position:absolute;width:86px;height:86px;margin:-43px 0 0 -43px;pointer-events:none;filter:drop-shadow(0 3px 4px #0006);animation:cgfNudge .7s ease-in-out infinite}
+#flight-game .cgf-arrow svg{width:100%;height:100%;display:block}
+#flight-game .cgf-arrow.right{left:calc(100% - 64px);top:50%;--r:0deg}
+#flight-game .cgf-arrow.left{left:64px;top:50%;--r:180deg}
+#flight-game .cgf-arrow.up{left:50%;top:250px;--r:-90deg}
+#flight-game .cgf-arrow.down{left:50%;top:calc(100% - 280px);--r:90deg}
+@keyframes cgfNudge{0%,100%{transform:rotate(var(--r)) translateX(-6px)}50%{transform:rotate(var(--r)) translateX(8px)}}
 #flight-game .cgf-drift{position:absolute;left:50%;top:44%;transform:translateX(-50%);padding:8px 18px;border-radius:20px;background:#b8741ee6;font-weight:900;font-size:20px;pointer-events:none;white-space:nowrap}
 #flight-game .cgf-assist{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 200px);display:flex;align-items:center;gap:10px;max-width:420px;margin:0 auto;padding:8px 14px;border-radius:18px;background:#2f6f8fe6;font-weight:900;font-size:17px;pointer-events:none}
 #flight-game .cgf-assist img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #fff}
@@ -171,7 +173,7 @@ function run(opts, done) {
     '<div class="cgf-top" hidden><div class="cgf-row"><span class="cgf-pill" data-f="stage"></span><button type="button" class="cgf-pause" data-f="pause" aria-label="暫停">❚❚</button></div>' +
     '<div class="cgf-bar"><span class="cgf-track"><b data-f="track"></b></span><span data-f="clock">00:00</span><span data-f="gates">0 / 3</span></div>' +
     '<div class="cgf-guide" data-f="guide"></div></div>' +
-    '<div class="cgf-edge" data-f="edge" hidden></div>' +
+    '<div class="cgf-arrow" data-f="arrow" hidden><svg viewBox="0 0 100 100"><path d="M14 36h40V14l38 36-38 36V64H14z" fill="#ffd84d" stroke="#7a4a12" stroke-width="6" stroke-linejoin="round"/></svg></div>' +
     '<div class="cgf-drift" data-f="drift" hidden></div>' +
     '<div class="cgf-assist" data-f="assist" hidden><img src="images/gold/pilot2.webp" alt="阿翔"><span data-f="assistText"></span></div>' +
     '<div class="cgf-toast" data-f="toast" hidden></div>' +
@@ -359,14 +361,14 @@ function run(opts, done) {
     driftHud(s);
   }
   // 小孩版：輕微偏離 → 偏離那一側的邊框亮黃光＋「往右一點」＋嘟嘟聲；任務版嚴重偏離 → 阿翔遙控
-  const DRIFT_TEXT = {left: '⬅️ 往左一點', right: '往右一點 ➡️', up: '⬆️ 飛高一點', down: '⬇️ 飛低一點'};
-  const EDGE_SIDE = {left: 'right', right: 'left', up: 'down', down: 'up'};   // 偏到右邊 → 右邊亮（提示往左）
+  const DRIFT_TEXT = {left: '往左一點', right: '往右一點', up: '飛高一點', down: '飛低一點'};
   function driftHud(s) {
     const f = s.flight, auto = f.autopilot > 0, drift = state === 'flying' ? f.drift : null;
     if (drift !== s.lastDrift) {
       s.lastDrift = drift;
-      $('edge').hidden = !drift; $('drift').hidden = !drift;
-      if (drift) { $('edge').className = 'cgf-edge ' + EDGE_SIDE[drift]; $('drift').textContent = DRIFT_TEXT[drift]; beep(660, .12, 2); }
+      $('arrow').hidden = !drift; $('drift').hidden = !drift;
+      if (drift) { $('arrow').className = 'cgf-arrow ' + drift;   // 2026-12-05 家長：邊框黃光怪怪的 → 改成指向要修正方向的大箭頭
+         $('drift').textContent = DRIFT_TEXT[drift]; beep(660, .12, 2); }
     }
     if (auto !== s.wasAuto) {
       s.wasAuto = auto;
@@ -376,7 +378,7 @@ function run(opts, done) {
     if (!auto && s.assistHideAt && f.elapsed > s.assistHideAt) { $('assist').hidden = true; s.assistHideAt = 0; }
   }
   function clearDriftHud(s) {
-    $('edge').hidden = $('drift').hidden = $('assist').hidden = true;
+    $('arrow').hidden = $('drift').hidden = $('assist').hidden = true;
     if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; }
   }
   // 輕輕的嘟嘟聲（跟著 App 的音效開關；同一種聲音 1.5 秒內不重複）
