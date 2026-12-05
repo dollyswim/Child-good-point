@@ -9,8 +9,9 @@ const TURN_DEAD_ZONE=.05;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const LEVELS=Object.freeze({
   adult:Object.freeze({id:'adult',name:'大人版',swing:1,radius:4.5,tunnelMargin:1,hint:false,severe:Infinity,chestOff:4.6}),
-  // 小孩版：航線左右、上下擺動減半；金環半徑 4.5 → 6.5；隧道出界多容許 2 公尺；偏離 2 公尺起提示；偏離 6 公尺算嚴重
-  kid:Object.freeze({id:'kid',name:'小孩版',swing:.5,radius:6.5,tunnelMargin:3,hint:true,hintAt:2,severe:6,chestOff:4.2})
+  // 小孩版：航線左右、上下擺動減半；金環半徑 4.5 → 6.5；隧道出界多容許 2 公尺；
+  // 偏離 3.5 公尺起提示、偏離 8 公尺算嚴重（2026-12-05 家長：原 2／6 太容易跳提示，加大）
+  kid:Object.freeze({id:'kid',name:'小孩版',swing:.5,radius:6.5,tunnelMargin:3,hint:true,hintAt:3.5,severe:8,chestOff:4.2})
 });
 const MID_Y=12;   // 縮小上下擺動時的中心高度
 const AUTO_SECONDS=2, AUTO_COOLDOWN=1.2;
@@ -107,7 +108,7 @@ function watch(f){
   const gate=f.course.gates[f.passed], ahead=p.z-gate.z;
   if(!severe && gate && ahead>0 && ahead<22){   // 照現在的方向飛下去會不會錯過金環
     const px=p.x+Math.tan(f.heading)*ahead;
-    severe=Math.hypot(px-gate.x,p.y-gate.y)>gate.radius*.8;
+    severe=Math.hypot(px-gate.x,p.y-gate.y)>gate.radius;   // 預測會飛出金環才接手（原本 .8 倍半徑就接手）
   }
   if(severe){f.autopilot=AUTO_SECONDS;f.autoElapsed=0;f.assists++;f.drift=null;}
 }

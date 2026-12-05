@@ -1036,9 +1036,9 @@ async function main() {
     await q.evaluate(() => { window.__tunnelDebug.power('fly'); });
     await q.waitForFunction(() => window.__tunnelDebug.fx.flyY > 2.5, null, { timeout: 5000 });
     await q.waitForFunction(() => window.__tunnelDebug.fx.shield === 0 && window.__tunnelDebug.fx.fly === 0 && window.__tunnelDebug.fx.flyY === 0, null, { timeout: 16000 });
-    // 畫面在下一格才更新：等效果圖示消失（機器忙時直接數會讀到上一格，2026-12-05 偶發失敗）
-    await q.waitForFunction(() => document.querySelectorAll('[data-testid=tunnel-fx] span').length === 0, null, { timeout: 3000 }).catch(() => {});
-    assert.equal(await q.locator('[data-testid=tunnel-fx] span').count(), 0, '時間到效果消失');
+    // 只看防護罩、飛起來這兩個效果消失：王者版跑道上有 10 個道具，機器慢時等待期間車子可能自己吃到別的道具（2026-12-05 偶發失敗）
+    await q.waitForFunction(() => !/防護罩|飛起來/.test(document.querySelector('[data-testid=tunnel-fx]').innerText), null, { timeout: 3000 }).catch(() => {});
+    assert.doesNotMatch(await q.locator('[data-testid=tunnel-fx]').innerText(), /防護罩|飛起來/, '時間到效果消失');
     await q.waitForFunction(() => window.__tunnelDebug.state.s > 130, null, { timeout: 20000 });
     await q.click('.tg-pause'); await q.click('[data-quit]');
     await q.waitForFunction(() => !document.getElementById('tunnel-game'), null, { timeout: 5000 });
