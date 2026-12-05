@@ -1,4 +1,5 @@
-// 飛行學院：照家長提供的 V0.3 原型原樣搬入（2026-12-05，來源 labs/flight-v03/aircraft.js，內容未改）。
+// 飛行學院：照家長提供的 V0.3 原型搬入（2026-12-05，來源 labs/flight-v03/aircraft.js）。
+// 唯一修改（2026-12-05 端端回饋「螺旋槳太慢像故障」）：轉速 23 → 52 弧度／秒，加半透明旋轉殘影圓盤。
 // Two draws: the hand-painted airframe and its separately animated propeller.
 export function createAircraft(THREE) {
   const model = new THREE.Group();
@@ -242,7 +243,13 @@ export function createAircraft(THREE) {
   rotor.name="Sunbird · spinner and propeller";
   rotor.position.set(0,.02,-1.515);
   model.add(rotor);
-  function update(time) { rotor.rotation.z=time*23+.46; }
+  // 旋轉殘影：淡淡的圓盤，讓高速轉動看起來是連續的（不受手機每秒格數影響）
+  const blur=new THREE.Mesh(new THREE.CircleGeometry(.86,32),
+    new THREE.MeshBasicMaterial({color:0xfff4cf,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));
+  blur.name="Sunbird · propeller blur";
+  blur.position.set(0,.02,-1.53);
+  model.add(blur);
+  function update(time) { rotor.rotation.z=time*52+.46; }
   update(0);
   return {model,update};
 }

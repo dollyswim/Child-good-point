@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-05｜App 版本 `2026.12.05-336`｜Service Worker 快取 `cgp-shell-v346`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-05｜App 版本 `2026.12.05-337`｜Service Worker 快取 `cgp-shell-v347`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v346`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.05-336`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v347`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.05-337`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 199 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,9 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-05：飛行螺旋槳轉快（版本 2026.12.05-337）
+- 端端回饋「螺旋槳要轉快一點，現在看起來快故障」：`js/flight/aircraft.js` 轉速 23 → 52 弧度／秒（約每秒 8 圈），加半透明旋轉殘影圓盤。原因：手機每秒 115 格以上時每格只轉 11 度，看起來慢吞吞。`labs/flight-v03/` 保持原樣（原型對照）。
 
 ### 2026-12-05：飛行學院土島版試玩 `#flight-test`（版本 2026.12.05-336）
 - 試玩網址：https://dollyswim.github.io/Child-good-point/#flight-test（加 `?test=1` 顯示 FPS 面板和「匯出紀錄」：https://dollyswim.github.io/Child-good-point/?test=1#flight-test）。**不寫存檔、不給星星、沒有入口**，結束時 toast 顯示「小遊戲版會得到幾顆星」。
