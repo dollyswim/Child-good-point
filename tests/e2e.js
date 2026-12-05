@@ -1111,10 +1111,12 @@ async function main() {
     await q.click('#flight-game [data-f=ready]');
     let sawDrift = false, sawAuto = false, handed = false;
     for (let i = 0; i < 150 && !handed; i++) {
-      const sn = await q.evaluate(() => { const x = window.__cgpFlight.snapshot(); return { mode: x.mode, level: x.level, drift: x.drift, auto: x.autopilot, assists: x.assists, state: x.state }; });
+      // 狀態和畫面在同一次讀取（同一個畫格）裡比對，避免讀完狀態後提示剛好消失
+      const sn = await q.evaluate(() => { const x = window.__cgpFlight.snapshot(), d = document.querySelector('#flight-game [data-f=drift]'), a = document.querySelector('#flight-game [data-f=assist]');
+        return { mode: x.mode, level: x.level, drift: x.drift, auto: x.autopilot, assists: x.assists, state: x.state, driftShown: !d.hidden && d.textContent, assistShown: !a.hidden && a.textContent }; });
       assert.equal(sn.mode + '/' + sn.level, 'story/kid');
-      if (sn.drift) { sawDrift = true; assert.equal(await q.locator('#flight-game [data-f=drift]:visible').count(), 1, '偏離提示文字'); }
-      if (sn.auto) { sawAuto = true; assert.match(await q.locator('#flight-game [data-f=assist]').innerText(), /阿翔/); }
+      if (sn.drift && sn.state === 'flying') { sawDrift = true; assert.match(sn.driftShown || '', /一點/, '偏離提示文字'); }
+      if (sn.auto && sn.state === 'flying') { sawAuto = true; assert.match(sn.assistShown || '', /阿翔/); }
       if (sawAuto && !sn.auto && sn.state === 'flying') handed = true;
       assert.notEqual(sn.state, 'missed', '阿翔協助時不應錯過金環');
       await q.waitForTimeout(200);
