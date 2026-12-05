@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-11-19｜App 版本 `2026.12.03-324`｜Service Worker 快取 `cgp-shell-v301`｜`main` 最新：金島第 53 格齒輪小屋（A 階段，暫代圖）、水島正式開放、撈魚小遊戲、新手教學、水島程式拆到 `js/water.js`
+> 最後更新：2026-12-05｜App 版本 `2026.12.04-334`｜Service Worker 快取 `cgp-shell-v344`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島尚未規劃（構想與銜接見 `docs/earth/EARTH_OPENING_BRIEF.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,8 +15,8 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v301`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.03-324`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
-2. 測試：`npm test`（單元，約 1 秒，目前 166 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 3～4 分鐘**，建議放背景跑）。兩者都通過才算完成。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v344`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.04-334`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+2. 測試：`npm test`（單元，約 1 秒，目前 198 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
 
@@ -273,7 +273,8 @@
 - 家長預覽連結 `?preview=…`；換島不受任務影響的單元測試；`docs/WOOD_TO_WATER_HANDOFF.md` 全面更新（11-16）。
 
 ### 待辦（家長尚未指定先後）
-- **火島（2026-11-24 規劃）**：規格 `docs/fire/FIRE_ISLAND_SPEC.md`、家長決定 `docs/fire/FIRE_ISLAND_REVIEW.md`、正式計畫 `docs/fire/FIRE_ISLAND_PLAN.md`、地圖需求給 Codex `docs/fire/CODEX_FIRE_MAP_BRIEF.md`。下一步：等 Codex 交 4 張草圖＋座標 JSON（第 0 批），每批施工前先交分鏡、對話草稿、互動方案、提示詞給家長審。
+- **火島（2026-12-04 第 1～6 批全部完成）**：規格 `docs/fire/FIRE_ISLAND_SPEC.md`、計畫 `docs/fire/FIRE_ISLAND_PLAN.md`、各批分鏡 `docs/fire/BATCH*_STORYBOARD.md`、美術提示詞 `docs/fire/ART_BATCH*_PROMPTS.md`；程式 `js/fire.js`、`js/board-fire.js`。**還沒開放給孩子**（`js/game.js` 的 `FIRE_OPEN = false`；家長試玩：這台裝置 localStorage「cgp-fire-trial」＝1）。下一步：家長照 `docs/ACCEPTANCE_CHECKLIST.md` 5b 節在手機驗收 → 打開 `FIRE_OPEN`。實機待確認：長按發射鈕不跳系統選單、第 100 格倒數鏡頭與音效、黑塊與黃框閃爍、魔法鞋選格框。
+- **土島（未規劃）**：火島結尾留下的伏筆與家長構想整理在 `docs/earth/EARTH_OPENING_BRIEF.md`，先寫劇情草稿給家長審，再做規格、地圖、美術。
 - **火島小遊戲《熔岩跳跳路》V1.0（2026-11-22）**：`js/lava.js`、計畫與美術需求 `docs/fire/LAVA_GAME_PLAN.md`、試玩 `#lava-test`。火島未開放，`minigameOf('fire')` 已設成 `lava`。待家長試玩手感、待美術 L-1～L-7（洛洛等）。同日修正：小遊戲紀錄重新載入時撈魚會被當成抓住星星（`store.js` 只保留 leaf 的舊問題）。
 - **齒輪小屋（金島第 53 格，2026-11-19 完成，家長圖 13 張已換上）**：程式 `js/gear-house.js`、題庫 `js/game.js` 的 `MEAL_RULES`、試玩 `#gear-test`、計畫 `docs/gold/GEAR_HOUSE_PLAN.md`。「金島小英雄」改成 4 個任務（已拿到的保留）；傳送門也不能跳過第 53 格。圖在 `images/gold/gear-house/`（`GH_ART`）：小屋外觀放 SHELL，餐廳與媽媽圖不放 SHELL、第一次用到才下載（金島第 45 格起背景先下載）。2026-11-20 起一局 5 題、第一次完成 ⭐3＋免鑰匙神祕寶箱、之後一般寶箱每天 1 個（細節見計畫書最後一節）。**待實機驗收**：按鈕大小、文字、嗆咳情境是否合適。
 - **待家長決定**：已經通關木島、回到金島的孩子，要再走完金島、木島才會到水島（島嶼順序金 → 木 → 水）；家長若希望直接到水島要另外做。
