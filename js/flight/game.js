@@ -197,8 +197,8 @@ function run(opts, done) {
 
   function newSession(renderer, startedAt) {
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xf2d9c2, 40, 152);   // 土島：暖色的霧（原型是淡綠）
-    const camera = new THREE.PerspectiveCamera(55, 1, .15, 195);
+    scene.fog = new THREE.Fog(0xf2d9c2, 55, 190);   // 土島：暖色的霧（原型是淡綠 40～152；推遠一點讓紅岩看得到）
+    const camera = new THREE.PerspectiveCamera(55, 1, .15, 230);
     scene.add(new THREE.HemisphereLight(0xfff4e0, 0xd8a77a, 1.66));
     const sun = new THREE.DirectionalLight(0xffe6c4, 2.15);
     sun.position.set(-32, 50, 18); scene.add(sun);

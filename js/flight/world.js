@@ -1,6 +1,7 @@
 // 飛行學院場景：土島版（2026-12-05）。
 // 由家長提供的 V0.3 原型 world.js（木島森林）改成土島：紅砂岩台地、仙人掌、耐旱灌木、綠洲河岸、
-// 紅土屋（植栽屋頂）、紅色岩石的瀑布。航線、彩虹隧道、物件擺放位置與數量都和原型相同（判定不受影響）。
+// 紅土屋（植栽屋頂）、紅色岩石的瀑布。航線、彩虹隧道照原型（判定不受影響）。
+// 2026-12-05 家長照片參考重做：仙人掌（巨人柱、風琴管、仙人掌片）、遠方尖塔岩群＋綠點土丘、少量深綠杜松。
 import {tunnel as tunnelShape} from './tunnel.js';
 // All scenery is generated once. Instances in the same stretch of valley share a draw.
 export function createWorld(THREE, scene, route) {
@@ -32,8 +33,23 @@ export function createWorld(THREE, scene, route) {
     wood: new THREE.CylinderGeometry(.8,1,1,8),
     cap: new THREE.SphereGeometry(1,12,5,0,tau,0,PI/2),
     plank: new THREE.BoxGeometry(1,1,1),
-    bead: new THREE.SphereGeometry(1,7,4)
+    bead: new THREE.SphereGeometry(1,7,4),
+    // 2026-12-05 家長照片參考：仙人掌、岩柱用有直條稜線的柱子；頂端用同樣粗細的圓頂（不再像大球）
+    // 手機效能：12 邊、柱子不做上下蓋（被圓頂、地面、上一層岩石蓋住）
+    rib: ribbed(new THREE.CylinderGeometry(1,1,1,12,1,true)),
+    tip: ribbed(new THREE.SphereGeometry(1,12,3,0,tau,0,PI/2))
   };
+  function ribbed(g) {   // 6 條稜：半徑隨角度起伏
+    const p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),z=p.getZ(i);
+      if(Math.hypot(x,z)<1e-4) continue;
+      const k=1+.1*Math.cos(Math.atan2(z,x)*6);
+      p.setX(i,x*k); p.setZ(i,z*k);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
   // Smooth vertex normals give the low-poly rocks the same matte finish as the plants.
   const peb = geometry.pebble;
   for (let i=0; i<peb.attributes.position.count; i++) {
@@ -181,31 +197,56 @@ export function createWorld(THREE, scene, route) {
     const q=new THREE.Quaternion().setFromUnitVectors(axis,vec(-slopeX,1,-slopeZ).normalize());
     place('shadow','#ffffff',x,ground(x,z)+.045,z,r*2.3,1,r*2,0,0,0,q);
   }
-  // 原型的樹改成柱狀仙人掌（位置、數量照原型）
-  const cactusColors=['#6f9b58','#7fa862','#5f8d55','#86ad5c'];
+  // 原型的樹改成仙人掌（位置照原型）：巨人柱（有手臂）、風琴管（一叢細柱）；2026-12-05 照家長照片重做
+  const cactusColors=['#5f8a4e','#6c9655','#57824c','#77a05a'];
+  const juniperColors=['#3e6b47','#4a7650','#365f40','#557f55'];
   const leafColors=[
     ['#8a9a62','#a2ad6e','#b9bf82'],['#7f9460','#97a86f','#aebb80'],
     ['#9a9a64','#b0aa72','#c4bd86'],['#7e9a72','#94ad82','#aec290'],
     ['#a39a5c','#b7ac6a','#cbbf7e']
   ];
-  function tree(x,z,h,slender=false) {
-    const y=ground(x,z)-.13, c=choose(cactusColors);
-    h*=.82;
-    shadow(x,z,h*.22);
-    const r=h*.085;
-    branch(c,vec(x,y,z),vec(x,y+h,z),r);
-    place('round',c,x,y+h,z,r*1.02,r*.9,r*1.02);
-    if(slender) return;
-    const phase=random()*tau;
-    for(const side of [-1,1]) {
-      const a=phase+(side<0?PI:0), arm=h*between(.32,.5), out=h*between(.16,.22), ar=r*.72;
-      const ox=cos(a)*out, oz=sin(a)*out*.6;
-      branch(c,vec(x,y+arm,z),vec(x+ox,y+arm,z+oz),ar);
-      const tipH=h*between(.22,.34);
-      branch(c,vec(x+ox,y+arm,z+oz),vec(x+ox,y+arm+tipH,z+oz),ar);
-      place('round',c,x+ox,y+arm+tipH,z+oz,ar*1.02,ar*.9,ar*1.02);
+  function stem(c,a,b,r) {   // 有稜的莖，從 a 長到 b，b 端是同樣粗的圓頂
+    const d=b.clone().sub(a), len=d.length();
+    const q=new THREE.Quaternion().setFromUnitVectors(axis,d.normalize());
+    place('rib',c,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,len,r,0,0,0,q);
+    place('tip',c,b.x,b.y,b.z,r,r*.75,r,0,0,0,q);
+  }
+  function saguaro(x,z,h) {   // 巨人柱：一根主幹＋1～2 隻往上彎的手臂
+    const y=ground(x,z)-.13, c=choose(cactusColors), r=h*.07;
+    shadow(x,z,h*.2);
+    stem(c,vec(x,y,z),vec(x,y+h,z),r);
+    const phase=random()*tau, arms=random()<.7?2:1;
+    for(let k=0;k<arms;k++){
+      const a=phase+k*PI+between(-.5,.5), ar=r*.68, base=h*between(.34,.55), out=h*between(.13,.18), up=h*between(.2,.32);
+      const s0=vec(x+cos(a)*r*.6,y+base,z+sin(a)*r*.6), e=vec(x+cos(a)*out,y+base+ar*.5,z+sin(a)*out);
+      const d=e.clone().sub(s0), q=new THREE.Quaternion().setFromUnitVectors(axis,d.clone().normalize());
+      place('rib',c,(s0.x+e.x)/2,(s0.y+e.y)/2,(s0.z+e.z)/2,ar,d.length(),ar,0,0,0,q);
+      place('round',c,e.x,e.y,e.z,ar*1.02,ar*1.02,ar*1.02);   // 手肘
+      stem(c,e,vec(e.x,e.y+up,e.z),ar);
     }
-    if(random()<.4) place('bead','#f29ab0',x,y+h+r*.85,z,r*.55,r*.35,r*.55);   // 頂端的小花
+    if(random()<.35) place('bead','#f7efc8',x,y+h+r*.72,z,r*.55,r*.3,r*.55);   // 頂上的白花
+  }
+  function organPipe(x,z,h) {   // 風琴管：一叢從底部長出來、微微往外斜的細柱
+    const y=ground(x,z)-.13, c=choose(cactusColors), n=4+Math.floor(random()*4);
+    shadow(x,z,h*.24);
+    place('round',c,x,y,z,h*.09,h*.05,h*.09);
+    for(let i=0;i<n;i++){
+      const a=random()*tau, d=h*between(.01,.07), lean=between(.03,.15), hh=h*between(.5,1), r=h*between(.034,.048);
+      const b=vec(x+cos(a)*d,y,z+sin(a)*d);
+      stem(c,b,vec(b.x+cos(a)*hh*lean,y+hh,b.z+sin(a)*hh*lean),r);
+    }
+  }
+  function tree(x,z,h,slender=false) {
+    if(!slender && random()<.4) saguaro(x,z,h*.82);
+    else organPipe(x,z,h*(slender?.72:.85));
+  }
+  function juniper(x,z,s) {   // 深綠色的矮杜松（照片裡山腳、河邊的樹）
+    const y=ground(x,z);
+    shadow(x,z,s*.8);
+    branch('#7a5a3c',vec(x,y-.1,z),vec(x,y+s*.55,z),s*.1);
+    for(let i=0;i<4;i++)
+      place('pebble',choose(juniperColors),x+between(-.3,.3)*s,y+s*(.7+i*.2),z+between(-.3,.3)*s,
+        s*between(.42,.6)*(1-i*.13),s*between(.38,.5),s*between(.42,.58)*(1-i*.13),0,random()*tau);
   }
   function bush(x,z,r,palette) {
     const y=ground(x,z);
@@ -235,15 +276,29 @@ export function createWorld(THREE, scene, route) {
       place('bead',palette[1],px,y+r*.24,pz,r*.5,r*.43,r*.5);
     }
   }
-  // 原型的蘑菇改成圓球仙人掌（頂上開小花）
+  // 原型的蘑菇改成仙人掌片（扁扁的橢圓片疊在一起，少數開花）；2026-12-05 照家長照片重做
   function mushrooms(x,z,s) {
-    for(let i=0;i<3;i++) {
-      const px=x+between(-.9,.9)*s,pz=z+between(-.7,.7)*s, r=s*(i===0?.42:between(.2,.3));
-      const y=ground(px,pz);
-      place('round',choose(['#6f9b58','#7fa862','#86ad5c']),px,y+r*.75,pz,r,r*.95,r);
-      place('bead',choose(['#f29ab0','#ffd36b','#f7a35c']),px,y+r*1.7,pz,r*.32,r*.2,r*.32);
+    s*=1.7;   // 比原型的蘑菇大一點，從飛機上看得到
+    const y=ground(x,z), c=choose(['#8fb37a','#9dbc84','#a9c07e','#86ab73']);
+    shadow(x,z,s*.7);
+    const pad=(px,py,pz,r,ry,rz,flower)=>{
+      place('round',c,px,py,pz,r*.8,r,r*.2,0,ry,rz);
+      if(flower) place('bead',choose(['#ffd86b','#f6a3b5','#f7c36b']),px-Math.sin(rz)*r*.95,py+Math.cos(rz)*r*.95,pz,r*.16,r*.2,r*.16);
+    };
+    const n=2+Math.floor(random()*2);
+    for(let i=0;i<n;i++){
+      const r=s*between(.3,.42), ry=random()*tau, rz=between(-.35,.35);
+      const px=x+between(-.45,.45)*s, pz=z+between(-.35,.35)*s, py=y+r*.85;
+      pad(px,py,pz,r,ry,rz,false);
+      const kids=1+Math.floor(random()*2);
+      for(let k=0;k<kids;k++){
+        const side=k===0?-1:1, cr=r*between(.72,.88), crz=rz+side*between(.35,.6);
+        const ox=Math.cos(ry)*side*r*.42, oz=-Math.sin(ry)*side*r*.42;
+        pad(px+ox-Math.sin(crz)*cr*.85,py+r*.9+Math.cos(crz)*cr*.8,pz+oz,cr,ry+between(-.3,.3),crz,random()<.45);
+      }
     }
   }
+
   // Clusters leave clear sightlines down the river. The outer trees form the ridge skyline.
   for(let z=24;z>=-337;z-=2.25) {
     for(const side of [-1,1]) {
@@ -253,6 +308,7 @@ export function createWorld(THREE, scene, route) {
       const distance=Math.abs(x-lineX(pz));
       if(distance>7.7 && !(Math.abs(pz+14)<5 && side===1) && !(Math.abs(pz+135)<8 && side===1)) {
         if(random()<.63) tree(x,pz,between(4.3,8.7),random()<.20);
+        else if(random()<.35) juniper(x,pz,between(1.8,3));
         else bush(x,pz,between(1.2,2.3),choose(leafColors));
       }
       if(random()<.63) {
@@ -269,16 +325,42 @@ export function createWorld(THREE, scene, route) {
       }
     }
   }
-  for(let z=40;z>-405;z-=9) {
-    for(const side of [-1,1]) {
-      const x=lineX(z)+side*between(42,125);
-      const y=ground(x,z)-2;
-      // 原型是圓圓的綠色山稜；土島改成一層一層的紅砂岩平頂台地
-      const w=between(14,28), d=between(12,26), h=between(10,22), ry=between(-.5,.5);
-      const bands=[['#c9693f','#df8f5c','#b85a3a'],['#d47a4a','#e9a56e','#c2643f'],['#bf5e3c','#d9835a','#e8b07a']][Math.floor(random()*3)];
-      for(let k=0;k<3;k++) place('plank',bands[k],x,y+h*(.2+k*.3),z,w*(1-k*.12),h*.32,d*(1-k*.12),0,ry,0);
-      place('plank','#f0c38c',x,y+h*1.02,z,w*.76,h*.05,d*.76,0,ry,0);
+  // 遠方紅砂岩：下面是點綴深綠灌木的紅土斜坡，上面是高低不齊、有直紋和橫向岩層的尖塔岩柱
+  // （2026-12-05 家長照片參考：原本方塊台地看起來像房子）
+  const rockBands=['#c0603a','#cf7348','#b35434','#d9875a','#c86a42'];
+  function butte(x,z,h) {
+    const g=Math.min(ground(x,z),ground(x-h*.5,z),ground(x+h*.5,z)), y0=g-h*.22, W=h*between(.75,1.05), D=W*between(.65,.95), ry=random()*tau;
+    // 半埋在地裡的紅土丘（斜坡），上面點綴深綠小灌木
+    place('round','#b65a38',x,y0,z,W,h*.55,D,0,ry);
+    for(let i=0;i<18;i++){
+      const a=random()*tau, rr=Math.sqrt(random())*.92;
+      const lx=cos(a)*W*rr, lz=sin(a)*D*rr;
+      const px=x+lx*cos(ry)+lz*sin(ry), pz=z-lx*sin(ry)+lz*cos(ry);
+      const py=y0+h*.55*Math.sqrt(Math.max(0,1-rr*rr));
+      if(py>ground(px,pz)+.3) place('pebble',choose(juniperColors),px,py+h*.012,pz,h*.032,h*.028,h*.032,0,random()*tau);
     }
+    // 寬底座＋緊靠在一起、高低不齊的岩柱（中間的縫看起來像直紋）
+    const baseTop=g+h*between(.42,.55);
+    column(x,z,y0+h*.3,baseTop,W*.34);
+    const n=2+Math.floor(random()*3);
+    for(let i=0;i<n;i++){
+      const lx=between(-.24,.24)*W, lz=between(-.14,.14)*D;
+      const px=x+lx*cos(ry)+lz*sin(ry), pz=z-lx*sin(ry)+lz*cos(ry);
+      column(px,pz,baseTop-h*.05,g+h*between(.72,1.05),h*between(.1,.15));
+      const a=random()*tau, r=h*between(.06,.09);
+      column(px+cos(a)*r*1.6,pz+sin(a)*r*1.6,baseTop-h*.05,g+h*between(.62,.88),r);
+    }
+  }
+  function column(x,z,bottom,top,r) {   // 一根岩柱：3 層顏色不同、往上變細的岩層，頂上一塊不規則的岩石
+    const seg=(top-bottom)/3, sq=between(.7,1), ry=random()*tau, start=Math.floor(random()*rockBands.length);
+    for(let k=0;k<3;k++){
+      const rk=r*(1-k*.12);
+      place('rib',rockBands[(start+k)%rockBands.length],x,bottom+seg*(k+.5),z,rk,seg*1.02,rk*sq,0,ry+k*.4,0);
+    }
+    place('pebble',rockBands[(start+3)%rockBands.length],x,top,z,r*.82,r*.42,r*.78*sq,0,ry);
+  }
+  for(let z=40;z>-405;z-=14) {
+    for(const side of [-1,1]) butte(lineX(z)+side*between(40,105),z+between(-4,4),between(18,36));
   }
   // Crowned with overlapping clay shingles, each cottage has a circular window and timber door.
   function cottage(x,z,s,roof) {
@@ -512,7 +594,7 @@ export function createWorld(THREE, scene, route) {
     streamTexture.offset.y=(t*.067)%1;
     fallsTexture.offset.y=(t*.69)%1;
     const z=-300*progress;
-    for(const c of chunks.values()) c.group.visible=c.z<z+34 && c.z+stretch>z-162;
+    for(const c of chunks.values()) c.group.visible=c.z<z+34 && c.z+stretch>z-185;
     tunnel.visible=z<-48 && z>-321;
   }
   update(0,0);
