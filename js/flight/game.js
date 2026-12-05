@@ -9,12 +9,11 @@
 import * as THREE from '../vendor/three-0.160.1.module.min.js';
 import {createWorld} from './world.js';
 import {createAircraft} from './aircraft.js';
-import {coursePoint, gates, createFlight, stepFlight, retryFlight, guidance} from './flight.js';
+import {LEVELS, makeCourse, createFlight, stepFlight, retryFlight, guidance} from './flight.js';
 import {createRunRecord} from './record.js';
 
 const STAGES = ['紅土高原', '峽谷瀑布', '彩虹隧道'];
 const clamp = THREE.MathUtils.clamp;
-const route = p => { const v = coursePoint(p); return new THREE.Vector3(v.x, v.y, v.z); };
 let opened = null;   // 同一時間只開一個
 
 const CSS = `
@@ -54,6 +53,19 @@ const CSS = `
 #flight-game .cgf-count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:900;color:#fff;text-shadow:0 4px 0 #c46e48,0 0 24px #6b3b2b;pointer-events:none}
 #flight-game .cgf-shade{position:absolute;inset:0;background:#3b201566}
 #flight-game .cgf-modal .cgf-card{top:50%;transform:translateY(-50%)}
+#flight-game .cgf-levels{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
+#flight-game .cgf-level{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 14px;border-radius:16px;border:3px solid #ead3b6;background:#fff;color:#5a3424;text-align:left}
+#flight-game .cgf-level b{font-size:18px}#flight-game .cgf-level small{display:block;font-size:13px;color:#8a6a55}
+#flight-game .cgf-level[aria-pressed=true]{border-color:#e9a23b;background:#fff1c9}
+#flight-game .cgf-check{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:#7a5a45}
+#flight-game .cgf-edge{position:absolute;inset:0;pointer-events:none;transition:opacity .2s}
+#flight-game .cgf-edge.left{box-shadow:inset 46px 0 40px -14px #ffd84dcc}
+#flight-game .cgf-edge.right{box-shadow:inset -46px 0 40px -14px #ffd84dcc}
+#flight-game .cgf-edge.up{box-shadow:inset 0 46px 40px -14px #ffd84dcc}
+#flight-game .cgf-edge.down{box-shadow:inset 0 -46px 40px -14px #ffd84dcc}
+#flight-game .cgf-drift{position:absolute;left:50%;top:44%;transform:translateX(-50%);padding:8px 18px;border-radius:20px;background:#b8741ee6;font-weight:900;font-size:20px;pointer-events:none;white-space:nowrap}
+#flight-game .cgf-assist{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 200px);display:flex;align-items:center;gap:10px;max-width:420px;margin:0 auto;padding:8px 14px;border-radius:18px;background:#2f6f8fe6;font-weight:900;font-size:17px;pointer-events:none}
+#flight-game .cgf-assist img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #fff}
 #flight-game [hidden]{display:none!important}
 `;
 
@@ -117,9 +129,10 @@ function gateModel(scene, g, idx, shared) {
 
 /**
  * 開啟飛行關卡。
- * @param {{test?:boolean, replay?:boolean, title?:string}} opts
- *   test：顯示 FPS 面板與匯出紀錄；replay：通關後可以「再飛一次」。
- * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, passed:number, retries:number, elapsed:number, sessionId:string|null, error?:string}>}
+ * @param {{test?:boolean, replay?:boolean, title?:string, level?:'kid'|'adult', assist?:boolean, assistChoice?:boolean, sound?:boolean}} opts
+ *   test：顯示 FPS 面板與匯出紀錄；replay：通關後可以「再飛一次」；level：開始畫面預設選哪個難度（孩子可改）；
+ *   assist：任務版，小孩版嚴重偏離時阿翔遙控；assistChoice：試玩用，開始畫面多一個勾選；sound：偏離提示音。
+ * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, passed:number, retries:number, elapsed:number, level:'kid'|'adult', assists:number, sessionId:string|null, error?:string}>}
  */
 export function open(opts = {}) {
   if (opened) return opened;
@@ -137,6 +150,9 @@ function run(opts, done) {
     '<div class="cgf-top" hidden><div class="cgf-row"><span class="cgf-pill" data-f="stage"></span><button type="button" class="cgf-pause" data-f="pause" aria-label="暫停">❚❚</button></div>' +
     '<div class="cgf-bar"><span class="cgf-track"><b data-f="track"></b></span><span data-f="clock">00:00</span><span data-f="gates">0 / 3</span></div>' +
     '<div class="cgf-guide" data-f="guide"></div></div>' +
+    '<div class="cgf-edge" data-f="edge" hidden></div>' +
+    '<div class="cgf-drift" data-f="drift" hidden></div>' +
+    '<div class="cgf-assist" data-f="assist" hidden><img src="images/gold/pilot2.webp" alt="阿翔"><span data-f="assistText"></span></div>' +
     '<div class="cgf-toast" data-f="toast" hidden></div>' +
     '<div class="cgf-diag" data-f="diag" hidden></div>' +
     '<div class="cgf-feedback" data-f="feedback" hidden></div>' +
@@ -156,6 +172,11 @@ function run(opts, done) {
 
   let state = 'home', session = null, frameId = 0, countdownTimer = 0, generation = 0;
   let runLog = null, lastRun = null, requestedMode = 'fullscreen', fullscreenSettled = false, sceneReady = false, closed = false;
+  // 難度：孩子在開始畫面自己選（預設小孩版）；阿翔遙控只在任務版（opts.assist）的小孩版
+  let level = opts.level === 'adult' ? 'adult' : 'kid', assistWanted = opts.assist !== undefined ? !!opts.assist : true;
+  const showAssistChoice = !!opts.assistChoice;
+  if (!showAssistChoice && opts.assist === undefined) assistWanted = false;
+  let audio = null, lastBeep = 0;
   const input = {x: 0, y: 0, pointer: null};
   const keys = new Set();
 
@@ -176,6 +197,9 @@ function run(opts, done) {
     scene.add(new THREE.HemisphereLight(0xfff4e0, 0xd8a77a, 1.66));
     const sun = new THREE.DirectionalLight(0xffe6c4, 2.15);
     sun.position.set(-32, 50, 18); scene.add(sun);
+    const course = makeCourse(level);
+    const route = p => { const v = course.point(p); return new THREE.Vector3(v.x, v.y, v.z); };
+    const gates = course.gates;
     const world = createWorld(THREE, scene, route);
     const aircraft = createAircraft(THREE); scene.add(aircraft.model);
     aircraft.model.rotation.order = 'YXZ';
@@ -197,7 +221,7 @@ function run(opts, done) {
       const mesh = new THREE.InstancedMesh(trailGeometry, trailMaterial, count);
       const matrix = new THREE.Matrix4();
       for (let j = 0; j < count; j++) {
-        const point = coursePoint(from + (j + .65) * (g.at - from) / count);
+        const point = course.point(from + (j + .65) * (g.at - from) / count);
         mesh.setMatrixAt(j, matrix.makeTranslation(point.x, point.y, point.z));
       }
       scene.add(mesh); return mesh;
@@ -209,7 +233,7 @@ function run(opts, done) {
       loadMs: 0, pixelRatio: ratio, renderWidth: 0, renderHeight: 0,
       dprReductions: 0, slowFramesOver50ms: 0, longestFrameMs: 0,
       fullSeconds: 0, secondsAtLeast30Fps: 0, minFramesInFullSecond: null};
-    return {scene, camera, world, aircraft, rings, lights, renderer, stats, startedAt, flight: createFlight(),
+    return {scene, camera, world, aircraft, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: assistWanted && level === 'kid'}), wasAuto: false, lastDrift: null,
       wallTime: 0, target: new THREE.Vector3(), prev: 0, frameHistogram: new Uint32Array(501),
       secondBucket: 0, bucketFrames: 0, controlsUsed: {touch: 0, mouse: 0, pen: 0, keyboard: 0},
       pathHistory: [], sampleTime: 0, sampleFrames: 0, slowWindows: 0, cooldown: 0, toastUntil: 0, stage: -1,
@@ -258,7 +282,7 @@ function run(opts, done) {
     const follow = snap ? 1 : 1 - Math.exp(-dt * 8);
     s.camera.position.lerp(cameraPos, follow);
     if (interior > .01) {
-      const center = coursePoint(-s.camera.position.z / 300);
+      const center = f.course.point(-s.camera.position.z / 300);
       const dx = s.camera.position.x - center.x, dy = s.camera.position.y - center.y;
       const distance = Math.hypot(dx, dy);
       if (distance > 4.65) {
@@ -297,7 +321,7 @@ function run(opts, done) {
       const horizontal = error > .10 ? '右轉' : error < -.10 ? '左轉' : '保持方向';
       const vertical = dy > 1 ? '爬升' : dy < -1 ? '下降' : '保持高度';
       const approach = f.passed === 2 && f.progress >= .64 && f.progress < .93 ? '沿著隧道轉彎' : '對準光點';
-      const distance = Math.max(0, Math.round(f.position.z - gates[stage].z));
+      const distance = Math.max(0, Math.round(f.position.z - f.course.gates[stage].z));
       const signature = [stage, horizontal, vertical, distance, approach].join('/');
       if (signature !== s.hudSignature) {
         $('guide').innerHTML = '<b>金環 0' + (stage + 1) + '</b>　前方 ' + distance + ' 公尺<br>' + approach + '：' + horizontal + '・' + vertical;
@@ -305,6 +329,43 @@ function run(opts, done) {
       }
     }
     if (f.elapsed > s.toastUntil) $('toast').hidden = true;
+    driftHud(s);
+  }
+  // 小孩版：輕微偏離 → 偏離那一側的邊框亮黃光＋「往右一點」＋嘟嘟聲；任務版嚴重偏離 → 阿翔遙控
+  const DRIFT_TEXT = {left: '⬅️ 往左一點', right: '往右一點 ➡️', up: '⬆️ 飛高一點', down: '⬇️ 飛低一點'};
+  const EDGE_SIDE = {left: 'right', right: 'left', up: 'down', down: 'up'};   // 偏到右邊 → 右邊亮（提示往左）
+  function driftHud(s) {
+    const f = s.flight, auto = f.autopilot > 0, drift = state === 'flying' ? f.drift : null;
+    if (drift !== s.lastDrift) {
+      s.lastDrift = drift;
+      $('edge').hidden = !drift; $('drift').hidden = !drift;
+      if (drift) { $('edge').className = 'cgf-edge ' + EDGE_SIDE[drift]; $('drift').textContent = DRIFT_TEXT[drift]; beep(660, .12, 2); }
+    }
+    if (auto !== s.wasAuto) {
+      s.wasAuto = auto;
+      if (auto) { $('assistText').textContent = '阿翔：我來幫你！遙控拉回航線～'; $('assist').hidden = false; beep(520, .18, 1); }
+      else { $('assistText').textContent = '阿翔：交給你囉！'; s.assistHideAt = f.elapsed + 1.3; }
+    }
+    if (!auto && s.assistHideAt && f.elapsed > s.assistHideAt) { $('assist').hidden = true; s.assistHideAt = 0; }
+  }
+  function clearDriftHud(s) {
+    $('edge').hidden = $('drift').hidden = $('assist').hidden = true;
+    if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; }
+  }
+  // 輕輕的嘟嘟聲（跟著 App 的音效開關；同一種聲音 1.5 秒內不重複）
+  function beep(freq, secs, times) {
+    if (!opts.sound) return;
+    try {
+      const now = performance.now(); if (now - lastBeep < 1500) return; lastBeep = now;
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      for (let i = 0; i < times; i++) {
+        const t = audio.currentTime + i * (secs + .06), o = audio.createOscillator(), g = audio.createGain();
+        o.type = 'sine'; o.frequency.value = freq;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .02); g.gain.linearRampToValueAtTime(0, t + secs);
+        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + secs + .02);
+      }
+    } catch (e) { /* 沒有聲音也能玩 */ }
   }
   function testPanel() {
     $('diag').hidden = !testMode || !session || !['paused', 'flying'].includes(state);
@@ -380,9 +441,10 @@ function run(opts, done) {
     const s = session, f = s?.flight;
     const record = f ? {
       elapsed: f.elapsed, progress: f.progress, passed: f.passed, won: f.status === 'won', reason: f.reason, retries: f.retries,
+      level: f.course.level, assist: f.assist, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
       checkpointResults: f.attempts.map(a => ({...a})), stats: statsSnapshot(s), controlsUsed: {...s.controlsUsed},
       surface: {width: innerWidth, height: innerHeight, devicePixelRatio}
-    } : lastRun || {elapsed: 0, progress: 0, passed: 0, won: false, retries: 0, stats: {}};
+    } : lastRun || {elapsed: 0, progress: 0, passed: 0, won: false, retries: 0, level, assists: 0, stats: {}};
     return {...record, ...runLog?.fields(state, record), state, rendererAlive: !!s, rafActive: !!frameId};
   }
   function stopLoop() { cancelAnimationFrame(frameId); frameId = 0; }
@@ -420,7 +482,9 @@ function run(opts, done) {
     offs.forEach(off => off()); offs.length = 0;
     if (document.fullscreenElement && requestedMode === 'fullscreen') document.exitFullscreen?.().catch(() => {});
     el.remove();
+    if (audio) audio.close().catch(() => {});
     done({outcome, won: !!snap.won, passed: snap.passed || 0, retries: snap.retries || 0, elapsed: snap.elapsed || 0,
+      level: snap.level || level, assists: snap.assists || 0,
       sessionId: runLog ? runLog.sessionId : null, error});
   }
   function contextLost(event) {
@@ -457,7 +521,7 @@ function run(opts, done) {
     requestedMode = mode; sceneReady = false; fullscreenSettled = false;
     runLog = createRunRecord(); setPhase('preparing'); runLog.preparationStarted();
     $('note').textContent = '正在準備飛行畫面……'; $('feedback').textContent = '試著推一推搖桿';
-    $('toast').hidden = true; updateReady(); testPanel();
+    $('toast').hidden = true; clearDriftHud(null); updateReady(); testPanel();
     void selectDisplay(mode, runLog, ticket);   // 全螢幕一定要在按鈕的點擊裡要求
     await new Promise(r => requestAnimationFrame(r));
     if (ticket !== generation) return;
@@ -505,7 +569,7 @@ function run(opts, done) {
     tick();
   }
   function pause() {
-    if (state !== 'flying') return; stopLoop(); setPhase('paused');
+    if (state !== 'flying') return; stopLoop(); setPhase('paused'); clearDriftHud(session);
     openModal('暫停一下', '<p>' + STAGES[session.stage] + '・已經飛了 ' + Math.floor(session.flight.elapsed) + ' 秒</p>',
       [['resume', '繼續飛', true]].concat(testMode ? [['export', '匯出紀錄', false]] : []).concat([['exit', '離開', false]]));
   }
@@ -515,7 +579,7 @@ function run(opts, done) {
     frameId = requestAnimationFrame(frame);
   }
   function missed() {
-    setPhase('missed'); stopLoop(); testPanel();
+    setPhase('missed'); stopLoop(); testPanel(); clearDriftHud(session);
     const f = session.flight, n = f.passed + 1, tunnel = f.reason === 'tunnel';
     openModal(tunnel ? '飛出彩虹隧道了！' : '沒穿過金環 0' + n,
       '<p>' + (tunnel ? '整架飛機都飛出隧道外面了。' : '飛機沒有從金環中間穿過去。') + '</p><p>已經通過 <b>' + f.passed + ' / 3</b>。沒關係，從這一段再試一次！</p>',
@@ -533,10 +597,11 @@ function run(opts, done) {
   }
   function finish() {
     if (!session || session.flight.status !== 'won' || session.flight.passed !== 3) return;
-    setPhase('finished'); stopLoop(); resetControls(); runLog.end('completed'); lastRun = snapshot(); release();
+    setPhase('finished'); stopLoop(); resetControls(); runLog.end('completed'); lastRun = snapshot(); release(); clearDriftHud(null);
     const body = '<p>依序穿過 <b>3 / 3</b> 個金環！</p><ul>' +
       STAGES.map(name => '<li><span>' + name + '</span><b>✓</b></li>').join('') + '</ul>' +
-      '<p>飛了 ' + lastRun.elapsed.toFixed(1) + ' 秒・重試 ' + lastRun.retries + ' 次</p>' +
+      '<p>' + LEVELS[lastRun.level].name + '・飛了 ' + lastRun.elapsed.toFixed(1) + ' 秒・重試 ' + lastRun.retries + ' 次</p>' +
+      (lastRun.assists ? '<p>🧑‍✈️ 阿翔遠端幫忙了 ' + lastRun.assists + ' 次</p>' : '') +
       (testMode ? '<p>平均 ' + (lastRun.stats.averageFps || 0).toFixed(1) + ' FPS</p>' : '');
     openModal('🎉 飛行成功！', body, [['done', '完成', true]].concat(opts.replay ? [['replay', '再飛一次', false]] : []).concat(testMode ? [['export', '匯出紀錄', false]] : []));
   }
@@ -619,11 +684,21 @@ function run(opts, done) {
   on(document, 'visibilitychange', () => { if (document.hidden) interrupted(); });
   on(window, 'pagehide', () => close('exited'));
 
-  // 開始畫面：選全螢幕或一般畫面（全螢幕必須由孩子按按鈕觸發）
+  // 開始畫面：孩子自己選小孩版或大人版，再選全螢幕或一般畫面（全螢幕必須由孩子按按鈕觸發）
   setPhase('home');
   openModal(opts.title || '🛩️ 土島飛行學院',
-    '<p>飛機會自己往前飛，用搖桿控制方向和高度，依序穿過 3 個金環。</p><p>最後一段要飛過彩虹隧道喔！</p>',
+    '<p>飛機會自己往前飛，用搖桿控制方向和高度，依序穿過 3 個金環。最後一段要飛過彩虹隧道喔！</p>' +
+    '<div class="cgf-levels">' +
+    '<button type="button" class="cgf-level" data-level="kid"><span>🧒</span><span><b>小孩版</b><small>彎道比較緩、金環比較大，飛歪了會提醒你</small></span></button>' +
+    '<button type="button" class="cgf-level" data-level="adult"><span>🧑</span><span><b>大人版</b><small>彎道比較急、金環比較小</small></span></button></div>' +
+    (showAssistChoice ? '<label class="cgf-check"><input type="checkbox" data-f="assistBox"' + (assistWanted ? ' checked' : '') + '> 任務版：飛太歪時阿翔遠端遙控（只有小孩版）</label>' : ''),
     [['fullscreen', '全螢幕開始', true], ['windowed', '不用全螢幕', false], ['exit', '離開', false]]);
+  function markLevel() { el.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.level === level))); }
+  markLevel();
+  on($('mBody'), 'click', e => {
+    const b = e.target.closest('[data-level]'); if (b) { level = b.dataset.level; markLevel(); }
+  });
+  on($('mBody'), 'change', e => { if (e.target.dataset.f === 'assistBox') assistWanted = e.target.checked; });
 
   // 自動測試用：讀目前狀態
   if (testMode || window.__cgpFlightProbe) window.__cgpFlight = {snapshot, state: () => state};

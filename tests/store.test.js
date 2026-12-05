@@ -3218,10 +3218,40 @@ test('金島小英雄改成 4 個任務（2026-11-19）：已經拿到的成就�
   assert.ok(s2.data.achievements[a.id].goldHero, '舊的徽章還在');
 });
 
-test('土島飛行學院（2026-12-05 草案）：穿過 0／1／2／3 個金環 → 0／2／5／8 星，超出範圍取最近值', () => {
-  assert.deepEqual(G.FLIGHT_STARS, [0, 2, 5, 8]);
-  assert.deepEqual([0, 1, 2, 3].map(G.flightStars), [0, 2, 5, 8]);
-  assert.equal(G.flightStars(-1), 0); assert.equal(G.flightStars(9), 8); assert.equal(G.flightStars(undefined), 0);
+test('土島飛行學院（2026-12-05 草案）：大人版 0／2／5／8 星、小孩版 0／2／4／6 星，超出範圍取最近值', () => {
+  assert.deepEqual(G.FLIGHT_STARS, { adult: [0, 2, 5, 8], kid: [0, 2, 4, 6] });
+  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'adult')), [0, 2, 5, 8]);
+  assert.deepEqual([0, 1, 2, 3].map(n => G.flightStars(n, 'kid')), [0, 2, 4, 6]);
+  assert.equal(G.flightStars(3), 6, '沒寫難度當小孩版');
+  assert.equal(G.flightStars(-1, 'adult'), 0); assert.equal(G.flightStars(9, 'adult'), 8); assert.equal(G.flightStars(undefined, 'kid'), 0);
+});
+
+test('土島飛行學院：大人版航線＝原型；小孩版放寬；任務版阿翔遙控（模擬飛行）', async () => {
+  const F = await import('../js/flight/flight.js');
+  const O = await import('../labs/flight-v03/flight.js');
+  for (let t = 0; t <= 1; t += .05) assert.deepEqual(F.coursePoint(t), O.coursePoint(t));
+  assert.deepEqual(F.makeCourse('adult').gates, O.gates, '大人版金環照原型');
+  const kid = F.makeCourse('kid');
+  assert.equal(kid.gates[0].radius, 6.5);
+  assert.ok(Math.abs(kid.gates[0].x) < Math.abs(O.gates[0].x) * .51, '小孩版彎道幅度減半');
+  const fly = (level, assist, steer) => {
+    const f = F.createFlight(F.makeCourse(level), { assist }); let hinted = 0;
+    for (let i = 0; i < 3600 && f.status === 'flying'; i++) {
+      let x = 0, y = 0;
+      if (steer) { const t = F.guidance(f).target; x = Math.max(-1, Math.min(1, (Math.atan2(t.x - f.position.x, Math.max(.1, f.position.z - t.z)) - f.heading) * 3)); y = Math.max(-1, Math.min(1, (t.y - f.position.y) * .6)); }
+      F.stepFlight(f, 1 / 60, x, y); if (f.drift) hinted++;
+    }
+    return { f, hinted };
+  };
+  assert.equal(fly('kid', false, true).f.status, 'won', '照光點飛：小孩版通關');
+  assert.equal(fly('kid', false, true).hinted, 0, '照光點飛：不會跳偏離提示');
+  const lost = fly('kid', false, false);
+  assert.equal(lost.f.status, 'missed'); assert.ok(lost.hinted > 0, '放著不動：先有偏離提示');
+  const helped = fly('kid', true, false).f;
+  assert.equal(helped.status, 'won', '任務版：放著不動也會被阿翔拉回來通關');
+  assert.ok(helped.assists >= 1);
+  assert.equal(fly('adult', false, false).f.status, 'missed');
+  assert.equal(fly('adult', false, false).hinted, 0, '大人版沒有偏離提示');
 });
 
 test('火島《熔岩跳跳路》（2026-11-24 三關）：六種結果 3／5／5／7／7／8 星（2026-11-25 原 4／8／8／12／12／15）；只結算一次；三關只算一次小遊戲；中途保留成績；下一關要先正常過前一關；三關成就', () => {

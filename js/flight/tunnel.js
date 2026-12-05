@@ -1,4 +1,5 @@
-// 飛行學院：照家長提供的 V0.3 原型原樣搬入（2026-12-05，來源 labs/flight-v03/tunnel.js，內容未改）。
+// 飛行學院：照家長提供的 V0.3 原型搬入（2026-12-05，來源 labs/flight-v03/tunnel.js）。
+// 唯一修改：buildTunnelCheck 可傳入出界容許距離（小孩版放寬；不傳就是原型的 1 公尺）。
 // Dimensions are shared with the visible arch and longitudinal rail meshes.
 export const tunnel = Object.freeze({
   start:.67, end:.93, segments:46, railRadius:6.57, railThickness:.31,
@@ -58,12 +59,12 @@ function planeAt(curve,p){
   return pos=>(pos.x-point.x)*(b.x-a.x)+(pos.y-point.y)*(b.y-a.y)+(pos.z-point.z)*(b.z-a.z);
 }
 
-export function buildTunnelCheck(curve){
+export function buildTunnelCheck(curve,margin=tunnel.recoveryMargin){
   const {start,end,segments}=tunnel;
   const points=Array.from({length:segments+1},(_,i)=>curve(start+(end-start)*i/segments));
   const entrySide=planeAt(curve,start),exitSide=planeAt(curve,end);
-  const radius=tunnel.railRadius+tunnel.railThickness+tunnel.recoveryMargin;
-  const rim=tunnel.portalInner+(tunnel.portalBands-1)*tunnel.portalSpacing+tunnel.portalThickness+tunnel.recoveryMargin;
+  const radius=tunnel.railRadius+tunnel.railThickness+margin;
+  const rim=tunnel.portalInner+(tunnel.portalBands-1)*tunnel.portalSpacing+tunnel.portalThickness+margin;
   const sections=points.slice(1).map((b,i)=>({a:points[i],b,radius}));
   for(const p of [points[0],points.at(-1)])sections.push({a:p,b:p,radius:rim});
   for(const section of sections){
