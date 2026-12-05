@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-05｜App 版本 `2026.12.04-334`｜Service Worker 快取 `cgp-shell-v344`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島尚未規劃（構想與銜接見 `docs/earth/EARTH_OPENING_BRIEF.md`）
+> 最後更新：2026-12-05｜App 版本 `2026.12.04-334`｜Service Worker 快取 `cgp-shell-v344`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -274,7 +274,7 @@
 
 ### 待辦（家長尚未指定先後）
 - **火島（2026-12-04 第 1～6 批全部完成）**：規格 `docs/fire/FIRE_ISLAND_SPEC.md`、計畫 `docs/fire/FIRE_ISLAND_PLAN.md`、各批分鏡 `docs/fire/BATCH*_STORYBOARD.md`、美術提示詞 `docs/fire/ART_BATCH*_PROMPTS.md`；程式 `js/fire.js`、`js/board-fire.js`。**還沒開放給孩子**（`js/game.js` 的 `FIRE_OPEN = false`；家長試玩：這台裝置 localStorage「cgp-fire-trial」＝1）。下一步：家長照 `docs/ACCEPTANCE_CHECKLIST.md` 5b 節在手機驗收 → 打開 `FIRE_OPEN`。實機待確認：長按發射鈕不跳系統選單、第 100 格倒數鏡頭與音效、黑塊與黃框閃爍、魔法鞋選格框。
-- **土島（未規劃）**：火島結尾留下的伏筆與家長構想整理在 `docs/earth/EARTH_OPENING_BRIEF.md`，先寫劇情草稿給家長審，再做規格、地圖、美術。
+- **土島（規劃中）**：家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`（2026-12-05，照原文保存）；可行性評估、家長決定與逐格分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md`（**待家長審**，⚠️ 標的地方未定案）；火島伏筆 `docs/earth/EARTH_OPENING_BRIEF.md`。家長決定：第一版＝七章主線＋餐廳簡易版（進階版、自創料理、自訂菜單、每日免費專機留第二版）；餐廳營業算一次每日小遊戲（簡易版約 ⭐5、進階最多 ⭐8）；3D 飛行等家長提供 V0.2 原型原始碼（本 repo 沒有）。
 - **火島小遊戲《熔岩跳跳路》V1.0（2026-11-22）**：`js/lava.js`、計畫與美術需求 `docs/fire/LAVA_GAME_PLAN.md`、試玩 `#lava-test`。火島未開放，`minigameOf('fire')` 已設成 `lava`。待家長試玩手感、待美術 L-1～L-7（洛洛等）。同日修正：小遊戲紀錄重新載入時撈魚會被當成抓住星星（`store.js` 只保留 leaf 的舊問題）。
 - **齒輪小屋（金島第 53 格，2026-11-19 完成，家長圖 13 張已換上）**：程式 `js/gear-house.js`、題庫 `js/game.js` 的 `MEAL_RULES`、試玩 `#gear-test`、計畫 `docs/gold/GEAR_HOUSE_PLAN.md`。「金島小英雄」改成 4 個任務（已拿到的保留）；傳送門也不能跳過第 53 格。圖在 `images/gold/gear-house/`（`GH_ART`）：小屋外觀放 SHELL，餐廳與媽媽圖不放 SHELL、第一次用到才下載（金島第 45 格起背景先下載）。2026-11-20 起一局 5 題、第一次完成 ⭐3＋免鑰匙神祕寶箱、之後一般寶箱每天 1 個（細節見計畫書最後一節）。**待實機驗收**：按鈕大小、文字、嗆咳情境是否合適。
 - **待家長決定**：已經通關木島、回到金島的孩子，要再走完金島、木島才會到水島（島嶼順序金 → 木 → 水）；家長若希望直接到水島要另外做。
