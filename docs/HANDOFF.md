@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-05｜App 版本 `2026.12.05-342`｜Service Worker 快取 `cgp-shell-v352`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-05｜App 版本 `2026.12.05-343`｜Service Worker 快取 `cgp-shell-v353`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v352`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.05-342`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v353`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.05-343`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 199 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,11 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-05：瀑布照家長紅岩山壁照片重做（版本 2026.12.05-343）
+- `js/flight/world.js` 的 `waterfall(z,size)` 重寫：河右岸一面層層疊疊的紅砂岩山壁（扁平岩板分層、顏色帶交錯），中間有一道凹口，水從山壁頂上的溪流流到凹口邊緣再垂直落下（越往下越寬），落進淺綠水潭（白色水花），再由小溪流進主河。
+- 岩壁頂有平台小石頭與杜松綠點；瀑布兩座（z -46、-135），附近不種仙人掌。
+- 只改場景外觀，判定、給星、寶箱都沒變。
 
 ### 2026-12-05：小孩難度偏離判定放寬（版本 2026.12.05-342）
 - 家長：王者挑戰版維持原樣；一般挑戰版（和主線任務版）太容易跳偏離提示。`LEVELS.kid`：提示 2 → **3.5** 公尺、阿翔接手 6 → **8** 公尺；「照目前方向會錯過前方金環」的提早接手，從預測離金環中心超過 0.8 倍半徑改成**超過半徑**（6.5 公尺）才接手。

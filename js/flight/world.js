@@ -306,12 +306,13 @@ export function createWorld(THREE, scene, route) {
       const pz=z+between(-1.8,1.8);
       const x=center+side*(w+between(4.4,19.9));
       const distance=Math.abs(x-lineX(pz));
-      if(distance>7.7 && !(Math.abs(pz+14)<5 && side===1) && !(Math.abs(pz+135)<8 && side===1)) {
+      const cliff=side===1 && (Math.abs(pz+50)<8 || Math.abs(pz+140)<12);   // 瀑布岩壁那一段不種
+      if(distance>7.7 && !(Math.abs(pz+14)<5 && side===1) && !cliff) {
         if(random()<.63) tree(x,pz,between(4.3,8.7),random()<.20);
         else if(random()<.35) juniper(x,pz,between(1.8,3));
         else bush(x,pz,between(1.2,2.3),choose(leafColors));
       }
-      if(random()<.63) {
+      if(random()<.63 && !cliff) {
         const xx=center+side*(w+between(19,37));
         tree(xx,pz,between(6.5,11.0),random()<.39);
       }
@@ -458,57 +459,61 @@ export function createWorld(THREE, scene, route) {
     }
   });
   const fallsMat=new THREE.MeshLambertMaterial({map:fallsTexture,side:THREE.DoubleSide});
+  // 2026-12-05 家長照片參考重做：一整面層層疊疊的紅岩壁（正面迎著飛來的方向），崖頂缺口流出瀑布，
+  // 直直落進水潭，再流成小溪進大河；崖頂後面有小溪，看得出水從上面的台地流過來。岩壁離河邊遠一點，不擋飛機。
   function waterfall(z,size) {
-    const x=riverX(z)+riverW(z)+3.1*size, base=ground(x,z), top=base+4.3*size;
-    for(let i=0;i<10;i++) {
-      const dx=between(-2.2,2.3)*size,dz=between(-3.4,-.2)*size,h=between(3.6,4.6)*size;
-      place('pebble',choose(['#c46e48','#b9603f','#d38758']),x+dx,top-h*.7,z+dz,size*between(1.25,2),h,size*between(1.12,2.2),between(-.15,.15),between(-1,1));
-    }
-    place('round','#9cbf6c',x,top-.23*size,z-1.75*size,size*3.0,size*.50,size*2.05);
-    const pos=[],uv=[],idx=[];
-    const stages=[[-1.82,.12,-.19],[-.62,.145,-.14],[.04,.05,0],[.38,-.18,-.12],[.56,-.66,-.36],[.75,-2,-.65],[1.03,-3.6,-.97],[1.18,-4.6,-1.14]];
-    for(let k=0;k<stages.length;k++){
-      const [dz,dy,drift]=stages[k];
-      for(let j=0;j<=12;j++){
-        const u=j/12, ox=(u-.5)*2.6;
-        const px=x+size*(drift+ox),pz=z+size*(dz+ox*.28+cos(u*PI*6)*.065);
-        pos.push(px,Math.max(.32,top+dy*size),pz); uv.push(u*1.65,k*.30);
+    const S=size, nx=riverX(z)+riverW(z)+4*S, base=ground(nx,z)-.2, H=8*S, top=base+H, face=z-2*S;
+    const bands=['#b9603f','#c46e48','#d08055','#a9573a','#c87850'];
+    const layers=Math.max(5,Math.round(H/(1.05*S)));
+    // 岩壁後面的實心岩體（從上面、側面看不會有洞）
+    place('round','#b35434',nx+4.6*S,base+H*.42,face-4.6*S,8.6*S,H*.62,4.6*S);
+    // 一層一層的岩層（圓圓扁扁、前後錯開），缺口在 lx=0
+    for(let k=0;k<layers;k++){
+      const y=base+(k+.5)*H/layers, shift=Math.floor(random()*bands.length);
+      for(let lx=-2.6*S;lx<=12.2*S;lx+=between(1.7,2.4)*S){
+        const notch=Math.abs(lx)<1.35*S;
+        if(notch && k===layers-1) continue;   // 崖頂缺口
+        const back=notch?-1.5*S:between(-.45,.35)*S-(k>layers*.6?between(0,.5)*S:0);
+        place('pebble',bands[(k+shift+Math.floor(lx/S+3))%bands.length],nx+lx,y,face-1.5*S+back,
+          between(1.35,1.8)*S,.62*S*H/(layers*1.05*S),2*S,between(-.06,.06),between(-.2,.2),between(-.05,.05));
       }
     }
-    for(let k=0;k<stages.length-1;k++) for(let j=0;j<12;j++) {
-      const a=k*13+j;idx.push(a,a+1,a+13,a+1,a+14,a+13);
+    // 崖頂台地（兩邊）＋小灌木、仙人掌
+    for(const [lx,w] of [[-2.4*S,1.6*S],[5.5*S,6*S]]){
+      place('pebble','#c46e48',nx+lx,top-.15*S,face-3.4*S,w,.45*S,3.6*S,0,between(-.1,.1));
+      for(let i=0;i<3;i++) bush(nx+lx+between(-.6,.6)*w,face-between(1.5,5)*S,between(.5,.9)*S,choose(leafColors));
     }
+    for(let i=0;i<4;i++) {   // 岩層邊上的小灌木
+      const lx=between(2,11)*S, y=base+Math.floor(between(1,layers))*H/layers;
+      place('pebble',choose(juniperColors),nx+lx,y+.35*S,face+.15*S,.45*S,.35*S,.4*S,0,random()*tau);
+    }
+    // 水：崖頂小溪 → 缺口邊緣 → 直直落下（越往下越寬）
+    const pos=[],uv=[],idx=[],cols=6;
+    const rows=[[top+.06*S,face-6*S,.55],[top+.06*S,face-3.2*S,.62],[top+.05*S,face-1.25*S,.7],[top-.12*S,face-.75*S,.74],
+      [top-.6*S,face-.55*S,.78],[base+H*.6,face-.45*S,.86],[base+H*.3,face-.4*S,.94],[base+.35*S,face-.3*S,1.02]];
+    let v=0;
+    rows.forEach(([y,zz,w],k)=>{
+      if(k) v+=Math.hypot(y-rows[k-1][0],zz-rows[k-1][1])/(2*S);
+      for(let j=0;j<=cols;j++){ const u=j/cols; pos.push(nx+(u-.5)*2*S*w,y,zz+Math.sin(u*PI)*.05*S); uv.push(u*1.4,v); }
+    });
+    for(let k=0;k<rows.length-1;k++) for(let j=0;j<cols;j++){ const a=k*(cols+1)+j; idx.push(a,a+1,a+cols+1,a+1,a+cols+2,a+cols+1); }
     coloredMesh('Waterfall sheet',pos,idx,null,chunk(z).group,uv,fallsMat);
-    // 2026-12-05 家長：水源要來自高山。上段瀑布從航線外側前方的高山山縫往下衝，接到崖頂再落下
-    const L=vec(x-.19*size,top+.12*size,z-1.82*size), S=vec(x+5.2*size,top+10.5*size,z-9.5*size);
-    const flat=vec(L.x-S.x,0,L.z-S.z).normalize(), side=vec(-flat.z,0,flat.x);
-    const upos=[],uuv=[],uidx=[],steps=9;
-    for(let k=0;k<=steps;k++){
-      const t=k/steps, cx=S.x+(L.x-S.x)*t, cz=S.z+(L.z-S.z)*t, cy=L.y+(S.y-L.y)*Math.pow(1-t,1.35);
-      const w=size*(.75+.35*t);   // 越往下越寬
-      for(let j=0;j<=6;j++){
-        const u=j/6, o=(u-.5)*2*w;
-        upos.push(cx+side.x*o,cy+sin(u*PI)*.08*size,cz+side.z*o); uuv.push(u*1.1,(k-steps)*.3);
-      }
-      if(k<steps) for(const sgn of [-1,1]) if((k+(sgn>0?1:0))%2===0) {   // 兩邊零星的岩石河岸
-        const bx=cx+side.x*sgn*w*between(1.25,1.5), bz=cz+side.z*sgn*w*between(1.25,1.5), r=size*between(.45,.7);
-        place('pebble',choose(['#c46e48','#b9603f','#d38758']),bx,cy-r*.5,bz,r*1.3,r*.8,r*1.1,0,random()*tau);
-      }
+    // 水潭＋水花
+    const poolZ=face+1.1*S, poolY=base+.22*S;
+    place('round','#94d5c9',nx,poolY,poolZ,2.5*S,.16*S,1.6*S);
+    for(let j=0;j<13;j++){
+      const xx=nx+between(-1.3,1.3)*S, zz=face+between(.1,.9)*S;
+      place('bead',choose(['#d9f3de','#b8e5d8','#e8f6e1']),xx,poolY+.12*S,zz,between(.25,.5)*S,between(.14,.3)*S,between(.2,.4)*S);
     }
-    for(let k=0;k<steps;k++) for(let j=0;j<6;j++){ const a=k*7+j; uidx.push(a,a+1,a+7,a+1,a+8,a+7); }
-    coloredMesh('Upper waterfall',upos,uidx,null,chunk(z).group,uuv,fallsMat);
-    // 水源的高山：寬底座＋高岩柱，山腳一圈土丘
-    const M=S.clone().addScaledVector(flat,-2.4*size), g=ground(M.x,M.z);
-    place('round','#b65a38',M.x,g-size,M.z,size*6,size*5,size*5.5,0,random()*tau);
-    column(M.x,M.z,g,S.y+size*1.5,size*3.4);
-    for(const sgn of [-1,1]) column(M.x+side.x*sgn*size*3.2,M.z+side.z*sgn*size*3.2,g,S.y+size*between(2.5,5),size*between(1.8,2.4));
-    column(M.x-flat.x*size*2.5,M.z-flat.z*size*2.5,g,S.y+size*6.5,size*2.2);
-    const poolX=x-size*1.13,poolZ=z+size*1.15,poolY=Math.max(.4,top-size*4.6);
-    place('round','#94d5c9',poolX,poolY-.07,poolZ,size*2.25,.16*size,1.46*size);
-    for(let j=0;j<13;j++) {
-      const xx=poolX+between(-1.6,1.6)*size,zz=poolZ+between(-.55,.62)*size;
-      place('bead',choose(['#d9f3de','#b8e5d8','#e8f6e1']),xx,poolY+.08,zz,between(.25,.55)*size,between(.14,.34)*size,between(.2,.42)*size);
+    // 水潭流進大河的小溪
+    const spos=[],suv=[],sidx=[],sx0=nx-.8*S,sz0=poolZ+.6*S,sx1=riverX(z+2.5*S)+riverW(z+2.5*S)*.6,sz1=z+2.5*S;
+    for(let k=0;k<=8;k++){
+      const t=k/8, cx=sx0+(sx1-sx0)*t, cz=sz0+(sz1-sz0)*t+Math.sin(t*PI)*.8*S, w=.5*S*(1-.3*t);
+      const cy=Math.max(ground(cx,cz)+.1,.16);
+      spos.push(cx-.35*w,cy,cz-w,cx+.35*w,cy,cz+w); suv.push(0,t*3,1,t*3);
     }
+    for(let k=0;k<8;k++){ const a=k*2; sidx.push(a,a+1,a+2,a+1,a+3,a+2); }
+    coloredMesh('Waterfall creek',spos,sidx,null,chunk(z).group,suv,fallsMat);
   }
   waterfall(-46,1.15); waterfall(-135,1.80);
 
