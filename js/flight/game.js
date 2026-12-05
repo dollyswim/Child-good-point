@@ -75,7 +75,7 @@ const CSS = `
 @keyframes cgfNudge{0%,100%{transform:rotate(var(--r)) translateX(-6px)}50%{transform:rotate(var(--r)) translateX(8px)}}
 #flight-game .cgf-drift{position:absolute;left:50%;top:44%;transform:translateX(-50%);padding:8px 18px;border-radius:20px;background:#b8741ee6;font-weight:900;font-size:20px;pointer-events:none;white-space:nowrap}
 #flight-game .cgf-assist{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 200px);display:flex;align-items:center;gap:10px;max-width:420px;margin:0 auto;padding:8px 14px;border-radius:18px;background:#2f6f8fe6;font-weight:900;font-size:17px;pointer-events:none}
-#flight-game .cgf-assist img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #fff}
+#flight-game .cgf-assist i{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:#fff url(images/gold/pilot2.webp) no-repeat -28px -5px/120px auto}   /* 2026-12-05 家長：頭像要對準阿翔的臉 */
 #flight-game [hidden]{display:none!important}
 `;
 
@@ -175,7 +175,7 @@ function run(opts, done) {
     '<div class="cgf-guide" data-f="guide"></div></div>' +
     '<div class="cgf-arrow" data-f="arrow" hidden><svg viewBox="0 0 100 100"><path d="M14 36h40V14l38 36-38 36V64H14z" fill="#ffd84d" stroke="#7a4a12" stroke-width="6" stroke-linejoin="round"/></svg></div>' +
     '<div class="cgf-drift" data-f="drift" hidden></div>' +
-    '<div class="cgf-assist" data-f="assist" hidden><img src="images/gold/pilot2.webp" alt="阿翔"><span data-f="assistText"></span></div>' +
+    '<div class="cgf-assist" data-f="assist" hidden><i role="img" aria-label="阿翔"></i><span data-f="assistText"></span></div>' +
     '<div class="cgf-toast" data-f="toast" hidden></div>' +
     '<div class="cgf-diag" data-f="diag" hidden></div>' +
     '<div class="cgf-feedback" data-f="feedback" hidden></div>' +
