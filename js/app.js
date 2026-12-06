@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.06-350';
+  var APP_VERSION = '2026.12.06-351';
   var store;
   try {
     store = new CGP.Store();
@@ -1246,8 +1246,8 @@
         dongdong: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '岩石巨怪', img: 'images/fire/npc/dongdong_stack.webp', iw: 640, ih: 640, w: 240 }, hint: '峭壁上有個大大的身影在堆石頭……走到第 55 格看看！' },
         igniDay1: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '有人在忙', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '前面的大房間好像有人在忙……走到第 80 格看看！' },
         // 2026-12-03 第 5 批：第 80 格第 2、3 天（同一格；伊格尼在基地等你）
-        igniDay2: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼準備好下山道歉了，點我出發！' },
-        igniDay3: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm.webp', iw: 640, ih: 640, w: 90 }, hint: '祖傳石門充好能量了，點我出發！' },
+        igniDay2: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼準備好下山道歉了，點我出發！' },
+        igniDay3: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 90 }, hint: '祖傳石門充好能量了，點我出發！' },
         // 2026-12-04 第 6 批：第 90 格修復區（伊格尼在冒白煙的機器旁）、第 100 格發射台（洛洛在等大家）
         rocketCrew: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '修復區冒著白煙……走到第 90 格看看！' },
         launch: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 90 }, hint: '火箭準備好了！走到第 100 格發射台！' }

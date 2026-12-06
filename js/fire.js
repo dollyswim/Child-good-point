@@ -20,7 +20,7 @@
       ddShake: N + 'dongdong_shake.webp', ddNod: N + 'dongdong_nod.webp', ddLead: N + 'dongdong_lead.webp'
     };
     // 2026-12-01 第 4 批＋第 1 天：伊格尼 4 個表情、基地核心場景、飛行夾爪、回收車
-    var IGNI = { rage: N + 'igni_rage2.webp', annoyed: N + 'igni_annoyed.webp', sorry: N + 'igni_sorry.webp', calm: N + 'igni_calm.webp' };
+    var IGNI = { rage: N + 'igni_rage2.webp', annoyed: N + 'igni_annoyed.webp', sorry: N + 'igni_sorry2.webp', calm: N + 'igni_calm2.webp' };   // 2026-12-06 「2」版：去掉手和身體之間被包住的白色
     var CORE = { bg: 'images/fire/task/base_core.webp', droneOpen: I + 'drone_open.webp', droneHold: I + 'drone_hold.webp', cart: I + 'recycle_cart.webp', field: 'images/fire/task/field_find.webp',
       clawBg: 'images/fire/task/field_claw.webp', body: I + 'drone_body.webp', clawOpen: I + 'claw_open.webp', clawShut: I + 'claw_closed.webp' };   // 2026-12-01 娃娃機版分件
     var BATCH4_ART = [IGNI.rage, IGNI.annoyed, IGNI.sorry, IGNI.calm, CORE.bg, CORE.cart, CORE.clawBg, CORE.body, CORE.clawOpen, CORE.clawShut].concat(['part_plate', 'part_bracket', 'part_pipe', 'part_gear'].map(function (n) { return I + n + '.webp'; }));
@@ -30,13 +30,13 @@
       otisTalk: N + 'otis_talk.webp', otisSmile: N + 'otis_smile.webp', remote: I + 'drone_remote.webp' };
     var BATCH5_ART = Object.keys(B5).map(function (k) { return B5[k]; });
     // 2026-12-04 第 6 批（docs/fire/ART_BATCH6_PROMPTS.md）：第 90 格修復區＋工作姿勢、第 100 格發射台、控制中心、座艙、倒數鏡頭
-    var B6 = { smoke: T5 + 'repair_smoke.webp', clear: T5 + 'repair_clear.webp', igniCtl: N + 'igni_control.webp', ddHold: N + 'dongdong_hold.webp', ddCarry: N + 'dongdong_carry.webp',
-      misFix: N + 'mis_fix.webp', rumoRope: N + 'rumo_rope.webp', loloClimb: N + 'lolo_climb.webp',
+    var B6 = { smoke: T5 + 'repair_smoke.webp', clear: T5 + 'repair_clear.webp', igniCtl: N + 'igni_control2.webp', ddHold: N + 'dongdong_hold.webp', ddCarry: N + 'dongdong_carry.webp',
+      misFix: N + 'mis_fix2.webp', rumoRope: N + 'rumo_rope2.webp', loloClimb: N + 'lolo_climb.webp',
       pad: T5 + 'launch_pad.webp', control: T5 + 'mission_control.webp', cockpit: T5 + 'cockpit.webp', console: T5 + 'launch_console.webp', wide: T5 + 'pad_wide.webp', water: T5 + 'pad_water.webp',
-      ignite: T5 + 'engine_ignite.webp', white: T5 + 'engine_whiteout.webp', low: T5 + 'rocket_low.webp', liftoff: T5 + 'liftoff.webp', far: T5 + 'launch_far.webp', sky: T5 + 'rocket_sky.webp',
+      ignite: T5 + 'engine_ignite.webp', white: T5 + 'engine_whiteout.webp', low: T5 + 'rocket_low.webp', liftoff: T5 + 'liftoff.webp', far: T5 + 'launch_far.webp', farZoom: T5 + 'launch_far_zoom.webp', sky: T5 + 'rocket_sky.webp',
       shard: I + 'stone_shard.webp', patch: I + 'mission_patch.webp' };
     var BATCH6_CREW = ['smoke', 'clear', 'igniCtl', 'ddHold', 'ddCarry', 'misFix', 'rumoRope', 'loloClimb'].map(function (k) { return B6[k]; });
-    var BATCH6_LAUNCH = ['pad', 'shard', 'control', 'cockpit', 'patch', 'console', 'wide', 'water', 'ignite', 'white', 'low', 'liftoff', 'far', 'sky'].map(function (k) { return B6[k]; });
+    var BATCH6_LAUNCH = ['pad', 'shard', 'control', 'cockpit', 'patch', 'console', 'wide', 'water', 'ignite', 'white', 'low', 'liftoff', 'far', 'farZoom', 'sky'].map(function (k) { return B6[k]; });
     var VILLAGE = { bg: 'images/fire/task/stone_village.webp', up: I + 'statue_up.webp', fallen: I + 'statue_fallen.webp', stone: I + 'dongdong_stone.webp', block: I + 'black_block.webp' };
     // 第 30 格田裡的東西（ok＝要找的奇怪黑塊；hint＝點錯時的溫和提示）
     var FIELD_ITEMS = [
@@ -1268,11 +1268,11 @@
     }
     // ---------- 第 90 格：火箭搶修隊 ----------
     var CREW = [
-      { id: 'dd', name: '咚咚', skill: '力氣最大', icon: '💪', img: FIRE_NPC.ddNod },
-      { id: 'mis', name: '米斯', skill: '很會修水管', icon: '🔧', img: FIRE_NPC.misWorried },
-      { id: 'rumo', name: '魯莫', skill: '很會綁繩結', icon: '🪢', img: FIRE_NPC.rumoUnsure },
-      { id: 'lolo', name: '洛洛', skill: '很會爬高高', icon: '🧗', img: FIRE_NPC.loloHappy },
-      { id: 'me', name: '我', skill: '眼睛最仔細', icon: '👀', img: '' }
+      { id: 'dd', name: '咚咚', skill: '力氣最大', img: B6.ddHold },   // 2026-12-06 家長：人物卡改放成功維修的圖（取代簡圖）
+      { id: 'mis', name: '米斯', skill: '很會修水管', img: B6.misFix },
+      { id: 'rumo', name: '魯莫', skill: '很會綁繩結', img: B6.rumoRope },
+      { id: 'lolo', name: '洛洛', skill: '很會爬高高', img: B6.loloClimb },
+      { id: 'me', name: '我', skill: '眼睛最仔細', img: '' }
     ];
     var CREW_ROUNDS = [
       { say: '大管子歪掉了，快要壓下來了！', ok: 'dd', pose: B6.ddHold, who: '咚咚', text: '（咚咚用雙手穩穩托住大管子）', hint: '要很大很大的力氣，誰的力氣最大？' },
@@ -1312,7 +1312,7 @@
     function crewCard(V, child) {
       V.pad.innerHTML = '<div class="f6-crew" data-testid="f6-crew">' + CREW.map(function (c) {
         var img = c.id === 'me' ? 'images/characters/v2/' + charIdOf(child) + '.webp' : c.img;
-        return '<button type="button" data-crew="' + c.id + '" data-testid="f6-crew-' + c.id + '" disabled><img src="' + img + '" alt="" draggable="false"><b>' + c.name + '</b><small>' + c.skill + '</small><i class="f6-skill" aria-hidden="true">' + c.icon + '</i></button>';   // 2026-12-06 家長：擅長的事加大簡圖
+        return '<button type="button" data-crew="' + c.id + '" data-testid="f6-crew-' + c.id + '" disabled><img src="' + img + '" alt="" draggable="false"><b>' + c.name + '</b><small>' + c.skill + '</small></button>';
       }).join('') + '</div>';
       var box = V.pad.querySelector('.f6-crew');
       return {
@@ -1560,7 +1560,7 @@
       var V = sceneStage(B6.pad, '第 100 格安全發射'), stand = true, teleTimer = 0;
       V.el.classList.add('fire-launch');
       var scene = V.el.querySelector('#fs5-scene');
-      scene.insertAdjacentHTML('beforeend', '<div class="f6-hud" id="f6-hud" hidden><img src="' + B6.patch + '" alt="火島任務徽章" draggable="false"><b id="f6-clock" data-testid="f6-clock">T−00:00:30</b><span id="f6-tele"></span></div>');
+      V.pad.insertAdjacentHTML('beforeend', '<div class="f6-hud" id="f6-hud" hidden><img src="' + B6.patch + '" alt="火島任務徽章" draggable="false"><b id="f6-clock" data-testid="f6-clock">T−00:00:30</b><span id="f6-tele"></span></div>');
       V.pad.insertAdjacentHTML('beforeend', '<div class="f6-big" id="f6-big" hidden><b></b><small>大聲一起數！</small></div>');   // 2026-12-06 家長：倒數移到場景下方中間，不擋發射畫面
       scene.appendChild(V.play);
       var clock = V.el.querySelector('#f6-clock'), tele = V.el.querySelector('#f6-tele'), big = V.el.querySelector('#f6-big');
@@ -1590,7 +1590,7 @@
           await stageCard(V, '<img class="f6-shard" src="' + B6.shard + '" alt="" draggable="false"><h2>' + (gotShard ? '得到 🪨 古老石門碎片' : '🪨 古老石門碎片') + '</h2><p class="muted small">' + (gotShard ? '放進背包了（紀念品）' : '石門碎片已經在背包裡了') + '</p>', '收下', 'f6-shard-card');
         }
         if (!skip) {
-          await talk([line(ig('sorry', true), '謝謝奧提斯爺爺，我會好好珍惜。'), line(me, '謝謝爺爺！我會一直帶在身上。'), line(mis('Worried'), '伊格尼，你說到做到。去吧，去看看你的火星。')]);
+          await talk([line(ig('sorry', true), '謝謝奧提斯爺爺，我會好好珍惜。'), line(me, '謝謝爺爺！我會一直帶在身上。'), line({ who: '米斯', img: B6.misFix }, '伊格尼，你說到做到。去吧，去看看你的火星。')]);
           // B｜登上火箭
           await talk([line(ig('sorry', true), '謝謝大家。一開始我只想著火箭，傷害了大家。'), line(ig('calm', true), '你願意和我一起坐火箭，飛去火星嗎？'), line(me, '好！我們一起出發！')]);
           await V.bg(B6.control, 600);
@@ -1641,7 +1641,7 @@
           tele.textContent = '高度 ' + alt.toFixed(1) + ' 公里・速度 ' + spd + ' 公里/時';
         }, 250);
         rumble(0.7, 2);
-        await V.bg(B6.far, 600);
+        await V.bg(B6.farZoom, 600);   // 2026-12-06 家長：升空用放大版（截掉前景平台，強調火箭升空）
         if (!skip) {
           await talk([radio('LIFTOFF！火箭成功升空！'), radio('火箭已經離開發射塔！'), line(ig('calm', true), '震動好大……沒問題，一切正常！'), radio('通過最用力的那一段，火箭很穩！'),
             line(ig('calm', true), '出發——飛向火星！')]);

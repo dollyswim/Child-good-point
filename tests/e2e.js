@@ -1870,6 +1870,13 @@ async function main() {
     await q.mouse.down(); await q.waitForTimeout(40); await q.mouse.up();
     assert.match(await q.locator('#fs5-say').innerText(), /要一直按住喔/);
     await q.mouse.down(); await q.waitForTimeout(400); await q.mouse.up();
+    if (SHOT_DIR) {   // 2026-12-06 家長要看發射連續截圖：倒數每秒一張、升空後每句一張
+      await talkUntil('#fire-s5.counting');
+      for (let i = 0; i < 12; i++) { await shot('launch-' + String(i).padStart(2, '0')); await q.waitForTimeout(1000); }
+      for (let i = 0; i < 8 && !(await q.locator('[data-testid=f6-nav]').count()); i++) {
+        await q.waitForSelector('#water-talk [data-talk]', { timeout: 8000 }); await q.waitForTimeout(700); await shot('launch-talk-' + i); await say(1);
+      }
+    }
     await talkUntil('[data-testid=f6-nav]'); await shot('nav');
     assert.ok(log.includes('洛洛（無線電）：自動發射程序啟動！最後十秒——大家一起數！'));
     assert.ok(log.includes('洛洛（無線電）：LIFTOFF！火箭成功升空！'));
