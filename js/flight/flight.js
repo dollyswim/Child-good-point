@@ -52,7 +52,33 @@ export function createFlight(course=ADULT,opts={}){
   return {course,assist:!!opts.assist,position:course.point(0),heading:0,bank:0,pitch:0,progress:0,elapsed:0,
     passed:0,attempts:[],retries:0,status:'flying',reason:null,
     offset:0,drift:null,autopilot:0,autoElapsed:0,assistCooldown:0,assists:0,
-    chest:opts.chest?{kind:opts.chest,taken:false,takenAt:null}:null};
+    chest:opts.chest?{kind:opts.chest,taken:false,takenAt:null}:null,
+    events:(opts.distractions||[]).map(e=>({...e,state:'wait',t:0,doneAt:null})),distract:null,focusFixed:0};
+}
+// 訓練二「專注飛行」（土島第 30 格，2026-12-05）：飛到 at 時尼尼分心，飛機往 side 那邊偏 PUSH 秒；
+// 孩子要自己用搖桿修回標準線（離線 FIX_AT 公尺內）才算修好。提示不會自動幫忙轉（分鏡 4-3）。
+// 四次分心（分鏡 4-3），都避開金環（.235、.52）和彩虹隧道（.67 起）
+export const FOCUS_EVENTS=Object.freeze([
+  Object.freeze({at:.06,kind:'birds',side:1}),Object.freeze({at:.31,kind:'plane',side:-1}),
+  Object.freeze({at:.40,kind:'balloon',side:1}),Object.freeze({at:.555,kind:'train',side:-1})]);
+export const FOCUS_PUSH=1.3, FOCUS_TURN=.26, FOCUS_FIX_AT=1.6, FOCUS_SHOW_DONE=2.6;
+function focus(f,dt){
+  let ev=f.distract;
+  if(ev && ev.state==='done' && f.elapsed-ev.doneAt>FOCUS_SHOW_DONE) f.distract=ev=null;
+  if(!ev || ev.state==='done'){   // 上一次已修好（還在顯示修好的話）也可以開始下一次
+    const next=f.events.find(e=>e.state==='wait' && f.progress>=e.at);
+    if(!next) return;
+    next.state='push'; next.t=0; f.distract=next; return;
+  }
+  ev.t+=dt;
+  if(ev.state==='push'){
+    f.heading=clamp(f.heading+FOCUS_TURN*ev.side*dt,-.99,.99);   // 被分心：機頭慢慢偏過去
+    if(ev.t>=FOCUS_PUSH) ev.state='fix';
+  } else if(ev.state==='fix' && f.offset<FOCUS_FIX_AT){
+    const a=f.course.point(f.progress), b=f.course.point(Math.min(1,f.progress+.01));
+    if(Math.abs(Math.atan2(b.x-a.x,a.z-b.z)-f.heading)>.3) return;   // 機頭也要轉回航線方向
+    ev.state='done'; ev.doneAt=f.elapsed; f.focusFixed++;
+  }
 }
 export function guidance(f){
   const gate=f.course.gates[Math.min(2,f.passed)];
@@ -131,10 +157,14 @@ export function stepFlight(f,dt,x=0,y=0){
   const n=Math.ceil(dt*120);
   for(let i=0;i<n && f.status==='flying';i++)advance(f,dt/n,turn,y);
   watch(f);
+  if(f.events.length && f.status==='flying') focus(f,dt);
 }
 export function retryFlight(f){
   if(f.status!=='missed')return;
   const t=reentries[f.passed];f.position=f.course.point(t);
   f.progress=t;f.heading=0;f.pitch=f.bank=0;f.retries++;f.reason=null;f.status='flying';
   f.autopilot=0;f.autoElapsed=0;f.assistCooldown=0;f.drift=null;f.offset=0;
+  // 這一段還沒修好的分心事件重來（已修好的保留）
+  for(const e of f.events) if(e.state!=='done'){e.state='wait';e.t=0;}
+  if(f.distract && f.distract.state!=='done') f.distract=null;
 }

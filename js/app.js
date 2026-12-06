@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.05-347';
+  var APP_VERSION = '2026.12.05-348';
   var store;
   try {
     store = new CGP.Store();
@@ -93,7 +93,8 @@
     if (hs === 'gear-test') return { name: 'gear-test', arg: null };
     if (hs === 'find-test') return { name: 'find-test', arg: null };
     if (hs === 'claw-test') return { name: 'claw-test', arg: null };         // 家長試玩火島第 80 格「飛行夾爪娃娃機」（2026-12-01）         // 家長試玩火島第 30 格「放大鏡找出奇怪的黑塊」（2026-11-29）
-    if (hs === 'flight-test') return { name: 'flight-test', arg: null };     // 家長試玩土島「飛行學院」土島版（2026-12-05，不存檔、不開放）
+    if (hs === 'flight-test') return { name: 'flight-test', arg: null };
+    if (hs === 'academy-test') return { name: 'academy-test', arg: null };   // 家長試玩土島第 6 批「飛行學院」三項訓練＋學員證（2026-12-05，不存檔）     // 家長試玩土島「飛行學院」土島版（2026-12-05，不存檔、不開放）
     if (hs === 'tunnel-test') return { name: 'tunnel-test', arg: null };     // 家長試玩火島「火山隧道快車」灰盒原型（2026-12-02）
     if (hs === 'lava-test') return { name: 'lava-test', arg: null };         // 家長試玩火島「熔岩跳跳路」（2026-11-22）         // 家長試玩金島「齒輪小屋：吃飯好行為大挑戰」
     var m = hs.match(/^(child|rules|challenge|shop|adventure|map)(?:-(.+))?$/);
@@ -292,6 +293,7 @@
         location.replace('#home'); render();
       }, function (err) { toast('飛行學院載入失敗：' + (err && err.message || err), 'neg'); location.replace('#home'); render(); });
     }
+    if (r.name === 'academy-test' && !document.getElementById('academy-menu')) ACADEMY.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'tunnel-test' && !document.getElementById('tunnel-game') && window.CGPTunnel) {
       window.CGPTunnel.testMenu().then(function (mode) {
         if (!mode) { location.replace('#home'); render(); return; }
@@ -2012,6 +2014,8 @@
     islandCard: islandCard,   // 2026-12-04 第 100 格通關卡
     get reduceMotion() { return reduceMotion; }, get BADGE_IMG() { return BADGE_IMG; }
   });
+  // ---------- 土島第 6 批：飛行學院在 js/academy.js（2026-12-05，先做試玩 #academy-test）----------
+  var ACADEMY = window.CGPAcademy({ toast: toast, h: h, talkSeq: WATER.talkSeq, soundOn: soundOn });
   // ---------- 火島小遊戲「熔岩跳跳路」在 js/lava.js（2026-11-22）----------
   var LAVA = window.CGPLava({ store: store, h: h, toast: toast, render: render, charIdOf: charIdOf, talkPortrait: talkPortrait, defaultChar: GAME.DEFAULT_CHARACTER, lavaStars: GAME.LAVA_STARS });
   // ---------- 金島第 53 格：齒輪小屋「吃飯好行為大挑戰」在 js/gear-house.js（2026-11-19）----------

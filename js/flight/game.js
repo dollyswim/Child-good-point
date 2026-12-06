@@ -76,6 +76,9 @@ const CSS = `
 #flight-game .cgf-drift{position:absolute;left:50%;top:44%;transform:translateX(-50%);padding:8px 18px;border-radius:20px;background:#b8741ee6;font-weight:900;font-size:20px;pointer-events:none;white-space:nowrap}
 #flight-game .cgf-assist{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 200px);display:flex;align-items:center;gap:10px;max-width:420px;margin:0 auto;padding:8px 14px;border-radius:18px;background:#2f6f8fe6;font-weight:900;font-size:17px;pointer-events:none}
 #flight-game .cgf-assist i{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:#fff url(images/gold/pilot2.webp) no-repeat -14px 2px/84px auto}   /* 2026-12-05 家長：頭像要對準阿翔的臉 */
+#flight-game .cgf-nini{background:#8a4fa3e6}
+#flight-game .cgf-nini i{background:#fff url(images/earth/academy/nini_temp.svg) no-repeat center/cover}   /* 尼尼正式圖到貨前的暫代頭像 */
+#flight-game .cgf-cheer{font-weight:900;color:#ffe29a}
 #flight-game [hidden]{display:none!important}
 `;
 
@@ -157,6 +160,34 @@ function chestSprite(scene, course, kind) {
  *   modes：開始畫面可以選哪些模式（預設三個都有；只有一個就不顯示選擇）；sound：偏離提示音。
  * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, passed:number, retries:number, elapsed:number, mode:string, level:'kid'|'adult', assists:number, chestKind:'chest'|'mystery'|null, chest:0|1, sessionId:string|null, error?:string}>}
  */
+// 訓練二讓尼尼分心的東西（正式圖到貨前用程式畫：鳥群、熱氣球、小火車、別的飛機）
+function distractionSprite(scene, ev, at) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round';
+  if (ev.kind === 'birds') {
+    g.strokeStyle = '#3b2a26'; g.lineWidth = 7;
+    [[30, 50], [64, 34], [96, 56], [52, 80], [86, 92]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x - 14, y - 6); g.quadraticCurveTo(x - 6, y - 12, x, y); g.quadraticCurveTo(x + 6, y - 12, x + 14, y - 6); g.stroke(); });
+  } else if (ev.kind === 'balloon') {
+    ['#e8564a', '#ffd84d', '#4fb3e8', '#ffd84d', '#e8564a'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.ellipse(64, 50, 40 - i * 8, 44, 0, 0, Math.PI * 2); g.fill(); });
+    g.strokeStyle = '#6b4a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(44, 86); g.lineTo(56, 104); g.moveTo(84, 86); g.lineTo(72, 104); g.stroke();
+    g.fillStyle = '#8b5a2b'; g.fillRect(52, 102, 24, 18);
+  } else if (ev.kind === 'train') {
+    ['#d9453b', '#3f8f5a', '#3f6fb8'].forEach((col, i) => { g.fillStyle = col; g.fillRect(6 + i * 40, 58, 34, 30); g.fillStyle = '#2b2b2b'; g.beginPath(); g.arc(14 + i * 40, 92, 7, 0, 7); g.arc(32 + i * 40, 92, 7, 0, 7); g.fill(); });
+    g.fillStyle = '#d9453b'; g.fillRect(12, 40, 10, 18); g.fillStyle = '#fff6'; g.beginPath(); g.arc(17, 30, 9, 0, 7); g.fill();
+  } else {
+    g.fillStyle = '#f4f1ea'; g.beginPath(); g.ellipse(64, 64, 46, 12, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e04a3a'; g.fillRect(40, 44, 34, 40); g.fillStyle = '#f4f1ea'; g.beginPath(); g.moveTo(104, 64); g.lineTo(118, 44); g.lineTo(110, 66); g.fill();
+    g.fillStyle = '#7ec8f0'; g.fillRect(28, 58, 10, 6);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true, fog: false}));
+  const ground = ev.kind === 'train';
+  sprite.position.set(at.x + ev.side * (ground ? 10 : 12), ground ? 2.2 : at.y + 4.5, at.z - 34);
+  sprite.scale.setScalar(ground ? 9 : 7);
+  sprite.name = 'Distraction ' + ev.kind;
+  scene.add(sprite); return sprite;
+}
+
 export function open(opts = {}) {
   if (opened) return opened;
   injectStyle();
@@ -176,6 +207,7 @@ function run(opts, done) {
     '<div class="cgf-arrow" data-f="arrow" hidden><svg viewBox="0 0 100 100"><path d="M14 36h40V14l38 36-38 36V64H14z" fill="#ffd84d" stroke="#7a4a12" stroke-width="6" stroke-linejoin="round"/></svg></div>' +
     '<div class="cgf-drift" data-f="drift" hidden></div>' +
     '<div class="cgf-assist" data-f="assist" hidden><i role="img" aria-label="阿翔"></i><span data-f="assistText"></span></div>' +
+    '<div class="cgf-assist cgf-nini" data-f="nini" hidden><i role="img" aria-label="尼尼"></i><span data-f="niniText"></span></div>' +
     '<div class="cgf-toast" data-f="toast" hidden></div>' +
     '<div class="cgf-diag" data-f="diag" hidden></div>' +
     '<div class="cgf-feedback" data-f="feedback" hidden></div>' +
@@ -196,7 +228,9 @@ function run(opts, done) {
   let state = 'home', session = null, frameId = 0, countdownTimer = 0, generation = 0;
   let runLog = null, lastRun = null, requestedMode = 'fullscreen', fullscreenSettled = false, sceneReady = false, closed = false;
   // 模式：孩子在開始畫面自己選（opts.modes 可限制能選哪些）
-  const modeList = (opts.modes || Object.keys(MODES)).filter(m => MODES[m]);
+  // 飛行學院訓練關卡（opts.lesson）：固定一種玩法，不讓孩子選模式
+  const MODE = opts.lesson ? {...MODES, lesson: Object.freeze({chest: null, assist: false, level: 'kid', ...opts.lesson})} : MODES;
+  const modeList = opts.lesson ? ['lesson'] : (opts.modes || Object.keys(MODES)).filter(m => MODE[m]);
   if (!modeList.length) modeList.push('challenge');
   let mode = modeList.includes(opts.mode) ? opts.mode : modeList[0];
   let audio = null, lastBeep = 0;
@@ -220,7 +254,7 @@ function run(opts, done) {
     scene.add(new THREE.HemisphereLight(0xfff4e0, 0xd8a77a, 1.66));
     const sun = new THREE.DirectionalLight(0xffe6c4, 2.15);
     sun.position.set(-32, 50, 18); scene.add(sun);
-    const course = makeCourse(MODES[mode].level);
+    const course = makeCourse(MODE[mode].level);
     const route = p => { const v = course.point(p); return new THREE.Vector3(v.x, v.y, v.z); };
     const gates = course.gates;
     const world = createWorld(THREE, scene, route);
@@ -256,7 +290,7 @@ function run(opts, done) {
       loadMs: 0, pixelRatio: ratio, renderWidth: 0, renderHeight: 0,
       dprReductions: 0, slowFramesOver50ms: 0, longestFrameMs: 0,
       fullSeconds: 0, secondsAtLeast30Fps: 0, minFramesInFullSecond: null};
-    return {scene, camera, world, aircraft, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODES[mode].assist, chest: MODES[mode].chest}), mode, chestSprite: chestSprite(scene, course, MODES[mode].chest), wasAuto: false, lastDrift: null,
+    return {scene, camera, world, aircraft, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODE[mode].assist, chest: MODE[mode].chest, distractions: MODE[mode].distractions}), mode, chestSprite: chestSprite(scene, course, MODE[mode].chest), wasAuto: false, lastDrift: null,
       wallTime: 0, target: new THREE.Vector3(), prev: 0, frameHistogram: new Uint32Array(501),
       secondBucket: 0, bucketFrames: 0, controlsUsed: {touch: 0, mouse: 0, pen: 0, keyboard: 0},
       pathHistory: [], sampleTime: 0, sampleFrames: 0, slowWindows: 0, cooldown: 0, toastUntil: 0, stage: -1,
@@ -376,10 +410,27 @@ function run(opts, done) {
       else { $('assistText').textContent = '阿翔：交給你囉！'; s.assistHideAt = f.elapsed + 1.3; }
     }
     if (!auto && s.assistHideAt && f.elapsed > s.assistHideAt) { $('assist').hidden = true; s.assistHideAt = 0; }
+    focusHud(s);
+  }
+  // 訓練二：尼尼分心（畫面上方出現尼尼的話＋場景裡出現讓她分心的東西）；孩子自己修回航線後換成修好的話
+  function focusHud(s) {
+    const ev = state === 'flying' ? s.flight.distract : null, key = ev ? ev.kind + ':' + (ev.state === 'done' ? 'done' : 'on') : '';
+    if (key === s.focusKey) return;
+    s.focusKey = key;
+    const lines = opts.lesson && opts.lesson.lines || {};
+    if (!ev) { $('nini').hidden = true; dropDistraction(s); return; }
+    const L = lines[ev.kind] || {};
+    if (ev.state === 'done') { $('niniText').textContent = L.fixed || '回到航線了！'; beep(880, .1, 2); return; }
+    $('niniText').textContent = L.say || '咦？那是什麼？'; $('nini').hidden = false; beep(440, .16, 2);
+    dropDistraction(s); s.distraction = distractionSprite(s.scene, ev, s.flight.position);
+  }
+  function dropDistraction(s) {
+    if (!s || !s.distraction) return;
+    s.scene.remove(s.distraction); s.distraction.material.map.dispose(); s.distraction.material.dispose(); s.distraction = null;
   }
   function clearDriftHud(s) {
-    $('arrow').hidden = $('drift').hidden = $('assist').hidden = true;
-    if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; }
+    $('arrow').hidden = $('drift').hidden = $('assist').hidden = $('nini').hidden = true;
+    if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; s.focusKey = ''; dropDistraction(s); }
   }
   // 輕輕的嘟嘟聲（跟著 App 的音效開關；同一種聲音 1.5 秒內不重複）
   function beep(freq, secs, times, always) {
@@ -473,9 +524,10 @@ function run(opts, done) {
     const record = f ? {
       elapsed: f.elapsed, progress: f.progress, passed: f.passed, won: f.status === 'won', reason: f.reason, retries: f.retries,
       mode: s.mode, level: f.course.level, assist: f.assist, chestKind: f.chest ? f.chest.kind : null, chest: f.chest && f.chest.taken ? 1 : 0, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
+      focusFixed: f.focusFixed, distract: f.distract ? f.distract.kind + ':' + f.distract.state : null,
       checkpointResults: f.attempts.map(a => ({...a})), stats: statsSnapshot(s), controlsUsed: {...s.controlsUsed},
       surface: {width: innerWidth, height: innerHeight, devicePixelRatio}
-    } : lastRun || {elapsed: 0, progress: 0, passed: 0, won: false, retries: 0, mode, level: MODES[mode].level, assists: 0, chestKind: MODES[mode].chest, chest: 0, stats: {}};
+    } : lastRun || {elapsed: 0, progress: 0, passed: 0, won: false, retries: 0, mode, level: MODE[mode].level, assists: 0, chestKind: MODE[mode].chest, chest: 0, stats: {}};
     return {...record, ...runLog?.fields(state, record), state, rendererAlive: !!s, rafActive: !!frameId};
   }
   function stopLoop() { cancelAnimationFrame(frameId); frameId = 0; }
@@ -515,8 +567,8 @@ function run(opts, done) {
     el.remove();
     if (audio) audio.close().catch(() => {});
     done({outcome, won: !!snap.won, passed: snap.passed || 0, retries: snap.retries || 0, elapsed: snap.elapsed || 0,
-      mode: snap.mode || mode, level: snap.level || MODES[mode].level, assists: snap.assists || 0,
-      chestKind: MODES[snap.mode || mode].chest, chest: snap.chest || 0,
+      mode: snap.mode || mode, level: snap.level || MODE[mode].level, assists: snap.assists || 0, focusFixed: snap.focusFixed || 0,
+      chestKind: MODE[snap.mode || mode].chest, chest: snap.chest || 0,
       sessionId: runLog ? runLog.sessionId : null, error});
   }
   function contextLost(event) {
@@ -614,7 +666,8 @@ function run(opts, done) {
     setPhase('missed'); stopLoop(); testPanel(); clearDriftHud(session);
     const f = session.flight, n = f.passed + 1, tunnel = f.reason === 'tunnel';
     openModal(tunnel ? '飛出彩虹隧道了！' : '沒穿過金環 0' + n,
-      '<p>' + (tunnel ? '整架飛機都飛出隧道外面了。' : '飛機沒有從金環中間穿過去。') + '</p><p>已經通過 <b>' + f.passed + ' / 3</b>。沒關係，從這一段再試一次！</p>',
+      '<p>' + (tunnel ? '整架飛機都飛出隧道外面了。' : '飛機沒有從金環中間穿過去。') + '</p><p>已經通過 <b>' + f.passed + ' / 3</b>。沒關係，從這一段再試一次！</p>' +
+      (opts.lesson && opts.lesson.cheer ? '<p class="cgf-cheer">' + opts.lesson.cheer[Math.floor(Math.random() * opts.lesson.cheer.length)] + '</p>' : ''),
       [['retry', '再試一次', true]].concat(testMode ? [['export', '匯出紀錄', false]] : []).concat([['exit', '離開', false]]));
   }
   function retry() {
@@ -632,8 +685,9 @@ function run(opts, done) {
     setPhase('finished'); stopLoop(); resetControls(); runLog.end('completed'); lastRun = snapshot(); release(); clearDriftHud(null);
     const body = '<p>依序穿過 <b>3 / 3</b> 個金環！</p><ul>' +
       STAGES.map(name => '<li><span>' + name + '</span><b>✓</b></li>').join('') + '</ul>' +
-      '<p>' + MODES[lastRun.mode].name + '・飛了 ' + lastRun.elapsed.toFixed(1) + ' 秒・重試 ' + lastRun.retries + ' 次</p>' +
+      '<p>' + MODE[lastRun.mode].name + '・飛了 ' + lastRun.elapsed.toFixed(1) + ' 秒・重試 ' + lastRun.retries + ' 次</p>' +
       (lastRun.assists ? '<p>🧑‍✈️ 阿翔遠端幫忙了 ' + lastRun.assists + ' 次</p>' : '') +
+      (MODE[lastRun.mode].distractions ? '<p>👀 尼尼分心 ' + MODE[lastRun.mode].distractions.length + ' 次，你都把飛機修回航線了！</p>' : '') +
       (lastRun.chestKind ? '<p>' + (lastRun.chest ? (lastRun.chestKind === 'mystery' ? '✨ ' : '🎁 ') + '拿到空中' + CHEST_NAME[lastRun.chestKind] + '！' : '空中' + CHEST_NAME[lastRun.chestKind] + '這次沒拿到，下次試試看～') + '</p>' : '') +
       (testMode ? '<p>平均 ' + (lastRun.stats.averageFps || 0).toFixed(1) + ' FPS</p>' : '');
     openModal('🎉 飛行成功！', body, [['done', '完成', true]].concat(opts.replay ? [['replay', '再飛一次', false]] : []).concat(testMode ? [['export', '匯出紀錄', false]] : []));
@@ -720,8 +774,8 @@ function run(opts, done) {
   // 開始畫面：孩子自己選模式（只留名稱，比照隧道快車），再選全螢幕或一般畫面（全螢幕必須由孩子按按鈕觸發）
   setPhase('home');
   openModal(opts.title || '🛩️ 土島飛行學院',
-    '<p>飛機會自己往前飛，用搖桿控制方向和高度，依序穿過 3 個金環。最後一段要飛過彩虹隧道喔！</p>' +
-    (modeList.length > 1 ? '<div class="cgf-levels">' + modeList.map(m => '<button type="button" class="cgf-level" data-mode="' + m + '">' + MODES[m].name + '</button>').join('') + '</div>' : ''),
+    '<p>' + (opts.lesson && opts.lesson.intro || '飛機會自己往前飛，用搖桿控制方向和高度，依序穿過 3 個金環。最後一段要飛過彩虹隧道喔！') + '</p>' +
+    (modeList.length > 1 ? '<div class="cgf-levels">' + modeList.map(m => '<button type="button" class="cgf-level" data-mode="' + m + '">' + MODE[m].name + '</button>').join('') + '</div>' : ''),
     [['fullscreen', '全螢幕開始', true], ['windowed', '不用全螢幕', false], ['exit', '離開', false]]);
   function markMode() { el.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode))); }
   markMode();

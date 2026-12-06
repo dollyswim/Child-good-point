@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <!-- 尼尼暫代圖（正式角色圖到貨前使用）：短髮女孩、飛行帽、橘色上衣 -->
+  <path d="M40 300c0-62 36-96 80-96s80 34 80 96z" fill="#f08a3c"/>
+  <path d="M96 210l24 26 24-26z" fill="#fff4dc"/>
+  <ellipse cx="120" cy="132" rx="66" ry="70" fill="#5a3a26"/>
+  <ellipse cx="120" cy="142" rx="54" ry="56" fill="#ffd9bf"/>
+  <path d="M60 120c4-44 30-66 60-66s56 22 60 66c-18-20-40-28-60-28s-42 8-60 28z" fill="#5a3a26"/>
+  <path d="M66 96c8-34 30-48 54-48s46 14 54 48c-16-10-34-14-54-14s-38 4-54 14z" fill="#7b5236"/>
+  <rect x="78" y="80" width="34" height="22" rx="10" fill="#bfe6f5" stroke="#6b4a2a" stroke-width="5"/>
+  <rect x="128" y="80" width="34" height="22" rx="10" fill="#bfe6f5" stroke="#6b4a2a" stroke-width="5"/>
+  <circle cx="98" cy="146" r="8" fill="#2b1d16"/><circle cx="142" cy="146" r="8" fill="#2b1d16"/>
+  <circle cx="101" cy="143" r="3" fill="#fff"/><circle cx="145" cy="143" r="3" fill="#fff"/>
+  <ellipse cx="86" cy="166" rx="10" ry="6" fill="#f7a8a0" opacity=".7"/><ellipse cx="154" cy="166" rx="10" ry="6" fill="#f7a8a0" opacity=".7"/>
+  <path d="M106 172q14 14 28 0" fill="none" stroke="#a5493b" stroke-width="5" stroke-linecap="round"/>
+</svg>

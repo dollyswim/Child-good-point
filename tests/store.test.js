@@ -3276,6 +3276,38 @@ test('土島飛行學院：大人版航線＝原型；小孩版放寬；任務�
   assert.equal(fly('adult', false, false).hinted, 0, '大人版沒有偏離提示');
 });
 
+test('土島飛行學院訓練二（專注飛行）：4 次分心會讓飛機偏掉；要自己修回航線才算修好；照航線修回來可以通關', async () => {
+  const F = await import('../js/flight/flight.js');
+  const course = F.makeCourse('kid');
+  assert.deepEqual(F.FOCUS_EVENTS.map(e => e.kind), ['birds', 'plane', 'balloon', 'train']);
+  for (const e of F.FOCUS_EVENTS) for (const g of course.gates) assert.ok(Math.abs(e.at - g.at) > .03, e.kind + ' 不在金環旁邊');
+  assert.ok(F.FOCUS_EVENTS.every(e => e.at < .64), '都在彩虹隧道之前');
+  const fly = (steer) => {
+    const f = F.createFlight(course, { distractions: F.FOCUS_EVENTS }); let maxOff = 0, seen = new Set();
+    for (let i = 0; i < 3600 && f.status === 'flying'; i++) {
+      let x = 0, y = 0;
+      if (steer) { const t = F.guidance(f).target; x = Math.max(-1, Math.min(1, (Math.atan2(t.x - f.position.x, Math.max(.1, f.position.z - t.z)) - f.heading) * 3)); y = Math.max(-1, Math.min(1, (t.y - f.position.y) * .6)); }
+      if (f.distract && f.distract.state === 'push') { x = 0; maxOff = Math.max(maxOff, f.offset); }   // 分心那一下孩子沒在看
+      if (f.distract) seen.add(f.distract.kind);
+      F.stepFlight(f, 1 / 60, x, y);
+    }
+    return { f, maxOff, seen };
+  };
+  const good = fly(true);
+  assert.equal(good.f.status, 'won', '分心後自己修回來：通關');
+  assert.equal(good.f.focusFixed, 4, '4 次都修好');
+  assert.deepEqual([...good.seen].sort(), ['balloon', 'birds', 'plane', 'train']);
+  assert.ok(good.maxOff > 1.5, '分心時真的偏掉了（' + good.maxOff.toFixed(2) + ' 公尺）');
+  const idle = fly(false);
+  assert.equal(idle.f.status, 'missed', '不修：錯過金環');
+  assert.ok(idle.f.focusFixed < 4, '不修就不會全部算修好');
+  // 重試：沒修好的事件重新等待
+  F.retryFlight(idle.f);
+  assert.equal(idle.f.distract, null);
+  assert.ok(idle.f.events.every(e => e.state === 'wait' || e.state === 'done'));
+  assert.equal(F.createFlight(course).events.length, 0, '其他模式沒有分心事件');
+});
+
 test('火島《熔岩跳跳路》（2026-11-24 三關）：六種結果 3／5／5／7／7／8 星（2026-11-25 原 4／8／8／12／12／15）；只結算一次；三關只算一次小遊戲；中途保留成績；下一關要先正常過前一關；三關成就', () => {
   const { store, a } = p3Store();
   assert.equal(G.minigameOf('fire', () => 0.5), 'lava');

@@ -1131,6 +1131,81 @@ async function main() {
     console.log('✔ 土島飛行學院試玩：開始畫面選主線任務版／一般挑戰版／👑 王者挑戰版、飛行準備、倒數、紅土高原飛行、暫停離開；離開後畫布清掉、不寫存檔；主線任務版偏離提示、阿翔遙控拉回再交還');
   }
 
+  // ---------- 2026-12-05 土島第 6 批飛行學院試玩（#academy-test）：訓練一保養六步（工具影子板、拿錯工具、尼尼分心）、學員證典禮、訓練二專注飛行（尼尼分心）；不寫存檔 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block' });
+    await c.addInitScript(() => { window.__cgpFlightProbe = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
+    await q.goto(url + '#academy-test');
+    await q.waitForSelector('#academy-menu [data-part=maint]');
+    const talk = async () => { await q.waitForSelector('#water-talk'); while (await q.$('#water-talk')) { await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } };
+    const tip = () => q.textContent('#academy-maint [data-a=tip]');
+    const slot = (k) => q.click(`#academy-maint [data-slot=${k}]`), spot = (k) => q.click(`#academy-maint [data-spot=${k}]`, { force: true });
+    const check = (k) => q.click(`#academy-maint [data-check="${k}"]`, { force: true });
+    await q.click('[data-part=maint]'); await talk();
+    // 第 1 步：沒拿工具、拿錯工具都會提示；拿錯的工具彈回影子板
+    await spot('mud0'); assert.match(await tip(), /先從工具牆拿抹布/);
+    await slot('pump'); await spot('mud0'); assert.match(await tip(), /拿錯工具/);
+    assert.equal(await q.locator('#academy-maint [data-slot=pump].empty').count(), 0, '拿錯的工具彈回影子板');
+    await slot('rag'); await spot('mud0'); await spot('mud1'); await spot('mud2');
+    await slot('patch'); assert.match(await tip(), /不是抹布的影子/, '要先把用完的工具放回');
+    await slot('rag'); await slot('patch'); await spot('scratch'); await slot('patch');
+    await slot('pump'); for (let i = 0; i < 3; i++) await spot('tire'); await slot('pump');
+    // 第 3 步：尼尼分心 → 點清單上的第 3 步
+    await talk(); assert.match(await tip(), /做到第幾步/);
+    await check(1); assert.match(await tip(), /閃閃的那一步/);
+    await check(2); await talk();
+    await spot('prop'); assert.match(await tip(), /不要用手摸/);
+    await slot('scope'); await spot('prop'); await slot('scope');
+    await spot('fuel'); await q.click('#academy-maint [data-fuel=ok]');
+    // 第 5 步：尼尼把扳手留在機翼上 → 影子板空一格 → 放回去
+    await spot('aileron'); await spot('tail'); await talk();
+    assert.equal(await q.locator('#academy-maint [data-slot=wrench].empty').count(), 1, '影子板空了一格');
+    await spot('wrench'); await slot('wrench');
+    // 第 6 步：跳過 → 阿翔提醒 → 再檢查一次，逐項打勾
+    await q.waitForSelector('#water-talk'); await q.click('#water-talk button:has-text("好啊，跳過吧")');
+    await q.waitForSelector('#water-talk'); assert.match(await q.locator('#water-talk').innerText(), /最後檢查最容易發現漏掉的東西/);
+    await q.click('#water-talk [data-talk]'); await q.waitForSelector('#water-talk button:has-text("我們再檢查一次")');
+    await q.click('#water-talk button:has-text("我們再檢查一次")');
+    await check(3); assert.match(await tip(), /先打勾第 1 步/);
+    for (let k = 0; k < 6; k++) await check(k);
+    await talk(); await q.waitForFunction(() => !document.getElementById('academy-maint'));
+    assert.match(await q.locator('body').innerText(), /訓練一完成/);
+    // 學員證典禮
+    await q.click('[data-part=pass]'); await talk(); await q.waitForSelector('#academy-pass');
+    assert.match(await q.locator('#academy-pass').innerText(), /學員證[\s\S]*小冒險家/);
+    await q.click('#academy-pass [data-a=ok]'); await talk();
+    // 訓練二：固定玩法（不選模式），飛行中尼尼分心
+    await q.waitForSelector('#academy-menu:not([hidden]) [data-part=focus]');
+    await q.click('[data-part=focus]'); await talk();
+    await q.waitForSelector('#flight-game button:has-text("不用全螢幕")');
+    assert.match(await q.locator('#flight-game').innerText(), /訓練二：專注飛行[\s\S]*尼尼分心/);
+    assert.equal(await q.locator('#flight-game [data-mode]').count(), 0, '訓練關卡不選模式');
+    await q.click('#flight-game button:has-text("不用全螢幕")');
+    await q.waitForSelector('#flight-game [data-f=ready]:not([disabled])', { timeout: 30000 });
+    await q.click('#flight-game [data-f=ready]');
+    let seen = null;
+    for (let i = 0; i < 80 && !seen; i++) {
+      seen = await q.evaluate(() => { const x = window.__cgpFlight.snapshot(), n = document.querySelector('#flight-game [data-f=nini]');
+        return x.distract && !n.hidden ? { d: x.distract, text: n.textContent, mode: x.mode } : null; });
+      if (!seen) await q.waitForTimeout(200);
+    }
+    assert.ok(seen, '飛行中尼尼分心'); assert.equal(seen.mode, 'lesson'); assert.match(seen.text, /尼尼：哇，好多鳥/);
+    await q.click('#flight-game [data-f=pause]');
+    await q.click('#flight-game [data-f=mActs] button:has-text("離開")');
+    await q.waitForFunction(() => !document.getElementById('flight-game'));
+    await q.waitForSelector('#academy-menu:not([hidden])');
+    assert.doesNotMatch(await q.locator('body').innerText(), /訓練二完成/, '中途離開不算完成');
+    await q.click('#academy-menu [data-part=exit]');
+    await q.waitForFunction(() => !document.getElementById('academy-menu'));
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
+    await c.close();
+    console.log('✔ 土島飛行學院（第 6 批）試玩：訓練一保養六步（拿錯工具彈回、用完放回影子、尼尼分心看清單、扳手歸位、最終檢查不能跳過）、學員證典禮、訓練二專注飛行（不選模式、尼尼分心）、中途離開不算完成、不寫存檔');
+  }
+
   // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });
