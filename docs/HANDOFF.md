@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-06｜App 版本 `2026.12.06-364`｜Service Worker 快取 `cgp-shell-v374`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-06｜App 版本 `2026.12.06-365`｜Service Worker 快取 `cgp-shell-v375`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v374`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-364`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v375`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-365`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 203 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,11 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-06：前進基地家長試玩修正（版本 2026.12.06-365）
+- 伊格尼震驚／僵住改成和其他頭像一樣的 640×640 版面（`igni_shock2.webp`、`igni_freeze2.webp`，舊檔刪除），對話頭像比例一致；「這可是史上最偉大的科學發現」「我們竟然發現了火星生物」也改用震驚。
+- 設備依實際比例：`ITEMS[i].s`（生活艙 1.5、太陽能板 1.2、儲水槽 1.1、天線 1、食物箱 0.8、電池 0.7，虛線圈寬 16%×s），位置微調不重疊。
+- 接電線改成一次一條（`WIRES` 順序）：現在要接的兩端發亮（`.want`）、中間黃色虛線預覽；接錯順序提示「等一下再接」；每接好一條伊格尼說明用途和下一條（`WIRE_SAY`）。
 
 ### 2026-12-06：前進基地設備正式圖、伊格尼震驚／僵住、小莉表情圖（版本 2026.12.06-364）
 - 家長交件 14 張（原稿 `art_inbox/earth/base/`、`art_inbox/earth/xiaoli/`、`art_inbox/fire/`），只去除和外框相連的白底；太陽能板支架下方與電線圈中間、生活艙收合左上把手內側被包住的白縫逐區去掉（生活艙收合頂面接近白色，改用接近純白才當背景，避免切掉頂角）。

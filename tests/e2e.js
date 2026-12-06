@@ -1263,8 +1263,12 @@ async function main() {
     const s1 = await q.locator('#earth-base [data-slot=solar]').boundingBox(), s2 = await q.locator('#earth-base [data-slot=battery]').boundingBox();
     await q.mouse.move(s1.x + s1.width / 2, s1.y + s1.height / 2); await q.mouse.down();
     await q.mouse.move(s2.x + s2.width / 2, s2.y + s2.height / 2, { steps: 8 }); await q.mouse.up();
-    await q.click('#earth-base [data-slot=battery]'); await q.click('#earth-base [data-slot=habitat]');
+    await next();   // 伊格尼說明這條線、下一條要接什麼
+    assert.equal(await q.locator('#earth-base .eb-slot.want').count(), 2, '下一條的兩端發亮');
     await q.click('#earth-base [data-slot=antenna]'); await q.click('#earth-base [data-slot=battery]');
+    assert.match(await tip(), /等一下再接/);   // 一次接一條：照順序
+    await q.click('#earth-base [data-slot=battery]'); await q.click('#earth-base [data-slot=habitat]'); await next();
+    await q.click('#earth-base [data-slot=antenna]'); await q.click('#earth-base [data-slot=battery]'); await next();
     assert.equal(await q.locator('#earth-base svg line.flow').count(), 3, '3 條電線都有電流');
     assert.equal(await q.locator('#earth-base [data-slot=habitat].lit').count(), 1, '生活艙亮燈');
     await next(); await next();   // 電池說明、晚上怎麼辦
@@ -1284,7 +1288,7 @@ async function main() {
     await q.waitForFunction(() => !document.getElementById('base-menu'));
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
     await c.close();
-    console.log('✔ 土島火星前進基地試玩：拖放 6 項設備（放錯不吸附）、3 組電力連線（接錯提示、電流、亮燈）、日夜切換（晚上放電燈還亮）、呼叫火島、尼尼探頭、第二章演完、不寫存檔');
+    console.log('✔ 土島火星前進基地試玩：拖放 6 項設備（放錯不吸附）、3 組電力連線（一次一條、兩端發亮、伊格尼說明、接錯提示、電流、亮燈）、日夜切換（晚上放電燈還亮）、呼叫火島、尼尼探頭、第二章演完、不寫存檔');
   }
 
   // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------

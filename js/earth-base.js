@@ -11,23 +11,28 @@
     var toast = A.toast, h = A.h, talkSeq = A.talkSeq;
     var N = 'images/fire/npc/';
     var IG = { who: '伊格尼', img: N + 'igni_calm2.webp' }, IG_SAD = { who: '伊格尼', img: N + 'igni_sorry2.webp' }, IG_HUH = { who: '伊格尼', img: N + 'igni_annoyed.webp' };
-    var IG_SHOCK = { who: '伊格尼', img: N + 'igni_shock.webp' }, IG_FREEZE = { who: '伊格尼', img: N + 'igni_freeze.webp' };
+    var IG_SHOCK = { who: '伊格尼', img: N + 'igni_shock2.webp' }, IG_FREEZE = { who: '伊格尼', img: N + 'igni_freeze2.webp' };   // 640×640 版面同其他頭像
     var NINI = 'images/earth/npc/nini_', NI = { who: '尼尼', img: NINI + 'happy.webp' }, NI_C = { who: '尼尼', img: NINI + 'confused.webp' }, NI_N = { who: '尼尼', img: NINI + 'nervous.webp' }, NAR = { who: '', img: '' };
     function me(child) { return { who: child ? child.name : '我', img: child && A.kidImg ? A.kidImg(child) : '', me: true }; }
     function L(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
 
-    /** 6 項設備：x、y＝指定位置（場景百分比）；say＝放好時伊格尼說的話；img＝正式圖；fold＝收合圖（在物資艙裡、放好後換成 img 展開） */
+    /** 6 項設備：x、y＝指定位置（場景百分比）；s＝大小（依實際比例：生活艙最大、電池最小）；say＝放好時伊格尼說的話；img＝正式圖；fold＝收合圖（在物資艙裡、放好後換成 img 展開） */
     var B = 'images/earth/base/base_';
     var ITEMS = [
-      { id: 'habitat', name: '生活艙', x: 58, y: 47, img: B + 'habitat.webp', fold: B + 'habitat_folded.webp', say: '生活艙展開了！累了可以進去休息。' },
-      { id: 'solar', name: '太陽能板', x: 38, y: 30, img: B + 'solar.webp', fold: B + 'solar_folded.webp', say: '太陽能板打開了，它會把陽光變成電！' },
-      { id: 'battery', name: '儲能電池', x: 30, y: 63, img: B + 'battery.webp', say: '儲能電池可以把電存起來。' },
-      { id: 'antenna', name: '通訊天線', x: 82, y: 61, img: B + 'antenna.webp', say: '有了天線，就可以聯絡火島！' },
-      { id: 'water', name: '儲水槽', x: 77, y: 33, img: B + 'water.webp', say: '儲水槽放好了，水一滴都不能浪費。' },
-      { id: 'food', name: '食物儲藏箱', x: 55, y: 83, img: B + 'food.webp', say: '食物放進箱子，才不會被風沙弄髒。' }
+      { id: 'habitat', name: '生活艙', x: 55, y: 50, s: 1.5, img: B + 'habitat.webp', fold: B + 'habitat_folded.webp', say: '生活艙展開了！累了可以進去休息。' },
+      { id: 'solar', name: '太陽能板', x: 37, y: 29, s: 1.2, img: B + 'solar.webp', fold: B + 'solar_folded.webp', say: '太陽能板打開了，它會把陽光變成電！' },
+      { id: 'battery', name: '儲能電池', x: 27, y: 62, s: 0.7, img: B + 'battery.webp', say: '儲能電池可以把電存起來。' },
+      { id: 'antenna', name: '通訊天線', x: 82, y: 64, s: 1, img: B + 'antenna.webp', say: '有了天線，就可以聯絡火島！' },
+      { id: 'water', name: '儲水槽', x: 80, y: 30, s: 1.1, img: B + 'water.webp', say: '儲水槽放好了，水一滴都不能浪費。' },
+      { id: 'food', name: '食物儲藏箱', x: 52, y: 82, s: 0.8, img: B + 'food.webp', say: '食物放進箱子，才不會被風沙弄髒。' }
     ];
     var WIRES = [['solar', 'battery'], ['battery', 'habitat'], ['battery', 'antenna']];
     var WIRE_TIP = { 'solar-battery': '太陽能板 → 儲能電池', 'battery-habitat': '儲能電池 → 生活艙', 'battery-antenna': '儲能電池 → 通訊天線' };
+    var WIRE_SAY = {
+      'solar-battery': '太陽能板發的電，會先存進儲能電池！接下來，把儲能電池接到生活艙。',
+      'battery-habitat': '電池把電送到生活艙，裡面就會有燈光了！最後，把儲能電池接到通訊天線。',
+      'battery-antenna': '天線有電，就可以聯絡火島了！'
+    };
     function byId(id) { return ITEMS.filter(function (it) { return it.id === id; })[0]; }
     /** 設備圖；open＝已放好（收合的設備換成展開圖） */
     function art(it, open) { return '<img src="' + h(open || !it.fold ? it.img : it.fold) + '" alt="" draggable="false">'; }
@@ -47,7 +52,7 @@
       '#earth-base svg.eb-wires line.flow.rev{animation-direction:reverse}',
       '#earth-base svg.eb-wires line.drag{stroke:#fff;stroke-dasharray:1.5 1.5}',
       '#earth-base.night svg.eb-wires line.solar{stroke:#3a3a3a;animation:none}',
-      '#earth-base .eb-slot{position:absolute;width:19%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px dashed #ffe9cfaa;border-radius:50%;background:#00000014;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:3;padding:0;font:inherit;color:#fff3df}',
+      '#earth-base .eb-slot{position:absolute;width:16%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px dashed #ffe9cfaa;border-radius:50%;background:#00000014;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:3;padding:0;font:inherit;color:#fff3df}',
       '#earth-base .eb-slot .ghost{display:block;width:78%;opacity:.35;filter:grayscale(1) brightness(1.6)}',
       '#earth-base .eb-slot .ghost img,#earth-base .eb-item img,.eb-float img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}',
       '#earth-base .eb-slot small{font-size:10px;line-height:1.1;text-shadow:0 1px 2px #0008}',
@@ -57,6 +62,8 @@
       '#earth-base .eb-slot.done .ghost img.open{animation:ebOpen .6s ease-out}',
       '#earth-base .eb-slot.done small{display:none}',
       '#earth-base .eb-slot.pick{outline:4px solid #ffd23f;outline-offset:2px;border-radius:50%}',
+      '#earth-base .eb-slot.want{border-radius:50%;animation:ebWant 1s ease-in-out infinite alternate}',   /* 現在要接的兩端 */
+      '#earth-base svg.eb-wires line.hint{stroke:#ffd23f;stroke-width:.8;stroke-dasharray:1.2 1.8;opacity:.8}',
       '#earth-base .eb-slot.lit .ghost{filter:drop-shadow(0 0 10px #ffe46b) drop-shadow(0 0 4px #fff6b0)}',
       '#earth-base .eb-slot .bar{position:absolute;bottom:-6px;left:22%;right:22%;height:7px;border-radius:4px;background:#0006;overflow:hidden;display:none}',
       '#earth-base .eb-slot .bar i{display:block;height:100%;width:40%;background:#7be06b;transition:width .3s}',
@@ -84,6 +91,7 @@
       '@keyframes ebFlow{to{stroke-dashoffset:-4}}',
       '@keyframes ebPop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}',
       '@keyframes ebOpen{0%{transform:scaleY(.55) scaleX(1.1);opacity:.4}60%{transform:scaleY(1.1)}100%{transform:none;opacity:1}}',
+      '@keyframes ebWant{from{box-shadow:0 0 0 2px #ffd23f99,0 0 10px 4px #ffd23f66}to{box-shadow:0 0 0 5px #ffd23f,0 0 22px 10px #ffe46baa}}',
       '@keyframes ebCharge{0%{width:10%}100%{width:95%}}',
       '@keyframes ebPeekIn{from{opacity:0;transform:translateY(25%) scaleY(.6)}to{opacity:1;transform:none}}@keyframes ebPeek{from{transform:rotate(6deg)}to{transform:rotate(-6deg)}}',
       '#base-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -101,7 +109,7 @@
       el.innerHTML = '<div class="eb-top"><h2>🏗️ 火星前進基地</h2><span class="eb-step" data-a="step">1／3 建立基地</span></div>' +
         '<div class="eb-stage" data-a="stage">' +
         '<svg class="eb-wires" viewBox="0 0 100 100" preserveAspectRatio="none" data-a="wires"></svg>' +
-        ITEMS.map(function (it) { return '<button type="button" class="eb-slot" data-slot="' + it.id + '" style="left:' + it.x + '%;top:' + it.y + '%" aria-label="' + it.name + '的位置"><span class="ghost">' + art(it) + '</span><small>' + it.name + '</small><span class="bar"><i></i></span></button>'; }).join('') +
+        ITEMS.map(function (it) { return '<button type="button" class="eb-slot" data-slot="' + it.id + '" style="left:' + it.x + '%;top:' + it.y + '%;width:' + (16 * it.s) + '%" aria-label="' + it.name + '的位置"><span class="ghost">' + art(it) + '</span><small>' + it.name + '</small><span class="bar"><i></i></span></button>'; }).join('') +
         '<div class="eb-night"></div></div>' +
         '<p class="eb-tip" data-a="tip"></p><div data-a="bottom"></div>';
       document.body.appendChild(el);
@@ -193,20 +201,33 @@
       function stageWire() {
         return new Promise(function (resolve) {
           step('2／3 連接電力');
-          var done = {}, from = null, drag = null;
+          // 家長 12-06：一次接一條，現在要接的兩端發亮、中間有虛線預覽；接好一條伊格尼說明用途和下一條
+          var n = 0, from = null, drag = null, busy = false, hintLn = null;
           function key(a, b) { for (var i = 0; i < WIRES.length; i++) { var w = WIRES[i]; if ((w[0] === a && w[1] === b) || (w[0] === b && w[1] === a)) return w[0] + '-' + w[1]; } return ''; }
-          function todo() { return WIRES.filter(function (w) { return !done[w[0] + '-' + w[1]]; }).map(function (w) { return WIRE_TIP[w[0] + '-' + w[1]]; }); }
-          function hint() { tip('接電線：從一個設備拖到另一個設備（也可以點兩下）。還要接：' + todo().join('、')); }
+          function cur() { return WIRES[n]; }
+          function hint() {
+            var w = cur();
+            el.querySelectorAll('.eb-slot').forEach(function (s) { var id = s.getAttribute('data-slot'); s.classList.toggle('want', id === w[0] || id === w[1]); });
+            if (hintLn) hintLn.remove();
+            hintLn = lineEl(w[0], w[1], 'hint'); wiresSvg.insertBefore(hintLn, wiresSvg.firstChild);
+            tip('🔌（' + (n + 1) + '／' + WIRES.length + '）把發亮的「' + byId(w[0]).name + '」接到「' + byId(w[1]).name + '」：從一個拖到另一個，或兩個各點一下。');
+          }
           hint();
           function connect(a, b) {
-            if (!a || !b || a === b) return;
-            var k = key(a, b);
-            if (!k) { tip(byId(a).name + '和' + byId(b).name + '不用接在一起喔！還要接：' + todo().join('、'), true); return; }
-            if (done[k]) { tip('這條已經接好了！還要接：' + todo().join('、')); return; }
-            done[k] = true;
-            var w = k.split('-'); wiresSvg.appendChild(lineEl(w[0], w[1], 'w-' + k));
-            if (Object.keys(done).length < WIRES.length) { hint(); return; }
-            finish();
+            if (!a || !b || a === b || busy) return;
+            var k = key(a, b), w = cur();
+            if (!k) { tip(byId(a).name + '和' + byId(b).name + '不用接在一起喔！先接發亮的「' + byId(w[0]).name + '」和「' + byId(w[1]).name + '」。', true); return; }
+            if (k !== w[0] + '-' + w[1]) {
+              var done = WIRES.indexOf(WIRES.filter(function (x) { return x[0] + '-' + x[1] === k; })[0]) < n;
+              tip(done ? '這條已經接好了！現在接發亮的「' + byId(w[0]).name + '」和「' + byId(w[1]).name + '」。' : '這條等一下再接，先接發亮的「' + byId(w[0]).name + '」和「' + byId(w[1]).name + '」。', !done);
+              return;
+            }
+            n++;
+            if (hintLn) { hintLn.remove(); hintLn = null; }
+            el.querySelectorAll('.eb-slot.want').forEach(function (s) { s.classList.remove('want'); });
+            wiresSvg.appendChild(lineEl(w[0], w[1], 'w-' + k));
+            busy = true;
+            talkSeq([L(IG, WIRE_SAY[k])]).then(function () { busy = false; if (n < WIRES.length) hint(); else finish(); });
           }
           function setFrom(id) { from = id; el.querySelectorAll('.eb-slot').forEach(function (s) { s.classList.toggle('pick', s.getAttribute('data-slot') === id); }); }
           function finish() {
@@ -237,8 +258,9 @@
             if (!drag) return;
             var d = drag; drag = null;
             if (d.ln) d.ln.remove();
-            if (d.moved) { var t = slotAt(e.clientX, e.clientY); if (t) connect(d.id, t.getAttribute('data-slot')); else hint(); return; }
-            if (!from) { setFrom(d.id); tip('好，再點要接到哪一個設備。'); return; }
+            if (d.moved) { var t = slotAt(e.clientX, e.clientY); if (t) connect(d.id, t.getAttribute('data-slot')); else if (!busy) hint(); return; }
+            if (busy) return;
+            if (!from) { setFrom(d.id); tip('好，再點「' + byId(cur()[0] === d.id ? cur()[1] : cur()[0]).name + '」。'); return; }
             var a = from; setFrom(null); connect(a, d.id);
           }
           function onCancel() { if (drag && drag.ln) drag.ln.remove(); drag = null; }
@@ -279,13 +301,13 @@
           tip('咦？遠處的岩石後面……');
           return new Promise(function (r) { setTimeout(r, 1400); });
         }).then(function () {
-          return talkSeq([L(IG_SHOCK, '天啊！！！'), L(IG_SHOCK, '你看到了嗎？！那裡有生物！'), L(IG, '我們竟然發現了火星生物！')]);
+          return talkSeq([L(IG_SHOCK, '天啊！！！'), L(IG_SHOCK, '你看到了嗎？！那裡有生物！'), L(IG_SHOCK, '我們竟然發現了火星生物！')]);
         });
       }
       // 第二章「原來這裡是土島」（分鏡 3-1 第 4～29 句；家長 12-06：基地後直接演完）
       function chapter2(child) {
         var M = me(child);
-        return talkSeq([L(IG, '這可是史上最偉大的科學發現之一啊！'), L(NI_C, '你們在做什麼呀？'), L(IG_SHOCK, '居然還會說話！！！'), L(IG, '火星上竟然存在智慧生命！而且我們還能互相溝通！'),
+        return talkSeq([L(IG_SHOCK, '這可是史上最偉大的科學發現之一啊！'), L(NI_C, '你們在做什麼呀？'), L(IG_SHOCK, '居然還會說話！！！'), L(IG, '火星上竟然存在智慧生命！而且我們還能互相溝通！'),
           L(NI_C, '火星？什麼火星？'), L(IG, '你好！我是來自火島的發明家伊格尼！'), L(IG, '我們搭乘火箭來到火星，進行科學探索！'),
           L(NI_C, '可是……這裡是土島耶。我叫尼尼，就住在附近呀！', { onShow: function () { el.classList.add('freeze'); } }),
           L(IG_FREEZE, '……'), L(IG_FREEZE, '土……土島？', { onShow: function () { el.classList.remove('freeze'); } }), L(NI, '對啊！'),
