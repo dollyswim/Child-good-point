@@ -35,3 +35,20 @@ Cute chibi 3D character design sheet, soft clay-toy style, rounded chunky shapes
 ## 選定後要畫的正式圖（第 1 批、第 4 批）
 - 尼尼：探頭、困惑、開心、分心、緊張
 - 小莉：說話、微笑、料理中
+
+## 審查紀錄
+### 2026-12-06 尼尼設定圖 v1（`art_inbox/earth/nini_sheet_v1.jpg`）：選 A 大耳沙狐，修改後定案
+- 好：大耳朵（分心）、護目鏡＋圍巾（飛行學徒）、黏土風一致、三種表情清楚、手臂有空隙。
+- 要修：① 背面尾巴是圓球短尾，和側面長尾不一致 → 統一長蓬尾；② 困惑表情沒戴護目鏡 → 統一戴上；③ 毛色、連身衣太接近紅土，地圖上會糊掉 → 圍巾改藍綠色。
+- 修改提示詞（附上 v1 圖當參考）：
+```
+Use the attached fennec fox character design sheet as the exact reference and keep everything the same (face, huge ears, goggles, fur color, overalls, clay style, poses, layout), with only these fixes:
+1. The back view must show the same long fluffy fox tail as the side view (not a short round pom-pom tail).
+2. All three facial expressions wear the brown pilot goggles on the forehead, including the middle confused one.
+3. Change the scarf color to bright teal blue-green so the character stands out on red desert ground.
+Plain white background, no text.
+```
+- 小莉跟著定為 A「沙狐大姊姊廚師」：
+```
+a gentle older fennec fox girl chef, cream-and-sand fur with huge ears poking through a white chef hat, apron with a carrot pattern, holding a wooden ladle, warm smile, taller than a child fox
+```
