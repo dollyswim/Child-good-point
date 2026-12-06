@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-06｜App 版本 `2026.12.06-355`｜Service Worker 快取 `cgp-shell-v365`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-06｜App 版本 `2026.12.06-356`｜Service Worker 快取 `cgp-shell-v366`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v365`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-355`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v366`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-356`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 203 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,9 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-06：米斯開心圖（版本 2026.12.06-356）
+- 家長交件 `mis_happy`（原圖 `art_inbox/fire/batch6/mis_happy.webp`）：去掉外框白底，再手動去掉兩手碰帽簷圍住的 4 塊白縫 → `images/fire/npc/mis_happy.webp`（640×640）。用在第 100 格「伊格尼，你說到做到。去吧，去看看你的火星。」（原本暫用 `mis_fix2`）；第 94 格起跟發射圖一起預先下載。提示詞見交接對話（重點：手臂和身體留空隙）。
 
 ### 2026-12-06：飛行遊戲挑戰版規則（版本 2026.12.06-354、355）
 - 一般挑戰版的一般寶箱改放在航線上（照航線飛就拿得到）；王者挑戰版神祕寶箱維持在航線右上方。`createFlight` 依 `opts.chest==='chest'` 複製一份航線改寶箱位置（不動共用資料）。

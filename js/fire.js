@@ -12,7 +12,7 @@
     var N = 'images/fire/npc/', I = 'images/fire/items/';
     var FIRE_NPC = {
       loloTelescope: N + 'lolo_telescope.webp', loloHappy: N + 'lolo_happy.webp', loloWorried: N + 'lolo_worried.webp',
-      misWorried: N + 'mis_worried.webp', misUpset: N + 'mis_upset.webp',
+      misWorried: N + 'mis_worried.webp', misUpset: N + 'mis_upset.webp', misHappy: N + 'mis_happy.webp',   // 2026-12-06 開心（第 100 格送伊格尼出發）
       otisPeek: N + 'otis_peek.webp', otisClose: N + 'otis_close.webp',
       rumoUnsure: N + 'rumo_unsure.webp', rumoSorry: N + 'rumo_sorry.webp',
       // 2026-11-30 第 3 批：咚咚（岩石巨怪）6 個姿勢
@@ -36,7 +36,7 @@
       ignite: T5 + 'engine_ignite.webp', white: T5 + 'engine_whiteout.webp', low: T5 + 'rocket_low.webp', liftoff: T5 + 'liftoff.webp', far: T5 + 'launch_far.webp', farZoom: T5 + 'launch_far_zoom.webp', sky: T5 + 'rocket_sky.webp',
       shard: I + 'stone_shard.webp', patch: I + 'mission_patch.webp' };
     var BATCH6_CREW = ['smoke', 'clear', 'igniCtl', 'ddHold', 'ddCarry', 'misFix', 'rumoRope', 'loloClimb'].map(function (k) { return B6[k]; });
-    var BATCH6_LAUNCH = ['pad', 'shard', 'control', 'cockpit', 'patch', 'console', 'wide', 'water', 'ignite', 'white', 'low', 'liftoff', 'far', 'farZoom', 'sky'].map(function (k) { return B6[k]; });
+    var BATCH6_LAUNCH = ['pad', 'shard', 'control', 'cockpit', 'patch', 'console', 'wide', 'water', 'ignite', 'white', 'low', 'liftoff', 'far', 'farZoom', 'sky'].map(function (k) { return B6[k]; }).concat([FIRE_NPC.misHappy]);
     var VILLAGE = { bg: 'images/fire/task/stone_village.webp', up: I + 'statue_up.webp', fallen: I + 'statue_fallen.webp', stone: I + 'dongdong_stone.webp', block: I + 'black_block.webp' };
     // 第 30 格田裡的東西（ok＝要找的奇怪黑塊；hint＝點錯時的溫和提示）
     var FIELD_ITEMS = [
@@ -1594,7 +1594,7 @@
           await stageCard(V, '<img class="f6-shard" src="' + B6.shard + '" alt="" draggable="false"><h2>' + (gotShard ? '得到 🪨 古老石門碎片' : '🪨 古老石門碎片') + '</h2><p class="muted small">' + (gotShard ? '放進背包了（紀念品）' : '石門碎片已經在背包裡了') + '</p>', '收下', 'f6-shard-card');
         }
         if (!skip) {
-          await talk([line(ig('sorry', true), '謝謝奧提斯爺爺，我會好好珍惜。'), line(me, '謝謝爺爺！我會一直帶在身上。'), line({ who: '米斯', img: B6.misFix }, '伊格尼，你說到做到。去吧，去看看你的火星。')]);
+          await talk([line(ig('sorry', true), '謝謝奧提斯爺爺，我會好好珍惜。'), line(me, '謝謝爺爺！我會一直帶在身上。'), line(mis('Happy'), '伊格尼，你說到做到。去吧，去看看你的火星。')]);
           // B｜登上火箭
           await talk([line(ig('sorry', true), '謝謝大家。一開始我只想著火箭，傷害了大家。'), line(ig('calm', true), '你願意和我一起坐火箭，飛去火星嗎？'), line(me, '好！我們一起出發！')]);
           await V.bg(B6.control, 600);
