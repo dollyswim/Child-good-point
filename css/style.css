@@ -2956,7 +2956,8 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 body:has(#fv-mid:not(:empty)) .water-talk .we-portrait { display: none; }   /* 2026-12-06 比較圖顯示時不放對話大頭像（會蓋住比較圖；巨怪本來就在場景裡） */
 .fv-mid .fv-cmp { background: transparent; }
 .fv-mid .fv-pair { gap: 4%; animation: port-in .3s ease-out; }
-.fv-mid .fv-pair img { width: 40%; max-height: 100%; object-fit: contain; border-radius: 12px; background: rgba(255, 248, 234, .92); padding: 4px; box-sizing: border-box; }
+.fv-mid .fv-pair img { width: auto; height: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 12px; background: rgba(255, 248, 234, .92); padding: 4px; box-sizing: border-box; }
+.fv-mid:has(.fv-pair) { height: min(28vw, 116px); margin-top: 6px; }   /* 兩張並排時對話框也在，縮小才不會被蓋住 */
 @media (prefers-reduced-motion: reduce) { .fv-giant.bump, .fv-spot, .fv-inset, .fire-village.shake .fv-box { animation: none; } }
 .fv-inset.center { left: 50%; top: 50%; bottom: auto; width: 62%; aspect-ratio: 2 / 1; transform: translate(-50%, -50%); z-index: 2; }   /* 第四幕：石頭和黑塊比較圖放畫面中央 */
 /* 火島第 80 格第 1 天：伊格尼和火箭、情緒溫度計、深呼吸、倒數、飛行夾爪、緊急停機（2026-12-01，js/fire.js） */
