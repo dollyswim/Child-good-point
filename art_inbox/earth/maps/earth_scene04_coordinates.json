@@ -1,0 +1,250 @@
+{
+  "schemaVersion": "earth-1.0",
+  "coordinateSystem": {
+    "origin": "top-left",
+    "xDirection": "right",
+    "yDirection": "down",
+    "unit": "px",
+    "sceneWidth": 1080,
+    "sceneHeight": 1350
+  },
+  "scenes": [
+    {
+      "sceneId": "earth-04",
+      "file": "earth_scene04.png",
+      "name": "美食小鎮",
+      "from": 76,
+      "to": 100
+    }
+  ],
+  "tiles": [
+    {
+      "tile": 76,
+      "id": "earth-04-076",
+      "sceneId": "earth-04",
+      "x": 425,
+      "y": 1250
+    },
+    {
+      "tile": 77,
+      "id": "earth-04-077",
+      "sceneId": "earth-04",
+      "x": 437,
+      "y": 1181
+    },
+    {
+      "tile": 78,
+      "id": "earth-04-078",
+      "sceneId": "earth-04",
+      "x": 463,
+      "y": 1116
+    },
+    {
+      "tile": 79,
+      "id": "earth-04-079",
+      "sceneId": "earth-04",
+      "x": 512,
+      "y": 1066
+    },
+    {
+      "tile": 80,
+      "id": "earth-04-080",
+      "sceneId": "earth-04",
+      "x": 568,
+      "y": 1024
+    },
+    {
+      "tile": 81,
+      "id": "earth-04-081",
+      "sceneId": "earth-04",
+      "x": 612,
+      "y": 969
+    },
+    {
+      "tile": 82,
+      "id": "earth-04-082",
+      "sceneId": "earth-04",
+      "x": 614,
+      "y": 899
+    },
+    {
+      "tile": 83,
+      "id": "earth-04-083",
+      "sceneId": "earth-04",
+      "x": 568,
+      "y": 847
+    },
+    {
+      "tile": 84,
+      "id": "earth-04-084",
+      "sceneId": "earth-04",
+      "x": 504,
+      "y": 818
+    },
+    {
+      "tile": 85,
+      "id": "earth-04-085",
+      "sceneId": "earth-04",
+      "x": 437,
+      "y": 798
+    },
+    {
+      "tile": 86,
+      "id": "earth-04-086",
+      "sceneId": "earth-04",
+      "x": 372,
+      "y": 771,
+      "hazard": "sandstorm"
+    },
+    {
+      "tile": 87,
+      "id": "earth-04-087",
+      "sceneId": "earth-04",
+      "x": 323,
+      "y": 722
+    },
+    {
+      "tile": 88,
+      "id": "earth-04-088",
+      "sceneId": "earth-04",
+      "x": 305,
+      "y": 654
+    },
+    {
+      "tile": 89,
+      "id": "earth-04-089",
+      "sceneId": "earth-04",
+      "x": 326,
+      "y": 587
+    },
+    {
+      "tile": 90,
+      "id": "earth-04-090",
+      "sceneId": "earth-04",
+      "x": 378,
+      "y": 540
+    },
+    {
+      "tile": 91,
+      "id": "earth-04-091",
+      "sceneId": "earth-04",
+      "x": 443,
+      "y": 513
+    },
+    {
+      "tile": 92,
+      "id": "earth-04-092",
+      "sceneId": "earth-04",
+      "x": 509,
+      "y": 493
+    },
+    {
+      "tile": 93,
+      "id": "earth-04-093",
+      "sceneId": "earth-04",
+      "x": 571,
+      "y": 459
+    },
+    {
+      "tile": 94,
+      "id": "earth-04-094",
+      "sceneId": "earth-04",
+      "x": 605,
+      "y": 397
+    },
+    {
+      "tile": 95,
+      "id": "earth-04-095",
+      "sceneId": "earth-04",
+      "x": 645,
+      "y": 340
+    },
+    {
+      "tile": 96,
+      "id": "earth-04-096",
+      "sceneId": "earth-04",
+      "x": 704,
+      "y": 302
+    },
+    {
+      "tile": 97,
+      "id": "earth-04-097",
+      "sceneId": "earth-04",
+      "x": 733,
+      "y": 239
+    },
+    {
+      "tile": 98,
+      "id": "earth-04-098",
+      "sceneId": "earth-04",
+      "x": 710,
+      "y": 173
+    },
+    {
+      "tile": 99,
+      "id": "earth-04-099",
+      "sceneId": "earth-04",
+      "x": 648,
+      "y": 141
+    },
+    {
+      "tile": 100,
+      "id": "earth-04-100",
+      "sceneId": "earth-04",
+      "x": 584,
+      "y": 168
+    }
+  ],
+  "npcSpots": [
+    {
+      "sceneId": "earth-04",
+      "npc": "cooking-class",
+      "tile": 78,
+      "x": 150,
+      "y": 873,
+      "w": 260,
+      "h": 200,
+      "note": "第 78 格旁為小莉的料理教室與門前空地。"
+    },
+    {
+      "sceneId": "earth-04",
+      "npc": "aircraft-pad",
+      "tile": 97,
+      "x": 820,
+      "y": 182,
+      "w": 240,
+      "h": 160,
+      "note": "第 97 格旁預留空的專機停機坪。"
+    },
+    {
+      "sceneId": "earth-04",
+      "npc": "earth-sheltered-restaurant",
+      "tile": 100,
+      "tiles": [
+        95,
+        100
+      ],
+      "x": 162,
+      "y": 48,
+      "w": 360,
+      "h": 300,
+      "note": "第 95、100 格共用覆土餐廳與前院，可供 App 疊放招牌。"
+    }
+  ],
+  "safeZones": [
+    {
+      "sceneId": "all",
+      "x": 0,
+      "y": 1130,
+      "w": 180,
+      "h": 220
+    },
+    {
+      "sceneId": "all",
+      "x": 1000,
+      "y": 1170,
+      "w": 80,
+      "h": 180
+    }
+  ]
+}

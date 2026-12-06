@@ -312,16 +312,23 @@
           L(NI_C, '可是……這裡是土島耶。我叫尼尼，就住在附近呀！', { onShow: function () { el.classList.add('freeze'); } }),
           L(IG_FREEZE, '……'), L(IG_FREEZE, '土……土島？', { onShow: function () { el.classList.remove('freeze'); } }), L(NI, '對啊！'),
           L(IG_HUH, '怎麼會這樣？！我的星際導航系統到底是哪裡出了問題？！'), L(IG_SAD, '唉……我還以為自己是第一個發現火星生物的發明家呢……'),
-          L(NI, '雖然這裡不是火星，不過還是歡迎你們來到土島！'), L(IG, '看來我的火箭還需要改良！沒關係，科學研究本來就需要不斷嘗試！'),
-          L(NAR, '（伊格尼口袋裡的石門碎片，忽然亮了起來）'), L(IG, '是奧提斯爺爺給的碎片！它要帶我回火島！'),
+          L(NI, '雖然這裡不是火星，不過還是歡迎你們來到土島！'),
+          // 2026-12-06 家長改第 17～30 句（分鏡 3-1）：尼尼先問火箭、提到在學開飛機，伊格尼再叫孩子去看看
+          L(IG_HUH, '看來我的火箭導航系統出了問題……可惡，我得回去我的研究實驗室，才能研究到底哪裡出錯。'),
+          L(NAR, '（伊格尼口袋裡的石門碎片，忽然亮了起來）'), L(IG, '奧提斯爺爺給的石門碎片亮起來了，就跟上次傳送門發光一樣，難道它要帶我回去火島？'),
           L(IG, '我要回去好好研究導航系統！下一次，我一定要成功抵達真正的火星！'), L(M, '我的碎片……怎麼沒有亮？'), L(IG, '奧提斯爺爺說過，碎片會在需要的時候發光。'),
-          L(IG, '基地就留給土島的朋友用吧！'), L(IG, '冒險者，既然都來到土島了，你就先在這裡好好探索吧！'), L(NAR, '（伊格尼走進光門，回火島去了）'),
-          L(NI, '對了，我正要去飛行學院參加飛行訓練。'), L(NI_N, '我一直很想學開飛機，可是我常常分心……'), L(NI_N, '我有點擔心自己沒辦法通過飛行訓練。'),
-          L(M, '飛行學院？聽起來好好玩！我陪你一起去！'), L(NI, '真的嗎？太好了！')]);
+          L(NI, '你是開火箭過來的嗎？好酷喔！我還在學習怎麼開飛機呢！'), L(M, '你在學習開飛機？'), L(NI_N, '對呀，可是我常常分心……你看起來很有興趣，要去看看嗎？'),
+          L(IG, '你就去看看吧，我要先回去火島把火箭導航系統修好才行！以後來火島歡迎再來找我喔！'), L(NAR, '（伊格尼走進光門，回火島去了）'),
+          L(NI, '走吧，我正要去飛行學院參加飛行訓練。'), L(NI_N, '我有點擔心自己沒辦法通過飛行訓練。'), L(M, '飛行學院？聽起來好好玩！帶我一起去吧！')]);
       }
 
-      var intro = opt.skipIntro ? Promise.resolve() : talkSeq([L(IG, '成功啦！我們終於抵達火星了！'), L(IG, '在正式探索之前，我們得先建立一座前進基地！'), L(IG, '火箭物資艙打開了！一起把設備搬出來吧！')]);
-      return intro.then(stageBuild).then(stageWire).then(stageDayNight).then(ending).then(function () {
+      // 2026-12-06 家長定案合併開場（分鏡 2-1b）第 8～10 句；第 1～7 句在降落過場圖 3 上講（js/earth.js）
+      var intro = (opt.skipIntro || opt.chapter2Only) ? Promise.resolve() : talkSeq([L(IG, '在正式探索之前，先蓋一座前進基地吧！你願意幫我嗎？', { choices: [{ label: '好，我來幫忙！', val: true, primary: true }] })])   // 有選項的句子要放最後一句（talkSeq 按選項就結束）
+        .then(function () { return talkSeq([L(IG, '火箭物資艙打開了！一起把設備搬出來吧！')]); });   // 只演第二章時不建立（不然開場句會疊在第二章上）
+      // opt.chapter2Only：基地已經蓋好（中途離開），只演第二章；opt.onBase：基地蓋好、第二章開始前（存檔用）
+      var flow = opt.chapter2Only ? Promise.resolve() : intro.then(stageBuild).then(stageWire).then(stageDayNight).then(ending).then(function () { if (opt.onBase) opt.onBase(); });
+      return flow.then(function () {
+        if (opt.chapter2Only) return talkSeq([L(IG_SHOCK, '天啊！！！'), L(IG_SHOCK, '你看到了嗎？！那裡有生物！'), L(IG_SHOCK, '我們竟然發現了火星生物！')]).then(function () { return chapter2(child); });
         return opt.noChapter2 ? null : chapter2(child);
       }).then(function () { el.remove(); return { done: true }; });
     }

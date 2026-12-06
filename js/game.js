@@ -133,6 +133,7 @@
   var WOOD_DATA = (typeof module !== 'undefined' && module.exports) ? require('./board-wood.js') : root.CGP_WOOD_BOARD;
   var WATER_DATA = (typeof module !== 'undefined' && module.exports) ? require('./board-water.js') : root.CGP_WATER_BOARD;
   var FIRE_DATA = (typeof module !== 'undefined' && module.exports) ? require('./board-fire.js') : root.CGP_FIRE_BOARD;
+  var EARTH_DATA = (typeof module !== 'undefined' && module.exports) ? require('./board-earth.js') : root.CGP_EARTH_BOARD;
   /**
    * 金島長地圖（總覽座標 1080×5400，左上為原點，由下往上走）：四張 1080×1350 背景由上到下為
    * 第四區（y 0）、第三區（1350）、第二區（2700）、第一區（4050）。格子的 gx、gy 為總覽座標；x、y 為所在背景圖內 0～1。
@@ -198,6 +199,16 @@
       '地上冒出一陣白白的蒸氣，等它散開再走。',
       '幾顆小火山石滾到路中間，先把它們推到旁邊。',
       '村民推著一車葡萄經過，先讓他們過去吧！'
+    ] };
+  // 2026-12-06 家長：土島的機會卡、命運卡、路障（docs/earth/EARTH_ISLAND_PLAN.md 第 3 節；效果與機率不變）
+  CARD_TEXT.earth = { cart: '搭上一台紅土越野車，載你額外前進 2 格！', cartOver: '一台紅土越野車開過來！載你衝過{zone}，額外前進 {n} 格！', ore: '在紅土裡挖到一顆亮晶晶的沙漠玫瑰石，得到 ⭐2', oreLedger: '機會：沙漠玫瑰石',
+    d6: '在仙人掌旁邊撿到一顆 🎲 6 面骰', chest: '在紅砂岩縫裡找到一個小寶箱，得到 ⭐', skates: '在路邊的木箱裡撿到一雙 🛼 溜冰鞋',
+    backShield: '腳下的紅土突然鬆鬆的，🛡️ 防護罩擋住了！沒有滑下去。', back: '腳下的紅土突然鬆鬆的，往回滑了 {n} 格！',
+    roadblocks: [
+      '一團大大的風滾草滾過路中間，等它滾走再出發。',
+      '一隻小蜥蜴趴在紅石頭上曬太陽，別吵醒牠，從旁邊繞過去。',
+      '前面的仙人掌開花了，停下來欣賞一下再出發。',
+      '一台載滿蔬菜的小貨車經過，先讓它過去吧！'
     ] };
   function cardText(island) { return CARD_TEXT[island] || CARD_TEXT.gold; }
   function pickWeighted(rand, list) {
@@ -332,8 +343,8 @@
   })();
   /** 熔岩危險格：停在格上才觸發；有防護罩自動擋住（用掉 1 個），沒有就後退 2 格（落點不觸發事件） */
   var HAZARD_BACK = 2;
-  var HAZARD_ZONE = { rockfall: '落石區', 'lava-stream': '岩漿小溪', 'lava-fissure': '岩漿裂縫', 'lava-fountain': '岩漿噴泉', 'steam-valve': '蒸氣閥' };   // 機會卡飛過危險格時的說法
-  var HAZARD_TEXT = { 'lava-stream': '一道岩漿小溪流過路面！', 'lava-fissure': '岩縫裡的岩漿流過路面！', rockfall: '上面有落石滾下來！',
+  var HAZARD_ZONE = { sandstorm: '沙塵暴', rockfall: '落石區', 'lava-stream': '岩漿小溪', 'lava-fissure': '岩漿裂縫', 'lava-fountain': '岩漿噴泉', 'steam-valve': '蒸氣閥' };   // 機會卡飛過危險格時的說法
+  var HAZARD_TEXT = { sandstorm: '一陣沙塵暴捲過來，風沙好大，眼睛都睜不開！', 'lava-stream': '一道岩漿小溪流過路面！', 'lava-fissure': '岩縫裡的岩漿流過路面！', rockfall: '上面有落石滾下來！',
     'lava-fountain': '岩漿噴泉噴出來，溢到走道上了！', 'steam-valve': '蒸氣閥「噗——」地噴出熱氣！' };
   function buildFire() {
     var tiles = FIRE_DATA.tiles.map(function (t) {
@@ -344,6 +355,37 @@
       regions: FIRE_SCENES, tiles: tiles, npcSpots: FIRE_DATA.npcSpots };
   }
   if (fireOn) BOARDS.fire = buildFire();
+  /**
+   * 土島（2026-12-06 第 0 批骨架；計畫 docs/earth/EARTH_ISLAND_PLAN.md）：比照火島 4 張場景，S1～S4 都是 Codex 正式圖與正式座標。
+   * EARTH_OPEN＝false：孩子還不能前往；家長預覽＝這台裝置 localStorage「cgp-earth-trial」＝1（設定 → 土島預覽），自動測試＝window.__cgpEarthOpen。
+   */
+  var EARTH_OPEN = false;
+  var earthTrial = false;
+  try { earthTrial = !EARTH_OPEN && !!(root.localStorage && root.localStorage.getItem('cgp-earth-trial') === '1'); } catch (e) { earthTrial = false; }
+  var earthOn = !!EARTH_DATA && fireOn && (EARTH_OPEN || !!flagRoot.__cgpEarthOpen || earthTrial) && !flagRoot.__cgpEarthClosed;
+  var EARTH_SCENES = [['earth-01', '紅土荒漠', 0, 15, 'images/earth/map/scene01.webp'], ['earth-02', '砂岩峽谷', 16, 45, 'images/earth/map/scene02.webp'],
+    ['earth-03', '綠洲生活小鎮', 46, 75, 'images/earth/map/scene03.webp'], ['earth-04', '美食小鎮', 76, 100, 'images/earth/map/scene04.webp']].map(function (r) {
+    return { id: r[0], name: r[1], from: r[2], to: r[3], stripY: 0, available: true, background: { webp: r[4], jpg: r[4] }, size: { width: 1080, height: 1350 } };
+  });
+  // 土島格子類型（家長 12-06 定：數量比照火島；避開主線格 0、20、30、40、45、50、55、65、78、95、97、100 與沙塵暴前後格）
+  var EARTH_TYPES = (function () {
+    var o = { 100: 'end' }, add = function (type, list) { list.forEach(function (n) { o[n] = type; }); };
+    add('chest', [3, 14, 22, 33, 43, 53, 68, 76, 89, 98]);
+    add('chance', [6, 17, 28, 38, 47, 57, 63, 71, 81, 84, 92, 99]);
+    add('fate', [11, 19, 31, 42, 58, 73, 90]);
+    add('minigame', [7, 16, 27, 39, 48, 62, 74, 93]);
+    add('hazard', [9, 25, 36, 60, 86]);   // 🌪️ 沙塵暴（共用火島 hazard 機制）
+    return o;
+  })();
+  function buildEarth() {
+    var tiles = EARTH_DATA.tiles.map(function (t) {
+      return { n: t.n, id: t.id, regionId: t.regionId, gx: t.gx, gy: t.gy, x: t.gx / 1080, y: t.gy / 1350, type: t.n === 0 ? 'start' : (EARTH_TYPES[t.n] || 'normal'),
+        hazard: EARTH_DATA.hazards[String(t.n)] || undefined };
+    });
+    return { id: 'earth', name: '土島', goalName: '土島餐廳', totalTiles: 100, world: { width: 1080, height: 1350 }, scenes: true,
+      regions: EARTH_SCENES, tiles: tiles, npcSpots: EARTH_DATA.npcSpots };
+  }
+  if (earthOn) BOARDS.earth = buildEarth();
   if (!waterOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'water'; });
   if (!fireOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'fire'; });   // 火島還沒開放：不賣熔岩跳鞋   // 水島還沒開放：商店先不賣潛水艇
   function registerBoard(id, board) { board.id = id; BOARDS[id] = board; return board; }
@@ -381,6 +423,8 @@
     if (!p.gearHouse || typeof p.gearHouse !== 'object') p.gearHouse = { plays: 0 };   // 齒輪小屋：plays＝玩過幾局、giftDone＝拿過神祕寶箱的日期、chestDate＝最近一次拿一般寶箱的日期
     if (!p.fire || typeof p.fire !== 'object') p.fire = {};   // 火島故事進度（2026-11-29）：intro、seen（沿路短句）、block（奇怪的黑塊）
     if (!p.fire.seen || typeof p.fire.seen !== 'object') p.fire.seen = {};
+    if (!p.earth || typeof p.earth !== 'object') p.earth = {};   // 土島故事進度（2026-12-06）：intro（降落過場＋開場看過）、base（基地蓋好，接著第二章）、seen（沿路短句）
+    if (!p.earth.seen || typeof p.earth.seen !== 'object') p.earth.seen = {};
     if (!p.belugaFeed || typeof p.belugaFeed !== 'object') p.belugaFeed = { stock: 0, count: 0 };   // 2026-12-02 餵小白鯨（魚桶存魚）
     if (!p.water || typeof p.water !== 'object') p.water = {};   // 水島故事進度：seen（沿路對話）、bucket（魚桶）、bottle（牛奶瓶）、welcomed、bossStage、folkMet（看過結尾昏倒的火島居民；重置任務會清掉）
     // 位置以穩定格子 ID 為準；舊存檔只有整數格號時對應到同號的格子（第 n 格 → gold-01-00n）
@@ -767,6 +811,7 @@
     var p = this.getPlayer(childId);
     var end = this.getBoard(childId).tiles.length - 1;
     var path = [], gate = this.waterGate(childId);
+    if (this.waterTaskHere(childId)) steps = 0;   // 2026-12-06 土島第 0 格是關卡：換島（或新的一輪）到起點時先停在起點，完成才能往前
     // 抵達目前開放區域的最後一格（第 30 格木門）即停止，多餘步數捨棄
     // 水島：走到還沒完成的必要關卡也停下，剩下的步數作廢（2026-11-16 家長決定）
     for (var i = 0; i < steps && p.pos < end && p.pos !== gate; i++) { p.pos++; path.push(p.pos); }
@@ -838,18 +883,18 @@
       }
     } else if (tile.type === 'hazard') {
       ev.hazard = tile.hazard || 'lava-stream';
-      ev.title = { rockfall: '🪨 落石區！', 'steam-valve': '♨️ 蒸氣閥！' }[ev.hazard] || '🌋 熔岩危險！';   // 2026-12-06 依危險種類
+      ev.title = { rockfall: '🪨 落石區！', 'steam-valve': '♨️ 蒸氣閥！', sandstorm: '🌪️ 沙塵暴！' }[ev.hazard] || '🌋 熔岩危險！';   // 2026-12-06 依危險種類
       var hz = HAZARD_TEXT[ev.hazard] || '前面有危險！';
       if (p.bag.shield > 0) {
         p.bag.shield--;
         ev.shielded = true;
         ev.text = hz + '\n🛡️ 防護罩擋住了！（用掉 1 個防護罩）';
-        this._logItem(childId, 'use', 'shield', 1, '背包', '擋住熔岩危險格');
+        this._logItem(childId, 'use', 'shield', 1, '背包', ev.hazard === 'sandstorm' ? '擋住沙塵暴' : '擋住熔岩危險格');
       } else {
         for (var hb = 0; hb < HAZARD_BACK && p.pos > 0; hb++) { p.pos--; ev.backPath.push(p.pos); }
         p.tileId = this.getBoard(childId).tiles[p.pos].id;
         this._found = (this._found || 0) + this._collectAt(childId, ev.backPath);
-        ev.text = hz + '\n先往後退 ' + ev.backPath.length + ' 格，等安全了再前進。';
+        ev.text = hz + (ev.hazard === 'sandstorm' ? '\n被風吹回 ' + ev.backPath.length + ' 格，等風停了再前進。' : '\n先往後退 ' + ev.backPath.length + ' 格，等安全了再前進。');
       }
     } else if (tile.type === 'fate') {
       ev.title = '🔮 命運卡';
@@ -1729,7 +1774,9 @@
     igniDay3: { island: 'fire', tile: 80, name: '伊格尼和火箭（第 3 天）', gate: true },
     // 2026-12-04 火島第 6 批（docs/fire/BATCH6_STORYBOARD.md）：第 90 格火箭搶修隊（走到就停、不算劇情日）、第 100 格安全發射（完成才通關）
     rocketCrew: { island: 'fire', tile: 90, name: '火箭搶修隊', gate: true },
-    launch: { island: 'fire', tile: 100, name: '安全發射', gate: true }
+    launch: { island: 'fire', tile: 100, name: '安全發射', gate: true },
+    // 2026-12-06 土島第 0 批：第 0 格火箭降落＋前進基地＋第二章（基地蓋好、第二章演完才能擲骰往前；⭐3）
+    earthBase: { island: 'earth', tile: 0, name: '火星前進基地', gate: true }
   };
   /** 某座島的劇情代號（依 STORIES 的順序） */
   function storiesOf(island) { return Object.keys(STORIES).filter(function (k) { return STORIES[k].island === island; }); }
@@ -1769,7 +1816,8 @@
       if (p.island === 'gold') { p.maxReached = p.pos || 0; p.towerIntro = false; }   // 能源塔看「走到過第幾格」，一起歸零才會再沒電
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
       if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
-      if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;
+      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {} };   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -2022,6 +2070,27 @@
     this.save();
     return { die: 'droneRide', value: n - from, back: false, from: from, path: path, event: event, found: this._found, lap: false, travel: null };
   };
+  // ---------- 土島故事進度（2026-12-06 第 0 批）----------
+  Store.prototype.setEarthFlag = function (childId, key, val) {
+    if (['intro', 'base'].indexOf(key) < 0) throw new Error('沒有這個土島紀錄');
+    this.getPlayer(childId).earth[key] = !!val;
+    this.save();
+  };
+  /** 土島沿路短句看過了：同一輪不再播（重置任務後會再播） */
+  Store.prototype.markEarthNote = function (childId, id) {
+    var e = this.getPlayer(childId).earth;
+    if (e.seen[id]) return false;
+    e.seen[id] = true;
+    this.save();
+    return true;
+  };
+  /** 第 0 格：前進基地＋第二章演完 → 完成關卡（⭐3），可以擲骰往前 @returns {boolean} 第一次完成 */
+  Store.prototype.finishEarthBase = function (childId) {
+    if (this.waterTaskHere(childId) !== 'earthBase') throw new Error('現在不在火星前進基地');
+    var p = this.getPlayer(childId);
+    p.earth.intro = true; p.earth.base = true;
+    return this.completeStory(childId, 'earthBase');
+  };
   /** 火島沿路短句看過了：同一輪不再播（重置任務後會再播） */
   Store.prototype.markFireNote = function (childId, id) {
     var f = this.getPlayer(childId).fire;
@@ -2217,7 +2286,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

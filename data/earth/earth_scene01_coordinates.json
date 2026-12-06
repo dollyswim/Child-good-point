@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "earth-1.0",
+  "coordinateSystem": {
+    "origin": "top-left",
+    "xDirection": "right",
+    "yDirection": "down",
+    "unit": "px",
+    "sceneWidth": 1080,
+    "sceneHeight": 1350
+  },
+  "scenes": [
+    {
+      "sceneId": "earth-01",
+      "file": "earth_scene01.png",
+      "name": "紅土荒漠",
+      "from": 0,
+      "to": 15
+    }
+  ],
+  "tiles": [
+    {
+      "tile": 0,
+      "id": "earth-01-start",
+      "sceneId": "earth-01",
+      "x": 660,
+      "y": 1218
+    },
+    {
+      "tile": 1,
+      "id": "earth-01-001",
+      "sceneId": "earth-01",
+      "x": 678,
+      "y": 1150
+    },
+    {
+      "tile": 2,
+      "id": "earth-01-002",
+      "sceneId": "earth-01",
+      "x": 706,
+      "y": 1086
+    },
+    {
+      "tile": 3,
+      "id": "earth-01-003",
+      "sceneId": "earth-01",
+      "x": 750,
+      "y": 1031
+    },
+    {
+      "tile": 4,
+      "id": "earth-01-004",
+      "sceneId": "earth-01",
+      "x": 787,
+      "y": 972
+    },
+    {
+      "tile": 5,
+      "id": "earth-01-005",
+      "sceneId": "earth-01",
+      "x": 795,
+      "y": 903
+    },
+    {
+      "tile": 6,
+      "id": "earth-01-006",
+      "sceneId": "earth-01",
+      "x": 776,
+      "y": 836
+    },
+    {
+      "tile": 7,
+      "id": "earth-01-007",
+      "sceneId": "earth-01",
+      "x": 734,
+      "y": 780
+    },
+    {
+      "tile": 8,
+      "id": "earth-01-008",
+      "sceneId": "earth-01",
+      "x": 677,
+      "y": 739
+    },
+    {
+      "tile": 9,
+      "id": "earth-01-009",
+      "sceneId": "earth-01",
+      "x": 617,
+      "y": 703,
+      "hazard": "sandstorm"
+    },
+    {
+      "tile": 10,
+      "id": "earth-01-010",
+      "sceneId": "earth-01",
+      "x": 560,
+      "y": 662
+    },
+    {
+      "tile": 11,
+      "id": "earth-01-011",
+      "sceneId": "earth-01",
+      "x": 522,
+      "y": 603
+    },
+    {
+      "tile": 12,
+      "id": "earth-01-012",
+      "sceneId": "earth-01",
+      "x": 515,
+      "y": 534
+    },
+    {
+      "tile": 13,
+      "id": "earth-01-013",
+      "sceneId": "earth-01",
+      "x": 537,
+      "y": 468
+    },
+    {
+      "tile": 14,
+      "id": "earth-01-014",
+      "sceneId": "earth-01",
+      "x": 584,
+      "y": 416
+    },
+    {
+      "tile": 15,
+      "id": "earth-01-015",
+      "sceneId": "earth-01",
+      "x": 634,
+      "y": 367
+    }
+  ],
+  "npcSpots": [
+    {
+      "sceneId": "earth-01",
+      "npc": "base",
+      "tile": 0,
+      "x": 223,
+      "y": 992,
+      "w": 360,
+      "h": 300,
+      "note": "第 0 格旁的平坦紅土，供 App 疊放火箭與前進基地。"
+    },
+    {
+      "sceneId": "earth-01",
+      "npc": "nini-rock",
+      "tile": 3,
+      "x": 537,
+      "y": 866,
+      "w": 120,
+      "h": 120,
+      "note": "第 0～3 格附近，尼尼可從圓岩後方探頭。"
+    }
+  ],
+  "safeZones": [
+    {
+      "sceneId": "all",
+      "x": 0,
+      "y": 1130,
+      "w": 180,
+      "h": 220
+    },
+    {
+      "sceneId": "all",
+      "x": 1000,
+      "y": 1170,
+      "w": 80,
+      "h": 180
+    }
+  ]
+}

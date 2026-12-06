@@ -1,0 +1,275 @@
+{
+  "schemaVersion": "earth-1.0",
+  "coordinateSystem": {
+    "origin": "top-left",
+    "xDirection": "right",
+    "yDirection": "down",
+    "unit": "px",
+    "sceneWidth": 1080,
+    "sceneHeight": 1350
+  },
+  "scenes": [
+    {
+      "sceneId": "earth-03",
+      "file": "earth_scene03.png",
+      "name": "綠洲生活小鎮",
+      "from": 46,
+      "to": 75
+    }
+  ],
+  "tiles": [
+    {
+      "tile": 46,
+      "id": "earth-03-046",
+      "sceneId": "earth-03",
+      "x": 388,
+      "y": 1250
+    },
+    {
+      "tile": 47,
+      "id": "earth-03-047",
+      "sceneId": "earth-03",
+      "x": 459,
+      "y": 1240
+    },
+    {
+      "tile": 48,
+      "id": "earth-03-048",
+      "sceneId": "earth-03",
+      "x": 530,
+      "y": 1234
+    },
+    {
+      "tile": 49,
+      "id": "earth-03-049",
+      "sceneId": "earth-03",
+      "x": 597,
+      "y": 1226
+    },
+    {
+      "tile": 50,
+      "id": "earth-03-050",
+      "sceneId": "earth-03",
+      "x": 666,
+      "y": 1207
+    },
+    {
+      "tile": 51,
+      "id": "earth-03-051",
+      "sceneId": "earth-03",
+      "x": 722,
+      "y": 1168
+    },
+    {
+      "tile": 52,
+      "id": "earth-03-052",
+      "sceneId": "earth-03",
+      "x": 751,
+      "y": 1103
+    },
+    {
+      "tile": 53,
+      "id": "earth-03-053",
+      "sceneId": "earth-03",
+      "x": 762,
+      "y": 1034
+    },
+    {
+      "tile": 54,
+      "id": "earth-03-054",
+      "sceneId": "earth-03",
+      "x": 762,
+      "y": 965
+    },
+    {
+      "tile": 55,
+      "id": "earth-03-055",
+      "sceneId": "earth-03",
+      "x": 743,
+      "y": 897
+    },
+    {
+      "tile": 56,
+      "id": "earth-03-056",
+      "sceneId": "earth-03",
+      "x": 699,
+      "y": 844
+    },
+    {
+      "tile": 57,
+      "id": "earth-03-057",
+      "sceneId": "earth-03",
+      "x": 635,
+      "y": 816
+    },
+    {
+      "tile": 58,
+      "id": "earth-03-058",
+      "sceneId": "earth-03",
+      "x": 565,
+      "y": 808
+    },
+    {
+      "tile": 59,
+      "id": "earth-03-059",
+      "sceneId": "earth-03",
+      "x": 495,
+      "y": 810
+    },
+    {
+      "tile": 60,
+      "id": "earth-03-060",
+      "sceneId": "earth-03",
+      "x": 426,
+      "y": 810,
+      "hazard": "sandstorm"
+    },
+    {
+      "tile": 61,
+      "id": "earth-03-061",
+      "sceneId": "earth-03",
+      "x": 358,
+      "y": 795
+    },
+    {
+      "tile": 62,
+      "id": "earth-03-062",
+      "sceneId": "earth-03",
+      "x": 302,
+      "y": 751
+    },
+    {
+      "tile": 63,
+      "id": "earth-03-063",
+      "sceneId": "earth-03",
+      "x": 272,
+      "y": 688
+    },
+    {
+      "tile": 64,
+      "id": "earth-03-064",
+      "sceneId": "earth-03",
+      "x": 265,
+      "y": 620
+    },
+    {
+      "tile": 65,
+      "id": "earth-03-065",
+      "sceneId": "earth-03",
+      "x": 287,
+      "y": 554
+    },
+    {
+      "tile": 66,
+      "id": "earth-03-066",
+      "sceneId": "earth-03",
+      "x": 338,
+      "y": 508
+    },
+    {
+      "tile": 67,
+      "id": "earth-03-067",
+      "sceneId": "earth-03",
+      "x": 409,
+      "y": 495
+    },
+    {
+      "tile": 68,
+      "id": "earth-03-068",
+      "sceneId": "earth-03",
+      "x": 478,
+      "y": 496
+    },
+    {
+      "tile": 69,
+      "id": "earth-03-069",
+      "sceneId": "earth-03",
+      "x": 549,
+      "y": 496
+    },
+    {
+      "tile": 70,
+      "id": "earth-03-070",
+      "sceneId": "earth-03",
+      "x": 618,
+      "y": 491
+    },
+    {
+      "tile": 71,
+      "id": "earth-03-071",
+      "sceneId": "earth-03",
+      "x": 684,
+      "y": 467
+    },
+    {
+      "tile": 72,
+      "id": "earth-03-072",
+      "sceneId": "earth-03",
+      "x": 727,
+      "y": 413
+    },
+    {
+      "tile": 73,
+      "id": "earth-03-073",
+      "sceneId": "earth-03",
+      "x": 738,
+      "y": 345
+    },
+    {
+      "tile": 74,
+      "id": "earth-03-074",
+      "sceneId": "earth-03",
+      "x": 722,
+      "y": 278
+    },
+    {
+      "tile": 75,
+      "id": "earth-03-075",
+      "sceneId": "earth-03",
+      "x": 688,
+      "y": 217
+    }
+  ],
+  "npcSpots": [
+    {
+      "sceneId": "earth-03",
+      "npc": "supermarket",
+      "tile": 50,
+      "tiles": [
+        50,
+        55
+      ],
+      "x": 365,
+      "y": 891,
+      "w": 300,
+      "h": 220,
+      "note": "第 50、55 格共用同一棟土島超市與門前空地。"
+    },
+    {
+      "sceneId": "earth-03",
+      "npc": "residential-area",
+      "tile": 65,
+      "x": 55,
+      "y": 256,
+      "w": 240,
+      "h": 180,
+      "note": "第 65 格旁有萊莫家、晾衣繩與住家門前空地。"
+    }
+  ],
+  "safeZones": [
+    {
+      "sceneId": "all",
+      "x": 0,
+      "y": 1130,
+      "w": 180,
+      "h": 220
+    },
+    {
+      "sceneId": "all",
+      "x": 1000,
+      "y": 1170,
+      "w": 80,
+      "h": 180
+    }
+  ]
+}

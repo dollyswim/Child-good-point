@@ -1244,7 +1244,7 @@ async function main() {
     await q.click('#base-menu [data-part=full]');
     const next = async () => { await q.waitForSelector('#water-talk [data-talk]'); await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(40); };
     const tip = () => q.textContent('#earth-base [data-a=tip]');
-    for (let i = 0; i < 3; i++) await next();
+    for (let i = 0; i < 2; i++) await next();   // 2026-12-06 開場：願意幫忙（選項）、物資艙打開
     // 階段一：真的用手指拖一次；放錯會彈回
     const it = await q.locator('#earth-base [data-item=habitat]').boundingBox(), sl = await q.locator('#earth-base [data-slot=habitat]').boundingBox();
     await q.mouse.move(it.x + it.width / 2, it.y + it.height / 2); await q.mouse.down();
@@ -1289,6 +1289,66 @@ async function main() {
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
     await c.close();
     console.log('✔ 土島火星前進基地試玩：拖放 6 項設備（放錯不吸附）、3 組電力連線（一次一條、兩端發亮、伊格尼說明、接錯提示、電流、亮燈）、日夜切換（晚上放電燈還亮）、呼叫火島、尼尼探頭、第二章演完、不寫存檔');
+  }
+  // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; window.__cgpFastEnding = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小土' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'fire';
+      ['otis', 'farm', 'dongdong', 'igniDay1', 'igniDay2', 'igniDay3', 'rocketCrew', 'launch'].forEach((k) => { p.story[k] = s.today(); }); p.fire.intro = true; p.bag.d6 = 6; p.bag.shield = 0;
+      s.setPlayerTile(a.id, 100); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { island: p.island, pos: p.pos, earth: p.earth, done: !!p.story.earthBase, stars: s.getStarBalance(cid) }; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    await q.click('[data-action=roll][data-kind=d6]');
+    await q.waitForSelector('#earth-land', { timeout: 15000 });   // 火箭降落三格動畫
+    await q.waitForSelector('#water-talk', { timeout: 15000 });
+    assert.match(await q.locator('#water-talk .we-line').innerText(), /伊格尼|土島|火星|到了/);
+    while (!(await q.$('#earth-base'))) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
+    let s0 = await st();
+    assert.equal(s0.island, 'earth'); assert.equal(s0.pos, 0, '降落後停在土島第 0 格');
+    assert.equal(s0.earth.intro, true, '降落演過就記住'); assert.equal(s0.done, false);
+    await c.close();
+    // 已蓋好基地（中途離開）→ 再進地圖只演第二章，完成 ⭐3
+    const c2 = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
+    await c2.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; window.__cgpFastEnding = true; });
+    const q2 = await c2.newPage();
+    q2.on('pageerror', (e) => errors.push(e.message));
+    await q2.goto(url);
+    const k2 = await q2.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小基' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth'; p.earth = { intro: true, base: true, seen: {} }; p.bag.d6 = 6; p.bag.shield = 0;
+      s.setPlayerTile(a.id, 0); s.save(); return a.id; });
+    const st2 = () => q2.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, done: !!p.story.earthBase, stars: s.getStarBalance(cid) }; }, k2);
+    const b0 = await st2();
+    await q2.goto(url + '#child-' + k2); await q2.goto(url + '#map-' + k2);
+    await q2.waitForSelector('#water-talk', { timeout: 15000 });
+    assert.match(await q2.locator('#water-talk .we-line').innerText(), /天啊/, '只演第二章（從看到生物開始）');
+    assert.equal(await q2.locator('#earth-land').count(), 0, '不再演降落'); assert.equal(await q2.locator('#earth-base .eb-tray').count(), 0, '不再搬設備（基地畫面只當第二章背景）');
+    for (let i = 0; i < 40 && !(await st2()).done; i++) { if (await q2.$('#water-talk [data-talk]')) await q2.click('#water-talk [data-talk]:last-child'); await q2.waitForTimeout(80); }
+    const b1 = await st2();
+    assert.equal(b1.done, true, '第二章演完：前進基地完成'); assert.equal(b1.stars - b0.stars, 3, '⭐3');
+    // 沙塵暴：第 8 格擲 1 → 第 9 格，先跳視窗再後退 2 格
+    await q2.waitForFunction(() => !document.getElementById('water-talk'), null, { timeout: 10000 });
+    await q2.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 8); s.random = () => 0.5 / 6; s.save(); }, k2);
+    await q2.goto(url + '#child-' + k2); await q2.goto(url + '#map-' + k2);
+    for (let i = 0; i < 20 && await q2.$('#water-talk'); i++) { await q2.click('#water-talk [data-talk]:last-child'); await q2.waitForTimeout(80); }
+    await q2.click('.dice-btn.d6');
+    await q2.waitForSelector('#confirm[open] [data-testid=event]', { timeout: 15000 });
+    assert.match(await q2.locator('#confirm .ev').innerText(), /停在第 9 格[\s\S]*沙塵暴｜被風吹回[\s\S]*沙塵暴/);
+    assert.ok(await q2.locator('#confirm .ev-card.ev-block .ev-emoji').count(), '沙塵暴先用 🌪️ 圖示');
+    assert.equal(await q2.locator('#confirm .ev-art img').count(), 0, '還沒有沙塵暴圖：主圖不放破圖'); assert.equal(await q2.locator('#confirm .ev-art .ev-emoji.big').innerText(), '🌪️');
+    if (SHOT_DIR) await q2.locator('#confirm .ev').screenshot({ path: path.join(SHOT_DIR, 'earth-sandstorm.png') });
+    await q2.click('#confirm [data-yes]');
+    await q2.waitForFunction(() => document.querySelector('#pawn').getAttribute('data-tile').endsWith('-007'), null, { timeout: 10000 });
+    // 家長設定：土島預覽區（還沒正式開放）
+    await q2.goto(url + '#rules-children'); await passPin(q2);
+    await q2.waitForSelector('[data-testid=earth-preview]');
+    assert.match(await q2.locator('[data-testid=earth-preview]').innerText(), /土島預覽[\s\S]*打開土島預覽/);
+    await c2.close();
+    console.log('✔ 土島第 0 批（預覽）：火島第 100 格搭火箭降落土島第 0 格（降落動畫、記住已演）、已蓋好基地只演第二章 ⭐3、沙塵暴先跳視窗再後退 2 格、家長設定有土島預覽');
   }
 
   // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------

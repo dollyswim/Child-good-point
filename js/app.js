@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.06-365';
+  var APP_VERSION = '2026.12.06-366';
   var store;
   try {
     store = new CGP.Store();
@@ -267,6 +267,10 @@
         var mp = store.getPlayer(mc.id);
         if (mp.island === 'water' && !window.__cgpNoStory && store.canPlayToday(mc.id) && (!mp.water.welcomed || store.storyResetOffer(mc.id))) {   // 水島：漁夫迎接＋重置任務詢問
           ui.busy = true; waterWelcome(mc).then(function () { ui.busy = false; render(); }, function () { ui.busy = false; });
+          return;
+        }
+        if (mp.island === 'earth' && !window.__cgpNoStory && store.canPlayToday(mc.id) && !store.storyResetOffer(mc.id) && store.waterTaskHere(mc.id) === 'earthBase') {   // 土島第 0 格：降落＋前進基地＋第二章（中途離開會接著演）
+          ui.busy = true; EARTH.earthWelcome(mc).then(function () { ui.busy = false; render(); }, function () { ui.busy = false; render(); });
           return;
         }
         if (mp.island === 'fire' && !window.__cgpNoStory && store.canPlayToday(mc.id) && !mp.fire.intro) {   // 火島：洛洛登場（只播一次）
@@ -1035,7 +1039,7 @@
   // 2026-11-30 家長：火島危險格依種類換圖示（第 59 格落石＝石頭；岩漿流過的格子＝岩漿）；蒸氣閥（第 86 格）見 HAZARD_EMOJI
   var HAZARD_ART = { rockfall: 'images/fire/tiles/hazard_rock.webp', 'lava-stream': 'images/fire/tiles/hazard_lava.webp', 'lava-fissure': 'images/fire/tiles/hazard_lava.webp', 'lava-fountain': 'images/fire/tiles/hazard_lava.webp', 'steam-valve': 'images/fire/tiles/hazard_steam.webp' };   // 2026-12-03 家長美術圖：蒸氣閥噴熱氣
   // 2026-12-03 家長：蒸氣閥（第 86 格）改成噴熱氣的 ♨️（美術圖 images/fire/tiles/hazard_steam.webp 到貨後加進 HAZARD_ART 就會換上）
-  var HAZARD_EMOJI = { 'steam-valve': '♨️' };
+  var HAZARD_EMOJI = { 'steam-valve': '♨️', sandstorm: '🌪️' };   // 2026-12-06 土島沙塵暴（圖示美術到貨前用表情符號）
   var HAZARD_CARD_ART = { 'steam-valve': 'images/fire/tiles/hazard_steam.webp', rockfall: 'images/fire/tiles/hazard_rock.webp' };   // 2026-12-06 家長：停在危險格的卡片依種類換圖（蒸氣閥＝噴熱氣、落石＝石頭）
   function tileArt(type, cls, tile) {
     if (type === 'hazard' && tile && !HAZARD_ART[tile.hazard] && HAZARD_EMOJI[tile.hazard]) return '<span class="tile-emoji ' + (cls || '') + '" aria-hidden="true">' + HAZARD_EMOJI[tile.hazard] + '</span>';
@@ -1164,7 +1168,8 @@
     gold: { icon: '🚃', img: 'images/gold/minecart.webp', title: '🚃 礦車來了！', text: function (n) { return '礦車可以載你額外前進 ' + n + ' 格！'; }, btn: '🚃 上車！' },
     wood: { icon: '🌿', title: '🌿 藤蔓垂下來了！', text: function (n) { return '抓住藤蔓盪過去，額外前進 ' + n + ' 格！'; }, btn: '🌿 抓住！' },
     water: { icon: '🐬', title: '🐬 海豚來了！', text: function (n) { return '一群海豚游過來，載你額外前進 ' + n + ' 格！'; }, btn: '🐬 抓住背鰭！' },
-    fire: { icon: '💨', title: '💨 熱氣流來了！', text: function (n) { return '一陣溫暖的熱氣流吹過來，載你額外前進 ' + n + ' 格！'; }, btn: '💨 乘著熱氣流！' }   // 2026-12-01 家長：火島改成火島相關
+    fire: { icon: '💨', title: '💨 熱氣流來了！', text: function (n) { return '一陣溫暖的熱氣流吹過來，載你額外前進 ' + n + ' 格！'; }, btn: '💨 乘著熱氣流！' },   // 2026-12-01 家長：火島改成火島相關
+    earth: { icon: '🚙', title: '🚙 紅土越野車來了！', text: function (n) { return '搭上一台紅土越野車，載你額外前進 ' + n + ' 格！'; }, btn: '🚙 上車！' }   // 2026-12-06 家長：土島
   };
   var CART_OVER_UI = { title: '🚁 無人機來了！', btn: '🚁 抓住無人機！' };   // 機會卡前進 2 格會落在危險格時，改成抓住無人機飛過去
   function cartUI(island) { return CART_UI[island] || CART_UI.gold; }
@@ -1254,6 +1259,14 @@
         // 2026-12-04 第 6 批：第 90 格修復區（伊格尼在冒白煙的機器旁）、第 100 格發射台（洛洛在等大家）
         rocketCrew: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '修復區冒著白煙……走到第 90 格看看！' },
         launch: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 90 }, hint: '火箭準備好了！走到第 100 格發射台！' }
+      }
+    },
+    // 2026-12-06 土島第 0 批（js/earth.js）：第 0 格伊格尼在基地空地等（點他開始蓋前進基地）；沿路由尼尼陪
+    earth: {
+      rel: true,
+      guide: { cls: 'water-npc', label: '尼尼', img: 'images/earth/npc/nini_happy.webp', iw: 640, ih: 640, w: 90 },
+      spots: {
+        earthBase: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼在火箭旁邊等你，一起蓋前進基地！' }
       }
     }
   };
@@ -1831,10 +1844,10 @@
   async function runStory(child, id) {
     var board = store.getBoard(child.id), cfg = ISLAND_STORY[board.id], sp = cfg && cfg.spots[id], world = document.getElementById('map-world');
     var guide = document.querySelector('.story-guide[data-story="' + id + '"]');
-    if (sp && (sp.type === 'water' || sp.type === 'fire')) {   // 水島、火島：任務視窗自己完成資料寫入（鯊魚過關會移到第 49 格）
+    if (sp && (sp.type === 'water' || sp.type === 'fire' || sp.type === 'earth')) {   // 水島、火島、土島：任務視窗自己完成資料寫入（鯊魚過關會移到第 49 格）
       if (ui.busy && !runStory.inMove) return;
       ui.busy = true; document.body.classList.add('pawn-acting', 'story-on');
-      try { if ((guide || sp.type === 'fire') && ui.cam) { var wc = storyXY(board, id, sp.cam); ui.cam.cx = wc.x; ui.cam.cy = wc.y; applyCam(true); await sleep(reduceMotion ? 50 : 600); } if (sp.type === 'fire') await FIRE.fireTask(child, id); else await waterTask(child, id, sp, guide); }
+      try { if ((guide || sp.type === 'fire') && ui.cam) { var wc = storyXY(board, id, sp.cam); ui.cam.cx = wc.x; ui.cam.cy = wc.y; applyCam(true); await sleep(reduceMotion ? 50 : 600); } if (sp.type === 'earth') await EARTH.earthTask(child, id); else if (sp.type === 'fire') await FIRE.fireTask(child, id); else await waterTask(child, id, sp, guide); }
       finally { ui.busy = false; document.body.classList.remove('pawn-acting', 'story-on'); }
       render();
       return;
@@ -1882,6 +1895,8 @@
     var board = store.getBoard(child.id);
     if (board.id === 'water') setTimeout(function () { waterPreload(board, player); }, 800);
     if (board.id === 'fire') setTimeout(function () { FIRE.firePreload(board, player); }, 800);   // 火島第 1、2 批的角色與物件圖（不在 SHELL）
+    if (board.id === 'fire' && player.pos >= 94 && GAME.BOARDS.earth) setTimeout(function () { preloadImages(EARTH.landingAssets(), 20000); }, 1500);   // 快到發射台：先下載土島降落過場
+    if (board.id === 'earth') setTimeout(function () { EARTH.earthPreload(board, player); }, 800);   // 土島的圖（不在 SHELL）
     if (board.id === 'gold') setTimeout(function () { GEAR.preload(board, player); }, 800);   // 齒輪小屋：第 45 格起先下載餐廳圖   // 2026-11-18：先在背景下載前方會用到的圖
     // 水島（多場景）：一次只顯示一個場景。顯示哪個場景：移動演出中的位置 → 家長／孩子切換瀏覽的場景 → 角色所在場景
     var hold = ui.pawnHold && ui.pawnHold.childId === child.id ? ui.pawnHold.n : null;
@@ -1947,7 +1962,7 @@
       '<div class="map-world" id="map-world" style="width:' + W + 'px;height:' + H + 'px" data-w="' + W + '" data-h="' + H + '"' + (scene ? ' data-scene="' + scene.id + '"' : '') + '>' +
       mapStrips(board, scene) +
       towerDecor(board, player) +
-      storyDecor(board, player, scene) + GEAR.houseDecor(board, player) + pilotDecor(child, board) + waterDecor(child, board, player, scene) + FIRE.fireDecor(child, board, player, scene) +
+      storyDecor(board, player, scene) + GEAR.houseDecor(board, player) + pilotDecor(child, board) + waterDecor(child, board, player, scene) + FIRE.fireDecor(child, board, player, scene) + EARTH.earthDecor(child, board, player, scene) +
       tiles +
       store.getMapChests(child.id).filter(function (c) { return inScene(c.n); }).map(function (c) {
         var cp = worldXY(region, board.tiles[c.n]);
@@ -2020,7 +2035,13 @@
   // ---------- 土島第 6 批：飛行學院在 js/academy.js（2026-12-05，先做試玩 #academy-test）----------
   var ACADEMY = window.CGPAcademy({ toast: toast, h: h, talkSeq: WATER.talkSeq, soundOn: soundOn });
   // ---------- 土島第一章：火星前進基地在 js/earth-base.js（2026-12-06，先做試玩 #base-test）----------
-  var EBASE = window.CGPEarthBase({ toast: toast, h: h, talkSeq: WATER.talkSeq });
+  var EBASE = window.CGPEarthBase({ toast: toast, h: h, talkSeq: WATER.talkSeq, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
+  // ---------- 土島劇情在 js/earth.js（2026-12-06 第 0 批骨架＋第一、二章）----------
+  var EARTH = window.CGPEarth({
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE,
+    kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; },
+    get reduceMotion() { return reduceMotion; }
+  });
   // ---------- 火島小遊戲「熔岩跳跳路」在 js/lava.js（2026-11-22）----------
   var LAVA = window.CGPLava({ store: store, h: h, toast: toast, render: render, charIdOf: charIdOf, talkPortrait: talkPortrait, defaultChar: GAME.DEFAULT_CHARACTER, lavaStars: GAME.LAVA_STARS });
   // ---------- 金島第 53 格：齒輪小屋「吃飯好行為大挑戰」在 js/gear-house.js（2026-11-19）----------
@@ -2271,6 +2292,7 @@
         if (wd && wd.dataset.scene !== t.regionId) {
           // 火島（2026-12-01 家長）：這張地圖走過的格子還有沒播的沿路短句（例如第 18、39、65 格），先在這張地圖播完，再換到下一張
           if (board.id === 'fire' && i > 0) { await FIRE.fireNotes(child, path.slice(0, i)); pawn = document.getElementById('pawn'); if (!pawn) return; }
+          if (board.id === 'earth' && i > 0) { await EARTH.earthNotes(child, path.slice(0, i)); pawn = document.getElementById('pawn'); if (!pawn) return; }
           await switchScene(child, path[i]); pawn = document.getElementById('pawn'); if (!pawn) return; }
         ui.pawnHold = { childId: child.id, n: path[i] };
       }
@@ -2447,6 +2469,7 @@
         if (res.travel.island === 'wood') { await flightScene(child, { from: '金島', island: 'wood', name: res.travel.name }); }   // 沒按專機按鈕、直接擲骰：一樣搭專機過去
         else if (res.travel.island === 'water') { await waterOpening(child, res.travel, !!store.getPlayer(childId).water.welcomed); await waterWelcome(child); }   // 木島 → 水島：滑出樹洞、漁夫迎接
         else if (fromIsland === 'water') { await waterLeave(child, res.travel); if (res.travel.island === 'fire') await FIRE.fireWelcome(child); }   // 水島 → 下一座島：去火島＝漁夫划船，上岸後洛洛登場（只播一次）
+        else if (fromIsland === 'fire' && res.travel.island === 'earth') { render(); await EARTH.earthWelcome(child); }   // 2026-12-06 火島 → 土島：火箭降落過場＋第 0 格前進基地＋第二章
         else if (fromIsland === 'wood' && res.travel.island === 'gold') { await returnScene(child, res.travel); }   // 木島 → 暫時回金島：穿過樹洞隧道
         else { toast('🛶 出發前往' + res.travel.name + '！', 'pos'); render(); await sleep(500); }   // 其他（木島 → 水島的開場由水島負責，見 docs/WOOD_TO_WATER_HANDOFF.md）
       } else if (res.lap) {   // 從終點回到起點開始新的一輪
@@ -2469,7 +2492,7 @@
       else await hopAlong(child, res.path);
       if (ev && ev.extraPath && ev.extraPath.length) {
         var cu = cartUI(store.getPlayer(childId).island);
-        if (ev.cart) await (ev.flyOver ? cartBoard(ev.cartLine, CART_OVER_UI) : cartBoard(cu.text(ev.extraPath.length), cu));   // 2026-12-04 家長：落點是危險格 → 抓住無人機飛過去（一句話、前進 3 格）   // 機會卡礦車（木島藤蔓）：按「上車！」才出發
+        if (ev.cart) await (ev.flyOver ? cartBoard(ev.cartLine, store.getPlayer(childId).island === 'earth' ? cu : CART_OVER_UI) : cartBoard(cu.text(ev.extraPath.length), cu));   // 2026-12-04 家長：落點是危險格 → 抓住無人機飛過去（一句話、前進 3 格）   // 機會卡礦車（木島藤蔓）：按「上車！」才出發
         toast((ev.shielded ? '' : cu.icon + ' ') + ev.text.split('\n')[0], 'pos');   // 礦車或防護罩推開路障
         await sleep(400);
         await hopAlong(child, ev.extraPath);
@@ -2503,9 +2526,10 @@
       ui.busy = false; document.body.classList.remove('pawn-acting');
     }
     var visited = [].concat(res.path || [], (ev && ev.extraPath) || [], (ev && ev.backPath) || [], (ev && ev.then && ev.then.extraPath) || []);
-    var inWater = store.getPlayer(childId).island === 'water', inFire = store.getPlayer(childId).island === 'fire';
+    var inWater = store.getPlayer(childId).island === 'water', inFire = store.getPlayer(childId).island === 'fire', inEarth = store.getPlayer(childId).island === 'earth';
     if (inWater) await waterNotes(child, visited);   // 水島：沿路短對話（經過就播）
     if (inFire) await FIRE.fireNotes(child, visited);   // 火島：沿路短句（經過就播）
+    if (inEarth) await EARTH.earthNotes(child, visited);   // 土島：沿路短句（經過就播）
     if (!res.travel || inWater || inFire) {   // 這次走過的格子有還沒完成的劇情：依序演出（換島那一步不演；水島入島那一擲也要演）
       var sboard = store.getBoard(childId), sids = storyOpen(sboard, store.getPlayer(childId));
       for (var si = 0; si < sids.length; si++) {
@@ -2530,6 +2554,7 @@
     if (backShown) { toast('🔮 退回到第 ' + store.getPlayer(childId).pos + ' 格', 'neg'); return; }   // 命運卡視窗已經在倒退前顯示過
     var cards = eventCards(res.event, res.found);   // 2026-11-09：一般冒險事件改用卡片式視窗（內容與原本文字相同）
     if (cards.length) eventPopup(head.replace(/^\S+\s/, '') + '・停在第 ' + store.getPlayer(childId).pos + ' 格', cards);
+    else if (res.travel && res.travel.island === 'earth' && !(res.path || []).length) toast('🏜️ 歡迎來到土島！準備往飛行學院出發', 'pos');   // 2026-12-06 搭火箭到土島：第 0 格是關卡，這一擲停在起點
     else toast(head + '，停在第 ' + store.getPlayer(childId).pos + ' 格');   // 一般移動：維持小提示，不另外跳視窗
   }
 
@@ -2544,8 +2569,9 @@
       if (!e || e.type === 'normal' || e.type === 'start') return;
       var lines = String(e.text || '').split('\n').filter(Boolean), c;
       if (e.type === 'hazard') {   // 2026-11-28 火島熔岩危險格
-        cards.push({ theme: 'block', img: e.shielded ? 'images/items/shield.webp' : HAZARD_CARD_ART[e.hazard] || 'images/fire/lava/vent_warn.webp', title: ({ rockfall: '落石區', 'steam-valve': '蒸氣閥' }[e.hazard] || '熔岩危險') + '｜' + (e.shielded ? '防護罩擋住了' : '往後退'),   // 2026-12-06 家長：標題依危險種類
-          lines: ['洛洛：「小心！」'].concat(lines) });
+        var sand = e.hazard === 'sandstorm';   // 2026-12-06 土島沙塵暴：尼尼提醒、被風吹回
+        cards.push({ theme: 'block', img: e.shielded ? 'images/items/shield.webp' : HAZARD_CARD_ART[e.hazard] || (sand ? '' : 'images/fire/lava/vent_warn.webp'), emoji: !e.shielded && sand && !HAZARD_CARD_ART[e.hazard] ? '🌪️' : '', title: ({ rockfall: '落石區', 'steam-valve': '蒸氣閥', sandstorm: '沙塵暴' }[e.hazard] || '熔岩危險') + '｜' + (e.shielded ? '防護罩擋住了' : sand ? '被風吹回' : '往後退'),   // 2026-12-06 家長：標題依危險種類
+          lines: [sand ? '尼尼：「沙塵暴來了，抓緊！」' : '洛洛：「小心！」'].concat(lines) });
         add(e.then);
         return;
       }
@@ -2581,9 +2607,9 @@
     confirmEl.classList.add('ev-modal');
     confirmEl.innerHTML = '<div class="ev ev-' + theme + '" data-testid="event">' +
       '<div class="ev-body"><h2 class="ev-title">' + h(title) + '</h2>' + (sub ? '<p class="ev-sub">' + h(sub) + '</p>' : '') +
-      '<span class="ev-art"><img src="' + main.img + '" alt="" aria-hidden="true" width="256" height="256" decoding="async"></span>' +
+      '<span class="ev-art">' + (main.img ? '<img src="' + main.img + '" alt="" aria-hidden="true" width="256" height="256" decoding="async">' : '<i class="ev-emoji big" aria-hidden="true">' + (main.emoji || '✨') + '</i>') + '</span>' +   // 2026-12-06 還沒有圖（土島沙塵暴）：主圖改放大表情符號
       cards.map(function (c) {
-        return '<div class="ev-card ev-' + c.theme + '"><span class="ev-ico"><img src="' + c.img + '" alt="" aria-hidden="true" width="64" height="64" decoding="async"></span>' +
+        return '<div class="ev-card ev-' + c.theme + '"><span class="ev-ico">' + (c.emoji ? '<i class="ev-emoji" aria-hidden="true">' + c.emoji + '</i>' : '<img src="' + c.img + '" alt="" aria-hidden="true" width="64" height="64" decoding="async">') + '</span>' +
           '<span class="ev-txt"><b>' + h(c.title) + '</b>' + c.lines.map(function (l, i) { return '<span' + (i ? ' class="ev-note"' : '') + '>' + h(l) + '</span>'; }).join('') + '</span></div>';
       }).join('') + '</div>' +
       '<button type="button" class="ev-btn" data-yes>繼續冒險！</button></div>';
@@ -4039,7 +4065,14 @@
       (GAME.FIRE_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="fire-teleport" data-id="' + h(c.id) + '">🌋 傳送「' + h(c.name) + '」到火島第 0 格</button>'; }).join('') + '</div>' : '') +
       '</section>';
-    var preview = GAME.WATER_OPEN ? firePreview : '<section class="card water-preview"><h2>🧪 水島試玩模式（只限這台裝置）</h2>' +
+    // 2026-12-06 土島預覽（第 0 批骨架＋第一、二章）：比照火島預覽，只限這台裝置
+    var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
+      '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、沿路短句；第 20 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
+      '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
+      (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
+        '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +
+      '</section>';
+    var preview = GAME.WATER_OPEN ? firePreview + earthPreview : '<section class="card water-preview"><h2>🧪 水島試玩模式（只限這台裝置）</h2>' +
       '<p class="muted small">打開後這台裝置的水島會開放。建立「測試」孩子（送 ⭐1000、不受每日擲骰與道具上限、不用先結算），傳送到水島第 0 格，就能從頭玩到結尾。孩子如果也用這台裝置，試玩期間他們也看得到水島；試完請關掉並刪除測試孩子。</p>' +
       '<button type="button" class="btn block' + (GAME.WATER_TRIAL ? '' : ' primary') + '" data-action="water-trial">' + (GAME.WATER_TRIAL ? '關閉水島試玩模式' : '打開水島試玩模式') + '</button>' +
       (GAME.WATER_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
@@ -4721,6 +4754,28 @@
               store.save();
             }
             location.reload();
+          });
+          break;
+        }
+        case 'earth-trial': {   // 土島預覽：只存在這台裝置；切換後重新載入
+          var eOn = GAME.EARTH_TRIAL;
+          confirmThen(eOn ? '關閉土島預覽？\n還在土島的孩子會回到金島起點。' : '打開土島預覽？\n只有這台裝置看得到土島（施工中）。', eOn ? '關閉' : '打開', false, function () {
+            try { if (eOn) localStorage.removeItem('cgp-earth-trial'); else localStorage.setItem('cgp-earth-trial', '1'); } catch (err) { toast('這台裝置無法儲存設定', 'neg'); return; }
+            if (eOn) {
+              store.getChildren().forEach(function (c) { var ep = store.getPlayer(c.id); if (ep.island === 'earth') { ep.island = 'gold'; ep.pendingRoll = null; ep.storyAsk = null; store.setPlayerTile(c.id, 0); } });
+              store.save();
+            }
+            location.reload();
+          });
+          break;
+        }
+        case 'earth-teleport': {   // 測試孩子：到土島第 0 格，從火箭降落重新看起
+          var ec = store.getChild(el.getAttribute('data-id'));
+          if (!ec || !ec.tester || !GAME.BOARDS.earth) break;
+          confirmThen('把「' + ec.name + '」傳送到土島第 0 格？\n會從火箭降落、前進基地重新開始（預覽用；會改這個孩子目前的冒險位置）', '傳送', true, function () {
+            var tp = store.getPlayer(ec.id); tp.island = 'earth'; tp.pendingRoll = null; tp.storyAsk = null; store.setPlayerTile(ec.id, 0);
+            delete tp.story.earthBase; tp.earth = { intro: false, base: false, seen: {} }; store.save();
+            toast('🏜️ ' + ec.name + ' 已在土島起點', 'pos'); render();
           });
           break;
         }

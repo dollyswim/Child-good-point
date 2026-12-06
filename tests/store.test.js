@@ -4187,3 +4187,57 @@ test('火山隧道快車整合（2026-12-03）：火島小遊戲格解鎖前一�
   assert.deepEqual(pickAt(true, 0.1), ['tunnel', '🎮 小遊戲：火山隧道快車']);
   assert.deepEqual(pickAt(true, 0.9), ['lava', '🎮 小遊戲：熔岩跳跳路']);
 });
+
+test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、格子類型與沙塵暴；搭火箭到第 0 格先停住，前進基地完成 ⭐3 才能往前', () => {
+  assert.equal(G.EARTH_OPEN, false, '還沒開放給孩子');
+  assert.ok(!G.BOARDS.earth, '沒打開預覽時不會出現土島');
+  const eb = G.buildEarth();
+  assert.equal(eb.tiles.length, 101);
+  assert.deepEqual(eb.regions.map(r => [r.id, r.from, r.to]), [['earth-01', 0, 15], ['earth-02', 16, 45], ['earth-03', 46, 75], ['earth-04', 76, 100]]);
+  const of = (t) => eb.tiles.filter(x => x.type === t).map(x => x.n);
+  assert.deepEqual(of('hazard'), [9, 25, 36, 60, 86]);
+  assert.ok(of('hazard').every(n => eb.tiles[n].hazard === 'sandstorm'));
+  assert.deepEqual([of('chest').length, of('chance').length, of('fate').length, of('minigame').length], [10, 12, 7, 8], '數量比照火島');
+  [20, 30, 40, 45, 50, 55, 65, 78, 95, 97].forEach(n => assert.equal(eb.tiles[n].type, 'normal', '主線格底層是一般格：' + n));
+  [8, 10, 24, 26, 35, 37, 59, 61, 85, 87].forEach(n => assert.equal(eb.tiles[n].type, 'normal', '沙塵暴前後是一般格：' + n));
+  assert.deepEqual([G.STORIES.earthBase.island, G.STORIES.earthBase.tile, G.STORIES.earthBase.gate], ['earth', 0, true]);
+  const { store, a, push } = p3Store();
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', eb);
+  try {
+    const p = store.getPlayer(a.id);
+    assert.deepEqual(p.earth, { seen: {} }, '舊存檔補上土島進度');
+    p.island = 'fire'; G.storiesOf('fire').forEach(k => { p.story[k] = '2026-11-01'; }); store.setPlayerTile(a.id, 100); p.bag.d6 = 5; p.bag.shield = 0;
+    push(face(4));
+    let r = store.rollDice(a.id, 'd6');
+    assert.deepEqual([r.travel && r.travel.island, p.island, p.pos, r.path], ['earth', 'earth', 0, []], '搭火箭到土島：這一擲停在第 0 格');
+    assert.equal(store.waterTaskHere(a.id), 'earthBase');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「火星前進基地」/);
+    store.setEarthFlag(a.id, 'intro', true);
+    assert.throws(() => store.setEarthFlag(a.id, 'x', true), /沒有這個土島紀錄/);
+    const before = store.getStarBalance(a.id);
+    assert.equal(store.finishEarthBase(a.id), true);
+    assert.equal(store.getStarBalance(a.id) - before, 3, '前進基地 ⭐3');
+    assert.deepEqual([p.earth.intro, p.earth.base], [true, true]);
+    assert.equal(store.markEarthNote(a.id, 'n2'), true); assert.equal(store.markEarthNote(a.id, 'n2'), false, '沿路短句只播一次');
+    // 沙塵暴：沒有防護罩被風吹回 2 格；有防護罩擋住
+    store.data.adventure.rolls = [];
+    store.setPlayerTile(a.id, 7); push(face(2));
+    r = store.rollDice(a.id, 'd6');
+    assert.deepEqual([r.event.type, r.event.hazard, r.event.backPath, p.pos], ['hazard', 'sandstorm', [8, 7], 7]);
+    assert.match(r.event.title, /沙塵暴/); assert.match(r.event.text, /被風吹回 2 格/);
+    p.bag.shield = 1; push(face(2));
+    r = store.rollDice(a.id, 'd6');
+    assert.deepEqual([r.event.shielded, p.pos, p.bag.shield], [true, 9, 0], '防護罩擋住沙塵暴');
+    // 機會卡用土島文字
+    store.data.adventure.rolls = [];
+    store.setPlayerTile(a.id, 5); push(face(1), 0);
+    r = store.rollDice(a.id, 'd6');
+    assert.equal(r.event.type, 'chance'); assert.match(r.event.text, /紅土越野車/);
+    // 任務重置：基地、沿路短句重來，降落過場不再播
+    store.answerStoryReset(a.id, false);
+    p.storyAsk = 'earth';
+    assert.equal(store.answerStoryReset(a.id, true), true);
+    assert.deepEqual(p.earth, { intro: true, base: false, seen: {} });
+    assert.ok(!p.story.earthBase);
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});

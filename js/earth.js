@@ -1,0 +1,186 @@
+/* 親子集點 — 土島劇情（第 0 批骨架＋第一、二章，2026-12-06）
+ * 依 docs/earth/EARTH_STORYBOARD_DRAFT.md（家長定稿台詞）：
+ *   火島 → 土島：火箭降落過場 3 張（圖 1、2 不配字，圖 3 講合併開場第 1～7 句）
+ *   第 0 格：前進基地（js/earth-base.js）＋第二章「原來這裡是土島」，完成 ⭐3 才能擲骰往前
+ *   沿路短句（經過就播一次；還沒做的關卡之後的句子先不播）
+ * 土島的圖不放進 SHELL：在土島時先在背景下載。
+ * app.js 呼叫 CGPEarth(A) 時把共用的工具傳進來（A）。 */
+(function () {
+  'use strict';
+
+  window.CGPEarth = function (A) {
+    var store = A.store, toast = A.toast, GAME = A.GAME, sleep = A.sleep, talkSeq = A.talkSeq, render = A.render, h = A.h;
+    var LAND = ['images/earth/land/land1.webp', 'images/earth/land/land2.webp', 'images/earth/land/land3.webp'];
+    var NINI = 'images/earth/npc/nini_', IGNI = 'images/fire/npc/igni_calm2.webp';
+    var BASE_ART = ['habitat', 'habitat_folded', 'solar', 'solar_folded', 'battery', 'antenna', 'water', 'food', 'cargo', 'ground', 'ground_night'].map(function (n) { return 'images/earth/base/base_' + n + '.webp'; })
+      .concat(['peek', 'confused', 'happy', 'nervous', 'distracted'].map(function (k) { return NINI + k + '.webp'; }))
+      .concat(['images/fire/npc/igni_shock2.webp', 'images/fire/npc/igni_freeze2.webp', 'images/fire/npc/igni_annoyed.webp', 'images/fire/npc/igni_sorry2.webp', IGNI]);
+    var LEMO = 'images/water/npc/monster_confused.webp';
+    function line(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
+    var WHO = {
+      igni: function () { return { who: '伊格尼', img: IGNI }; },
+      nini: function (k) { return { who: '尼尼', img: NINI + (k || 'happy') + '.webp' }; },
+      lemo: function () { return { who: '萊莫', big: true, img: LEMO }; },
+      me: function (child) { return { who: child.name, img: A.kidImg(child), me: true }; },
+      narr: function () { return { who: '', img: '' }; }
+    };
+    function noStory() { return !!window.__cgpNoStory; }
+
+    /** 土島的圖提前下載：第 0 格附近先下載降落過場、前進基地、尼尼（每張都很小） */
+    var preloaded = false;
+    function earthPreload(board, player) {
+      if (!board || board.id !== 'earth') return;
+      if (!preloaded && player.pos <= 15) { preloaded = true; A.preloadImages(LAND.concat(BASE_ART), 20000); }
+    }
+    /** 火島 → 土島前先下載降落過場（火島第 94 格以後、土島開放時呼叫） */
+    function landingAssets() { return LAND.slice(); }
+
+    // ---------- 火箭降落過場（2026-12-06 家長定案：圖 1、2 不配字各約 2 秒，圖 3 停住講第 1～7 句） ----------
+    var CSS = [
+      '#earth-land{position:fixed;inset:0;z-index:58;background:#1d1230;overflow:hidden}',
+      // 過場圖是橫的（4:3）：直式手機上整張放在上半部（不裁切），後面墊一張模糊放大的同一張圖，下方留給對話框
+      '#earth-land .el-f{position:absolute;inset:0;opacity:0;transition:opacity .9s ease,transform 2.6s ease-out;transform:scale(1.08)}',
+      '#earth-land .el-f::before{content:"";position:absolute;inset:-20px;background:inherit;background-size:cover;background-position:center;filter:blur(18px) brightness(.7)}',
+      '#earth-land .el-f::after{content:"";position:absolute;left:0;right:0;top:max(calc(env(safe-area-inset-top,0px) + 56px),calc(38% - 37.5vw));height:min(75vw,62dvh);background:inherit;background-size:contain;background-position:center;background-repeat:no-repeat}',
+      '@media (min-aspect-ratio:1/1){#earth-land .el-f::after{inset:0;height:auto;background-size:cover}}',
+      '#earth-land .el-f.on{opacity:1;transform:scale(1)}',
+      '#earth-land.still .el-f{transition:opacity .3s}',
+      '#earth-land .el-skip{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2;border:0;border-radius:16px;padding:6px 14px;background:#0008;color:#fff;font:inherit;font-weight:700}',
+      '#earth-land.shake .el-f.on{animation:elShake .5s linear 2}',
+      '@keyframes elShake{0%,100%{translate:0 0}25%{translate:-4px 2px}50%{translate:3px -2px}75%{translate:-2px -3px}}',
+      '.earth-base-mark{position:absolute;transform:translate(-50%,-100%);pointer-events:none}',
+      '.earth-base-mark img{position:absolute;object-fit:contain;filter:drop-shadow(0 4px 4px #0004)}'
+    ].join('\n');
+    function style() {
+      if (document.getElementById('earth-css')) return;
+      var s = document.createElement('style'); s.id = 'earth-css'; s.textContent = CSS; document.head.appendChild(s);
+    }
+    /** 降落過場＋合併開場第 1～7 句（看過一次就記住，之後直接進前進基地） */
+    async function landing(child) {
+      style();
+      var fast = window.__cgpFastEnding ? 0.05 : 1;
+      var el = document.createElement('div');
+      el.id = 'earth-land'; el.className = A.reduceMotion ? 'still' : ''; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '火箭降落');
+      el.innerHTML = LAND.map(function (u, i) { return '<i class="el-f" data-f="' + i + '" style="background:url(' + u + ') center/cover no-repeat"></i>'; }).join('') +
+        '<button type="button" class="el-skip" data-skip>略過 ›</button>';
+      document.body.appendChild(el); document.body.classList.add('pawn-acting');
+      var skip = false;
+      el.querySelector('[data-skip]').onclick = function () { skip = true; };
+      var frames = el.querySelectorAll('.el-f');
+      async function wait(ms) { for (var t = 0; t < ms && !skip; t += 100) await sleep(100); }
+      try {
+        await Promise.race([A.preloadImages(LAND, 4000), sleep(4000)]);
+        frames[0].classList.add('on'); await wait(2200 * fast);
+        frames[0].classList.remove('on'); frames[1].classList.add('on');
+        if (!A.reduceMotion && !skip) { el.classList.add('shake'); }
+        await wait(2200 * fast);
+        el.classList.remove('shake'); frames[1].classList.remove('on'); frames[2].classList.add('on');
+        el.querySelector('[data-skip]').remove();
+        await sleep(A.reduceMotion ? 200 : 900 * fast);
+        var me = WHO.me(child), ig = WHO.igni();
+        await talkSeq([
+          line(ig, '降落成功！我們終於抵達火星了！'),
+          line(ig, '紅色的土、紅色的石頭……這裡一定是火星！'),
+          line(me, '哇，地上的沙子真的是紅色的耶！'),
+          line(me, '咦？那塊石頭旁邊，好像長了一株小草？'),
+          line(ig, '火星植物！太厲害了，快記下來！'),
+          line(WHO.narr(), '（伊格尼翻開科學觀察筆記本，畫得飛快）'),
+          line(ig, '我們是第一個來到火星的人！')
+        ]);
+      } finally { el.remove(); document.body.classList.remove('pawn-acting'); }
+      if (!child.preview) store.setEarthFlag(child.id, 'intro', true);
+    }
+
+    /**
+     * 第 0 格（gate）：降落過場 → 前進基地 → 第二章 → 完成 ⭐3。
+     * 中途離開：降落看過就不再播；基地蓋好了（earth.base）就只演第二章。
+     */
+    async function earthWelcome(child) {
+      var p = store.getPlayer(child.id);
+      if (p.island !== 'earth' || noStory() || store.waterTaskHere(child.id) !== 'earthBase') return;
+      if (!p.earth.intro) await landing(child);
+      p = store.getPlayer(child.id);
+      var r = await A.EBASE.play(child, p.earth.base ? { chapter2Only: true } : { onBase: function () { store.setEarthFlag(child.id, 'base', true); } });
+      if (!r || !r.done) return;
+      if (store.finishEarthBase(child.id)) toast('⭐ 完成任務「' + GAME.STORIES.earthBase.name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
+      render();
+      if (A.announceAchievements) A.announceAchievements(child.id);
+    }
+    /** 土島任務入口（runStory 遇到土島時改走這裡） */
+    async function earthTask(child, id) {
+      if (id === 'earthBase') return earthWelcome(child);
+    }
+
+    // ---------- 沿路短句（經過就播一次；重置任務後會再播） ----------
+    // req＝要先完成的關卡（還沒做的關卡在之後才會加進 STORIES，那之前這些句子先不播）
+    var NOTES = {
+      // S1 紅土荒漠（家長 12-06 定案：尼尼陪孩子走）
+      2: { id: 'n2', who: 'me', text: '伊格尼沒有老師教，都是自己研究，好厲害喔！' },
+      3: { id: 'n3', who: 'nini', k: 'happy', text: '哇，好厲害！我如果沒有阿翔教官教我，大概一輩子都學不會開飛機……' },
+      4: { id: 'n4', who: 'nini', k: 'happy', text: '你看遠方的紅色石頭山，一層一層的，像千層蛋糕！那是很久很久以前的沙，一層一層疊起來的喔。' },
+      5: { id: 'n5', who: 'me', text: '沙子裡露出一根好大的骨頭！是恐龍化石嗎？' },
+      6: { id: 'n6', who: 'nini', k: 'happy', text: '對呀！土島的地底下藏了好多化石，風一吹就會露出來。' },
+      8: { id: 'n8', who: 'nini', k: 'nervous', text: '前面那團滾來滾去的是風滾草。風一大，沙塵暴就要來了，要小心喔！' },
+      12: { id: 'n12', who: 'nini', k: 'happy', text: '飛行學院在峽谷上面的高原，我帶你去！' },
+      13: { id: 'n13', who: 'nini', k: 'happy', text: '你看！天上那架飛機，就是飛行學院的教練機！' },
+      14: { id: 'n14', who: 'nini', k: 'distracted', text: '往這邊走……哇，那隻小蜥蜴好可愛！……我剛剛說到哪？' },
+      15: { id: 'n15', who: 'me', text: '你說要帶我去飛行學院！' },
+      // S2 砂岩峽谷
+      16: { id: 'n16', who: 'me', text: '哇，好深的峽谷！底下有一條河！' },
+      18: { id: 'n18', who: 'nini', k: 'happy', text: '看，高原上那條長長的路，就是飛行學院的跑道！' },
+      23: { id: 'n23', who: 'nini', k: 'happy', text: '阿翔教官說，飛行員最重要的是「專心」和「檢查」。' },
+      26: { id: 'n26', who: 'me', text: '峽谷的石壁上有好多小洞，裡面閃閃發亮的是礦石嗎？' },
+      33: { id: 'n33', who: 'nini', k: 'happy', text: '剛剛飛得好緊張，可是好好玩！', req: 'flight2' },
+      36: { id: 'n36', who: 'me', text: '聽到瀑布的聲音了！轟隆隆的！' },
+      42: { id: 'n42', who: 'nini', k: 'happy', text: '我把學員證放在胸前口袋，這是它固定的位置！', req: 'flight3' },
+      44: { id: 'n44', who: 'nini', k: 'confused', text: '咦，學院門口那個藍紫色的……是誰呀？', req: 'lemoMeet', has: true },
+      // S3 綠洲生活小鎮
+      46: { id: 'n46', who: 'me', text: '好多綠色的樹！這裡有水耶！' },
+      48: { id: 'n48', who: 'lemo', text: '超市就在小鎮中間……是往這邊……還是那邊？', req: 'lemoMeet' },
+      49: { id: 'n49', who: 'nini', k: 'happy', text: '路口的牌子上有畫購物籃，往這邊！', req: 'lemoMeet' },
+      58: { id: 'n58', who: 'nini', k: 'happy', text: '小鎮的房子都是紅土做的，屋頂上還長了草！' },
+      60: { id: 'n60', who: 'me', text: '那些很老很老的石柱，是什麼時候留下來的？' },
+      62: { id: 'n62', who: 'lemo', text: '聽說遺跡的牆上，畫著以前土島人的生活。', req: 'lemoMeet' },
+      72: { id: 'n72', who: 'lemo', text: '清單還在我手上！……喔對，我們要送去給小莉！', req: 'shopList' },
+      74: { id: 'n74', who: 'lemo', text: '小莉的料理教室在美食小鎮，聞到香味就快到了！', req: 'shopList' },
+      // S4 美食小鎮
+      76: { id: 'n76', who: 'me', text: '好香喔！是麵包的味道！' },
+      77: { id: 'n77', who: 'lemo', text: '那間紅屋頂、窗戶裡有湯鍋的小屋，就是小莉的料理教室！', req: 'shopList' },
+      82: { id: 'n82', who: 'nini', k: 'happy', text: '蔬菜湯好好喝，我喝了兩碗！', req: 'cookClass' },
+      86: { id: 'n86', who: 'lemo', text: '小莉說，開餐廳是她從小的夢想。', req: 'cookClass' },
+      88: { id: 'n88', who: 'me', text: '那間屋頂長滿草的小房子，就是小莉的餐廳嗎？' },
+      98: { id: 'n98', who: 'nini', k: 'happy', text: '好多人往餐廳走過去了！', req: 'restaurant' }
+    };
+    /** 這句現在能不能播：req 關卡要先完成；has＝只要那一關已經做進 App（還沒做好之前不播，免得引到沒有東西的地方） */
+    function noteReady(p, F) {
+      if (!F.req) return true;
+      if (!GAME.STORIES[F.req]) return false;
+      return F.has ? true : !!p.story[F.req];
+    }
+    async function earthNotes(child, visited) {
+      var p = store.getPlayer(child.id);
+      if (p.island !== 'earth' || noStory()) return;
+      var list = visited.filter(function (n, i) { return NOTES[n] && visited.indexOf(n) === i && noteReady(p, NOTES[n]); });
+      for (var i = 0; i < list.length; i++) {
+        var F = NOTES[list[i]];
+        if (!store.markEarthNote(child.id, F.id)) continue;
+        await talkSeq([line(F.who === 'me' ? WHO.me(child) : F.who === 'lemo' ? WHO.lemo() : WHO.nini(F.k), F.text)]);
+      }
+    }
+
+    /** 地圖裝飾：第 0 格旁的前進基地（蓋好後永久留在地圖上當地標） */
+    function earthDecor(child, board, player, scene) {
+      if (board.id !== 'earth' || (scene && scene.id !== 'earth-01')) return '';
+      var s = board.npcSpots && board.npcSpots['0'];
+      if (!s || !player.earth || !player.earth.base) return '';
+      var w = s[2], hgt = s[3];
+      // 地圖預留的空地 360×300（中心 x、腳底 y）：生活艙在中間、太陽能板在左上、天線在右邊
+      var parts = [['habitat', 0.30, 0.30, 0.42], ['solar', 0.02, 0.10, 0.32], ['antenna', 0.74, 0.12, 0.22], ['water', 0.70, 0.52, 0.2], ['battery', 0.12, 0.58, 0.14]];
+      return '<div class="earth-base-mark" style="left:' + s[0] + 'px;top:' + s[1] + 'px;width:' + w + 'px;height:' + hgt + 'px;z-index:' + Math.round(s[1] / 6) + '" role="img" aria-label="前進基地">' +
+        parts.map(function (q) { return '<img src="images/earth/base/base_' + q[0] + '.webp" alt="" draggable="false" style="left:' + (q[1] * 100) + '%;top:' + (q[2] * 100) + '%;width:' + (q[3] * 100) + '%">'; }).join('') + '</div>';
+    }
+
+    style();
+    return { earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES };
+  };
+})();

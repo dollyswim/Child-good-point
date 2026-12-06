@@ -2115,6 +2115,7 @@ body.story-on .map-page .map-shop, body.story-on .map-page .dice-bar, body.story
 .ev-sub { margin: -4px 0 0; color: #8a6a4a; font-weight: 800; font-size: .95rem; }
 .ev-art { display: grid; place-items: center; width: min(40vw, 160px); aspect-ratio: 1; flex: none; box-sizing: border-box; padding: 8px; border-radius: 28px; background: #fff; box-shadow: 0 4px 12px rgba(120, 80, 30, .14); }   /* 素材多為白底：放白色卡片、contain 不裁切 */
 .ev-art img { width: 100%; height: 100%; object-fit: contain; }
+.ev-art .ev-emoji.big { font-style: normal; font-size: min(22vw, 96px); line-height: 1; }   /* 2026-12-06 還沒有圖時的大圖示 */
 .ev-card { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; text-align: left; }
 .ev-card .ev-ico { display: grid; place-items: center; width: 52px; height: 52px; padding-right: 12px; border-right: 2px solid rgba(0, 0, 0, .08); }
 .ev-card .ev-ico img { width: 48px; height: 48px; object-fit: contain; border-radius: 12px; background: #fff; padding: 2px; box-sizing: border-box; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
@@ -3269,3 +3270,4 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .f6-arrow path { fill: #ffd75e; }
 .f6-arrow { animation: f6-blink2 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .f6-steam b, .f6-crew.ask button, .f6-go button.ask, .f6-big.pop, .fs5-pad .f6-big.pop, .f6-go-big, .f6-lid, .f6-fire .f6-ring, .f6-arrow, .f6-pose.bump, .f6-plug.back { animation: none; } .fire-launch .fs5-scene, .f6-lid, .f6-hand { transition: none; } }
+.ev-card .ev-ico .ev-emoji { font-style: normal; font-size: 36px; line-height: 1; }
