@@ -1006,10 +1006,10 @@ async function main() {
     assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), 2);
     await q.evaluate(() => { window.__tunnelDebug.hit(); });
     assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), 2, '碰撞保護 2 秒內不再扣');
-    await q.waitForTimeout(2200);
-    await q.evaluate(() => { window.__tunnelDebug.hit(); });
-    await q.waitForTimeout(2200);
-    await q.evaluate(() => { window.__tunnelDebug.timeScale = 4; window.__tunnelDebug.hit(); });
+    await q.waitForTimeout(3000);   // 2026-12-06：碰撞保護算遊戲時間，機器忙時掉幀，2.2 秒不一定夠 → 等 3 秒
+    await q.evaluate(() => { window.__tunnelDebug.clearPowers(); window.__tunnelDebug.hit(); });
+    await q.waitForTimeout(3000);
+    await q.evaluate(() => { window.__tunnelDebug.clearPowers(); window.__tunnelDebug.timeScale = 4; window.__tunnelDebug.hit(); });
     await q.waitForFunction(() => window.__tunnelDebug && window.__tunnelDebug.state.state === 'FINAL_RESCUE', null, { timeout: 5000 });
     await q.waitForSelector('.tg-lolo.on', { timeout: 5000 });
     assert.match(await q.locator('.tg-lolo').innerText(), /休息|防護罩/);
