@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.06-349';
+  var APP_VERSION = '2026.12.06-350';
   var store;
   try {
     store = new CGP.Store();
@@ -2382,7 +2382,7 @@
     var dr = pw.querySelector('.pawn-drone'), claw = dr.querySelector('.pd-claw');
     void dr.offsetWidth; dr.classList.add('in');   // 從上面飛下來
     await sleep(reduceMotion ? 50 : 900);
-    claw.src = 'images/fire/items/claw_closed.webp'; dr.classList.add('grab');   // 夾住
+    dr.classList.add('grab');   // 夾住角色（2026-12-06 家長：不換 claw_closed，那張夾的是黑塊；用張開的夾爪收緊扣住頭頂）
     await sleep(reduceMotion ? 50 : 400);
     pw.classList.add('carried');   // 拉起來
     await sleep(reduceMotion ? 50 : 500);
@@ -2392,7 +2392,7 @@
     dr = pw.querySelector('.pawn-drone');
     pw.classList.remove('carried');   // 放下來
     await sleep(reduceMotion ? 50 : 500);
-    if (dr) { dr.querySelector('.pd-claw').src = 'images/fire/items/claw_open.webp'; dr.classList.remove('grab'); await sleep(reduceMotion ? 50 : 300); dr.classList.add('out'); await sleep(reduceMotion ? 50 : 700); dr.remove(); }
+    if (dr) { dr.classList.remove('grab'); await sleep(reduceMotion ? 50 : 300); dr.classList.add('out'); await sleep(reduceMotion ? 50 : 700); dr.remove(); }
     pw.classList.remove('drone-on');
   }
   /**

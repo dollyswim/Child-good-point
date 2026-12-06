@@ -3052,6 +3052,7 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fcl-btn { min-width: 110px; font-size: 1.1rem; }
 .fc-pad { display: grid; place-items: center; min-height: 0; }
 .fc-pad:empty { display: none; }
+.fc-pad .fc-panel { position: relative; left: auto; top: auto; transform: none; margin-top: 12px; }   /* 2026-12-06 緊急停機放場景下方 */
 .fc-pad .fc-bubble, .fc-pad .fc-count { position: relative; left: auto; top: auto; width: min(48vw, 190px); height: min(48vw, 190px); aspect-ratio: 1; flex: none; margin-top: 26px; border-radius: 50%; padding: 0; }
 .fc-pad .fc-bubble { transform: scale(.8); }
 .fc-pad .fc-bubble.in { transform: scale(1.2); }
@@ -3104,7 +3105,9 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .pawn-drone .pd-body { width: 100%; height: auto; filter: drop-shadow(0 4px 4px rgba(20, 15, 30, .35)); animation: pd-hover .5s ease-in-out infinite alternate; }
 .pawn-drone .pd-cable { display: block; width: 3px; height: 26px; margin-top: -8%; background: #555a63; border-radius: 2px; transition: height .4s; }
 .pawn-drone .pd-claw { width: 46%; height: auto; margin-top: -2px; }
-.pawn-drone.grab .pd-cable { height: 18px; }
+.pawn-drone.grab .pd-cable { height: 26px; }
+.pawn-drone .pd-claw { position: relative; z-index: 1; transform-origin: 50% 10%; transition: transform .3s, margin .3s; }
+.pawn-drone.grab .pd-claw { transform: scale(.86, .92); margin-bottom: -15%; }   /* 2026-12-06 夾爪往下收緊，扣住角色頭頂 */
 .pawn.carried { transition: left .36s linear, top .36s linear; }
 .pawn.carried .pawn-inner, .pawn.carried .pawn-drone.in { transform: translateY(-46px); transition: transform .5s ease-out; }
 .pawn.carried .pawn-drone.in { transform: translate(-50%, -46px); }

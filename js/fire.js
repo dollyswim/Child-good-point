@@ -20,7 +20,7 @@
       ddShake: N + 'dongdong_shake.webp', ddNod: N + 'dongdong_nod.webp', ddLead: N + 'dongdong_lead.webp'
     };
     // 2026-12-01 第 4 批＋第 1 天：伊格尼 4 個表情、基地核心場景、飛行夾爪、回收車
-    var IGNI = { rage: N + 'igni_rage.webp', annoyed: N + 'igni_annoyed.webp', sorry: N + 'igni_sorry.webp', calm: N + 'igni_calm.webp' };
+    var IGNI = { rage: N + 'igni_rage2.webp', annoyed: N + 'igni_annoyed.webp', sorry: N + 'igni_sorry.webp', calm: N + 'igni_calm.webp' };
     var CORE = { bg: 'images/fire/task/base_core.webp', droneOpen: I + 'drone_open.webp', droneHold: I + 'drone_hold.webp', cart: I + 'recycle_cart.webp', field: 'images/fire/task/field_find.webp',
       clawBg: 'images/fire/task/field_claw.webp', body: I + 'drone_body.webp', clawOpen: I + 'claw_open.webp', clawShut: I + 'claw_closed.webp' };   // 2026-12-01 娃娃機版分件
     var BATCH4_ART = [IGNI.rage, IGNI.annoyed, IGNI.sorry, IGNI.calm, CORE.bg, CORE.cart, CORE.clawBg, CORE.body, CORE.clawOpen, CORE.clawShut].concat(['part_plate', 'part_bracket', 'part_pipe', 'part_gear'].map(function (n) { return I + n + '.webp'; }));
@@ -854,14 +854,15 @@
     function emergencyStop(V) {
       return new Promise(function (resolve) {
         V.say('按下紅色的「緊急停機」！');
-        V.play.innerHTML = '<div class="fc-panel"><div class="fc-gauge"><i class="fc-needle" id="fc-needle"></i></div>' +
+        // 2026-12-06 家長：溫度錶和按鈕放在場景下方中間（原本蓋在場景上）
+        V.pad.innerHTML = '<div class="fc-panel"><div class="fc-gauge"><i class="fc-needle" id="fc-needle"></i></div>' +
           '<button type="button" class="fc-stop" id="fc-stop" data-testid="fc-stop">緊急<br>停機</button></div>';
-        var stop = V.play.querySelector('#fc-stop'), needle = V.play.querySelector('#fc-needle');
+        var stop = V.pad.querySelector('#fc-stop'), needle = V.pad.querySelector('#fc-needle');
         stop.onclick = function () {
           stop.disabled = true; stop.classList.add('pressed');
           needle.classList.add('cool');
           V.say('溫度慢慢降下來了……');
-          setTimeout(function () { V.play.innerHTML = ''; V.say(''); resolve(); }, A.reduceMotion ? 300 : 1900);
+          setTimeout(function () { V.pad.innerHTML = ''; V.say(''); resolve(); }, A.reduceMotion ? 300 : 1900);
         };
       });
     }
@@ -1231,6 +1232,7 @@
           await talk([line(otis('Smile'), '石門充好能量了。去吧，我在這裡等你們回來。'), line(ig('calm', true), '謝謝你，奧提斯爺爺。我們會好好愛惜它。')]);
           await new Promise(function (r) {
             V.say('👆 點發光的石門！');
+            V.right(null); V.left(IGNI.calm);   // 2026-12-06 家長：伊格尼先站到左邊，石門外框才不會擋到他的臉
             // 2026-12-03 家長：外框照著石門的輪廓（座標是場景的 %，量 gate_glow.webp 的石塊外緣）
             V.play.innerHTML = '<svg class="fs5-gate" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="' + GATE_OUTLINE + '"></polygon></svg>' +
               '<button type="button" class="fs5-gate-hit" data-testid="fs5-gate" aria-label="發光的祖傳石門" style="clip-path:polygon(' + GATE_OUTLINE.split(' ').map(function (p) { var q = p.split(','); return q[0] + '% ' + q[1] + '%'; }).join(',') + ')"></button>';

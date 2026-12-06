@@ -1616,6 +1616,8 @@ async function main() {
     assert.match((await say(2))[0], /8 塊都撿回來了/);
     // B 緊急停機
     await say(1); await say(1);
+    await q.waitForSelector('#fc-pad [data-testid=fc-stop]');   // 2026-12-06 放在場景下方
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-d1-stop.png') });
     await q.click('[data-testid=fc-stop]');
     await say(3);
     // 收尾
