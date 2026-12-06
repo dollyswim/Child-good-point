@@ -3275,6 +3275,15 @@ test('土島飛行學院：一般挑戰版的一般寶箱在航線上（照航�
     assert.equal(g.status, 'won', '救援飛到終點'); assert.equal(g.chest.taken, false, '救援時拿不到寶箱');
   }
   assert.equal(F.livesLeft(F.createFlight(course, { assist: true })), Infinity, '主線任務版不限次數');
+  // 神祕寶箱：碰到後要自己飛到終點才算；一般寶箱碰到就算
+  const m = F.createFlight(F.makeCourse('adult'), { chest: 'mystery', lives: 5 });
+  m.chest.taken = true;
+  assert.equal(F.chestKept(m), false, '神祕寶箱：還沒抵達終點不算');
+  m.status = 'won'; assert.equal(F.chestKept(m), true, '神祕寶箱：自己抵達終點才算');
+  m.rescue = true; assert.equal(F.chestKept(m), false, '神祕寶箱：救援抵達不算');
+  const n = F.createFlight(course, { chest: 'chest', lives: 3 });
+  n.chest.taken = true; n.rescue = true; n.status = 'won';
+  assert.equal(F.chestKept(n), true, '一般寶箱：碰到就算（救援也保留，比照火山隧道快車）');
 });
 
 test('土島飛行學院：大人版航線＝原型；小孩版放寬；任務版阿翔遙控（模擬飛行）', async () => {

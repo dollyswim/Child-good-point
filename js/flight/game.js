@@ -9,7 +9,7 @@
 import * as THREE from '../vendor/three-0.160.1.module.min.js';
 import {createWorld} from './world.js';
 import {createAircraft} from './aircraft.js';
-import {makeCourse, createFlight, stepFlight, retryFlight, guidance, livesLeft, rescueFlight} from './flight.js';
+import {makeCourse, createFlight, stepFlight, retryFlight, guidance, livesLeft, rescueFlight, chestKept} from './flight.js';
 import {createRunRecord} from './record.js';
 
 const STAGES = ['紅土高原', '峽谷瀑布', '彩虹隧道'];
@@ -501,7 +501,7 @@ function run(opts, done) {
     if (s.flight.status === 'missed') { missed(); return; }
     if (s.flight.status === 'won') { finish(); return; }
     const chest = s.flight.chest;
-    if (chest && chest.taken && !s.chestToasted) { s.chestToasted = true; toast((chest.kind === 'mystery' ? '✨ 拿到神祕寶箱！' : '🎁 拿到一般寶箱！'), 1.6); beep(880, .1, 3, true); }
+    if (chest && chest.taken && !s.chestToasted) { s.chestToasted = true; toast((chest.kind === 'mystery' ? '✨ 拿到神祕寶箱！飛到終點才算喔' : '🎁 拿到一般寶箱！'), 1.8); beep(880, .1, 3, true); }
     if (s.flight.passed > s.lastCheckpoint) {
       s.lastCheckpoint = s.flight.passed;
       toast('✓ 通過金環 0' + s.flight.passed, 1.45);
@@ -524,7 +524,7 @@ function run(opts, done) {
     const s = session, f = s?.flight;
     const record = f ? {
       elapsed: f.elapsed, progress: f.progress, passed: f.rescue ? f.rescuePassed : f.passed, won: f.status === 'won' && !f.rescue, rescued: f.rescue, reason: f.reason, retries: f.retries,
-      mode: s.mode, level: f.course.level, assist: f.assist, chestKind: f.chest ? f.chest.kind : null, chest: f.chest && f.chest.taken ? 1 : 0, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
+      mode: s.mode, level: f.course.level, assist: f.assist, chestKind: f.chest ? f.chest.kind : null, chest: chestKept(f) ? 1 : 0, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
       focusFixed: f.focusFixed, distract: f.distract ? f.distract.kind + ':' + f.distract.state : null,
       checkpointResults: f.attempts.map(a => ({...a})), stats: statsSnapshot(s), controlsUsed: {...s.controlsUsed},
       surface: {width: innerWidth, height: innerHeight, devicePixelRatio}
@@ -668,7 +668,7 @@ function run(opts, done) {
     const f = session.flight, n = f.passed + 1, tunnel = f.reason === 'tunnel', left = livesLeft(f);
     if (left <= 0) {   // 機會用完：阿翔救援（比照火山隧道快車洛洛救援）
       openModal('機會用完了！', '<p>' + (tunnel ? '整架飛機都飛出隧道外面了。' : '飛機沒有從金環中間穿過去。') + '</p><p>🧑‍✈️ 阿翔：別擔心，我遠端遙控，帶你安全飛到終點！</p>' +
-        (f.chest && !f.chest.taken ? '<p>（救援時拿不到空中' + CHEST_NAME[f.chest.kind] + '）</p>' : ''),
+        (f.chest && f.chest.kind === 'mystery' && f.chest.taken ? '<p>（神祕寶箱要自己飛到終點才算，這次拿不到）</p>' : f.chest && !f.chest.taken ? '<p>（救援時拿不到空中' + CHEST_NAME[f.chest.kind] + '）</p>' : ''),
         [['rescue', '好，交給阿翔', true]].concat(testMode ? [['export', '匯出紀錄', false]] : []));
       return;
     }

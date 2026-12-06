@@ -181,3 +181,5 @@ export function rescueFlight(f){
   const passed=f.passed; retryFlight(f); f.retries--;
   f.rescue=true;f.rescuePassed=passed;f.autopilot=1;f.autoElapsed=0;f.drift=null;
 }
+/** 寶箱算不算數：一般寶箱碰到就算；神祕寶箱要自己成功抵達終點才算（2026-12-06 家長；救援抵達、中途離開都不算） */
+export function chestKept(f){return !!(f.chest && f.chest.taken && (f.chest.kind!=='mystery' || (f.status==='won' && !f.rescue)))}
