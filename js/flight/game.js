@@ -9,7 +9,7 @@
 import * as THREE from '../vendor/three-0.160.1.module.min.js';
 import {createWorld} from './world.js';
 import {createAircraft} from './aircraft.js';
-import {makeCourse, createFlight, stepFlight, retryFlight, guidance} from './flight.js';
+import {makeCourse, createFlight, stepFlight, retryFlight, guidance, livesLeft, rescueFlight} from './flight.js';
 import {createRunRecord} from './record.js';
 
 const STAGES = ['紅土高原', '峽谷瀑布', '彩虹隧道'];
@@ -17,8 +17,9 @@ const STAGES = ['紅土高原', '峽谷瀑布', '彩虹隧道'];
 // 主線任務版＝小孩版難度＋阿翔遠端遙控；一般挑戰版＝小孩版難度；王者挑戰版＝大人版難度（原型）
 export const MODES = Object.freeze({
   story: Object.freeze({name: '主線任務版', level: 'kid', assist: true, chest: null}),
-  challenge: Object.freeze({name: '一般挑戰版', level: 'kid', assist: false, chest: 'chest'}),
-  king: Object.freeze({name: '👑 王者挑戰版', level: 'adult', assist: false, chest: 'mystery'})
+  // 2026-12-06 家長：比照火山隧道快車，一般挑戰 3 次、王者挑戰 5 次機會；最後一次失敗由阿翔救援到終點
+  challenge: Object.freeze({name: '一般挑戰版', level: 'kid', assist: false, chest: 'chest', lives: 3}),
+  king: Object.freeze({name: '👑 王者挑戰版', level: 'adult', assist: false, chest: 'mystery', lives: 5})
 });
 // 空中寶箱圖（和火山隧道快車同一套）
 const CHEST_IMG = {chest: 'images/chest.webp', mystery: 'images/fire/tunnel/mystery_chest.webp'};
@@ -158,7 +159,7 @@ function chestSprite(scene, course, kind) {
  * @param {{test?:boolean, replay?:boolean, title?:string, mode?:'story'|'challenge'|'king', modes?:string[], sound?:boolean}} opts
  *   test：顯示 FPS 面板與匯出紀錄；replay：通關後可以「再飛一次」；mode：開始畫面預設選哪個模式；
  *   modes：開始畫面可以選哪些模式（預設三個都有；只有一個就不顯示選擇）；sound：偏離提示音。
- * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, passed:number, retries:number, elapsed:number, mode:string, level:'kid'|'adult', assists:number, chestKind:'chest'|'mystery'|null, chest:0|1, sessionId:string|null, error?:string}>}
+ * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, rescued:boolean（機會用完由阿翔救援抵達，passed＝救援前自己通過的金環）, passed:number, retries:number, elapsed:number, mode:string, level:'kid'|'adult', assists:number, chestKind:'chest'|'mystery'|null, chest:0|1, sessionId:string|null, error?:string}>}
  */
 // 訓練二讓尼尼分心的東西（正式圖到貨前用程式畫：鳥群、熱氣球、小火車、別的飛機）
 function distractionSprite(scene, ev, at) {
@@ -290,7 +291,7 @@ function run(opts, done) {
       loadMs: 0, pixelRatio: ratio, renderWidth: 0, renderHeight: 0,
       dprReductions: 0, slowFramesOver50ms: 0, longestFrameMs: 0,
       fullSeconds: 0, secondsAtLeast30Fps: 0, minFramesInFullSecond: null};
-    return {scene, camera, world, aircraft, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODE[mode].assist, chest: MODE[mode].chest, distractions: MODE[mode].distractions}), mode, chestSprite: chestSprite(scene, course, MODE[mode].chest), wasAuto: false, lastDrift: null,
+    return {scene, camera, world, aircraft, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODE[mode].assist, chest: MODE[mode].chest, distractions: MODE[mode].distractions, lives: MODE[mode].lives}), mode, chestSprite: chestSprite(scene, course, MODE[mode].chest), wasAuto: false, lastDrift: null,
       wallTime: 0, target: new THREE.Vector3(), prev: 0, frameHistogram: new Uint32Array(501),
       secondBucket: 0, bucketFrames: 0, controlsUsed: {touch: 0, mouse: 0, pen: 0, keyboard: 0},
       pathHistory: [], sampleTime: 0, sampleFrames: 0, slowWindows: 0, cooldown: 0, toastUntil: 0, stage: -1,
@@ -375,7 +376,7 @@ function run(opts, done) {
     const seconds = Math.floor(f.elapsed);
     $('clock').textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
     $('track').style.width = (f.progress * 100) + '%';
-    $('gates').textContent = '⭕ ' + f.passed + ' / 3';
+    $('gates').textContent = '⭕ ' + f.passed + ' / 3' + (f.lives ? '　' + '❤️'.repeat(livesLeft(f)) + '🤍'.repeat(f.lives - livesLeft(f)) : '');
     if (f.passed < 3) {
       const g = getGuide(s);
       const target = g.target || g;
@@ -406,7 +407,7 @@ function run(opts, done) {
     }
     if (auto !== s.wasAuto) {
       s.wasAuto = auto;
-      if (auto) { $('assistText').textContent = '阿翔：我來幫你！遙控拉回航線～'; $('assist').hidden = false; beep(520, .18, 1); }
+      if (auto) { $('assistText').textContent = f.rescue ? '阿翔：別擔心，我帶你飛到終點！' : '阿翔：我來幫你！遙控拉回航線～'; $('assist').hidden = false; beep(520, .18, 1); }
       else { $('assistText').textContent = '阿翔：交給你囉！'; s.assistHideAt = f.elapsed + 1.3; }
     }
     if (!auto && s.assistHideAt && f.elapsed > s.assistHideAt) { $('assist').hidden = true; s.assistHideAt = 0; }
@@ -492,7 +493,7 @@ function run(opts, done) {
     const dt = s.prev ? (now - s.prev) / 1000 : 0;
     s.prev = now;
     const axes = steerAxes();
-    stepFlight(s.flight, Math.min(dt, .25), axes.x, axes.y);
+    stepFlight(s.flight, Math.min(dt, .25) * (s.flight.rescue ? 2.5 : 1), axes.x, axes.y);   // 救援時快轉到終點
     pose(s, Math.min(.2, dt));
     s.renderer.render(s.scene, s.camera);
     if (dt > 0) updateStats(s, dt);
@@ -522,7 +523,7 @@ function run(opts, done) {
   function snapshot() {
     const s = session, f = s?.flight;
     const record = f ? {
-      elapsed: f.elapsed, progress: f.progress, passed: f.passed, won: f.status === 'won', reason: f.reason, retries: f.retries,
+      elapsed: f.elapsed, progress: f.progress, passed: f.rescue ? f.rescuePassed : f.passed, won: f.status === 'won' && !f.rescue, rescued: f.rescue, reason: f.reason, retries: f.retries,
       mode: s.mode, level: f.course.level, assist: f.assist, chestKind: f.chest ? f.chest.kind : null, chest: f.chest && f.chest.taken ? 1 : 0, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
       focusFixed: f.focusFixed, distract: f.distract ? f.distract.kind + ':' + f.distract.state : null,
       checkpointResults: f.attempts.map(a => ({...a})), stats: statsSnapshot(s), controlsUsed: {...s.controlsUsed},
@@ -566,7 +567,7 @@ function run(opts, done) {
     if (document.fullscreenElement && requestedMode === 'fullscreen') document.exitFullscreen?.().catch(() => {});
     el.remove();
     if (audio) audio.close().catch(() => {});
-    done({outcome, won: !!snap.won, passed: snap.passed || 0, retries: snap.retries || 0, elapsed: snap.elapsed || 0,
+    done({outcome, won: !!snap.won, rescued: !!snap.rescued, passed: snap.passed || 0, retries: snap.retries || 0, elapsed: snap.elapsed || 0,
       mode: snap.mode || mode, level: snap.level || MODE[mode].level, assists: snap.assists || 0, focusFixed: snap.focusFixed || 0,
       chestKind: MODE[snap.mode || mode].chest, chest: snap.chest || 0,
       sessionId: runLog ? runLog.sessionId : null, error});
@@ -664,9 +665,15 @@ function run(opts, done) {
   }
   function missed() {
     setPhase('missed'); stopLoop(); testPanel(); clearDriftHud(session);
-    const f = session.flight, n = f.passed + 1, tunnel = f.reason === 'tunnel';
+    const f = session.flight, n = f.passed + 1, tunnel = f.reason === 'tunnel', left = livesLeft(f);
+    if (left <= 0) {   // 機會用完：阿翔救援（比照火山隧道快車洛洛救援）
+      openModal('機會用完了！', '<p>' + (tunnel ? '整架飛機都飛出隧道外面了。' : '飛機沒有從金環中間穿過去。') + '</p><p>🧑‍✈️ 阿翔：別擔心，我遠端遙控，帶你安全飛到終點！</p>' +
+        (f.chest && !f.chest.taken ? '<p>（救援時拿不到空中' + CHEST_NAME[f.chest.kind] + '）</p>' : ''),
+        [['rescue', '好，交給阿翔', true]].concat(testMode ? [['export', '匯出紀錄', false]] : []));
+      return;
+    }
     openModal(tunnel ? '飛出彩虹隧道了！' : '沒穿過金環 0' + n,
-      '<p>' + (tunnel ? '整架飛機都飛出隧道外面了。' : '飛機沒有從金環中間穿過去。') + '</p><p>已經通過 <b>' + f.passed + ' / 3</b>。沒關係，從這一段再試一次！</p>' +
+      '<p>' + (tunnel ? '整架飛機都飛出隧道外面了。' : '飛機沒有從金環中間穿過去。') + '</p><p>已經通過 <b>' + f.passed + ' / 3</b>。沒關係，從這一段再試一次！</p>' + (f.lives ? '<p>還有 ' + '❤️'.repeat(left) + ' ' + left + ' 次機會</p>' : '') +
       (opts.lesson && opts.lesson.cheer ? '<p class="cgf-cheer">' + opts.lesson.cheer[Math.floor(Math.random() * opts.lesson.cheer.length)] + '</p>' : ''),
       [['retry', '再試一次', true]].concat(testMode ? [['export', '匯出紀錄', false]] : []).concat([['exit', '離開', false]]));
   }
@@ -680,8 +687,24 @@ function run(opts, done) {
     pose(s, 0, true); hud(s); testPanel();
     frameId = requestAnimationFrame(frame);
   }
+  function rescue() {
+    if (state !== 'missed' || !session || document.hidden) return;
+    const s = session; rescueFlight(s.flight);
+    s.pathHistory.length = 0; s.guidanceCache = null; s.hudSignature = ''; s.prev = 0;
+    resetControls(); closeModal(); setPhase('flying');
+    toast('🧑‍✈️ 阿翔救援中……', 2);
+    pose(s, 0, true); hud(s); testPanel();
+    frameId = requestAnimationFrame(frame);
+  }
   function finish() {
     if (!session || session.flight.status !== 'won' || session.flight.passed !== 3) return;
+    if (session.flight.rescue) {   // 救援抵達：照救援前通過的金環算
+      setPhase('finished'); stopLoop(); resetControls(); runLog.end('completed'); lastRun = snapshot(); release(); clearDriftHud(null);
+      openModal('🧑‍✈️ 救援抵達', '<p>阿翔幫助你安全飛到終點！</p><p>自己穿過 <b>' + lastRun.passed + ' / 3</b> 個金環</p>' +
+        (lastRun.chestKind ? '<p>' + (lastRun.chest ? (lastRun.chestKind === 'mystery' ? '✨ ' : '🎁 ') + '拿到空中' + CHEST_NAME[lastRun.chestKind] + '！' : '空中' + CHEST_NAME[lastRun.chestKind] + '這次沒拿到，下次試試看～') + '</p>' : ''),
+        [['done', '完成', true]].concat(opts.replay ? [['replay', '再飛一次', false]] : []).concat(testMode ? [['export', '匯出紀錄', false]] : []));
+      return;
+    }
     setPhase('finished'); stopLoop(); resetControls(); runLog.end('completed'); lastRun = snapshot(); release(); clearDriftHud(null);
     const body = '<p>依序穿過 <b>3 / 3</b> 個金環！</p><ul>' +
       STAGES.map(name => '<li><span>' + name + '</span><b>✓</b></li>').join('') + '</ul>' +
@@ -737,6 +760,7 @@ function run(opts, done) {
   on($('mActs'), 'click', e => {
     const action = e.target.closest('button')?.dataset.action;
     if (action === 'retry') retry();
+    else if (action === 'rescue') rescue();
     else if (action === 'resume') resume();
     else if (action === 'replay') start(requestedMode);
     else if (action === 'export') exportRun();

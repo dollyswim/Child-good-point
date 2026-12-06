@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.06-353';
+  var APP_VERSION = '2026.12.06-354';
   var store;
   try {
     store = new CGP.Store();
@@ -288,7 +288,7 @@
       import(new URL('js/flight/game.js', document.baseURI).href).then(function (m) {
         return m.open({ test: /[?&]test=1/.test(location.search), replay: true, sound: soundOn() });
       }).then(function (res) {
-        if (res && res.outcome === 'completed') toast('🛩️ ' + ({ story: '主線任務版', challenge: '一般挑戰版', king: '👑 王者挑戰版' }[res.mode] || '') + '穿過 ' + res.passed + ' 個金環' + (res.assists ? '（阿翔幫忙 ' + res.assists + ' 次）' : '') + (res.mode === 'story' ? '（試玩，不會存檔）' : '：小遊戲會得到 ⭐' + GAME.flightStars(res.passed, res.mode) + (res.chest ? '、' + (res.chestKind === 'mystery' ? '神祕寶箱' : '一般寶箱') + ' ×1' : '') + '（試玩，不會存檔）'), 'pos');
+        if (res && res.outcome === 'completed') toast('🛩️ ' + ({ story: '主線任務版', challenge: '一般挑戰版', king: '👑 王者挑戰版' }[res.mode] || '') + (res.rescued ? '阿翔救援抵達，自己' : '') + '穿過 ' + res.passed + ' 個金環' + (res.assists ? '（阿翔幫忙 ' + res.assists + ' 次）' : '') + (res.mode === 'story' ? '（試玩，不會存檔）' : '：小遊戲會得到 ⭐' + GAME.flightStars(res.passed, res.mode) + (res.chest ? '、' + (res.chestKind === 'mystery' ? '神祕寶箱' : '一般寶箱') + ' ×1' : '') + '（試玩，不會存檔）'), 'pos');
         else if (res && res.outcome === 'error') toast('飛行學院打不開：' + (res.error || '請換瀏覽器再試'), 'neg');
         location.replace('#home'); render();
       }, function (err) { toast('飛行學院載入失敗：' + (err && err.message || err), 'neg'); location.replace('#home'); render(); });

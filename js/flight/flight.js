@@ -49,7 +49,10 @@ const ADULT=makeCourse('adult');
 export const coursePoint=ADULT.point;
 export const gates=ADULT.gates;
 export function createFlight(course=ADULT,opts={}){
-  return {course,assist:!!opts.assist,position:course.point(0),heading:0,bank:0,pitch:0,progress:0,elapsed:0,
+  // 2026-12-06 家長：一般挑戰版的一般寶箱放在航道上（王者版維持在航線右上方，要繞過去拿）
+  if(opts.chest==='chest'){const c=course.point(CHEST_AT);course={...course,chest:{...course.chest,x:c.x,y:c.y}};}
+  // 2026-12-06：挑戰版 3 次、王者版 5 次機會，用完阿翔救援（lives 0＝不限）
+  return {course,assist:!!opts.assist,lives:opts.lives||0,misses:0,rescue:false,rescuePassed:null,position:course.point(0),heading:0,bank:0,pitch:0,progress:0,elapsed:0,
     passed:0,attempts:[],retries:0,status:'flying',reason:null,
     offset:0,drift:null,autopilot:0,autoElapsed:0,assistCooldown:0,assists:0,
     chest:opts.chest?{kind:opts.chest,taken:false,takenAt:null}:null,
@@ -86,7 +89,7 @@ export function guidance(f){
   return {target:f.course.point(t),gate:{...gate}};
 }
 function missed(f,reason,distance){
-  f.reason=reason;f.status='missed';
+  f.reason=reason;f.status='missed';f.misses++;
   f.attempts.push({checkpoint:f.passed+1,passed:false,reason,distance,elapsed:f.elapsed,progress:f.progress});
 }
 function advance(f,dt,x,y){
@@ -107,7 +110,7 @@ function advance(f,dt,x,y){
     if(distance!==null){missed(f,'tunnel',distance);return}
   }
   const chest=f.chest, spot=f.course.chest;
-  if(chest && !chest.taken && f.passed===2 && Math.hypot(p.x-spot.x,p.y-spot.y,p.z-spot.z)<spot.reach){
+  if(chest && !chest.taken && !f.rescue && f.passed===2 && Math.hypot(p.x-spot.x,p.y-spot.y,p.z-spot.z)<spot.reach){
     chest.taken=true; chest.takenAt=f.elapsed;
   }
   if(start.z>=gate.z && p.z<=gate.z){
@@ -146,8 +149,9 @@ export function stepFlight(f,dt,x=0,y=0){
     const want=clamp(Math.atan2(ahead.x-p.x,Math.max(.1,p.z-ahead.z)),-.99,.99);
     x=clamp((want-f.heading)*2.5,-1,1); y=clamp((line.y-p.y)*.5,-1,1);
     f.autoElapsed+=dt;
-    // 至少 2 秒；時間到而且回到線上才還給孩子
-    if(f.autoElapsed>=AUTO_SECONDS && f.offset<1.2){f.autopilot=0;f.assistCooldown=AUTO_COOLDOWN;}
+    // 至少 2 秒；時間到而且回到線上才還給孩子（救援時一路遙控到終點）
+    if(f.rescue) f.autopilot=1;
+    else if(f.autoElapsed>=AUTO_SECONDS && f.offset<1.2){f.autopilot=0;f.assistCooldown=AUTO_COOLDOWN;}
     else f.autopilot=Math.max(.01,AUTO_SECONDS-f.autoElapsed);
   }
   const mag=Math.max(1,Math.hypot(x,y));x/=mag;y/=mag;
@@ -167,4 +171,13 @@ export function retryFlight(f){
   // 這一段還沒修好的分心事件重來（已修好的保留）
   for(const e of f.events) if(e.state!=='done'){e.state='wait';e.t=0;}
   if(f.distract && f.distract.state!=='done') f.distract=null;
+}
+
+/** 還剩幾次機會（lives 0＝不限，回傳 Infinity） */
+export function livesLeft(f){return f.lives?Math.max(0,f.lives-f.misses):Infinity}
+/** 機會用完：阿翔遠端遙控，從這一段一路飛到終點（金環自動通過、寶箱不能再拿）（比照火山隧道快車洛洛救援） */
+export function rescueFlight(f){
+  if(f.status!=='missed')return;
+  const passed=f.passed; retryFlight(f); f.retries--;
+  f.rescue=true;f.rescuePassed=passed;f.autopilot=1;f.autoElapsed=0;f.drift=null;
 }

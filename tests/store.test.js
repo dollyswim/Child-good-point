@@ -3226,14 +3226,14 @@ test('土島飛行學院（2026-12-05 家長）：王者挑戰版 1／3／5／8 
   assert.equal(G.flightStars(-1, 'king'), 1); assert.equal(G.flightStars(9, 'king'), 8); assert.equal(G.flightStars(undefined, 'challenge'), 1);
 });
 
-test('土島飛行學院：空中寶箱在隧道出口到第 3 環之間、不在航線上；飛過去才拿得到，拿完還趕得上第 3 環', async () => {
+test('土島飛行學院：王者版神祕寶箱在隧道出口到第 3 環之間、不在航線上；飛過去才拿得到，拿完還趕得上第 3 環', async () => {
   const F = await import('../js/flight/flight.js');
   for (const level of ['kid', 'adult']) {
     const course = F.makeCourse(level), c = course.chest, line = course.point(c.at);
     assert.ok(c.at > .93 && c.at < 1, '隧道出口（.93）和第 3 環（1）之間');
     assert.ok(Math.hypot(c.x - line.x, c.y - line.y) > c.reach + 2, '不在航線上');
     const fly = (chase) => {
-      const f = F.createFlight(course, { chest: 'chest' });
+      const f = F.createFlight(course, { chest: 'mystery' });
       for (let i = 0; i < 3600 && f.status === 'flying'; i++) {
         let t = F.guidance(f).target;
         if (chase && !f.chest.taken && f.passed === 2 && f.progress > .9) t = c;
@@ -3246,6 +3246,35 @@ test('土島飛行學院：空中寶箱在隧道出口到第 3 環之間、不�
     assert.equal(chased.status, 'won', level + '：去拿寶箱也能通關'); assert.equal(chased.chest.taken, true);
   }
   assert.equal(F.createFlight(F.makeCourse('kid')).chest, null, '沒指定就沒有寶箱（主線任務版）');
+});
+
+test('土島飛行學院：一般挑戰版的一般寶箱在航線上（照航線飛就拿得到）；挑戰 3 次、王者 5 次機會，用完阿翔救援到終點', async () => {
+  const F = await import('../js/flight/flight.js');
+  const course = F.makeCourse('kid');
+  const steer = (f) => { const t = F.guidance(f).target; return [Math.max(-1, Math.min(1, (Math.atan2(t.x - f.position.x, Math.max(.1, f.position.z - t.z)) - f.heading) * 3)), Math.max(-1, Math.min(1, (t.y - f.position.y) * .6))]; };
+  const f = F.createFlight(course, { chest: 'chest' }), line = course.point(f.course.chest.at);
+  assert.ok(Math.hypot(f.course.chest.x - line.x, f.course.chest.y - line.y) < .01, '一般寶箱在航線上');
+  assert.ok(Math.hypot(course.chest.x - line.x, course.chest.y - line.y) > 2, '不改動共用的航線資料');
+  for (let i = 0; i < 3600 && f.status === 'flying'; i++) F.stepFlight(f, 1 / 60, ...steer(f));
+  assert.equal(f.status, 'won'); assert.equal(f.chest.taken, true, '照航線飛就拿到一般寶箱');
+  // 機會：一直往右撞，看第幾次失敗要救援
+  for (const lives of [3, 5]) {
+    const g = F.createFlight(course, { chest: 'chest', lives });
+    assert.equal(F.livesLeft(g), lives);
+    let misses = 0;
+    while (F.livesLeft(g) > 0) {
+      for (let i = 0; i < 3600 && g.status === 'flying'; i++) F.stepFlight(g, 1 / 60, 1, 0);
+      assert.equal(g.status, 'missed'); misses++;
+      if (F.livesLeft(g) > 0) F.retryFlight(g);
+    }
+    assert.equal(misses, lives, lives + ' 次機會：第 ' + lives + ' 次失敗才救援');
+    const before = g.passed;
+    F.rescueFlight(g);
+    assert.equal(g.rescue, true); assert.equal(g.rescuePassed, before);
+    for (let i = 0; i < 6000 && g.status === 'flying'; i++) F.stepFlight(g, 1 / 60, 1, 0);   // 搖桿亂推也沒用，阿翔一路遙控
+    assert.equal(g.status, 'won', '救援飛到終點'); assert.equal(g.chest.taken, false, '救援時拿不到寶箱');
+  }
+  assert.equal(F.livesLeft(F.createFlight(course, { assist: true })), Infinity, '主線任務版不限次數');
 });
 
 test('土島飛行學院：大人版航線＝原型；小孩版放寬；任務版阿翔遙控（模擬飛行）', async () => {
