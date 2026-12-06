@@ -1869,13 +1869,16 @@ async function main() {
     await q.mouse.move(fb.x + fb.width / 2, fb.y + fb.height / 2);
     await q.mouse.down(); await q.waitForTimeout(40); await q.mouse.up();
     assert.match(await q.locator('#fs5-say').innerText(), /要一直按住喔/);
+    if (SHOT_DIR) await q.evaluate(() => { window.__cgpLaunchFast = false; });   // 截圖時倒數用真實速度
     await q.mouse.down(); await q.waitForTimeout(400); await q.mouse.up();
     if (SHOT_DIR) {   // 2026-12-06 家長要看發射連續截圖：倒數每秒一張、升空後每句一張
       await talkUntil('#fire-s5.counting');
-      for (let i = 0; i < 12; i++) { await shot('launch-' + String(i).padStart(2, '0')); await q.waitForTimeout(1000); }
+      for (let n = 10; n >= 0; n--) { await q.waitForSelector('#fire-s5[data-count="' + n + '"]', { timeout: 5000 }); await q.waitForTimeout(450); await shot('launch-' + String(10 - n).padStart(2, '0')); }
       for (let i = 0; i < 8 && !(await q.locator('[data-testid=f6-nav]').count()); i++) {
-        await q.waitForSelector('#water-talk [data-talk]', { timeout: 8000 }); await q.waitForTimeout(700); await shot('launch-talk-' + i); await say(1);
+        await q.waitForSelector('#water-talk [data-talk]', { timeout: 8000 }); await q.waitForTimeout(800); await shot('launch-talk-' + i); await say(1);
+        await q.waitForTimeout(100);
       }
+      await q.evaluate(() => { window.__cgpLaunchFast = true; });
     }
     await talkUntil('[data-testid=f6-nav]'); await shot('nav');
     assert.ok(log.includes('洛洛（無線電）：自動發射程序啟動！最後十秒——大家一起數！'));
