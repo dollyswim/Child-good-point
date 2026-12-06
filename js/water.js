@@ -88,8 +88,13 @@
       return new Promise(function (resolve) {
         var i = 0, el = document.createElement('div');
         el.className = 'pilot-talk water-talk'; el.id = 'water-talk'; el.setAttribute('role', 'dialog');
+        // 2026-12-06 家長：L.passive＝不用按「好」、不擋點擊（孩子正在點泡泡、選人物時用）；L.auto＝幾毫秒後自動下一句，沒給就一直顯示到被移除
+        var timer = 0;
+        function next() { if (i < lines.length - 1) { i++; draw(); } else { el.remove(); resolve(true); } }
         function draw() {
-          var L = lines[i], last = i === lines.length - 1, ch = L.choices || [{ label: last ? '好！' : '繼續', val: true, primary: true }];
+          var L = lines[i], last = i === lines.length - 1, ch = L.passive ? [] : L.choices || [{ label: last ? '好！' : '繼續', val: true, primary: true }];
+          el.classList.toggle('passive', !!L.passive);
+          clearTimeout(timer); if (L.passive && L.auto) timer = setTimeout(next, L.auto);
           if (L.onShow) L.onShow();   // 2026-12-03：每一句出現時通知（火島第 2 天：輪到伊格尼說話才站上場景）
           el.setAttribute('aria-label', L.who || '對話');
           el.innerHTML = '<div class="we-talk pilot-box">' + (L.img ? talkPortrait(L.img, L.me).replace('we-portrait', 'we-portrait' + (L.big ? ' we-big' : '')) : '') + '<span class="we-who">' + h(L.who || '') + '</span><p class="we-line">' + h(L.text) + '</p>' +

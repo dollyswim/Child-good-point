@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.06-351';
+  var APP_VERSION = '2026.12.06-352';
   var store;
   try {
     store = new CGP.Store();
@@ -1034,6 +1034,7 @@
   var HAZARD_ART = { rockfall: 'images/fire/tiles/hazard_rock.webp', 'lava-stream': 'images/fire/tiles/hazard_lava.webp', 'lava-fissure': 'images/fire/tiles/hazard_lava.webp', 'lava-fountain': 'images/fire/tiles/hazard_lava.webp', 'steam-valve': 'images/fire/tiles/hazard_steam.webp' };   // 2026-12-03 家長美術圖：蒸氣閥噴熱氣
   // 2026-12-03 家長：蒸氣閥（第 86 格）改成噴熱氣的 ♨️（美術圖 images/fire/tiles/hazard_steam.webp 到貨後加進 HAZARD_ART 就會換上）
   var HAZARD_EMOJI = { 'steam-valve': '♨️' };
+  var HAZARD_CARD_ART = { 'steam-valve': 'images/fire/tiles/hazard_steam.webp', rockfall: 'images/fire/tiles/hazard_rock.webp' };   // 2026-12-06 家長：停在危險格的卡片依種類換圖（蒸氣閥＝噴熱氣、落石＝石頭）
   function tileArt(type, cls, tile) {
     if (type === 'hazard' && tile && !HAZARD_ART[tile.hazard] && HAZARD_EMOJI[tile.hazard]) return '<span class="tile-emoji ' + (cls || '') + '" aria-hidden="true">' + HAZARD_EMOJI[tile.hazard] + '</span>';
     if (type === 'hazard' && tile && HAZARD_ART[tile.hazard]) return '<span class="tile-art ' + (cls || '') + '"><img src="' + HAZARD_ART[tile.hazard] + '" alt="" aria-hidden="true" width="192" height="192" decoding="async" draggable="false"></span>';
@@ -2539,7 +2540,7 @@
       if (!e || e.type === 'normal' || e.type === 'start') return;
       var lines = String(e.text || '').split('\n').filter(Boolean), c;
       if (e.type === 'hazard') {   // 2026-11-28 火島熔岩危險格
-        cards.push({ theme: 'block', img: e.shielded ? 'images/items/shield.webp' : 'images/fire/lava/vent_warn.webp', title: '熔岩危險｜' + (e.shielded ? '防護罩擋住了' : '往後退'),
+        cards.push({ theme: 'block', img: e.shielded ? 'images/items/shield.webp' : HAZARD_CARD_ART[e.hazard] || 'images/fire/lava/vent_warn.webp', title: '熔岩危險｜' + (e.shielded ? '防護罩擋住了' : '往後退'),
           lines: ['洛洛：「小心！」'].concat(lines) });
         add(e.then);
         return;

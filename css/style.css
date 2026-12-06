@@ -2244,6 +2244,8 @@ img.pilot-art { display: block; width: 100%; height: auto; filter: drop-shadow(0
 .water-npc img { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 3px rgba(20, 50, 80, .3)); }
 .water-npc .guide-emoji { display: grid; place-items: center; width: 100%; aspect-ratio: 1; font-size: 34px; background: rgba(255, 255, 255, .85); border-radius: 50%; border: 3px solid #5aa7e8; }
 .water-talk { z-index: 1300; }
+.water-talk.passive { background: transparent; pointer-events: none; }   /* 2026-12-06 不用按「好」、不擋孩子點畫面 */
+.water-talk.passive .pilot-acts { display: none; }
 .pilot-acts.one { grid-template-columns: 1fr; }
 .w-emoji { display: inline-grid; place-items: center; font-size: 2rem; line-height: 1; }
 .water-panel .party-art { background: linear-gradient(#7fd3f0, #2f9fc9 70%, #1d7aa5); aspect-ratio: 4 / 3; overflow: hidden; }

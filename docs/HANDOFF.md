@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-06｜App 版本 `2026.12.06-351`｜Service Worker 快取 `cgp-shell-v361`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-06｜App 版本 `2026.12.06-352`｜Service Worker 快取 `cgp-shell-v362`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v361`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-351`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v362`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-352`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 202 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,11 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-06：火島家長回饋第四輪（版本 2026.12.06-352）
+- 停在危險格的卡片依種類換圖：蒸氣閥（第 86 格）＝`hazard_steam.webp`、落石＝`hazard_rock.webp`，其他照舊 `vent_warn.webp`（`HAZARD_CARD_ART`）。
+- 發射前座艙「準備好了嗎？」不再在座艙圖上站伊格尼。
+- `talkSeq` 新增 `passive`（沒有按鈕、不擋點擊）與 `auto`（幾毫秒後自動下一句）。用在：第 1 天陪伊格尼倒數的鼓勵話（自己消失）、第 90 格搶修隊（伊格尼說狀況時直接點人物，選錯提示、選對的台詞都自動接下去）。
 
 ### 2026-12-06：火島家長回饋第三輪（版本 2026.12.06-351）
 - 去掉被包住的白色（換新檔名才立刻生效，只刪指定區塊）：`mis_fix2`（手和水管之間、手臂下、扳手孔）、`rumo_rope2`（手臂和繩子之間、繩圈中間）、`igni_calm2`、`igni_sorry2`、`igni_control2`（耳機、麥克風、手臂旁）。工具：找「不透明、很白、沒碰到透明背景」的區塊，逐一放大確認後只填色刪那幾塊（眼白、冷卻槽、攀岩牆不動）。

@@ -1574,7 +1574,9 @@ async function main() {
     for (let i = 0; i < 10; i++) {
       await q.click('[data-testid=fc-count]');
       await q.waitForTimeout(120);
-      if (await q.locator('#water-talk [data-talk]').count()) cheers.push((await say(1))[0]);
+      assert.equal(await q.locator('#water-talk [data-talk]').count(), 0, '倒數時鼓勵的話不用按「好」');
+      const pv = q.locator('#water-talk.passive');
+      if (await pv.count()) { const t = (await pv.locator('.we-who').innerText()) + '：' + (await pv.locator('.we-line').innerText()); if (cheers[cheers.length - 1] !== t) cheers.push(t); }
     }
     assert.deepEqual(cheers, ['小安：慢慢來，我們陪著你。', '小安：你做得很好，再一下下就好。', '小安：肩膀放鬆，拳頭也鬆開來。']);
     await say(1); await temp(1);
@@ -1820,12 +1822,13 @@ async function main() {
     const ANS = { 大管子: 'dd', 冷卻水管: 'mis', 支架: 'rumo', 排氣口: 'lolo', 感測器: 'me', 冷卻槽: 'dd', 新水管: 'rumo' };
     for (let r = 0; r < 7; r++) {
       await talkUntil('[data-testid=f6-crew-dd]:not([disabled])');
-      const last = log[log.length - 1], key = Object.keys(ANS).find((k) => last.includes(k));
+      assert.equal(await q.locator('#water-talk [data-talk]').count(), 0, '伊格尼說狀況時不用按「好」，直接選人物');
+      const last = await q.locator('#water-talk.passive .we-line').innerText(), key = Object.keys(ANS).find((k) => last.includes(k));
       assert.ok(key, '伊格尼在控制室說狀況：' + last);
       if (r === 0) {
         await shot('crew-pick');
         await q.click('[data-testid=f6-crew-mis]');   // 第 2 回合先選錯：提示、再選一次
-        await say(1); assert.equal(log[log.length - 1], '伊格尼：要很大很大的力氣，誰的力氣最大？');
+        await q.waitForSelector('#water-talk.passive .we-line:text("要很大很大的力氣，誰的力氣最大？")');
         await q.waitForSelector('[data-testid=f6-crew-dd]:not([disabled])');
       }
       await q.click('[data-testid=f6-crew-' + ANS[key] + ']');
@@ -1835,7 +1838,7 @@ async function main() {
         assert.match(await q.locator('#fs5-say').innerText(), /形狀不一樣喔/);
         for (const k of ['circle', 'tri', 'square']) { await q.click('[data-testid=f6-plug-' + k + ']'); await q.click('[data-testid=f6-sock-' + k + ']'); }
         await q.waitForSelector('[data-testid=f6-sensor]', { state: 'detached', timeout: 5000 });
-      } else if (r === 1) { await q.waitForSelector('#water-talk [data-talk]'); await shot('crew-pose'); }
+      } else if (r === 1) { await q.waitForSelector('#water-talk.passive .we-line:text("田裡的水管我修過好多次")'); await shot('crew-pose'); }
     }
     await talkUntil('[data-testid=f6-crew-card]'); await shot('crew-card');
     assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'repair_clear', '白煙散掉');

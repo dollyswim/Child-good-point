@@ -600,6 +600,8 @@
         b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
       });
     }
+    /** 移除「不用按好」的對話（L.passive） */
+    function dropPassive() { [].forEach.call(document.querySelectorAll('.water-talk.passive'), function (x) { x.remove(); }); }
     /** 一起從 10 倒數到 1：點一下出現 10，再點一次少 1（共 10 下）；溫度從 5 降到 1；數到 6、4、2 時「我」說一句鼓勵 */
     function countDown(child, V) {
       var CHEER = { 6: '慢慢來，我們陪著你。', 4: '你做得很好，再一下下就好。', 2: '肩膀放鬆，拳頭也鬆開來。' };
@@ -611,8 +613,8 @@
           if (busy || d <= 1) return;
           d--; b.textContent = d; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
           V.setTemp(1 + (d - 1) * 4 / 9);   // 溫度 5 → 1
-          if (CHEER[d]) { busy = true; await talkSeq([line(WHO.me(child), CHEER[d])]); busy = false; }
-          if (d === 1) { setTimeout(function () { V.pad.innerHTML = ''; resolve(); }, A.reduceMotion ? 100 : 500); }
+          if (CHEER[d]) { dropPassive(); talkSeq([line(WHO.me(child), CHEER[d], { passive: true, auto: 1800 })]); }   // 2026-12-06 家長：孩子忙著點，鼓勵的話自己消失，不用按「好」
+          if (d === 1) { setTimeout(function () { dropPassive(); V.pad.innerHTML = ''; resolve(); }, A.reduceMotion ? 100 : 500); }
         };
       });
     }
@@ -1392,21 +1394,23 @@
         for (var k = 0; k < rounds.length; k++) {
           var R = rounds[k];
           V.el.setAttribute('data-round', k + 2);
-          await talk([line(igCtl, R.say)]);
+          // 2026-12-06 家長：伊格尼說狀況時不用按「好」，孩子直接點人物；選對／選錯自動接下一句
+          talk([line(igCtl, R.say, { passive: true })]);
           for (;;) {
             V.say('👆 這件事交給誰？');
             var pick = await card.pick();
             V.say('');
+            dropPassive();
             if (pick === R.ok) break;
             perfect = false;
-            await talk([line(igCtl, R.hint)]);
+            talk([line(igCtl, R.hint, { passive: true })]);
           }
           if (R.ok === 'me') {
-            await talk([line(me, '讓我仔細看看形狀！')]);
+            await talk([line(me, '讓我仔細看看形狀！', { passive: true, auto: 1500 })]);
             await sensorMatch(V);
           } else {
             V.pose(R.pose);
-            await talk([line({ who: R.who, img: R.pose }, R.text)]);
+            await talk([line({ who: R.who, img: R.pose }, R.text, { passive: true, auto: 2200 })]);
           }
           V.setTemp(8 - (k + 1));
           await sleep(A.reduceMotion ? 100 : 500);
@@ -1604,10 +1608,8 @@
         await talk([radio('這裡是控制中心！開始發射許可確認！')]);
         await goNoGo(V, talk);
         await talk([radio('全部 GO！發射許可：通過！')]);
-        await V.bg(B6.cockpit, 500);
-        stand = true;
+        await V.bg(B6.cockpit, 500);   // 2026-12-06 家長：座艙圖上不再站伊格尼（他坐在座位上）
         await talk([line(ig('calm', true), '準備好了嗎？讓我們一起開始倒數！')]);
-        stand = false; V.right(null);
         await V.bg(B6.console, 500);
         await launchButton(V);
         await talk([radio('自動發射程序啟動！最後十秒——大家一起數！')]);
