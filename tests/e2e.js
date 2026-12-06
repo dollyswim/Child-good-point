@@ -999,6 +999,7 @@ async function main() {
     await q.click('[data-mode=challenge]');
     await q.waitForSelector('[data-testid=tunnel-start]', { timeout: 20000 });
     await q.click('[data-start]');
+    await q.evaluate(() => { window.__tunnelDebug.clearPowers(); });   // 等待時不要撿到防護罩擋掉碰撞
     assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), 3, '挑戰版 3 顆愛心');
     await q.evaluate(() => { window.__tunnelDebug.hit(); });
     assert.equal(await q.locator('.tg-hearts i:not(.lost)').count(), 2);
