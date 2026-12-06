@@ -52,3 +52,20 @@ Plain white background, no text.
 ```
 a gentle older fennec fox girl chef, cream-and-sand fur with huge ears poking through a white chef hat, apron with a carrot pattern, holding a wooden ladle, warm smile, taller than a child fox
 ```
+
+### 2026-12-06 尼尼設定圖 v2（`art_inbox/earth/nini_sheet_v2.jpg`）：✅ 定案
+- 三項都修好：背面長蓬尾（白尾尖）、三個表情都戴護目鏡、藍綠色圍巾。
+- 正式表情圖（第 1 批）：附 v2 設定圖當參考，一張一個，見下面。
+
+## 尼尼正式表情圖提示詞（5 張，半身、白底）
+共用前綴（每張貼在最前面，並附上 v2 設定圖）：
+```
+Use the attached fennec fox character design sheet as the exact character reference (same face, huge ears, brown pilot goggles on forehead, teal scarf, tan overalls, long fluffy tail, clay-toy 3D style). Single character, upper body to knees, centered, arms slightly away from body with clear gaps, plain white background, no text.
+```
+| 檔名 | 加在後面 |
+|---|---|
+| `nini_peek.webp` | `peeking out shyly from behind something: only the head, huge ears and two little paws visible, paws gripping an invisible edge at the bottom of the frame, curious wide eyes, bottom edge cut straight and flat` |
+| `nini_confused.webp` | `head tilted to one side, one paw scratching the cheek, one ear flopped, puzzled expression` |
+| `nini_happy.webp` | `jumping with joy, both arms raised, eyes closed with a big open smile, tail wagging` |
+| `nini_distracted.webp` | `looking sideways at something far away, both huge ears turned toward it, mouth slightly open in wonder, body still facing forward, pointing with one paw` |
+| `nini_nervous.webp` | `nervous and worried, ears drooping back, both paws holding the end of the teal scarf, biting lip, eyes looking down` |
