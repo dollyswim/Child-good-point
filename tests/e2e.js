@@ -1128,8 +1128,34 @@ async function main() {
     await q.click('#flight-game [data-f=pause]');
     await q.click('#flight-game [data-f=mActs] button:has-text("離開")');
     await q.waitForFunction(() => !document.getElementById('flight-game'));
+    // 2026-12-06 一般挑戰版：3 次機會，用完阿翔救援（機身防護罩）到終點
+    await q.goto(url + '#home'); await q.goto(url + '#flight-test');
+    await q.click('#flight-game [data-mode=challenge]');
+    await q.click('#flight-game button:has-text("不用全螢幕")');
+    await q.waitForSelector('#flight-game [data-f=ready]:not([disabled])', { timeout: 30000 });
+    await q.click('#flight-game [data-f=ready]');
+    const flightState = () => q.evaluate(() => window.__cgpFlight.state());
+    for (let n = 0; n < 3; n++) {
+      let fs = '';
+      for (let i = 0; i < 100 && fs !== 'flying'; i++) { fs = await flightState(); if (fs !== 'flying') await q.waitForTimeout(200); }
+      await q.keyboard.down('ArrowRight');
+      for (let i = 0; i < 200 && fs !== 'missed'; i++) { fs = await flightState(); if (fs !== 'missed') await q.waitForTimeout(150); }
+      await q.keyboard.up('ArrowRight');
+      assert.equal(fs, 'missed', '一直往右飛會錯過金環');
+      const modal = await q.locator('#flight-game [data-f=mActs]').innerText();
+      if (n < 2) { assert.match(await q.locator('#flight-game').innerText(), new RegExp('還有 [\\s\\S]*' + (2 - n) + ' 次機會')); await q.click('#flight-game [data-f=mActs] button:has-text("再試一次")'); }
+      else { assert.match(modal, /交給阿翔/, '第 3 次失敗：阿翔救援'); await q.click('#flight-game [data-f=mActs] button:has-text("交給阿翔")'); }
+    }
+    await q.waitForFunction(() => window.__cgpFlight.snapshot().rescued === true);
+    let fsEnd = '';
+    for (let i = 0; i < 150 && fsEnd !== 'finished'; i++) { fsEnd = await flightState(); if (fsEnd !== 'finished') await q.waitForTimeout(200); }
+    assert.equal(fsEnd, 'finished', '阿翔救援飛到終點');
+    assert.match(await q.locator('#flight-game').innerText(), /救援抵達/);
+    assert.deepEqual(await q.evaluate(() => { const x = window.__cgpFlight.snapshot(); return [x.rescued, x.won, x.passed]; }), [true, false, 0], '救援抵達：不算自己成功，金環照救援前算');
+    await q.click('#flight-game [data-f=mActs] button:has-text("完成")');
+    await q.waitForFunction(() => !document.getElementById('flight-game'));
     await c.close();
-    console.log('✔ 土島飛行學院試玩：開始畫面選主線任務版／一般挑戰版／👑 王者挑戰版、飛行準備、倒數、紅土高原飛行、暫停離開；離開後畫布清掉、不寫存檔；主線任務版偏離提示、阿翔遙控拉回再交還');
+    console.log('✔ 土島飛行學院試玩：開始畫面選主線任務版／一般挑戰版／👑 王者挑戰版、飛行準備、倒數、紅土高原飛行、暫停離開；離開後畫布清掉、不寫存檔；主線任務版偏離提示、阿翔遙控拉回再交還；一般挑戰版 3 次機會用完阿翔救援抵達');
   }
 
   // ---------- 2026-12-05 土島第 6 批飛行學院試玩（#academy-test）：訓練一保養六步（工具影子板、拿錯工具、尼尼分心）、學員證典禮、訓練二專注飛行（尼尼分心）；不寫存檔 ----------

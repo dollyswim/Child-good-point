@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.06-357';
+  var APP_VERSION = '2026.12.06-358';
   var store;
   try {
     store = new CGP.Store();
@@ -2540,7 +2540,7 @@
       if (!e || e.type === 'normal' || e.type === 'start') return;
       var lines = String(e.text || '').split('\n').filter(Boolean), c;
       if (e.type === 'hazard') {   // 2026-11-28 火島熔岩危險格
-        cards.push({ theme: 'block', img: e.shielded ? 'images/items/shield.webp' : HAZARD_CARD_ART[e.hazard] || 'images/fire/lava/vent_warn.webp', title: '熔岩危險｜' + (e.shielded ? '防護罩擋住了' : '往後退'),
+        cards.push({ theme: 'block', img: e.shielded ? 'images/items/shield.webp' : HAZARD_CARD_ART[e.hazard] || 'images/fire/lava/vent_warn.webp', title: ({ rockfall: '落石區', 'steam-valve': '蒸氣閥' }[e.hazard] || '熔岩危險') + '｜' + (e.shielded ? '防護罩擋住了' : '往後退'),   // 2026-12-06 家長：標題依危險種類
           lines: ['洛洛：「小心！」'].concat(lines) });
         add(e.then);
         return;

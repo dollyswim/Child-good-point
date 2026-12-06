@@ -837,8 +837,8 @@
         if (next.type !== 'normal' && next.type !== 'start') ev.then = next;
       }
     } else if (tile.type === 'hazard') {
-      ev.title = '🌋 熔岩危險！';
       ev.hazard = tile.hazard || 'lava-stream';
+      ev.title = { rockfall: '🪨 落石區！', 'steam-valve': '♨️ 蒸氣閥！' }[ev.hazard] || '🌋 熔岩危險！';   // 2026-12-06 依危險種類
       var hz = HAZARD_TEXT[ev.hazard] || '前面有危險！';
       if (p.bag.shield > 0) {
         p.bag.shield--;

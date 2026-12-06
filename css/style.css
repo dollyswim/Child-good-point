@@ -2953,6 +2953,7 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 /* 2026-12-06 家長：比較圖移到場景下方中間的暗色區 */
 .fv-mid { position: relative; width: 100%; height: min(50vw, 220px); flex: none; }
 .fv-mid:empty { display: none; }
+body:has(#fv-mid:not(:empty)) .water-talk .we-portrait { display: none; }   /* 2026-12-06 比較圖顯示時不放對話大頭像（會蓋住比較圖；巨怪本來就在場景裡） */
 .fv-mid .fv-cmp { background: transparent; }
 .fv-mid .fv-pair { gap: 4%; animation: port-in .3s ease-out; }
 .fv-mid .fv-pair img { width: 40%; max-height: 100%; object-fit: contain; border-radius: 12px; background: rgba(255, 248, 234, .92); padding: 4px; box-sizing: border-box; }

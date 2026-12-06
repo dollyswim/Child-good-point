@@ -144,7 +144,7 @@
 
 ## 共同規格（第二部分）
 - **場景**：同第一部分（橫式 4:3、1600×1200、不畫主要角色、沒有文字）。請附 `images/fire/task/base_core.webp`，要看得出是同一個基地；畫面裡如果看得到火箭，另外附 `rocket_ref`，火箭要是修好的、沒有洞。
-- **角色工作姿勢圖**：正方形 2000×2000、**純白背景**（沒有陰影、沒有光暈、沒有文字）；**角色手上的道具（管子、繩子、冷卻槽、梯子）也畫在圖裡**。請附該角色現有的圖當造型參考，要是同一個角色：咚咚 `images/fire/npc/dongdong_lead.webp`、米斯 `images/fire/npc/mis_worried.webp`、魯莫 `images/fire/npc/rumo_unsure.webp`、洛洛 `images/fire/npc/lolo_happy.webp`、伊格尼 `images/fire/npc/igni_calm.webp`。
+- **角色工作姿勢圖**：正方形 2000×2000、**純白背景**（沒有陰影、沒有光暈、沒有文字）；**角色手上的道具（管子、繩子、冷卻槽、梯子）也畫在圖裡**。請附該角色現有的圖當造型參考，要是同一個角色：咚咚 `images/fire/npc/dongdong_lead.webp`、米斯 `images/fire/npc/mis_worried.webp`、魯莫 `images/fire/npc/rumo_unsure.webp`、洛洛 `images/fire/npc/lolo_happy.webp`、伊格尼 `images/fire/npc/igni_calm2.webp`。
 - **表情**：認真、努力、可靠，可以帶一點點笑；不要痛苦、不要害怕。
 
 ## 15. 基地修復區（2 張）
@@ -158,7 +158,7 @@
 > Please edit the attached image. Keep the composition and machine positions the same; change only this: the big pipe is **back on its stand and properly connected**, the stand is straight and tied with rope; **no more white steam**, the exhaust vent is clear and clean; the cooling tank now sits on a rack beside the machine, connected with a new pipe; **the red warning lights turn green**, and the lighting of the whole picture turns back to a **warm orange-yellow**. The small control-room window stays the same. Relieved, successful feeling. No characters, no text. Landscape 4:3, 1600×1200.
 
 ## 16. 伊格尼 控制室 `igni_control`（第 1 回合第 10 句之後、每回合說狀況）
-請附 `images/fire/npc/igni_calm.webp`。會疊在修復區右上角的控制室小窗裡，所以畫**半身**。
+請附 `images/fire/npc/igni_calm2.webp`。會疊在修復區右上角的控制室小窗裡，所以畫**半身**。
 **共同描述（第二部分的伊格尼）**
 > 一位可愛的年輕發明家，圓圓的臉和身體，像火焰一樣往上翹的橘紅色頭髮，額頭上戴著一副黃銅護目鏡，穿著深藍色工作吊帶褲和捲起袖子的白色上衣，手上戴著橘色工作手套，和參考圖是同一個人。霧面黏土質感的 3D 兒童遊戲角色，柔和明亮的攝影棚打光，表面有細細的黏土紋理，大大的亮面眼睛，純白背景，沒有陰影、沒有光暈、沒有文字。
 > A cute young inventor with a round face and body, orange-red hair sticking up like flames, brass goggles pushed up on the forehead, dark blue work overalls over a white shirt with rolled-up sleeves, orange work gloves, the same person as the reference. Matte clay-textured 3D children's game character, soft bright studio lighting, subtle clay texture, big glossy eyes, plain white background, no shadow, no glow, no text.

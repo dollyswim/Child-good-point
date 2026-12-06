@@ -721,6 +721,7 @@
         '<button type="button" data-mv="1,0" class="rt" aria-label="往右">▶</button><button type="button" data-mv="0,1" class="dn" aria-label="往後">▼</button></div>' +
         '<div class="fcw-btns"><button type="button" class="fcw-grab" id="fcl-grab" data-testid="fcl-grab">🦾 抓取</button><button type="button" class="fcw-drop" id="fcl-drop" data-testid="fcl-drop" disabled>📦 放下</button></div></div>';
       document.body.appendChild(el);
+      var toastNow = document.getElementById('toast'); if (toastNow) toastNow.hidden = true;   // 2026-12-06：地圖上的提示不要蓋到遊戲
       var stage = el.querySelector('#fcw-stage'), aim = el.querySelector('#fcl-aim'), beam = el.querySelector('#fcw-beam'), body = el.querySelector('#fcl-drone'), cable = el.querySelector('#fcw-cable');
       var claw = el.querySelector('#fcw-claw'), clawImg = el.querySelector('#fcw-clawimg'), held = el.querySelector('#fcw-held'), pile = el.querySelector('#fcl-pile'), bed = el.querySelector('#fcl-bed');
       var say = el.querySelector('#fcl-say'), grab = el.querySelector('#fcl-grab'), drop = el.querySelector('#fcl-drop'), cnt = el.querySelector('#fcl-count');
@@ -767,7 +768,8 @@
           busy = false; sync();
           if (drone) {   // 3 分鐘倒數
             cnt.textContent = headText(); say.textContent = '黑塊 1 塊 10 分，30 分就過關！';
-            tick = setInterval(function () { secs = Math.max(0, secs - 1); cnt.textContent = headText(); if (secs <= 10) cnt.classList.add('hurry'); if (!secs) finishGame('time'); }, 1000);
+            tick = setInterval(function () { if (document.hidden) return;   // 2026-12-06 家長：切到背景（接電話、鎖螢幕）時暫停倒數
+              secs = Math.max(0, secs - 1); cnt.textContent = headText(); if (secs <= 10) cnt.classList.add('hurry'); if (!secs) finishGame('time'); }, 1000);
           }
         })();
         /** 無人機版結算畫面：分數、獎勵（30 分以上 ⭐5＋無人機載我 ×2；10～20 分 ⭐1；0 分沒有） */
