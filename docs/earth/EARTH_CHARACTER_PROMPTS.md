@@ -1,0 +1,37 @@
+# 土島角色設定圖提示詞：尼尼、小莉（2026-12-06，等家長生圖選定）
+
+> 尼尼要讓伊格尼**誤以為是火星生物**：外型有一點外星感，但仍然可愛；個性容易分心、東張西望（原稿第 92 行）。
+> 小莉是土島廚師，夢想開自己的餐廳（原稿第 95 行）。原稿要求外觀不可擅自定案：每個選項各生一張設定圖，家長選定後才畫正式表情圖。
+
+## 共用風格（每張貼在最前面）
+```
+Cute chibi 3D character design sheet, soft clay-toy style, rounded chunky shapes, glossy highlights, soft studio lighting, warm pastel colors, children's mobile game, front view, side view and back view plus 3 facial expressions (curious, confused, happy), full body, arms slightly away from body with clear gaps, no text, no letters, plain white background
+```
+
+## 尼尼（3 選 1）
+- **A 大耳沙狐（建議）**：耳朵很大，一聽到聲音就轉過去，表現分心。
+  ```
+  a small desert fennec fox kid with huge oversized ears, reddish-sand fur, big round sparkly eyes, wearing tiny brown pilot goggles on forehead and a little scarf, curious expression
+  ```
+- **B 紅土小精靈**：最像火星生物。
+  ```
+  a small round red-clay sprite creature, smooth terracotta skin, two short antenna-like sprouts on head with tiny glowing tips, big round eyes, stubby arms and legs, wearing tiny pilot goggles, friendly curious expression
+  ```
+- **C 狐獴**：站直東張西望。
+  ```
+  a small meerkat kid standing upright, sandy fur with dark eye patches, big round eyes, wearing tiny pilot goggles and an oversized flight jacket, looking around curiously
+  ```
+
+## 小莉（2 選 1）
+- **A 和尼尼同種族的大姊姊（建議）**：`[species]` 等尼尼選定後替換。
+  ```
+  a gentle older [species] girl chef, white chef hat and apron with a carrot pattern, holding a wooden ladle, warm smile
+  ```
+- **B 兔子廚師**
+  ```
+  a gentle rabbit girl chef, cream fur, long ears tucked under a white chef hat, apron with a carrot pattern, holding a wooden ladle, warm smile
+  ```
+
+## 選定後要畫的正式圖（第 1 批、第 4 批）
+- 尼尼：探頭、困惑、開心、分心、緊張
+- 小莉：說話、微笑、料理中
