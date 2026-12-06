@@ -17,12 +17,12 @@
 
     /** 6 項設備：x、y＝指定位置（場景百分比）；say＝放好時伊格尼說的話；img＝正式圖（到貨後填） */
     var ITEMS = [
-      { id: 'habitat', name: '生活艙', icon: '🛖', x: 52, y: 46, say: '生活艙展開了！累了可以進去休息。' },
-      { id: 'solar', name: '太陽能板', icon: '', x: 27, y: 34, say: '太陽能板打開了，它會把陽光變成電！' },
-      { id: 'battery', name: '儲能電池', icon: '🔋', x: 30, y: 64, say: '儲能電池可以把電存起來。' },
-      { id: 'antenna', name: '通訊天線', icon: '📡', x: 82, y: 58, say: '有了天線，就可以聯絡火島！' },
-      { id: 'water', name: '儲水槽', icon: '🛢️', x: 80, y: 32, say: '儲水槽放好了，水一滴都不能浪費。' },
-      { id: 'food', name: '食物儲藏箱', icon: '📦', x: 56, y: 82, say: '食物放進箱子，才不會被風沙弄髒。' }
+      { id: 'habitat', name: '生活艙', icon: '🛖', x: 58, y: 47, say: '生活艙展開了！累了可以進去休息。' },
+      { id: 'solar', name: '太陽能板', icon: '', x: 38, y: 30, say: '太陽能板打開了，它會把陽光變成電！' },
+      { id: 'battery', name: '儲能電池', icon: '🔋', x: 30, y: 63, say: '儲能電池可以把電存起來。' },
+      { id: 'antenna', name: '通訊天線', icon: '📡', x: 82, y: 61, say: '有了天線，就可以聯絡火島！' },
+      { id: 'water', name: '儲水槽', icon: '🛢️', x: 77, y: 33, say: '儲水槽放好了，水一滴都不能浪費。' },
+      { id: 'food', name: '食物儲藏箱', icon: '📦', x: 55, y: 83, say: '食物放進箱子，才不會被風沙弄髒。' }
     ];
     var WIRES = [['solar', 'battery'], ['battery', 'habitat'], ['battery', 'antenna']];
     var WIRE_TIP = { 'solar-battery': '太陽能板 → 儲能電池', 'battery-habitat': '儲能電池 → 生活艙', 'battery-antenna': '儲能電池 → 通訊天線' };
@@ -38,15 +38,10 @@
       '#earth-base .eb-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 6px;color:#ffe9cf}',
       '#earth-base .eb-top h2{flex:1;margin:0;font-size:19px}',
       '#earth-base .eb-top .eb-step{font-size:13px;padding:3px 10px;border-radius:12px;background:#ffffff22}',
-      '#earth-base .eb-stage{position:relative;flex:1;min-height:260px;margin:0 8px;border-radius:18px;overflow:hidden;background:linear-gradient(#f6b98a 0 22%,#d9774a 22% 24%,#c8653d 24%,#b4552f)}',
-      '#earth-base .eb-stage::before{content:"";position:absolute;left:-10%;right:-10%;top:28%;bottom:-20%;background:radial-gradient(ellipse at 50% 40%,#d98a5c 0 45%,transparent 46%);transform:scaleY(.62)}',
-      '#earth-base .eb-sky{position:absolute;inset:0;pointer-events:none;transition:background .8s}',
-      '#earth-base .eb-sun{position:absolute;right:8%;top:3%;font-size:34px;transition:opacity .8s,transform .8s}',
-      '#earth-base .eb-night{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#0d1640ee,#1a1440aa 40%,#0d0a2688);opacity:0;transition:opacity .8s}',
-      '#earth-base .eb-night::after{content:"✦ ✧ ✦   ✧  ✦ ✧";position:absolute;left:10%;top:4%;color:#fff8;letter-spacing:12px;font-size:12px}',
-      '#earth-base.night .eb-night{opacity:1}#earth-base.night .eb-sun{opacity:0;transform:translateY(30px)}',
-      '#earth-base .eb-rock{position:absolute;font-size:44px;filter:sepia(1) saturate(2) hue-rotate(-20deg) brightness(.7);pointer-events:none}',
-      '#earth-base .eb-rocket{position:absolute;left:0;top:42%;font-size:58px;transform:rotate(-45deg);pointer-events:none}',
+      // 2026-12-06 家長交件正式背景（3:4）：場景固定 3:4，百分比座標才會對準背景上的空地、火箭、大圓石
+      '#earth-base .eb-stage{position:relative;flex:none;align-self:center;aspect-ratio:3/4;width:min(calc(100% - 16px),calc((100dvh - 250px) * .75));border-radius:18px;overflow:hidden;background:#c8653d url(images/earth/base/base_ground.webp) center/100% 100% no-repeat}',
+      '#earth-base .eb-night{position:absolute;inset:0;z-index:1;pointer-events:none;background:url(images/earth/base/base_ground_night.webp) center/100% 100% no-repeat;opacity:0;transition:opacity .8s}',
+      '#earth-base.night .eb-night{opacity:1}',
       '#earth-base svg.eb-wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}',
       '#earth-base svg.eb-wires line{stroke:#3a3a3a;stroke-width:1.1;stroke-linecap:round}',
       '#earth-base svg.eb-wires line.flow{stroke:#ffd23f;stroke-dasharray:2 2;animation:ebFlow .6s linear infinite}',
@@ -84,12 +79,12 @@
       '#earth-base .eb-acts .btn{min-width:150px}',
       '.eb-float{position:fixed;z-index:61;pointer-events:none;font-size:40px;transform:translate(-50%,-80%);filter:drop-shadow(0 4px 4px #0006)}',
       '#earth-base.freeze .eb-stage{filter:grayscale(.8)}',
-      '#earth-base .eb-peek{position:absolute;left:64%;top:11%;width:14%;z-index:0;animation:ebPeek 1.4s ease-in-out infinite alternate}',
+      '#earth-base .eb-peek{position:absolute;left:57.8%;bottom:89.6%;width:15%;z-index:2;transform-origin:50% 100%;animation:ebPeekIn .8s ease-out,ebPeek 1.4s .8s ease-in-out infinite alternate}',   /* 爪子扒在大圓石頂上 */
       '#earth-base .eb-peek img{width:100%}',
       '@keyframes ebFlow{to{stroke-dashoffset:-4}}',
       '@keyframes ebPop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}',
       '@keyframes ebCharge{0%{width:10%}100%{width:95%}}',
-      '@keyframes ebPeek{from{transform:translateY(40%) rotate(8deg)}to{transform:translateY(0) rotate(-6deg)}}',
+      '@keyframes ebPeekIn{from{opacity:0;transform:translateY(25%) scaleY(.6)}to{opacity:1;transform:none}}@keyframes ebPeek{from{transform:rotate(6deg)}to{transform:rotate(-6deg)}}',
       '#base-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
       '#base-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;color:#4a2d1c}',
       '#base-menu h2{margin:0 0 4px}#base-menu p{margin:0 0 12px;font-size:14px}#base-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}'
@@ -103,9 +98,7 @@
       var el = document.createElement('div');
       el.id = 'earth-base'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '火星前進基地');
       el.innerHTML = '<div class="eb-top"><h2>🏗️ 火星前進基地</h2><span class="eb-step" data-a="step">1／3 建立基地</span></div>' +
-        '<div class="eb-stage" data-a="stage"><div class="eb-sky"></div><span class="eb-sun" aria-hidden="true">☀️</span>' +
-        '<span class="eb-rock" style="left:62%;top:15%;z-index:1;font-size:54px" aria-hidden="true">🪨</span><span class="eb-rock" style="left:4%;top:80%;font-size:34px" aria-hidden="true">🪨</span>' +
-        '<span class="eb-rock" style="left:88%;top:76%;font-size:30px" aria-hidden="true">🌵</span><span class="eb-rocket" aria-hidden="true">🚀</span>' +
+        '<div class="eb-stage" data-a="stage">' +
         '<svg class="eb-wires" viewBox="0 0 100 100" preserveAspectRatio="none" data-a="wires"></svg>' +
         ITEMS.map(function (it) { return '<button type="button" class="eb-slot" data-slot="' + it.id + '" style="left:' + it.x + '%;top:' + it.y + '%" aria-label="' + it.name + '的位置"><span class="ghost">' + art(it) + '</span><small>' + it.name + '</small><span class="bar"><i></i></span></button>'; }).join('') +
         '<div class="eb-night"></div></div>' +

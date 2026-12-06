@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-06｜App 版本 `2026.12.06-362`｜Service Worker 快取 `cgp-shell-v372`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-06｜App 版本 `2026.12.06-363`｜Service Worker 快取 `cgp-shell-v373`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v372`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-362`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v373`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-363`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 203 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,11 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-06：前進基地正式背景（版本 2026.12.06-363）
+- 家長交件白天／夜晚背景（原稿 `art_inbox/earth/base/`）→ `images/earth/base/base_ground{,_night}.webp`（1080×1447，不放 SHELL）。
+- 場景固定 3:4（座標對準背景）；晚上淡入夜晚圖；拿掉火箭、太陽、石頭、仙人掌的暫代圖示；設備位置避開火箭和仙人掌；尼尼探頭改成爪子扒在大圓石頂上。
+- E2E 偶發失敗修正：火山隧道快車挑戰版撞擊間隔改等 3 秒（碰撞保護算遊戲時間，機器忙時掉幀）。
 
 ### 2026-12-06：尼尼正式圖（版本 2026.12.06-362）
 - 家長定案大耳沙狐（設定圖 `art_inbox/earth/nini_sheet_v2.jpg`）；5 張表情圖去背 → `images/earth/npc/nini_{happy,confused,distracted,nervous,peek}.webp`（只去外框白底；困惑 2 塊、開心 1 塊、探頭 2 塊手臂／下巴圍住的白縫另外去掉；眼睛高光保留）。
