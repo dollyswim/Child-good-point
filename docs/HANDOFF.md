@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-06｜App 版本 `2026.12.06-356`｜Service Worker 快取 `cgp-shell-v366`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-06｜App 版本 `2026.12.06-357`｜Service Worker 快取 `cgp-shell-v367`｜`main` 最新：火島第 1～6 批全部完成（第 0～100 格、通關），**等家長實機驗收後才打開 `FIRE_OPEN`**；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v366`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-356`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v367`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-357`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 203 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -43,6 +43,7 @@
 ### 2026-12-06：飛行遊戲挑戰版規則（版本 2026.12.06-354、355）
 - 一般挑戰版的一般寶箱改放在航線上（照航線飛就拿得到）；王者挑戰版神祕寶箱維持在航線右上方。`createFlight` 依 `opts.chest==='chest'` 複製一份航線改寶箱位置（不動共用資料）。
 - 比照火山隧道快車：一般挑戰 3 次、王者挑戰 5 次機會（`MODES.*.lives`、`f.lives／f.misses`、`livesLeft()`）；畫面上方金環數旁顯示 ❤️。最後一次失敗 → 「機會用完了」→ 阿翔遠端遙控一路飛到終點（`rescueFlight()`，快轉 2.5 倍、金環自動通過、寶箱拿不到）→ 「救援抵達」。結果多 `rescued:true`，`passed`＝救援前自己通過的金環（星星照這個算，0 環也有保底 ⭐1）。主線任務版、學院課程不限次數。
+- 357：阿翔救援時機身罩上半透明藍色防護罩（和火山隧道快車同款，`session.shield`，淡入後輕輕閃）。
 - 355：神祕寶箱碰到後要**自己成功抵達終點**才算（救援抵達、中途離開都不算；`chestKept()`）；一般寶箱碰到就算（救援也保留，比照火山隧道快車）。拿到神祕寶箱時提示「飛到終點才算喔」。
 
 ### 2026-12-06：火島家長回饋第四輪（版本 2026.12.06-352、353）

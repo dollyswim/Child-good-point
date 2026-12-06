@@ -260,6 +260,9 @@ function run(opts, done) {
     const gates = course.gates;
     const world = createWorld(THREE, scene, route);
     const aircraft = createAircraft(THREE); scene.add(aircraft.model);
+    // 2026-12-06 家長：阿翔救援時機身罩上藍色防護罩（和火山隧道快車同一種：半透明藍色球）
+    const shield = new THREE.Mesh(new THREE.SphereGeometry(2.7, 24, 16), new THREE.MeshBasicMaterial({color: 0x5ab4ff, transparent: true, opacity: 0, depthWrite: false}));
+    shield.visible = false; aircraft.model.add(shield);
     aircraft.model.rotation.order = 'YXZ';
     const gateRadius = gates[0].radius;
     const shared = {
@@ -291,7 +294,7 @@ function run(opts, done) {
       loadMs: 0, pixelRatio: ratio, renderWidth: 0, renderHeight: 0,
       dprReductions: 0, slowFramesOver50ms: 0, longestFrameMs: 0,
       fullSeconds: 0, secondsAtLeast30Fps: 0, minFramesInFullSecond: null};
-    return {scene, camera, world, aircraft, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODE[mode].assist, chest: MODE[mode].chest, distractions: MODE[mode].distractions, lives: MODE[mode].lives}), mode, chestSprite: chestSprite(scene, course, MODE[mode].chest), wasAuto: false, lastDrift: null,
+    return {scene, camera, world, aircraft, shield, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODE[mode].assist, chest: MODE[mode].chest, distractions: MODE[mode].distractions, lives: MODE[mode].lives}), mode, chestSprite: chestSprite(scene, course, MODE[mode].chest), wasAuto: false, lastDrift: null,
       wallTime: 0, target: new THREE.Vector3(), prev: 0, frameHistogram: new Uint32Array(501),
       secondBucket: 0, bucketFrames: 0, controlsUsed: {touch: 0, mouse: 0, pen: 0, keyboard: 0},
       pathHistory: [], sampleTime: 0, sampleFrames: 0, slowWindows: 0, cooldown: 0, toastUntil: 0, stage: -1,
@@ -354,6 +357,11 @@ function run(opts, done) {
     s.rings.forEach((ring, i) => { ring.visible = i === f.passed; });
     s.lights.forEach((mesh, i) => { mesh.visible = i === f.passed; });
     s.world.update(f.elapsed, p); s.aircraft.update(f.elapsed);
+    if (s.shield) {   // 救援防護罩：淡入後輕輕閃
+      const want = f.rescue ? .32 + Math.sin(f.elapsed * 6) * .06 : 0, m = s.shield.material;
+      m.opacity += (want - m.opacity) * Math.min(1, (dt || .016) * 5);
+      s.shield.visible = m.opacity > .01;
+    }
     if (s.chestSprite) {
       const c = f.course.chest;
       s.chestSprite.visible = !!f.chest && !f.chest.taken && f.passed === 2 && f.progress > .6;
