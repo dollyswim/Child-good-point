@@ -11,8 +11,8 @@
 
   window.CGPAcademy = function (A) {
     var toast = A.toast, h = A.h, talkSeq = A.talkSeq;
-    var NINI_IMG = 'images/earth/academy/nini_temp.svg';   // 尼尼正式圖到貨前的暫代圖
-    var AX = { who: '阿翔教官', img: 'images/gold/pilot2.webp' }, NI = { who: '尼尼', img: NINI_IMG };
+    var NINI = 'images/earth/npc/nini_', NINI_IMG = NINI + 'happy.webp';   // 2026-12-06 尼尼正式圖（開心、分心、困惑、緊張、探頭）
+    var AX = { who: '阿翔教官', img: 'images/gold/pilot2.webp' }, NI = { who: '尼尼', img: NINI_IMG }, NI_D = { who: '尼尼', img: NINI + 'distracted.webp' }, NI_C = { who: '尼尼', img: NINI + 'confused.webp' }, NI_N = { who: '尼尼', img: NINI + 'nervous.webp' };
     function me(child) { return { who: child ? child.name : '我', img: child && A.kidImg ? A.kidImg(child) : '', me: true }; }
     function L(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
 
@@ -169,7 +169,7 @@
           st.step++; st.need = null; draw();
           if (st.step === 2) {   // 尼尼分心：窗外飛機
             st.busy = true;
-            await talkSeq([L(NI, '哇！窗外有飛機飛過去！'), L(NI, '咦……我們做到第幾步了？')]);
+            await talkSeq([L(NI_D, '哇！窗外有飛機飛過去！'), L(NI_C, '咦……我們做到第幾步了？')]);
             st.busy = false; st.niniAsk = true; tip('看看檢查清單：現在做到第幾步？點閃閃的那一步。'); draw(); return;
           }
           if (st.step === 5) { finalStep(); return; }
@@ -228,7 +228,7 @@
         }
         async function niniWrench() {   // 尼尼把扳手放在機翼上就走了
           st.busy = true; st.board.wrench = 0;
-          await talkSeq([L(NI, '我剛剛拿扳手看了一下機翼～'), L(NI, '我去喝水喔！')]);
+          await talkSeq([L(NI_D, '我剛剛拿扳手看了一下機翼～'), L(NI_D, '我去喝水喔！')]);
           st.busy = false; st.wrenchOnWing = true; st.need = 'wrench';
           tip('咦？影子板上空了一格！工具跑去哪裡了？找到它，放回影子上。'); draw();
         }
@@ -310,7 +310,7 @@
       return 'exited';
     }
     async function focusFlight(child) {
-      await talkSeq([L(AX, '今天由尼尼坐前座，冒險者坐後座幫忙。'), L(AX, '飛機會自己往前飛，你們要讓它穿過每一個圈圈。'), L(NI, '我……我會努力不分心的！')]);
+      await talkSeq([L(AX, '今天由尼尼坐前座，冒險者坐後座幫忙。'), L(AX, '飛機會自己往前飛，你們要讓它穿過每一個圈圈。'), L(NI_N, '我……我會努力不分心的！')]);
       var r = await fly('focus');
       if (r === 'exited') return { done: false };
       if (r === 'nogl') toast('這支手機不支援 3D 畫面，直接看訓練結果～');

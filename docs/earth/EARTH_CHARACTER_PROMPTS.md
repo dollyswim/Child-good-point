@@ -69,3 +69,5 @@ Use the attached fennec fox character design sheet as the exact character refere
 | `nini_happy.webp` | `jumping with joy, both arms raised, eyes closed with a big open smile, tail wagging` |
 | `nini_distracted.webp` | `looking sideways at something far away, both huge ears turned toward it, mouth slightly open in wonder, body still facing forward, pointing with one paw` |
 | `nini_nervous.webp` | `nervous and worried, ears drooping back, both paws holding the end of the teal scarf, biting lip, eyes looking down` |
+
+### 2026-12-06 尼尼 5 張表情圖：✅ 全部通過，已去背放進 App（`images/earth/npc/`）

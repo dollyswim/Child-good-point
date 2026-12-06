@@ -78,7 +78,7 @@ const CSS = `
 #flight-game .cgf-assist{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 200px);display:flex;align-items:center;gap:10px;max-width:420px;margin:0 auto;padding:8px 14px;border-radius:18px;background:#2f6f8fe6;font-weight:900;font-size:17px;pointer-events:none}
 #flight-game .cgf-assist i{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:#fff url(images/gold/pilot2.webp) no-repeat -14px 2px/84px auto}   /* 2026-12-05 家長：頭像要對準阿翔的臉 */
 #flight-game .cgf-nini{background:#8a4fa3e6}
-#flight-game .cgf-nini i{background:#fff url(images/earth/academy/nini_temp.svg) no-repeat center/cover}   /* 尼尼正式圖到貨前的暫代頭像 */
+#flight-game .cgf-nini i{background:#fff url(images/earth/npc/nini_peek.webp) no-repeat center 30%/140%}   /* 2026-12-06 尼尼正式圖（探頭圖只有頭） */
 #flight-game .cgf-cheer{font-weight:900;color:#ffe29a}
 #flight-game [hidden]{display:none!important}
 `;

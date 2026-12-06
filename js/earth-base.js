@@ -11,7 +11,7 @@
     var toast = A.toast, h = A.h, talkSeq = A.talkSeq;
     var N = 'images/fire/npc/';
     var IG = { who: '伊格尼', img: N + 'igni_calm2.webp' }, IG_SAD = { who: '伊格尼', img: N + 'igni_sorry2.webp' }, IG_HUH = { who: '伊格尼', img: N + 'igni_annoyed.webp' };
-    var NI = { who: '尼尼', img: 'images/earth/academy/nini_temp.svg' }, NAR = { who: '', img: '' };
+    var NINI = 'images/earth/npc/nini_', NI = { who: '尼尼', img: NINI + 'happy.webp' }, NI_C = { who: '尼尼', img: NINI + 'confused.webp' }, NI_N = { who: '尼尼', img: NINI + 'nervous.webp' }, NAR = { who: '', img: '' };
     function me(child) { return { who: child ? child.name : '我', img: child && A.kidImg ? A.kidImg(child) : '', me: true }; }
     function L(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
 
@@ -279,7 +279,7 @@
         step('基地完成！');
         tip('🎉 火星前進基地完成！');
         return talkSeq([L(IG, '火島、火島，這裡是伊格尼！'), L(IG, '我們已經成功抵達火星，並建立前進基地！'), L(NAR, '（通訊設備傳出沙沙聲……沒有收到回應）'), L(IG_HUH, '奇怪，難道是訊號太遠了嗎？')]).then(function () {
-          var pk = document.createElement('div'); pk.className = 'eb-peek'; pk.innerHTML = '<img src="' + h(NI.img) + '" alt="岩石後面探出一顆小腦袋">';
+          var pk = document.createElement('div'); pk.className = 'eb-peek'; pk.innerHTML = '<img src="' + h(NINI + 'peek.webp') + '" alt="岩石後面探出一顆小腦袋">';
           stage.appendChild(pk);
           tip('咦？遠處的岩石後面……');
           return new Promise(function (r) { setTimeout(r, 1400); });
@@ -290,16 +290,16 @@
       // 第二章「原來這裡是土島」（分鏡 3-1 第 4～29 句；家長 12-06：基地後直接演完）
       function chapter2(child) {
         var M = me(child);
-        return talkSeq([L(IG, '這可是史上最偉大的科學發現之一啊！'), L(NI, '你們在做什麼呀？'), L(IG, '居然還會說話！！！'), L(IG, '火星上竟然存在智慧生命！而且我們還能互相溝通！'),
-          L(NI, '火星？什麼火星？'), L(IG, '你好！我是來自火島的發明家伊格尼！'), L(IG, '我們搭乘火箭來到火星，進行科學探索！'),
-          L(NI, '可是……這裡是土島耶。我叫尼尼，就住在附近呀！', { onShow: function () { el.classList.add('freeze'); } }),
+        return talkSeq([L(IG, '這可是史上最偉大的科學發現之一啊！'), L(NI_C, '你們在做什麼呀？'), L(IG, '居然還會說話！！！'), L(IG, '火星上竟然存在智慧生命！而且我們還能互相溝通！'),
+          L(NI_C, '火星？什麼火星？'), L(IG, '你好！我是來自火島的發明家伊格尼！'), L(IG, '我們搭乘火箭來到火星，進行科學探索！'),
+          L(NI_C, '可是……這裡是土島耶。我叫尼尼，就住在附近呀！', { onShow: function () { el.classList.add('freeze'); } }),
           L(IG_HUH, '……'), L(IG_HUH, '土……土島？', { onShow: function () { el.classList.remove('freeze'); } }), L(NI, '對啊！'),
           L(IG_HUH, '怎麼會這樣？！我的星際導航系統到底是哪裡出了問題？！'), L(IG_SAD, '唉……我還以為自己是第一個發現火星生物的發明家呢……'),
           L(NI, '雖然這裡不是火星，不過還是歡迎你們來到土島！'), L(IG, '看來我的火箭還需要改良！沒關係，科學研究本來就需要不斷嘗試！'),
           L(NAR, '（伊格尼口袋裡的石門碎片，忽然亮了起來）'), L(IG, '是奧提斯爺爺給的碎片！它要帶我回火島！'),
           L(IG, '我要回去好好研究導航系統！下一次，我一定要成功抵達真正的火星！'), L(M, '我的碎片……怎麼沒有亮？'), L(IG, '奧提斯爺爺說過，碎片會在需要的時候發光。'),
           L(IG, '基地就留給土島的朋友用吧！'), L(IG, '冒險者，既然都來到土島了，你就先在這裡好好探索吧！'), L(NAR, '（伊格尼走進光門，回火島去了）'),
-          L(NI, '對了，我正要去飛行學院參加飛行訓練。'), L(NI, '我一直很想學開飛機，可是我常常分心……'), L(NI, '我有點擔心自己沒辦法通過飛行訓練。'),
+          L(NI, '對了，我正要去飛行學院參加飛行訓練。'), L(NI_N, '我一直很想學開飛機，可是我常常分心……'), L(NI_N, '我有點擔心自己沒辦法通過飛行訓練。'),
           L(M, '飛行學院？聽起來好好玩！我陪你一起去！'), L(NI, '真的嗎？太好了！')]);
       }
 
