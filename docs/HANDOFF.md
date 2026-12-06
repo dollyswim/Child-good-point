@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-06｜App 版本 `2026.12.06-363`｜Service Worker 快取 `cgp-shell-v373`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
+> 最後更新：2026-12-06｜App 版本 `2026.12.06-364`｜Service Worker 快取 `cgp-shell-v374`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；土島規劃中（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡草稿 `docs/earth/EARTH_STORYBOARD_DRAFT.md` 待審）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v373`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-363`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v374`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.06-364`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 203 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,12 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-06：前進基地設備正式圖、伊格尼震驚／僵住、小莉表情圖（版本 2026.12.06-364）
+- 家長交件 14 張（原稿 `art_inbox/earth/base/`、`art_inbox/earth/xiaoli/`、`art_inbox/fire/`），只去除和外框相連的白底；太陽能板支架下方與電線圈中間被包住的白縫逐區去掉。
+- `images/earth/base/base_{habitat,habitat_folded,solar,solar_folded,battery,antenna,water,food,cargo}.webp`（400px，不放 SHELL）：物資艙裡是收合圖，生活艙、太陽能板放好後換成展開圖（縮放彈出動畫）；虛線圈裡的灰色影子改用設備圖；物資艙列表頭放物資艙圖。生活艙第一版（附碟形天線、太陽能板）不用，原稿留 `_v1`。
+- 伊格尼 `images/fire/npc/igni_{shock,freeze}.webp`：看到尼尼「天啊」「居然還會說話」用震驚、「土……土島？」用僵住。
+- 小莉 `images/earth/npc/xiaoli_{talk,smile,cook}.webp`（設定圖 `art_inbox/earth/xiaoli_sheet_v1.jpg` 定案）：先放著，土島餐廳做的時候接上。
 
 ### 2026-12-06：前進基地正式背景（版本 2026.12.06-363）
 - 家長交件白天／夜晚背景（原稿 `art_inbox/earth/base/`）→ `images/earth/base/base_ground{,_night}.webp`（1080×1447，不放 SHELL）。

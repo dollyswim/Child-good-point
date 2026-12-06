@@ -1250,6 +1250,8 @@ async function main() {
     await q.mouse.move(it.x + it.width / 2, it.y + it.height / 2); await q.mouse.down();
     await q.mouse.move(sl.x + sl.width / 2, sl.y + sl.height / 2, { steps: 8 }); await q.mouse.up();
     assert.equal(await q.locator('#earth-base [data-slot=habitat].done').count(), 1, '拖到正確位置吸附');
+    assert.match(await q.getAttribute('#earth-base [data-item=solar] img', 'src'), /solar_folded\.webp/, '物資艙裡是收合圖');
+    await q.waitForSelector('#earth-base [data-slot=habitat] img[src$="base_habitat.webp"]');   // 放好後收合 → 展開
     await q.click('#earth-base [data-item=battery]'); await q.click('#earth-base [data-slot=food]', { force: true });
     assert.match(await tip(), /不是儲能電池的位置/);
     assert.equal(await q.locator('#earth-base [data-slot=food].done').count(), 0, '放錯不吸附');

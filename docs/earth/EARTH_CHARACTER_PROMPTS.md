@@ -71,3 +71,19 @@ Use the attached fennec fox character design sheet as the exact character refere
 | `nini_nervous.webp` | `nervous and worried, ears drooping back, both paws holding the end of the teal scarf, biting lip, eyes looking down` |
 
 ### 2026-12-06 尼尼 5 張表情圖：✅ 全部通過，已去背放進 App（`images/earth/npc/`）
+
+### 2026-12-06 小莉設定圖 v1（`art_inbox/earth/xiaoli_sheet_v1.jpg`）：✅ 定案
+- 奶油沙色毛（尼尼是紅棕色，好分辨）、廚師帽、綠圍裙紅蘿蔔、木湯匙（提示詞寫湯杓，差別不大照用）。
+
+## 小莉正式表情圖提示詞（3 張，全身、白底）
+共用前綴（附上設定圖）：
+```
+Use the attached fennec fox chef character design sheet as the exact character reference: same face, cream-and-sand fur, huge pink-lined ears, white puffy chef hat, light pink long-sleeve shirt, sage green apron with an orange carrot, light pants, long fluffy tail with pale tip, clay-toy 3D style. She is an older big-sister fox, a bit taller with slightly longer legs than a small child fox. Single character, full body from ears to feet, centered, whole tail visible, arms slightly away from body with clear gaps, plain white background, no text, no letters.
+```
+| 檔名 | 加在後面 |
+|---|---|
+| `xiaoli_talk.webp` | `talking warmly with mouth open, one paw raised palm-up as if explaining, the other paw holding the wooden spoon at her side, friendly eyebrows, ears up` |
+| `xiaoli_smile.webp` | `big happy smile with eyes closed in happy crescents, both paws clasped together in front of the apron, head tilted slightly, tail swishing to one side` |
+| `xiaoli_cook.webp` | `cooking: standing behind a small round soup pot on a little camp stove, stirring with the wooden spoon, carrot slices and green leaves visible in the orange vegetable soup, gentle steam, focused happy expression, the whole pot fully inside the frame` |
+
+### 2026-12-06 小莉 3 張表情圖：✅ 全部通過，已去背（`images/earth/npc/`），土島餐廳做的時候接上

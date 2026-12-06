@@ -1,7 +1,7 @@
 /* 親子集點 — 土島第一章：火星前進基地 V0.1 精簡版（2026-12-06 家長規格）
  * 流程：開場 → 階段一 6 項設備拖到指定位置（放對吸附、放錯彈回）→ 階段二 3 組電力連線（電力流動、生活艙亮燈）
  *       → 階段三 日夜供電測試（白天充電、晚上放電、燈還亮著）→ 結尾呼叫火島、尼尼探頭 → 第二章「原來這裡是土島」（家長 12-06：基地後直接演完）。
- * 不設生命值、倒數；不做電力數值模擬。正式圖到貨前用程式畫的暫代圖（ART 裡換成圖片路徑即可）。
+ * 不設生命值、倒數；不做電力數值模擬。設備、物資艙、伊格尼震驚／僵住都是家長 12-06 交件的正式圖（生活艙、太陽能板放好時從收合換成展開）。
  * 先做成試玩 #base-test（不寫存檔）；土島地圖（第 0 批）做好後接到第 0 格，完成 ⭐3，基地永久留在地圖上。
  * app.js 呼叫 CGPEarthBase(A) 時把共用工具傳進來（A）。 */
 (function () {
@@ -11,27 +11,26 @@
     var toast = A.toast, h = A.h, talkSeq = A.talkSeq;
     var N = 'images/fire/npc/';
     var IG = { who: '伊格尼', img: N + 'igni_calm2.webp' }, IG_SAD = { who: '伊格尼', img: N + 'igni_sorry2.webp' }, IG_HUH = { who: '伊格尼', img: N + 'igni_annoyed.webp' };
+    var IG_SHOCK = { who: '伊格尼', img: N + 'igni_shock.webp' }, IG_FREEZE = { who: '伊格尼', img: N + 'igni_freeze.webp' };
     var NINI = 'images/earth/npc/nini_', NI = { who: '尼尼', img: NINI + 'happy.webp' }, NI_C = { who: '尼尼', img: NINI + 'confused.webp' }, NI_N = { who: '尼尼', img: NINI + 'nervous.webp' }, NAR = { who: '', img: '' };
     function me(child) { return { who: child ? child.name : '我', img: child && A.kidImg ? A.kidImg(child) : '', me: true }; }
     function L(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
 
-    /** 6 項設備：x、y＝指定位置（場景百分比）；say＝放好時伊格尼說的話；img＝正式圖（到貨後填） */
+    /** 6 項設備：x、y＝指定位置（場景百分比）；say＝放好時伊格尼說的話；img＝正式圖；fold＝收合圖（在物資艙裡、放好後換成 img 展開） */
+    var B = 'images/earth/base/base_';
     var ITEMS = [
-      { id: 'habitat', name: '生活艙', icon: '🛖', x: 58, y: 47, say: '生活艙展開了！累了可以進去休息。' },
-      { id: 'solar', name: '太陽能板', icon: '', x: 38, y: 30, say: '太陽能板打開了，它會把陽光變成電！' },
-      { id: 'battery', name: '儲能電池', icon: '🔋', x: 30, y: 63, say: '儲能電池可以把電存起來。' },
-      { id: 'antenna', name: '通訊天線', icon: '📡', x: 82, y: 61, say: '有了天線，就可以聯絡火島！' },
-      { id: 'water', name: '儲水槽', icon: '🛢️', x: 77, y: 33, say: '儲水槽放好了，水一滴都不能浪費。' },
-      { id: 'food', name: '食物儲藏箱', icon: '📦', x: 55, y: 83, say: '食物放進箱子，才不會被風沙弄髒。' }
+      { id: 'habitat', name: '生活艙', x: 58, y: 47, img: B + 'habitat.webp', fold: B + 'habitat_folded.webp', say: '生活艙展開了！累了可以進去休息。' },
+      { id: 'solar', name: '太陽能板', x: 38, y: 30, img: B + 'solar.webp', fold: B + 'solar_folded.webp', say: '太陽能板打開了，它會把陽光變成電！' },
+      { id: 'battery', name: '儲能電池', x: 30, y: 63, img: B + 'battery.webp', say: '儲能電池可以把電存起來。' },
+      { id: 'antenna', name: '通訊天線', x: 82, y: 61, img: B + 'antenna.webp', say: '有了天線，就可以聯絡火島！' },
+      { id: 'water', name: '儲水槽', x: 77, y: 33, img: B + 'water.webp', say: '儲水槽放好了，水一滴都不能浪費。' },
+      { id: 'food', name: '食物儲藏箱', x: 55, y: 83, img: B + 'food.webp', say: '食物放進箱子，才不會被風沙弄髒。' }
     ];
     var WIRES = [['solar', 'battery'], ['battery', 'habitat'], ['battery', 'antenna']];
     var WIRE_TIP = { 'solar-battery': '太陽能板 → 儲能電池', 'battery-habitat': '儲能電池 → 生活艙', 'battery-antenna': '儲能電池 → 通訊天線' };
     function byId(id) { return ITEMS.filter(function (it) { return it.id === id; })[0]; }
-    function art(it) {
-      if (it.img) return '<img src="' + h(it.img) + '" alt="" draggable="false">';
-      if (it.id === 'solar') return '<i class="eb-solar" aria-hidden="true"></i>';
-      return '<span aria-hidden="true">' + it.icon + '</span>';
-    }
+    /** 設備圖；open＝已放好（收合的設備換成展開圖） */
+    function art(it, open) { return '<img src="' + h(open || !it.fold ? it.img : it.fold) + '" alt="" draggable="false">'; }
 
     var CSS = [
       '#earth-base{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#3b2418;color:#4a2d1c;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}',
@@ -49,11 +48,13 @@
       '#earth-base svg.eb-wires line.drag{stroke:#fff;stroke-dasharray:1.5 1.5}',
       '#earth-base.night svg.eb-wires line.solar{stroke:#3a3a3a;animation:none}',
       '#earth-base .eb-slot{position:absolute;width:19%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px dashed #ffe9cfaa;border-radius:50%;background:#00000014;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:3;padding:0;font:inherit;color:#fff3df}',
-      '#earth-base .eb-slot .ghost{font-size:30px;opacity:.35;filter:grayscale(1)}',
+      '#earth-base .eb-slot .ghost{display:block;width:78%;opacity:.35;filter:grayscale(1) brightness(1.6)}',
+      '#earth-base .eb-slot .ghost img,#earth-base .eb-item img,.eb-float img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}',
       '#earth-base .eb-slot small{font-size:10px;line-height:1.1;text-shadow:0 1px 2px #0008}',
       '#earth-base .eb-slot.hot{border-color:#ffd23f;background:#ffd23f33}',
       '#earth-base .eb-slot.done{border:none;background:none}',
-      '#earth-base .eb-slot.done .ghost{opacity:1;filter:none;font-size:40px;animation:ebPop .45s ease-out}',
+      '#earth-base .eb-slot.done .ghost{width:128%;opacity:1;filter:drop-shadow(0 4px 3px #0005);animation:ebPop .45s ease-out}',
+      '#earth-base .eb-slot.done .ghost img.open{animation:ebOpen .6s ease-out}',
       '#earth-base .eb-slot.done small{display:none}',
       '#earth-base .eb-slot.pick{outline:4px solid #ffd23f;outline-offset:2px;border-radius:50%}',
       '#earth-base .eb-slot.lit .ghost{filter:drop-shadow(0 0 10px #ffe46b) drop-shadow(0 0 4px #fff6b0)}',
@@ -62,27 +63,27 @@
       '#earth-base.power .eb-slot[data-slot=battery] .bar{display:block}',
       '#earth-base.charging .eb-slot[data-slot=battery] .bar i{animation:ebCharge 2.4s linear infinite}',
       '#earth-base.discharging .eb-slot[data-slot=battery] .bar i{animation:ebCharge 2.4s linear infinite reverse;background:#ffb44a}',
-      '#earth-base .eb-solar{display:inline-block;width:42px;height:28px;border-radius:4px;border:2px solid #d8e6ef;background:linear-gradient(90deg,transparent 31%,#d8e6ef 31% 35%,transparent 35% 64%,#d8e6ef 64% 68%,transparent 68%),linear-gradient(transparent 46%,#d8e6ef 46% 54%,transparent 54%),#2d5fa8;transform:perspective(60px) rotateX(28deg)}',
-      '#earth-base .eb-slot .ghost .eb-solar{transform:perspective(60px) rotateX(70deg) scaleY(.5)}',
-      '#earth-base .eb-slot.done .ghost .eb-solar{transform:perspective(60px) rotateX(28deg);transition:transform .7s}',
-      '#earth-base.night .eb-slot[data-slot=solar] .eb-solar{filter:brightness(.45)}',
+      '#earth-base.night .eb-slot[data-slot=solar] .ghost{filter:brightness(.45)}',
       '#earth-base.night .eb-slot:not(.lit) .ghost{filter:brightness(.5)}',
       '#earth-base .eb-tip{margin:6px 10px 0;padding:8px 12px;border-radius:14px;background:#fff8ec;min-height:42px;font-size:16px;line-height:1.35}',
       '#earth-base .eb-tip.warn{background:#ffe2d6;color:#9a3a22}',
       '#earth-base .eb-tray{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:8px;border-radius:16px;background:#6d6f78;box-shadow:inset 0 3px 0 #ffffff33}',
-      '#earth-base .eb-tray p{grid-column:1/-1;margin:0;color:#f2f2f2;font-size:13px}',
-      '#earth-base .eb-item{height:66px;border:none;border-radius:12px;background:#9aa0ab;font:inherit;font-size:30px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;touch-action:none}',
+      '#earth-base .eb-tray p{grid-column:1/-1;margin:0;color:#f2f2f2;font-size:13px;display:flex;align-items:center;gap:8px}',
+      '#earth-base .eb-tray p img{width:44px;height:40px;object-fit:contain;flex:none}',
+      '#earth-base .eb-item{height:66px;border:none;border-radius:12px;background:#9aa0ab;font:inherit;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;touch-action:none;min-width:0}',
+      '#earth-base .eb-item img{height:44px}',
       '#earth-base .eb-item small{font-size:10px;line-height:1.1}',
       '#earth-base .eb-item.pick{outline:4px solid #ffd23f}',
       '#earth-base .eb-item.used{visibility:hidden}',
       '#earth-base .eb-acts{display:flex;gap:8px;justify-content:center;margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 12px)}',
       '#earth-base .eb-acts .btn{min-width:150px}',
-      '.eb-float{position:fixed;z-index:61;pointer-events:none;font-size:40px;transform:translate(-50%,-80%);filter:drop-shadow(0 4px 4px #0006)}',
+      '.eb-float{position:fixed;z-index:61;pointer-events:none;width:72px;height:72px;transform:translate(-50%,-80%);filter:drop-shadow(0 4px 4px #0006)}',
       '#earth-base.freeze .eb-stage{filter:grayscale(.8)}',
       '#earth-base .eb-peek{position:absolute;left:57.8%;bottom:89.6%;width:15%;z-index:2;transform-origin:50% 100%;animation:ebPeekIn .8s ease-out,ebPeek 1.4s .8s ease-in-out infinite alternate}',   /* 爪子扒在大圓石頂上 */
       '#earth-base .eb-peek img{width:100%}',
       '@keyframes ebFlow{to{stroke-dashoffset:-4}}',
       '@keyframes ebPop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}',
+      '@keyframes ebOpen{0%{transform:scaleY(.55) scaleX(1.1);opacity:.4}60%{transform:scaleY(1.1)}100%{transform:none;opacity:1}}',
       '@keyframes ebCharge{0%{width:10%}100%{width:95%}}',
       '@keyframes ebPeekIn{from{opacity:0;transform:translateY(25%) scaleY(.6)}to{opacity:1;transform:none}}@keyframes ebPeek{from{transform:rotate(6deg)}to{transform:rotate(-6deg)}}',
       '#base-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -114,7 +115,7 @@
       function stageBuild() {
         return new Promise(function (resolve) {
           var placed = {}, pick = null;
-          bottom.innerHTML = '<div class="eb-tray"><p>🚀 火箭物資艙：把設備拖到地上的虛線圈（也可以點設備、再點位置）</p>' +
+          bottom.innerHTML = '<div class="eb-tray"><p><img src="' + B + 'cargo.webp" alt="">火箭物資艙打開了：把設備拖到地上的虛線圈（也可以點設備、再點位置）</p>' +
             ITEMS.map(function (it) { return '<button type="button" class="eb-item" data-item="' + it.id + '">' + art(it) + '<small>' + it.name + '</small></button>'; }).join('') + '</div>';
           tip('把 6 項設備從物資艙搬到地上的虛線圈！');
           function setPick(id) {
@@ -130,6 +131,7 @@
               return;
             }
             placed[id] = true; target.classList.add('done');
+            if (it.fold) setTimeout(function () { var g = target.querySelector('.ghost'); g.innerHTML = art(it, true); g.firstChild.classList.add('open'); }, 380);   // 收合 → 展開
             el.querySelector('[data-item="' + id + '"]').classList.add('used');
             setPick(null);
             var n = Object.keys(placed).length;
@@ -277,16 +279,16 @@
           tip('咦？遠處的岩石後面……');
           return new Promise(function (r) { setTimeout(r, 1400); });
         }).then(function () {
-          return talkSeq([L(IG, '天啊！！！'), L(IG, '你看到了嗎？！那裡有生物！'), L(IG, '我們竟然發現了火星生物！')]);
+          return talkSeq([L(IG_SHOCK, '天啊！！！'), L(IG_SHOCK, '你看到了嗎？！那裡有生物！'), L(IG, '我們竟然發現了火星生物！')]);
         });
       }
       // 第二章「原來這裡是土島」（分鏡 3-1 第 4～29 句；家長 12-06：基地後直接演完）
       function chapter2(child) {
         var M = me(child);
-        return talkSeq([L(IG, '這可是史上最偉大的科學發現之一啊！'), L(NI_C, '你們在做什麼呀？'), L(IG, '居然還會說話！！！'), L(IG, '火星上竟然存在智慧生命！而且我們還能互相溝通！'),
+        return talkSeq([L(IG, '這可是史上最偉大的科學發現之一啊！'), L(NI_C, '你們在做什麼呀？'), L(IG_SHOCK, '居然還會說話！！！'), L(IG, '火星上竟然存在智慧生命！而且我們還能互相溝通！'),
           L(NI_C, '火星？什麼火星？'), L(IG, '你好！我是來自火島的發明家伊格尼！'), L(IG, '我們搭乘火箭來到火星，進行科學探索！'),
           L(NI_C, '可是……這裡是土島耶。我叫尼尼，就住在附近呀！', { onShow: function () { el.classList.add('freeze'); } }),
-          L(IG_HUH, '……'), L(IG_HUH, '土……土島？', { onShow: function () { el.classList.remove('freeze'); } }), L(NI, '對啊！'),
+          L(IG_FREEZE, '……'), L(IG_FREEZE, '土……土島？', { onShow: function () { el.classList.remove('freeze'); } }), L(NI, '對啊！'),
           L(IG_HUH, '怎麼會這樣？！我的星際導航系統到底是哪裡出了問題？！'), L(IG_SAD, '唉……我還以為自己是第一個發現火星生物的發明家呢……'),
           L(NI, '雖然這裡不是火星，不過還是歡迎你們來到土島！'), L(IG, '看來我的火箭還需要改良！沒關係，科學研究本來就需要不斷嘗試！'),
           L(NAR, '（伊格尼口袋裡的石門碎片，忽然亮了起來）'), L(IG, '是奧提斯爺爺給的碎片！它要帶我回火島！'),
@@ -308,7 +310,7 @@
       return new Promise(function (resolve) {
         var el = document.createElement('div');
         el.id = 'base-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '火星前進基地試玩');
-        el.innerHTML = '<div class="card"><h2>🏗️ 火星前進基地（試玩）</h2><p>不會存檔、不給星星。土島地圖做好後接到第 0 格（完成 ⭐3）。設備、尼尼都是暫代圖。</p>' +
+        el.innerHTML = '<div class="card"><h2>🏗️ 火星前進基地（試玩）</h2><p>不會存檔、不給星星。土島地圖做好後接到第 0 格（完成 ⭐3）。設備、尼尼、伊格尼都是正式圖。</p>' +
           '<button type="button" class="btn" data-part="full">🚀 完整版：基地＋第二章「原來這裡是土島」</button>' +
           '<button type="button" class="btn" data-part="base">🏗️ 只玩基地（到尼尼探頭）</button>' +
           '<button type="button" class="btn primary" data-part="exit" style="text-align:center">離開</button></div>';
