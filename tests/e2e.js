@@ -35,12 +35,13 @@ async function main() {
   // 其他流程測試：成就改用文字提示（不跳星光成就劇場，避免擋住後續點擊）；劇場另有專門測試（theater: true）
   const _newContext = browser.newContext.bind(browser);
   browser.newContext = async (opts = {}) => {
-    const { theater, story, goldGame, onboard, wood, water, ...rest } = opts;
+    const { theater, story, goldGame, onboard, wood, water, fire, ...rest } = opts;
     const c = await _newContext(rest);
     if (!theater) await c.addInitScript(() => { window.__cgpNoTheater = true; });
     if (!story) await c.addInitScript(() => { window.__cgpNoStory = true; });   // 金島劇情另有專門測試（story: true）
     if (!wood) await c.addInitScript(() => { window.__cgpWoodClosed = true; });   // 舊流程以「只有金島」為前提；木島另有專門測試（wood: true）
     if (!water) await c.addInitScript(() => { window.__cgpWaterClosed = true; });   // 2026-11-19 水島正式開放；舊流程以「木島通關回金島」為前提，水島另有專門測試（water: true）
+    if (water && !fire) await c.addInitScript(() => { window.__cgpFireClosed = true; });   // 2026-12-06 火島正式開放；水島舊流程以「水島通關回金島」為前提，火島另有專門測試（fire: true）
     if (!onboard) await c.addInitScript(() => { window.__cgpNoOnboard = true; window.__cgpNoStarter = true; });   // 新手禮也另有專門測試   // 新手導覽、新手任務另有專門測試（onboard: true）
     // 金島小遊戲（木島上線前各 1/2 機率）：其他流程固定抓住星星；落葉找松果另有專門測試（goldGame: 'leaf'）
     await c.addInitScript((g) => { window.__cgpGoldGame = g; }, goldGame || 'stars');
@@ -1235,7 +1236,7 @@ async function main() {
 
   // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------
   {
-    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
@@ -1282,7 +1283,7 @@ async function main() {
 
   // ---------- 2026-12-02 家長回報：水島結局演完直接划船去火島（不回水島第 100 格）；第 100 格小白鯨不能載出水島 ----------
   {
-    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
@@ -1315,7 +1316,7 @@ async function main() {
 
   // ---------- 2026-11-28 火島骨架（預覽）：場景地圖、熔岩危險格先跳視窗再後退；沒開預覽時不會出現 ----------
   {
-    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true });
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
@@ -1343,7 +1344,7 @@ async function main() {
 
   // ---------- 2026-11-29 火島第 1、2 批劇情：洛洛登場、沿路短句、第 5 格奧提斯（經過就觸發）、第 30 格找黑塊（走到就停） ----------
   {
-    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true, fire: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
@@ -1452,7 +1453,7 @@ async function main() {
 
   // ---------- 2026-11-30 火島第 3 批：沿路短句、第 55 格岩石巨怪四幕（偷看村莊、黑塊比一比、選怎麼問、取名）、咚咚的朋友 ----------
   {
-    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true, fire: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
@@ -1536,7 +1537,7 @@ async function main() {
 
   // ---------- 2026-12-01 火島第 4 批＋第 1 天：沿路短句、第 80 格（黑塊放進缺口、情緒溫度計、深呼吸、倒數）、A 飛行夾爪 8 塊、B 緊急停機、劇情日 ----------
   {
-    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true, fire: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
@@ -1669,7 +1670,7 @@ async function main() {
 
   // ---------- 2026-12-03 火島第 5 批：第 80 格第 2 天（快車→廣場道歉、遙控器→冷卻故障、監控螢幕→奧提斯和祖傳石門）、第 3 天（石門點格子→道歉→安全檢查）、無人機遙控器、無人機載我 ----------
   {
-    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true, fire: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpStoryTunnel = { result: 'arrive', stars: 6 }; window.__cgpDroneSecs = 4; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
@@ -1804,7 +1805,7 @@ async function main() {
 
   // ---------- 2026-12-04 火島第 6 批：第 90 格火箭搶修隊（深呼吸、7 回合選人、感測器配對）、第 100 格安全發射（石門碎片、GO／NO GO、保護蓋＋長按、倒數、升空、待續、通關） ----------
   {
-    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true, fire: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpLaunchFast = true; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
@@ -1928,7 +1929,7 @@ async function main() {
 
   // ---------- 2026-12-01 家長回報：火島走到地圖最後幾格時，先在這張地圖說完沿路短句，再換下一張 ----------
   {
-    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true, fire: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));

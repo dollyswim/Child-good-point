@@ -3816,9 +3816,9 @@ test('神祕寶箱跟著孩子換島（2026-11-28）：舊島還沒撿的寶箱�
   assert.ok(list.every(c => c.island === 'wood' && c.n >= 12 && c.tileId === tiles[c.n].id), '放在現在這座島前方還沒走到的格子');
 });
 
-test('火島骨架（2026-11-28）：預設不開放；預覽時 101 格、4 個場景、格子類型與熔岩危險格（防護罩擋住／沒有就後退 2 格）', () => {
-  assert.equal(G.FIRE_OPEN, false, '還沒開放給孩子');
-  assert.ok(!G.BOARDS.fire, '沒有預覽旗標時不會出現火島');
+test('火島骨架（2026-11-28；2026-12-06 正式開放）：測試裡水島關掉時火島也不出現； 101 格、4 個場景、格子類型與熔岩危險格（防護罩擋住／沒有就後退 2 格）', () => {
+  assert.equal(G.FIRE_OPEN, true, '2026-12-06 正式開放');
+  assert.ok(!G.BOARDS.fire, '水島關掉（__cgpWaterClosed）時不會出現火島');
   const fb = G.buildFire();
   assert.equal(fb.tiles.length, 101);
   assert.deepEqual(fb.regions.map(r => [r.id, r.from, r.to]), [['fire-01', 0, 20], ['fire-02', 21, 40], ['fire-03', 41, 65], ['fire-04', 66, 100]]);

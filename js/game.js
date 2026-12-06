@@ -309,10 +309,10 @@
   if (waterOn) BOARDS.water = buildWater();
   /**
    * 火島（2026-11-28 第 0 批骨架；計畫 docs/fire/FIRE_ISLAND_PLAN.md）：比照水島 4 張場景。
-   * FIRE_OPEN＝false：還沒開放給孩子；預覽用 window.__cgpFireOpen 或這台裝置 localStorage「cgp-fire-trial」＝1。
+   * FIRE_OPEN＝true：2026-12-06 家長實機驗收後正式開放（之前是 false，只能用 window.__cgpFireOpen 或 localStorage「cgp-fire-trial」＝1 預覽）。
    * S1～S4 都是正式圖與正式座標（2026-11-30 S3、S4 換上）。
    */
-  var FIRE_OPEN = false;
+  var FIRE_OPEN = true;
   var fireTrial = false;
   try { fireTrial = !FIRE_OPEN && !!(root.localStorage && root.localStorage.getItem('cgp-fire-trial') === '1'); } catch (e) { fireTrial = false; }
   var fireOn = !!FIRE_DATA && waterOn && (FIRE_OPEN || !!flagRoot.__cgpFireOpen || fireTrial) && !flagRoot.__cgpFireClosed;
