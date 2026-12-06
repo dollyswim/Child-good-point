@@ -1233,6 +1233,57 @@ async function main() {
     await c.close();
     console.log('✔ 土島飛行學院（第 6 批）試玩：訓練一保養六步（拿錯工具彈回、用完放回影子、尼尼分心看清單、扳手歸位、最終檢查不能跳過）、學員證典禮、訓練二專注飛行（不選模式、尼尼分心）、中途離開不算完成、不寫存檔');
   }
+  // ---------- 2026-12-06 土島第一章「火星前進基地」精簡版試玩（#base-test）：拖放 6 項設備（放錯彈回）、3 組電力連線（接錯提示）、日夜切換、尼尼探頭、第二章；不寫存檔 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block' });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
+    await q.goto(url + '#base-test');
+    await q.click('#base-menu [data-part=full]');
+    const next = async () => { await q.waitForSelector('#water-talk [data-talk]'); await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(40); };
+    const tip = () => q.textContent('#earth-base [data-a=tip]');
+    for (let i = 0; i < 3; i++) await next();
+    // 階段一：真的用手指拖一次；放錯會彈回
+    const it = await q.locator('#earth-base [data-item=habitat]').boundingBox(), sl = await q.locator('#earth-base [data-slot=habitat]').boundingBox();
+    await q.mouse.move(it.x + it.width / 2, it.y + it.height / 2); await q.mouse.down();
+    await q.mouse.move(sl.x + sl.width / 2, sl.y + sl.height / 2, { steps: 8 }); await q.mouse.up();
+    assert.equal(await q.locator('#earth-base [data-slot=habitat].done').count(), 1, '拖到正確位置吸附');
+    await q.click('#earth-base [data-item=battery]'); await q.click('#earth-base [data-slot=food]', { force: true });
+    assert.match(await tip(), /不是儲能電池的位置/);
+    assert.equal(await q.locator('#earth-base [data-slot=food].done').count(), 0, '放錯不吸附');
+    for (const id of ['battery', 'solar', 'antenna', 'water', 'food']) { await q.click(`#earth-base [data-item=${id}]`); await q.click(`#earth-base [data-slot=${id}]`, { force: true }); }
+    await q.waitForFunction(() => !document.querySelector('#earth-base .eb-tray'));
+    // 階段二：接錯提示；拖一條、點兩條
+    await q.click('#earth-base [data-slot=solar]'); await q.click('#earth-base [data-slot=food]');
+    assert.match(await tip(), /不用接在一起/);
+    const s1 = await q.locator('#earth-base [data-slot=solar]').boundingBox(), s2 = await q.locator('#earth-base [data-slot=battery]').boundingBox();
+    await q.mouse.move(s1.x + s1.width / 2, s1.y + s1.height / 2); await q.mouse.down();
+    await q.mouse.move(s2.x + s2.width / 2, s2.y + s2.height / 2, { steps: 8 }); await q.mouse.up();
+    await q.click('#earth-base [data-slot=battery]'); await q.click('#earth-base [data-slot=habitat]');
+    await q.click('#earth-base [data-slot=antenna]'); await q.click('#earth-base [data-slot=battery]');
+    assert.equal(await q.locator('#earth-base svg line.flow').count(), 3, '3 條電線都有電流');
+    assert.equal(await q.locator('#earth-base [data-slot=habitat].lit').count(), 1, '生活艙亮燈');
+    await next(); await next();   // 電池說明、晚上怎麼辦
+    // 階段三：晚上電池放電、燈還亮；切回白天完成
+    await q.click('#earth-base [data-a=dn]');
+    assert.equal(await q.evaluate(() => { const e = document.getElementById('earth-base'); return e.classList.contains('night') && e.classList.contains('discharging'); }), true, '晚上電池放電');
+    assert.equal(await q.locator('#earth-base [data-slot=habitat].lit').count(), 1, '晚上生活艙還亮著');
+    await q.click('#earth-base [data-a=dn]');
+    for (let i = 0; i < 5; i++) await next();   // 白天儲存的電、呼叫火島 4 句
+    await q.waitForSelector('#earth-base .eb-peek');
+    await q.waitForSelector('#water-talk .we-line');
+    assert.match(await q.textContent('#water-talk .we-line'), /天啊/);
+    while (await q.$('#earth-base')) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(40); }
+    await q.waitForSelector('#base-menu:not([hidden])');
+    assert.match(await q.locator('body').innerText(), /前進基地完成/);
+    await q.click('#base-menu [data-part=exit]');
+    await q.waitForFunction(() => !document.getElementById('base-menu'));
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
+    await c.close();
+    console.log('✔ 土島火星前進基地試玩：拖放 6 項設備（放錯不吸附）、3 組電力連線（接錯提示、電流、亮燈）、日夜切換（晚上放電燈還亮）、呼叫火島、尼尼探頭、第二章演完、不寫存檔');
+  }
 
   // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------
   {
