@@ -2948,6 +2948,12 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fv-cmp.paired .fv-stone { left: 68%; width: 34%; }
 .fv-say { margin: 0; min-height: 1.4em; text-align: center; color: #fff6dd; font-weight: 800; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
 .fire-dongdong { cursor: default; }
+/* 2026-12-06 家長：比較圖移到場景下方中間的暗色區 */
+.fv-mid { position: relative; width: 100%; height: min(50vw, 220px); flex: none; }
+.fv-mid:empty { display: none; }
+.fv-mid .fv-cmp { background: transparent; }
+.fv-mid .fv-pair { gap: 4%; animation: port-in .3s ease-out; }
+.fv-mid .fv-pair img { width: 40%; max-height: 100%; object-fit: contain; border-radius: 12px; background: rgba(255, 248, 234, .92); padding: 4px; box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { .fv-giant.bump, .fv-spot, .fv-inset, .fire-village.shake .fv-box { animation: none; } }
 .fv-inset.center { left: 50%; top: 50%; bottom: auto; width: 62%; aspect-ratio: 2 / 1; transform: translate(-50%, -50%); z-index: 2; }   /* 第四幕：石頭和黑塊比較圖放畫面中央 */
 /* 火島第 80 格第 1 天：伊格尼和火箭、情緒溫度計、深呼吸、倒數、飛行夾爪、緊急停機（2026-12-01，js/fire.js） */
@@ -3136,6 +3142,7 @@ i.lv-plat[data-sink="up"] { transition: opacity .25s, scale .25s; }
 .fs5-gate polygon { fill: rgba(255, 240, 190, .12); stroke: #fff; stroke-width: 3.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 6px rgba(255, 220, 140, .95)); animation: fs5-gate 1.2s ease-in-out infinite; }
 .fs5-gate-hit { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; cursor: pointer; }
 @keyframes fs5-gate { 0%, 100% { stroke-opacity: .55; fill-opacity: .5; } 50% { stroke-opacity: 1; fill-opacity: 1; } }
+.fs5-gate-pick { width: 100%; margin-top: 8px; }   /* 2026-12-06 祖傳石門選項放場景下方，不擋伊格尼的臉 */
 .fs5-grid-wrap { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 12px; background: rgba(25, 12, 22, .72); }
 .fs5-grid-panel { width: min(92vw, 420px); padding: 12px; border-radius: 18px; background: #3d2832; color: #fff3df; text-align: center; box-shadow: 0 10px 26px rgba(0, 0, 0, .5); }
 .fs5-grid-panel h3 { margin: 0 0 2px; }
@@ -3192,6 +3199,7 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .f6-crew button { display: grid; justify-items: center; gap: 1px; padding: 4px 2px 6px; border: 0; border-radius: 12px; background: #fff8ea; color: #4a2c12; font: inherit; cursor: pointer; outline: 3px solid transparent; }
 .f6-crew button img { width: 100%; max-width: 64px; aspect-ratio: 1; object-fit: contain; }
 .f6-crew button b { font-size: .95rem; } .f6-crew button small { font-size: .7rem; font-weight: 800; color: #8a4f12; line-height: 1.15; }
+.f6-crew button .f6-skill { font-style: normal; font-size: 1.9rem; line-height: 1.1; }   /* 2026-12-06 擅長的事簡圖 */
 .f6-crew button:disabled { opacity: .75; cursor: default; }
 .f6-crew.ask button { animation: pick-glow 1.2s ease-in-out infinite; }
 .f6-sensor { position: absolute; left: 50%; top: 50%; width: 82%; transform: translate(-50%, -50%); padding: 8px 10px 10px; border-radius: 14px; background: #1d2a30; border: 4px solid #8a96a0; color: #bfe9c9; text-align: center; box-shadow: 0 8px 20px rgba(0, 0, 0, .5); }
@@ -3217,6 +3225,11 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .f6-big small { margin-top: 2px; padding: 2px 10px; border-radius: 999px; background: rgba(0, 0, 0, .45); color: #ffd75e; font-weight: 900; font-size: 1rem; }
 .f6-big.red b { color: #ff5a4a; font-size: clamp(80px, 30vw, 150px); }
 .f6-big.pop { animation: f6-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+/* 2026-12-06 家長：倒數移到場景下方，不擋發射畫面 */
+.fs5-pad .f6-big { position: relative; left: auto; top: auto; transform: none; margin: 4px auto 0; }
+.fs5-pad .f6-big[hidden] { display: none; }
+.fs5-pad .f6-big.pop { animation: f6-pop2 .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes f6-pop2 { 0% { transform: scale(.5); opacity: .2; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes f6-pop { 0% { transform: translate(-50%, -50%) scale(.5); opacity: .2; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .fire-launch .fs5-scene { transition: background-size 1s ease-out; background-size: cover; }
 .fire-launch .fs5-scene.push { background-size: 112%; }
@@ -3247,4 +3260,4 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .f6-route { fill: none; stroke: #4fc3f7; stroke-width: 3; stroke-dasharray: 6 5; }
 .f6-arrow path { fill: #ffd75e; }
 .f6-arrow { animation: f6-blink2 1s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .f6-steam b, .f6-crew.ask button, .f6-go button.ask, .f6-big.pop, .f6-go-big, .f6-lid, .f6-fire .f6-ring, .f6-arrow, .f6-pose.bump, .f6-plug.back { animation: none; } .fire-launch .fs5-scene, .f6-lid, .f6-hand { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .f6-steam b, .f6-crew.ask button, .f6-go button.ask, .f6-big.pop, .fs5-pad .f6-big.pop, .f6-go-big, .f6-lid, .f6-fire .f6-ring, .f6-arrow, .f6-pose.bump, .f6-plug.back { animation: none; } .fire-launch .fs5-scene, .f6-lid, .f6-hand { transition: none; } }

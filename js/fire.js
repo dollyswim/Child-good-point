@@ -398,11 +398,11 @@
       el.innerHTML = '<div class="fv-box"><div class="fv-scene" style="background-image:url(' + VILLAGE.bg + ')">' +
         '<img class="fv-giant" id="fv-giant" src="' + FIRE_NPC.ddStack + '" alt="岩石巨怪" draggable="false">' +
         '<div class="fv-inset" id="fv-inset" hidden></div><div class="fv-play" id="fv-play"></div></div>' +
-        '<p class="fv-say" id="fv-say" aria-live="polite"></p></div>';
+        '<p class="fv-say" id="fv-say" aria-live="polite"></p><div class="fv-mid" id="fv-mid"></div></div>';   // fv-mid：比較圖放在場景下方中間（2026-12-06 家長）
       document.body.appendChild(el);
       var giant = el.querySelector('#fv-giant'), inset = el.querySelector('#fv-inset'), play = el.querySelector('#fv-play'), say = el.querySelector('#fv-say');
       return {
-        el: el, play: play,
+        el: el, play: play, mid: el.querySelector('#fv-mid'),
         pose: function (k) { giant.src = FIRE_NPC['dd' + k]; giant.classList.remove('bump'); void giant.offsetWidth; giant.classList.add('bump'); },
         inset: function (html, pos) { inset.className = 'fv-inset' + (pos ? ' ' + pos : ''); if (!html) { inset.hidden = true; inset.innerHTML = ''; return; } inset.hidden = false; inset.innerHTML = html; },
         say: function (t) { say.textContent = t || ''; },
@@ -437,9 +437,9 @@
     function compareBlock(V) {
       return new Promise(function (resolve) {
         V.say('把黑塊拖到石頭旁邊，比一比！');
-        V.play.innerHTML = '<div class="fv-cmp"><img class="fv-stone" src="' + VILLAGE.stone + '" alt="岩石巨怪的石頭" draggable="false">' +
+        V.mid.innerHTML = '<div class="fv-cmp"><img class="fv-stone" src="' + VILLAGE.stone + '" alt="岩石巨怪的石頭" draggable="false">' +
           '<img class="fv-block" id="fv-block" data-testid="fv-block" src="' + VILLAGE.block + '" alt="奇怪的黑塊" draggable="false"></div>';
-        var box = V.play.querySelector('.fv-cmp'), blk = V.play.querySelector('#fv-block'), stone = V.play.querySelector('.fv-stone');
+        var box = V.mid.querySelector('.fv-cmp'), blk = V.mid.querySelector('#fv-block'), stone = V.mid.querySelector('.fv-stone');
         var drag = null, done = false, moved = false;
         function finish() {
           if (done) return; done = true;
@@ -497,7 +497,7 @@
         await talkSeq([line(me, '等等，我想起米斯田裡撿到的黑塊！')]);
         await compareBlock(V);
         await talkSeq([line(WHO.lolo('Happy'), '牠的石頭都圓圓的、粗粗的……'), line(me, '可是黑塊的邊邊平平的，還會發亮。'), line(me, '難道，在農田裡丟怪石頭的並不是岩石巨怪？')]);
-        V.play.innerHTML = '';
+        V.play.innerHTML = ''; V.mid.innerHTML = '';
         // 第四幕｜重新詢問、親自道歉、取名
         for (;;) {
           var how = await talkSeq([line(me, '要怎麼問牠呢？', { choices: [{ label: '直接逼問：石頭是不是你丟的？說實話！', val: 'force' }, { label: '先關心牠，再溫柔地問問看', val: 'kind', primary: true }] })]);
@@ -509,9 +509,9 @@
         V.pose('Shake');
         var cmpTalk = talkSeq([narr('Shake', '（岩石巨怪搖搖頭，把一顆自己的石頭和黑塊放在一起，比給你們看）'), line(me, '真的不一樣耶！')]);
         await sleep(A.reduceMotion ? 100 : 700);
-        V.inset('<span class="fv-pair" data-testid="fv-pair"><img src="' + VILLAGE.stone + '" alt="咚咚的石頭" draggable="false"><img src="' + VILLAGE.block + '" alt="奇怪的黑塊" draggable="false"></span>', 'center');
+        V.mid.innerHTML = '<span class="fv-pair" data-testid="fv-pair"><img src="' + VILLAGE.stone + '" alt="咚咚的石頭" draggable="false"><img src="' + VILLAGE.block + '" alt="奇怪的黑塊" draggable="false"></span>';   // 2026-12-06 家長：比較圖放到場景下方中間
         await cmpTalk;
-        V.inset('');   // 2026-11-30 家長：「真的不一樣耶！」之後比較圖消失
+        V.mid.innerHTML = '';   // 2026-11-30 家長：「真的不一樣耶！」之後比較圖消失
         await talkSeq([line(me, '對不起，我們聽信傳聞，沒先問清楚就誤會你了。'), line(WHO.lolo('Worried'), '我也對不起你。那你知道這些黑塊是從哪裡來的嗎？')]);
         V.pose('Lead');
         await talkSeq([narr('Lead', '（岩石巨怪指了指山路，轉身往上走：咚……咚……咚……）'), line(WHO.lolo('Happy'), '你走路會發出咚咚咚的聲音……我們可以叫你「咚咚」嗎？')]);
@@ -1176,11 +1176,11 @@
     /** G：點石門後跳出一個按鈕「傳送到火箭發射基地」（2026-12-03 家長：原本的 100 格虛擬地圖改成一個按鈕） */
     function gatePick(V) {
       return new Promise(function (resolve) {
-        var box = document.createElement('div');
-        box.className = 'fs5-grid-wrap'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '祖傳石門');
+        var box = document.createElement('div');   // 2026-12-06 家長：放在場景下方（原本蓋在畫面中間，會擋到伊格尼的臉）
+        box.className = 'fs5-gate-pick'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '祖傳石門');
         box.innerHTML = '<div class="fs5-grid-panel"><h3>🚪 祖傳石門</h3><p>要去哪裡呢？</p>' +
           '<button type="button" class="btn primary block fs5-warp" data-testid="fs5-warp">🚀 傳送到火箭發射基地</button></div>';
-        V.el.appendChild(box);
+        V.pad.appendChild(box);
         box.querySelector('.fs5-warp').onclick = function () { box.remove(); resolve(); };
       });
     }
@@ -1266,11 +1266,11 @@
     }
     // ---------- 第 90 格：火箭搶修隊 ----------
     var CREW = [
-      { id: 'dd', name: '咚咚', skill: '力氣最大', img: FIRE_NPC.ddNod },
-      { id: 'mis', name: '米斯', skill: '很會修水管', img: FIRE_NPC.misWorried },
-      { id: 'rumo', name: '魯莫', skill: '很會綁繩結', img: FIRE_NPC.rumoUnsure },
-      { id: 'lolo', name: '洛洛', skill: '很會爬高高', img: FIRE_NPC.loloHappy },
-      { id: 'me', name: '我', skill: '眼睛最仔細', img: '' }
+      { id: 'dd', name: '咚咚', skill: '力氣最大', icon: '💪', img: FIRE_NPC.ddNod },
+      { id: 'mis', name: '米斯', skill: '很會修水管', icon: '🔧', img: FIRE_NPC.misWorried },
+      { id: 'rumo', name: '魯莫', skill: '很會綁繩結', icon: '🪢', img: FIRE_NPC.rumoUnsure },
+      { id: 'lolo', name: '洛洛', skill: '很會爬高高', icon: '🧗', img: FIRE_NPC.loloHappy },
+      { id: 'me', name: '我', skill: '眼睛最仔細', icon: '👀', img: '' }
     ];
     var CREW_ROUNDS = [
       { say: '大管子歪掉了，快要壓下來了！', ok: 'dd', pose: B6.ddHold, who: '咚咚', text: '（咚咚用雙手穩穩托住大管子）', hint: '要很大很大的力氣，誰的力氣最大？' },
@@ -1310,7 +1310,7 @@
     function crewCard(V, child) {
       V.pad.innerHTML = '<div class="f6-crew" data-testid="f6-crew">' + CREW.map(function (c) {
         var img = c.id === 'me' ? 'images/characters/v2/' + charIdOf(child) + '.webp' : c.img;
-        return '<button type="button" data-crew="' + c.id + '" data-testid="f6-crew-' + c.id + '" disabled><img src="' + img + '" alt="" draggable="false"><b>' + c.name + '</b><small>' + c.skill + '</small></button>';
+        return '<button type="button" data-crew="' + c.id + '" data-testid="f6-crew-' + c.id + '" disabled><img src="' + img + '" alt="" draggable="false"><b>' + c.name + '</b><small>' + c.skill + '</small><i class="f6-skill" aria-hidden="true">' + c.icon + '</i></button>';   // 2026-12-06 家長：擅長的事加大簡圖
       }).join('') + '</div>';
       var box = V.pad.querySelector('.f6-crew');
       return {
@@ -1470,6 +1470,8 @@
       } catch (e) { /* 音效失敗不影響畫面 */ }
     }
     function launchFast() { return !!window.__cgpLaunchFast; }
+    /** 手機震動（支援的手機才有；減少動態效果時不震） */
+    function buzz(pattern) { try { if (!A.reduceMotion && navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* 不支援就算了 */ } }
     function tick(ms) { return sleep(launchFast() ? Math.min(ms, 60) : ms); }
     function pad2(n) { return (n < 10 ? '0' : '') + n; }
     /** GO／NO GO：洛洛依序點名，孩子點閃的卡片 → 那一組喊 GO */
@@ -1556,8 +1558,8 @@
       var V = sceneStage(B6.pad, '第 100 格安全發射'), stand = true, teleTimer = 0;
       V.el.classList.add('fire-launch');
       var scene = V.el.querySelector('#fs5-scene');
-      scene.insertAdjacentHTML('beforeend', '<div class="f6-hud" id="f6-hud" hidden><img src="' + B6.patch + '" alt="火島任務徽章" draggable="false"><b id="f6-clock" data-testid="f6-clock">T−00:00:30</b><span id="f6-tele"></span></div>' +
-        '<div class="f6-big" id="f6-big" hidden><b></b><small>大聲一起數！</small></div>');
+      scene.insertAdjacentHTML('beforeend', '<div class="f6-hud" id="f6-hud" hidden><img src="' + B6.patch + '" alt="火島任務徽章" draggable="false"><b id="f6-clock" data-testid="f6-clock">T−00:00:30</b><span id="f6-tele"></span></div>');
+      V.pad.insertAdjacentHTML('beforeend', '<div class="f6-big" id="f6-big" hidden><b></b><small>大聲一起數！</small></div>');   // 2026-12-06 家長：倒數移到場景下方中間，不擋發射畫面
       scene.appendChild(V.play);
       var clock = V.el.querySelector('#f6-clock'), tele = V.el.querySelector('#f6-tele'), big = V.el.querySelector('#f6-big');
       function talk(arr) {
@@ -1623,6 +1625,7 @@
           beep(1, n <= 3 ? 1760 : 1320);
           if (n === 3) rumble(0.5, 0.6); else if (n === 2) rumble(0.8, 0.6); else if (n === 1) rumble(1, 0.5);
           if (n === 4 || n === 1 || n === 0) V.shake();
+          buzz(n === 0 ? [300, 80, 500] : n <= 3 ? [90 + (3 - n) * 40] : [35]);   // 2026-12-06 家長：發射過程手機震動
           if (n === 2 && !A.reduceMotion) V.flash();
           await tick(1000);
         }
@@ -1641,7 +1644,7 @@
           await talk([radio('LIFTOFF！火箭成功升空！'), radio('火箭已經離開發射塔！'), line(ig('calm', true), '震動好大……沒問題，一切正常！'), radio('通過最用力的那一段，火箭很穩！'),
             line(ig('calm', true), '出發——飛向火星！')]);
           rumble(0.3, 2);
-          await V.bg(B6.wide, 600);
+          await V.bg(B6.far, 600);   // 2026-12-06 家長：揮手時火箭已經在天上（原本 pad_wide 火箭還在地上）
           await talk([narr('（地面上，大家用力揮手，咚咚開心地跳起來）')]);
           await V.bg(B6.cockpit, 600);
           await talk([line(ig('calm', true), '有夢想很好，可是照顧別人也一樣重要。'), line(me, '冷靜下來、大家一起合作，就做得到！')]);

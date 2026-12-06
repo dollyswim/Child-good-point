@@ -1479,7 +1479,7 @@ async function main() {
     const act4a = await say(2);
     await q.waitForSelector('#water-talk .we-line:text("岩石巨怪搖搖頭")');
     assert.equal(await q.locator('[data-testid=fv-pair]').count(), 0, '旁白出來前還沒有比較圖');
-    await q.waitForSelector('.fv-inset.center [data-testid=fv-pair]');
+    await q.waitForSelector('#fv-mid [data-testid=fv-pair]');
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'fire-dd-pair.png') });
     const act4b = await say(2);   // 旁白＋「真的不一樣耶！」
     await q.waitForSelector('[data-testid=fv-pair]', { state: 'detached', timeout: 3000 });   // 「真的不一樣耶！」之後比較圖消失
