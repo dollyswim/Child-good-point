@@ -133,7 +133,7 @@ bag.flightPass（🪪 學員證）、bag.lemoDiary（📔 日記，記已寫的�
 
 | 批次 | 內容 | 前提 | 主要檔案 |
 |---|---|---|---|
-| **第 0 批：骨架** | 4 張地圖、格子資料、場景切換、沙塵暴危險格、土島卡片文字、火島 → 土島降落過場（先用暫代圖）、預覽開關 | Codex 地圖（比照 `docs/fire/CODEX_FIRE_MAP_BRIEF.md` 另寫 `CODEX_EARTH_MAP_BRIEF.md`） | `board-earth.js`、`game.js`、`app.js`、`store.js`、`tools/gen_board_earth.py` |
+| **第 0 批：骨架** | 4 張地圖、格子資料、場景切換、沙塵暴危險格、土島卡片文字、火島 → 土島降落過場（先用暫代圖）、預覽開關 | Codex 地圖（需求已寫好：`docs/earth/CODEX_EARTH_MAP_BRIEF.md`，2026-12-06） | `board-earth.js`、`game.js`、`app.js`、`store.js`、`tools/gen_board_earth.py` |
 | **第 1 批：第一、二章** | 第 0 格降落＋前進基地、第 12 格火星生物、S1 沿路短句 | 碎片設定（家長提供）、尼尼角色設定圖、基地玩法定稿 | `earth.js` |
 | **第 2 批：超市原型＋第四章** | `#market-test` 試玩（不寫存檔）→ 家長試玩 → 接進第 45、50、55 格 | 16 種商品圖、超市背景 | `market.js`、`earth.js` |
 | **第 3 批：第五章** | 第 65 格購物清單（共用 `market.js`） | 第 2 批驗收通過 | `market.js`、`earth.js` |
