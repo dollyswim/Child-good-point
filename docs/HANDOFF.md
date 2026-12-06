@@ -38,7 +38,7 @@
 ## 1. 目前狀態與待辦（2026-11-19 更新）
 
 ### 2026-12-06：前進基地設備正式圖、伊格尼震驚／僵住、小莉表情圖（版本 2026.12.06-364）
-- 家長交件 14 張（原稿 `art_inbox/earth/base/`、`art_inbox/earth/xiaoli/`、`art_inbox/fire/`），只去除和外框相連的白底；太陽能板支架下方與電線圈中間被包住的白縫逐區去掉。
+- 家長交件 14 張（原稿 `art_inbox/earth/base/`、`art_inbox/earth/xiaoli/`、`art_inbox/fire/`），只去除和外框相連的白底；太陽能板支架下方與電線圈中間、生活艙收合左上把手內側被包住的白縫逐區去掉（生活艙收合頂面接近白色，改用接近純白才當背景，避免切掉頂角）。
 - `images/earth/base/base_{habitat,habitat_folded,solar,solar_folded,battery,antenna,water,food,cargo}.webp`（400px，不放 SHELL）：物資艙裡是收合圖，生活艙、太陽能板放好後換成展開圖（縮放彈出動畫）；虛線圈裡的灰色影子改用設備圖；物資艙列表頭放物資艙圖。生活艙第一版（附碟形天線、太陽能板）不用，原稿留 `_v1`。
 - 伊格尼 `images/fire/npc/igni_{shock,freeze}.webp`：看到尼尼「天啊」「居然還會說話」用震驚、「土……土島？」用僵住。
 - 小莉 `images/earth/npc/xiaoli_{talk,smile,cook}.webp`（設定圖 `art_inbox/earth/xiaoli_sheet_v1.jpg` 定案）：先放著，土島餐廳做的時候接上。
