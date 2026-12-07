@@ -15,6 +15,11 @@ for n in range(101):
     if t.get('hazard'): out['hazards'][str(n)] = t['hazard']
 for s in spots:   # [中心 x, 腳底 y, 寬, 高, 代號]（同水島、火島格式）；key＝格號
     out['npcSpots'][str(s['tile'])] = [s['x'] + s['w'] / 2, s['y'] + s['h'], s['w'], s['h'], s['npc']]
+# 家長手機驗收後的微調（Codex 原座標保留在 data/earth/，這裡覆蓋）：[中心 x, 腳底 y]
+FIX = {
+    '45': (600.0, 178),   # 2026-12-07 家長：萊莫原本腳踩在路緣外（像要掉下懸崖）→ 拱門左邊的石板路正中間（A 左圈）
+}
+for k, (x, y) in FIX.items(): out['npcSpots'][k][0], out['npcSpots'][k][1] = x, y
 js = ('/*\n * 土島第 0～100 格（Codex 正式地圖 S1～S4；4 張獨立場景，每張 1080×1350）\n'
       ' * 自動產生自 data/earth/*.json（tools/gen_board_earth.py），請勿手動修改。\n */\n'
       "(function (root) {\n  'use strict';\n  var DATA = " + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ";\n"
