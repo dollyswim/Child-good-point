@@ -71,13 +71,29 @@
     var FIND = ['carrot', 'milk', 'toothpaste'];   // 第 1、6 階段要找的 3 樣
     var FIRST = ['carrot', 'apple', 'milk', 'egg', 'toast', 'toothpaste'];   // 第 50 格：整理前亂放、分類、貼標籤的 6 樣
     var BOX = ['potato', 'tomato', 'broccoli', 'mushroom', 'banana', 'orange', 'chicken', 'rice', 'tissue', 'soap'];   // 第 55 格貨箱 10 樣
-    /** 整理前：16 樣全部亂放在別區（家長 12-07 選 B）；slot＝那區的格子、r＝歪斜角度。雞蛋和牙膏擠在同一個籃子（開場「在牙膏旁邊找到雞蛋」） */
+    /**
+     * 整理前：16 樣全部亂放在別區（家長 12-07 選 B，再要求「更亂」：東倒西歪、卡在兩格中間、掉在地上、一格疊 2～3 樣）。
+     * zone／slot＝算在哪一區（找東西時點哪一區看得到）；r＝歪斜角度（±90 是躺平）；
+     * at＝總覽上另外指定的位置 [x, y, 縮放]（沒有就用 OVER 那一格）；cu＝特寫裡另外指定的位置 [x, y]（地上 y≈98）；z＝5 疊在別的商品上面。
+     * 雞蛋和牙膏擠在同一個籃子（開場「在牙膏旁邊找到雞蛋」）。
+     */
     var MESS = {
-      toast: { zone: 'cold', slot: 0, r: -14 }, banana: { zone: 'cold', slot: 2, r: 22 }, soap: { zone: 'cold', slot: 4, r: -28 },
-      orange: { zone: 'veg', slot: 0, r: 12 }, tissue: { zone: 'veg', slot: 1, r: -18 }, rice: { zone: 'veg', slot: 3, r: 16 }, apple: { zone: 'veg', slot: 5, r: -10 },
-      egg: { zone: 'fruit', slot: 0, r: 20 }, toothpaste: { zone: 'fruit', slot: 1, r: -32 }, potato: { zone: 'fruit', slot: 3, r: 14 },
-      carrot: { zone: 'grain', slot: 1, r: 70 }, broccoli: { zone: 'grain', slot: 3, r: -24 }, chicken: { zone: 'grain', slot: 5, r: 12 },
-      milk: { zone: 'home', slot: 0, r: -12 }, tomato: { zone: 'home', slot: 2, r: 18 }, mushroom: { zone: 'home', slot: 1, r: -20 }
+      toast: { zone: 'cold', slot: 0, r: 84, at: [22.6, 30, 0.65], cu: [34, 60.5] },   // 吐司躺在冰箱層板上
+      banana: { zone: 'cold', slot: 1, r: -38, at: [26.3, 29, 0.7], cu: [56, 60.5], z: 5 },   // 香蕉歪靠在門縫
+      soap: { zone: 'cold', slot: 3, r: 18, at: [19.5, 44.8, 0.7], cu: [40, 98], z: 5 },   // 肥皂掉在冰箱前面的地上
+      tissue: { zone: 'veg', slot: 0, r: -24, at: [25, 53.3, 0.7] },
+      rice: { zone: 'veg', slot: 0, r: 22, at: [26.6, 50.8, 0.65], cu: [30, 47], z: 5 },   // 白米疊在衛生紙上
+      apple: { zone: 'veg', slot: 1, r: 0, at: [35.3, 50.8, 0.7], cu: [62.7, 56] },   // 蘋果卡在兩個木箱中間
+      orange: { zone: 'veg', slot: 3, r: 0, at: [20, 61.5, 0.7], cu: [22, 98], z: 5 },   // 橘子滾到地上
+      egg: { zone: 'fruit', slot: 0, r: 25 },
+      toothpaste: { zone: 'fruit', slot: 0, r: -70, at: [66.6, 54.4, 0.7], cu: [46, 50], z: 5 },   // 牙膏疊在雞蛋旁邊
+      potato: { zone: 'fruit', slot: 3, r: 15, at: [62.8, 62.6, 0.75], cu: [37.3, 76.5] },   // 馬鈴薯卡在兩個籃子中間
+      carrot: { zone: 'grain', slot: 3, r: 85, at: [76, 41.4, 0.75], cu: [44, 85], z: 5 },   // 紅蘿蔔躺在麵包架最下層的角落
+      broccoli: { zone: 'grain', slot: 1, r: -75 },   // 花椰菜倒在上層
+      chicken: { zone: 'grain', slot: 5, r: 28, at: [80.5, 37.8, 0.8] },   // 雞肉快滑出中層
+      milk: { zone: 'home', slot: 0, r: 88 },   // 牛奶倒在最上層
+      mushroom: { zone: 'home', slot: 0, r: 30, at: [23.6, 74.6, 0.65], cu: [31, 55], z: 5 },   // 蘑菇疊在牛奶上
+      tomato: { zone: 'home', slot: 2, r: 0, at: [46, 86, 0.75], cu: [42, 98], z: 5 }   // 番茄滾到地上
     };
     /** 狐獴小弟放錯的地方 */
     var WRONG = { milk: { zone: 'fruit', slot: 3, r: 8 }, soap: { zone: 'grain', slot: 4, r: -6 } };
@@ -224,7 +240,7 @@
       document.body.appendChild(el);
       var $ = function (s) { return el.querySelector(s); };
       var stage = $('[data-a=stage]'), bottom = $('[data-a=bottom]');
-      var where = {}, slotOf = {}, labeled = {}, tilt = {};   // 商品現在在哪一區、特寫貨架的哪一格；小標籤貼好了沒
+      var where = {}, slotOf = {}, labeled = {}, tilt = {}, cuAt = {};   // 商品現在在哪一區、特寫貨架的哪一格；小標籤貼好了沒
       var cu = null;   // 正在看的正面特寫 {zid, mode, got, el}
       var M1 = me(child);
       // 標籤、字的大小跟著場景寬度縮放（--u＝場景寬的 1%）；托盤裡的標籤卡和貼上去的一樣大
@@ -242,11 +258,11 @@
           e.style.aspectRatio = '1'; stage.appendChild(e);
           if (anim) e.classList.add('new');
         }
-        var xy = OVER[p.zone][p.slot];
+        var xy = p.at || OVER[p.zone][p.slot];
         e.style.left = xy[0] + '%'; e.style.top = xy[1] + '%'; e.style.width = (it.s * (xy[2] || 1)) + '%';
         e.style.setProperty('--r', (p.r || 0) + 'deg');
-        e.style.setProperty('--z', p.slot >= 3 ? 5 : 3);   // 後排在「後排前緣」圖層下面、前排在上面
-        where[id] = p.zone; slotOf[id] = p.slot; tilt[id] = p.r || 0;
+        e.style.setProperty('--z', p.z || (p.slot >= 3 ? 5 : 3));   // 後排在「後排前緣」圖層下面、前排在上面
+        where[id] = p.zone; slotOf[id] = p.slot; tilt[id] = p.r || 0; cuAt[id] = p.cu || null;
         return e;
       }
       function home(id, anim) { var it = itemOf(id); return put(id, { zone: it.zone, slot: it.slot }, anim); }
@@ -260,11 +276,10 @@
        */
       function cuHtml() {
         var z = zoneOf(cu.zid), hung = stage.querySelector('[data-sign="' + cu.zid + '"]').classList.contains('done'), Z = ZOOM[cu.zid];
-        function idAt(i) { return Object.keys(where).filter(function (x) { return where[x] === cu.zid && slotOf[x] === i; })[0]; }
         function itBtn(id, style) {
-          if (tilt[id]) {   // 整理前亂放：歪斜、偏離格子（以底部為軸轉，特寫裡最多歪 20 度，才不會浮在半空）
-            var r = Math.max(-20, Math.min(20, tilt[id]));
-            style = (style ? style + ';' : '') + 'transform-origin:50% 100%;transform:translate(' + (Z ? -50 + r / 3 : r / 3) + '%,' + (Z ? -100 : 0) + '%) rotate(' + r + 'deg)';
+          if (tilt[id]) {   // 整理前亂放：東倒西歪（小角度以底部為軸；躺平的以中心轉、往下補，才不會浮在半空）
+            var r = tilt[id], big = Math.abs(r) > 30, dy = big ? -100 + 24 * Math.abs(Math.sin(r * Math.PI / 180)) : -100;
+            style = (style ? style + ';' : '') + 'transform-origin:' + (big ? '50% 50%' : '50% 100%') + ';transform:translate(' + (Z ? -50 : 0) + '%,' + (Z ? dy : 0) + '%) rotate(' + r + 'deg)';
           }
           return '<button type="button" class="cu-it' + (cu.got && cu.got[id] ? ' got' : '') + '" data-zi="' + id + '" aria-label="' + itemOf(id).name + '"' + (style ? ' style="' + style + '"' : '') + '>' + pic(id) + '</button>';
         }
@@ -276,11 +291,14 @@
         }
         if (Z) {   // 正式圖：商品、標籤照圖上的格子擺
           var out = '<div class="cu-sign2" style="left:' + Z.sign[0] + '%;top:' + Z.sign[1] + '%">' + (hung ? card(z) : '') + '</div>';
-          for (var i = 0; i < 6; i++) {
-            var id = idAt(i), x = Z.cols[i % 3], r = i < 3 ? 0 : 1;
-            if (!id) continue;
-            out += itBtn(id, 'left:' + x + '%;top:' + Z.rows[r] + '%;width:' + Z.w + '%') + labHtml(id, 'left:' + x + '%;top:' + Z.lab[r] + '%');
-          }
+          // 這一區的商品（整理前可能一格疊好幾樣、卡在中間、掉在地上：cuAt 另外指定位置），由上往下畫，下面的蓋在上面
+          Object.keys(where).filter(function (x) { return where[x] === cu.zid; }).map(function (id) {
+            var i = slotOf[id], r = i < 3 ? 0 : 1, c = cuAt[id];
+            return { id: id, r: r, x: c ? c[0] : Z.cols[i % 3], y: c ? c[1] : Z.rows[r], free: !!c };
+          }).sort(function (a, b) { return a.y - b.y; }).forEach(function (o) {
+            var zi = cu.mode === 'find' && FIND.indexOf(o.id) >= 0 ? 3 : o.free ? 2 : 0;   // 找東西時，要找的 3 樣在最上層，被疊住也點得到
+            out += itBtn(o.id, 'left:' + o.x + '%;top:' + o.y + '%;width:' + Z.w + '%' + (zi ? ';z-index:' + zi : '')) + (o.free ? '' : labHtml(o.id, 'left:' + o.x + '%;top:' + Z.lab[o.r] + '%'));
+          });
           return out + '<button type="button" class="btn cu-back" data-zi="close">回到超市</button>';
         }
         function cell(i) {
