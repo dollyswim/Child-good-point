@@ -111,6 +111,53 @@
     /** 土島任務入口（runStory 遇到土島時改走這裡） */
     async function earthTask(child, id) {
       if (id === 'earthBase') return earthWelcome(child);
+      if (id === 'lemoMeet') return lemoMeet(child);
+      if (/^flight[123]$/.test(id)) return academy(child, id);
+    }
+
+    /** 完成一關：⭐3、學員證、成就（中途離開不算，下次走到或點 NPC 再來） */
+    function earthDone(child, id) {
+      var r = store.finishEarthStory(child.id, id);
+      if (r.first) toast('⭐ 完成任務「' + GAME.STORIES[id].name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
+      if (r.pass) setTimeout(function () { toast('🪪 飛行學員證放進背包了！', 'pos'); }, 1600);
+      render();
+      if (A.announceAchievements) A.announceAchievements(child.id);
+      return r;
+    }
+    /**
+     * 第 20、30、40 格：飛行學院三項訓練（2026-12-07 第 1 批，玩法在 js/academy.js，和 #academy-test 同一套）。
+     * 走到就停；中途離開不算完成；手機不支援 3D 時直接演結尾、照給星（家長 12-05 決定）。
+     */
+    async function academy(child, id) {
+      if (store.waterTaskHere(child.id) !== id || !A.ACADEMY) return;
+      var r = id === 'flight1' ? await A.ACADEMY.maintenance(child) : id === 'flight2' ? await A.ACADEMY.focusFlight(child) : await A.ACADEMY.finalFlight(child);
+      if (!r || !r.done) { toast('下次走到這裡（或點教官）可以再試一次！'); return; }
+      earthDone(child, id);
+    }
+    /** 第 45 格：學院外遇見萊莫（原稿八（一）；家長 12-07：走到就停）。一定要保留尼尼用學院教的方法提醒萊莫。 */
+    var LEMO_S = 'images/water/npc/monster_surprised.webp';
+    async function lemoMeet(child) {
+      if (store.waterTaskHere(child.id) !== 'lemoMeet') return;
+      var me = WHO.me(child), lemo = WHO.lemo(), ls = { who: '萊莫', big: true, img: LEMO_S }, ni = WHO.nini('happy'), narr = WHO.narr();
+      await talkSeq([
+        line(ls, '哇！剛才那架飛機飛進彩虹裡面了耶！'),
+        line(ls, '咦？！是你！好久不見！'),
+        line(narr, '（萊莫興奮地跑過來，差點弄掉手上的貨物）'),
+        line(ls, '原來剛才開飛機的人是你呀！太厲害了！'),
+        line(ni, '我們剛剛完成飛行訓練，拿到飛行學員證了喔！'),
+        line(ls, '真好！下次我也想來試試看！'),
+        line(me, '萊莫，你手上搬的是什麼呀？'),
+        line(lemo, '這個喔？是超市的貨物，我現在在土島的超市工作……'),
+        line(narr, '（萊莫突然愣住，低頭看著手上的箱子）'),
+        line(lemo, '啊啊啊！我忘記了！我本來要把貨物送回超市的！'),
+        line(lemo, '剛才看到飛機，就不小心停下來看了好久！'),
+        line(lemo, '自從上次你教我對抗健忘的方法，我已經比以前進步很多了，'),
+        line(lemo, '可是有時候還是會忘記自己正在做什麼……'),
+        line(ni, '我也常常這樣耶！剛才阿翔教我們，發現自己分心時，要重新想想原本的任務是什麼。'),
+        line(ls, '原本的任務……對！我要把貨物送回超市！'),
+        line(ls, '對了！你還沒去過我工作的地方吧？要不要一起來看看？')
+      ]);
+      earthDone(child, 'lemoMeet');
     }
 
     // ---------- 沿路短句（經過就播一次；重置任務後會再播） ----------

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.07-369';
+  var APP_VERSION = '2026.12.07-370';
   var store;
   try {
     store = new CGP.Store();
@@ -1266,7 +1266,12 @@
       rel: true,
       guide: { cls: 'water-npc', label: '尼尼', img: 'images/earth/npc/nini_happy.webp', iw: 640, ih: 640, w: 90 },
       spots: {
-        earthBase: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼在火箭旁邊等你，一起蓋前進基地！' }
+        earthBase: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼在火箭旁邊等你，一起蓋前進基地！' },
+        // 2026-12-07 第 1 批：飛行學院（阿翔教官站在保養廠／跑道旁）、第 45 格學院門口的萊莫（走到就停）
+        flight1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '飛行學院的保養廠到了！走到第 20 格參加訓練一！' },
+        flight2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '阿翔教官在跑道等你們，走到第 30 格開始專注飛行！' },
+        flight3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '最後一項訓練！走到第 40 格綜合飛行，拿飛行學員證！' },
+        lemoMeet: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/water/npc/monster_surprised.webp', iw: 640, ih: 640, w: 150 }, hint: '學院門口有個藍紫色的身影抱著箱子……走到第 45 格看看！' }
       }
     }
   };
@@ -2033,12 +2038,12 @@
     get reduceMotion() { return reduceMotion; }, get BADGE_IMG() { return BADGE_IMG; }
   });
   // ---------- 土島第 6 批：飛行學院在 js/academy.js（2026-12-05，先做試玩 #academy-test）----------
-  var ACADEMY = window.CGPAcademy({ toast: toast, h: h, talkSeq: WATER.talkSeq, soundOn: soundOn });
+  var ACADEMY = window.CGPAcademy({ toast: toast, h: h, talkSeq: WATER.talkSeq, soundOn: soundOn, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });   // 2026-12-07 接上地圖：學員證照片、「我」的頭像
   // ---------- 土島第一章：火星前進基地在 js/earth-base.js（2026-12-06，先做試玩 #base-test）----------
   var EBASE = window.CGPEarthBase({ toast: toast, h: h, talkSeq: WATER.talkSeq, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
   // ---------- 土島劇情在 js/earth.js（2026-12-06 第 0 批骨架＋第一、二章）----------
   var EARTH = window.CGPEarth({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE, ACADEMY: ACADEMY,
     kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; },
     get reduceMotion() { return reduceMotion; }
   });
@@ -3780,7 +3785,8 @@
     if (bag.goldenKey) btn('goldenKey', 'item-info', '黃金鑰匙', '×' + bag.goldenKey + '・開神祕寶箱', false);
     if (player.island === 'fire' && bag.droneRemote) { var ds = store.droneState(child.id); btn('droneRemote', 'use-drone', '無人機遙控器', ds.open ? '還沒玩完・接著玩' : ds.left ? '回收垃圾・玩一局' : '遙控器充電中，明天再來', !st.canPlay || st.pending || st.picking || (!ds.left && !ds.open)); }   // 2026-12-03 第 5 批
     if (player.island === 'fire' && bag.droneRide) btn('droneRide', 'pick-drone', '無人機載我', '×' + bag.droneRide + '・往前 1～3 格', busy || store.fireRestToday(child.id));
-    if (bag.stoneShard) btn('stoneShard', 'item-info', '古老石門碎片', '紀念品', false);   // 2026-12-04 火島第 6 批：奧提斯送的（沒有使用功能）
+    if (bag.stoneShard) btn('stoneShard', 'item-info', '古老石門碎片', '紀念品', false);
+    if (bag.flightPass) btn('flightPass', 'item-info', '飛行學員證', '紀念品', false);   // 2026-12-07 土島第 1 批：第 40 格訓練三完成   // 2026-12-04 火島第 6 批：奧提斯送的（沒有使用功能）
     if (player.island === 'fire' && player.fire && player.fire.block) btn('blackBlock', 'item-info', '奇怪的黑塊', '×3・故事物品', false);   // 2026-11-29 火島第 30 格撿到
     var games = st.quota.games ? '<p class="medal-on">🎮 再來 3 次：今天還有 ' + st.quota.rolls + ' 次擲骰、' + st.quota.games + ' 次小遊戲</p>' : '';
     return games + (list.length ? '<section class="item-bar" data-testid="item-bar"><h3 class="item-bar-title">🎒 背包道具</h3>' + list.join('') + '</section>' : '');
@@ -3790,6 +3796,7 @@
     rerollTicket: '🎲 命運重骰券：擲骰後會先問你要不要重擲；重擲以新的點數為準，同一次只能用 1 張。',
     airplane: '✈️ 呼叫專機：可以直接飛到其他島嶼的入口，其他島嶼開放後才能使用。',
     stoneShard: '🪨 古老石門碎片：這塊古老的碎片看起來很神祕……奧提斯爺爺說，想念火島的時候就握著它。',
+    flightPass: '🪪 飛行學員證：在土島飛行學院完成三項入門訓練拿到的。阿翔教官說，這是「學習開飛機」的第一步！',
     blackBlock: '⬛ 奇怪的黑塊 ×3：在火島受損的農田裡找到的。邊緣平平的，好像被切過一樣……說不定以後用得到。（故事物品，不能使用）',
     get goldenKey() { return '🔑 黃金鑰匙：打開地圖上撿到的神祕寶箱。累計得分每 +' + store.scalePoints(500) + ' 點送 1 把，星星商店也有賣。'; }   // 2026-11-24 跟著家庭點數尺度
   };
@@ -3841,7 +3848,8 @@
     blackBlock: { name: '奇怪的黑塊', img: 'images/fire/items/black_block.webp', note: '故事物品' },   // 火島第 30 格（不能使用）
     droneRemote: { name: '無人機遙控器', img: 'images/fire/items/drone_remote.webp', note: '只能在火島用・每天 1 次' },   // 2026-12-03 第 5 批
     droneRide: { name: '無人機載我', img: 'images/fire/items/drone_body.webp', note: '只能在火島用' },
-    stoneShard: { name: '古老石門碎片', img: 'images/fire/items/stone_shard.webp', note: '紀念品' }   // 2026-12-04 火島第 6 批
+    stoneShard: { name: '古老石門碎片', img: 'images/fire/items/stone_shard.webp', note: '紀念品' },   // 2026-12-04 火島第 6 批
+    flightPass: { name: '飛行學員證', icon: '🪪', note: '紀念品' }   // 2026-12-07 土島第 1 批（還沒有圖，先用圖示）
   };
 
 
@@ -4067,7 +4075,7 @@
       '</section>';
     // 2026-12-06 土島預覽（第 0 批骨架＋第一、二章）：比照火島預覽，只限這台裝置
     var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
-      '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、沿路短句；第 20 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
+      '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、沿路短句；第 50 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
       '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
       (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +

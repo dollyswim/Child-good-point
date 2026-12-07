@@ -187,7 +187,7 @@
         }
         async function done() {
           st.busy = true; tip('✅ 六項檢查都完成，工具也都在影子上！');
-          await talkSeq([L(NI, '原來看清單，就知道自己做到哪裡了！'), L(AX, '沒錯。工具歸位、清單打勾，就不怕分心漏掉。'), L(AX, '保養合格！明天開始飛行訓練！')]);
+          await talkSeq([L(NI, '原來看清單，就知道自己做到哪裡了！'), L(AX, '沒錯。工具歸位、清單打勾，就不怕分心漏掉。'), L(AX, '保養合格！接下來就是飛行訓練了！')]);
           el.remove(); resolve({ done: true });
         }
         function wrong(text) { tip(text, true); if (st.hand) { st.board[st.hand] = 1; st.hand = null; } draw(); }
@@ -352,7 +352,7 @@
       return new Promise(function (resolve) {
         var el = document.createElement('div');
         el.id = 'academy-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '飛行學院試玩');
-        el.innerHTML = '<div class="card"><h2>🛩️ 土島飛行學院（試玩）</h2><p>不會存檔、不給星星。土島地圖做好後，會接到第 20、30、40 格。</p>' +
+        el.innerHTML = '<div class="card"><h2>🛩️ 土島飛行學院（試玩）</h2><p>不會存檔、不給星星。正式關卡在土島第 20、30、40 格。</p>' +
           '<button type="button" class="btn" data-part="maint">🔧 訓練一：飛機保養（第 20 格）</button>' +
           '<button type="button" class="btn" data-part="focus">👀 訓練二：專注飛行（第 30 格）</button>' +
           '<button type="button" class="btn" data-part="final">🌈 訓練三：綜合飛行＋學員證（第 40 格）</button>' +

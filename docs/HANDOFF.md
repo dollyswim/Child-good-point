@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-07｜App 版本 `2026.12.07-369`｜Service Worker 快取 `cgp-shell-v379`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-07｜App 版本 `2026.12.07-370`｜Service Worker 快取 `cgp-shell-v380`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,8 +15,8 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v379`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.07-369`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
-2. 測試：`npm test`（單元，約 1 秒，目前 204 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v380`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.07-370`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+2. 測試：`npm test`（單元，約 1 秒，目前 205 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
 
@@ -36,6 +36,16 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-07：土島第 1 批：飛行學院接上地圖＋第 45 格遇見萊莫（預覽，版本 2026.12.07-370）
+- 計畫原本的第 1 批（第一、二章）已併進第 0 批；家長 12-07 決定這批做「飛行學院接上地圖」（計畫第 6 批的地圖部分）。
+- `STORIES` 新增 `flight1`（第 20 格訓練一：飛機保養）、`flight2`（第 30 格訓練二：專注飛行）、`flight3`（第 40 格訓練三：綜合飛行）、`lemoMeet`（第 45 格學院外遇見萊莫），**全部走到就停**（家長：第 45 格也要停），各 ⭐3。
+- 玩法沿用 `js/academy.js`（和 `#academy-test` 同一套）；`js/earth.js` 的 `academy()`、`lemoMeet()`；`store.finishEarthStory(childId, id)`。中途離開不算完成（再走到或點教官重來）；手機不支援 3D 直接演結尾、照給星。
+- 訓練三：背包「🪪 飛行學員證」（`bag.flightPass`，紀念品，還沒有圖先用圖示；只給一次、重置任務不收回）＋成就「飛行學員」（`flightCadet`，看背包）。
+- 訓練一結尾改成「保養合格！接下來就是飛行訓練了！」（家長：孩子可能當天就走到第 30 格）。
+- 萊莫 16 句照原稿八（一）（拆成兩框的那句、兩句旁白）；驚喜的句子用 `monster_surprised`，想起忘了送貨用 `monster_confused`。地圖上阿翔站在第 20 格保養廠旁（`npcSpots[20]`）、萊莫站在第 45 格學院門口。
+- 沿路短句第 33、42、44 格（要等訓練二、三、萊莫）現在會播。
+- E2E 用 `page.route` 擋掉 `js/flight/**` 模擬不支援 3D。
 
 ### 2026-12-07：第二章第 3 句補「太不可思議了！」（版本 2026.12.07-369）
 - 家長：伊格尼震驚第 3 句改回原稿「太不可思議了！我們竟然發現了火星生物！」（`js/earth-base.js` 基地結尾與只演第二章兩處）。

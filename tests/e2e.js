@@ -1350,6 +1350,62 @@ async function main() {
     await c2.close();
     console.log('✔ 土島第 0 批（預覽）：火島第 100 格搭火箭降落土島第 0 格（降落動畫、記住已演）、已蓋好基地只演第二章 ⭐3、沙塵暴先跳視窗再後退 2 格、家長設定有土島預覽');
   }
+  // ---------- 2026-12-07 土島第 1 批（預覽）：第 20 格訓練一走到就停（中途離開不算）、第 40 格訓練三（不支援 3D 直接演結尾）⭐3＋飛行學員證＋成就、第 45 格遇見萊莫（走到就停）⭐3 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
+    await c.route('**/js/flight/**', (r) => r.abort());   // 模擬手機不支援 3D：直接演結尾、照給星
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小飛' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth'; p.story.earthBase = s.today(); p.earth = { intro: true, base: true, seen: {} };
+      for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 17); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, f1: !!p.story.flight1, f3: !!p.story.flight3, lemo: !!p.story.lemoMeet, pass: p.bag.flightPass || 0, stars: s.getStarBalance(cid) }; }, kid);
+    const clickTalk = async () => { for (let i = 0; i < 60; i++) {
+      if (await q.$('#academy-pass [data-a=ok]')) { assert.match(await q.locator('#academy-pass').innerText(), /學員證[\s\S]*小飛/); await q.click('#academy-pass [data-a=ok]'); }
+      else if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child');
+      else { await q.waitForTimeout(400); if (!(await q.$('#water-talk [data-talk]')) && !(await q.$('#academy-pass'))) return; }
+      await q.waitForTimeout(60); } };
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    // 第 20 格：擲 6 也停在第 20 格，開訓練一；中途離開不算完成
+    await q.evaluate(() => { const seq = [5.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#academy-maint', { timeout: 15000 });
+    assert.equal((await st()).pos, 20, '走到就停');
+    for (let i = 0; i < 12 && await q.$('#water-talk [data-talk]'); i++) { await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
+    await q.click('#academy-maint [data-a="exit"]');
+    await q.waitForFunction(() => !document.getElementById('academy-maint'));
+    assert.equal((await st()).f1, false, '中途離開不算完成');
+    // 第 40 格：訓練三（不支援 3D）→ 典禮、學員證 → ⭐3、背包、成就
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.story.flight1 = p.story.flight2 = s.today(); s.setPlayerTile(cid, 38); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    const s38 = await st();
+    await q.evaluate(() => { const seq = [1.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#water-talk', { timeout: 15000 });
+    assert.match(await q.locator('#water-talk .we-line').innerText(), /綜合飛行/);
+    await clickTalk();
+    const s40 = await st();
+    assert.deepEqual([s40.pos, s40.f3, s40.pass, s40.stars - s38.stars], [40, true, 1, 3], '訓練三 ⭐3＋飛行學員證');
+    assert.ok(await q.evaluate((cid) => !!((window.__cgpStore.data.achievements || {})[cid] || {}).flightCadet, kid), '成就「飛行學員」');
+    await q.waitForSelector('[data-kind=flightPass]');
+    // 第 45 格：遇見萊莫（走到就停）
+    await q.evaluate(() => { const seq = [4.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    for (let i = 0; i < 10 && await q.$('#confirm[open] [data-yes]'); i++) { await q.click('#confirm [data-yes]'); await q.waitForTimeout(300); }
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#water-talk', { timeout: 15000 });
+    assert.match(await q.locator('#water-talk .we-line').innerText(), /飛機飛進彩虹/);
+    const said = [];
+    for (let i = 0; i < 30 && await q.$('#water-talk [data-talk]'); i++) { said.push(await q.locator('#water-talk .we-line').innerText()); await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
+    assert.ok(said.some((t) => /重新想想原本的任務是什麼/.test(t)), '尼尼用學院教的方法提醒萊莫');
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.lemoMeet, kid, { timeout: 5000 });
+    const s45 = await st();
+    assert.deepEqual([s45.pos, s45.lemo, s45.stars - s40.stars], [45, true, 3], '遇見萊莫 ⭐3');
+    await c.close();
+    console.log('✔ 土島第 1 批（預覽）：第 20 格訓練一走到就停（中途離開不算）、第 40 格訓練三（不支援 3D 直接演結尾）⭐3＋飛行學員證＋成就「飛行學員」、第 45 格遇見萊莫（走到就停、尼尼提醒萊莫）⭐3');
+  }
 
   // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------
   {

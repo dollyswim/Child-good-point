@@ -4247,3 +4247,44 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
     assert.ok(!p.story.earthBase);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
+
+test('土島第 1 批（2026-12-07，預覽）：飛行學院第 20、30、40 格、第 45 格遇見萊莫都是走到就停；完成各 ⭐3，訓練三給飛行學員證（只給一次、重置不收回）', () => {
+  assert.deepEqual(['flight1', 'flight2', 'flight3', 'lemoMeet'].map(k => [G.STORIES[k].island, G.STORIES[k].tile, G.STORIES[k].gate]),
+    [['earth', 20, true], ['earth', 30, true], ['earth', 40, true], ['earth', 45, true]]);
+  const eb = G.buildEarth();
+  const { store, a, push } = p3Store();
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', eb);
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'earth'; p.story.earthBase = '2026-11-01'; p.bag.d6 = 20; p.bag.shield = 0;
+    store.setPlayerTile(a.id, 17);
+    push(face(6));
+    let r = store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 20, '第 20 格走到就停（剩下步數作廢）');
+    assert.equal(store.waterTaskHere(a.id), 'flight1');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「訓練一：飛機保養」/);
+    assert.throws(() => store.finishEarthStory(a.id, 'flight2'), /現在不在這一關/);
+    assert.throws(() => store.finishEarthStory(a.id, 'earthBase'), /沒有這個土島任務/);
+    let s0 = store.getStarBalance(a.id);
+    assert.deepEqual(store.finishEarthStory(a.id, 'flight1'), { first: true, pass: false });
+    assert.equal(store.getStarBalance(a.id) - s0, 3, '訓練一 ⭐3');
+    // 訓練二、三、萊莫
+    for (const [n, id] of [[30, 'flight2'], [40, 'flight3'], [45, 'lemoMeet']]) {
+      store.setPlayerTile(a.id, n);
+      assert.equal(store.waterTaskHere(a.id), id);
+      s0 = store.getStarBalance(a.id);
+      const res = store.finishEarthStory(a.id, id);
+      assert.equal(res.first, true); assert.equal(res.pass, id === 'flight3', '只有訓練三給學員證');
+      assert.equal(store.getStarBalance(a.id) - s0, 3, id + ' ⭐3');
+    }
+    assert.equal(p.bag.flightPass, 1);
+    // 第 45 格完成後可以往前
+    push(face(1)); r = store.rollDice(a.id, 'd6');
+    assert.equal(p.island, 'earth'); assert.equal(p.pos, 46);
+    // 任務重置：學員證不收回、再完成不重給
+    store.answerStoryReset(a.id, false); p.storyAsk = 'earth';
+    assert.equal(store.answerStoryReset(a.id, true), true);
+    assert.equal(p.bag.flightPass, 1, '重置不收回學員證');
+    if (!p.story.flight3) { store.setPlayerTile(a.id, 40); assert.equal(store.finishEarthStory(a.id, 'flight3').pass, false, '已經有學員證就不再給'); assert.equal(p.bag.flightPass, 1); }
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});

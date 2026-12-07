@@ -1143,6 +1143,8 @@
       var p = s.getPlayer(c);
       return storiesOf('fire').every(function (k) { return !!p.story[k]; }); } },
     { id: 'rocketCrew', cat: 'adventure', icon: '🛠️', name: '火箭搶修隊', desc: '第 90 格火箭搶修隊：每件事都一次就交給對的人', check: function (s, c) { return !!s.getPlayer(c).fire.crew; } });
+  // 2026-12-07 土島第 1 批：飛行學員（拿到飛行學員證；看背包，重置任務也不會收回）
+  if (earthOn) ACHIEVEMENTS.push({ id: 'flightCadet', cat: 'adventure', icon: '🪪', name: '飛行學員', desc: '在土島飛行學院完成三項入門訓練，拿到飛行學員證', check: function (s, c) { return (s.getPlayer(c).bag.flightPass || 0) > 0; } });
   if (BOARDS.fire || flagRoot.__cgpFireOpen) ACHIEVEMENTS.push({ id: 'dongdongFriend', cat: 'adventure', icon: '🪨', name: '咚咚的朋友', desc: '在火山峭壁向岩石巨怪道歉，幫牠取名「咚咚」', check: function (s, c) { return !!s.getPlayer(c).fire.friend; } });
   /** 「抓住星星」單局最多抓到幾顆 */
   /** 落葉找松果單局最佳成績：key＝caught（找到的松果）或 squirrels（翻到的松鼠）；含封存結轉 */
@@ -1776,7 +1778,12 @@
     rocketCrew: { island: 'fire', tile: 90, name: '火箭搶修隊', gate: true },
     launch: { island: 'fire', tile: 100, name: '安全發射', gate: true },
     // 2026-12-06 土島第 0 批：第 0 格火箭降落＋前進基地＋第二章（基地蓋好、第二章演完才能擲骰往前；⭐3）
-    earthBase: { island: 'earth', tile: 0, name: '火星前進基地', gate: true }
+    earthBase: { island: 'earth', tile: 0, name: '火星前進基地', gate: true },
+    // 2026-12-07 土島第 1 批：飛行學院接上地圖（js/academy.js 的三項訓練）＋第 45 格學院外遇見萊莫（家長：走到就停）
+    flight1: { island: 'earth', tile: 20, name: '訓練一：飛機保養', gate: true },
+    flight2: { island: 'earth', tile: 30, name: '訓練二：專注飛行', gate: true },
+    flight3: { island: 'earth', tile: 40, name: '訓練三：綜合飛行', gate: true },
+    lemoMeet: { island: 'earth', tile: 45, name: '學院外遇見萊莫', gate: true }
   };
   /** 某座島的劇情代號（依 STORIES 的順序） */
   function storiesOf(island) { return Object.keys(STORIES).filter(function (k) { return STORIES[k].island === island; }); }
@@ -2090,6 +2097,21 @@
     var p = this.getPlayer(childId);
     p.earth.intro = true; p.earth.base = true;
     return this.completeStory(childId, 'earthBase');
+  };
+  /**
+   * 土島第 1 批：飛行學院三項訓練、遇見萊莫完成（⭐3，completeStory）。
+   * 訓練三完成時背包放一張「飛行學員證」（紀念品，沒有使用功能；已經有了就不再給，重置任務也不收回）。
+   * @returns {{first: boolean, pass: boolean}} first＝第一次完成（有給星）；pass＝這次拿到學員證
+   */
+  Store.prototype.finishEarthStory = function (childId, id) {
+    if (['flight1', 'flight2', 'flight3', 'lemoMeet'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
+    if (this.waterTaskHere(childId) !== id) throw new Error('現在不在這一關');
+    var p = this.getPlayer(childId), pass = false;
+    if (id === 'flight3' && !(p.bag.flightPass > 0)) {
+      p.bag.flightPass = 1; pass = true;
+      this._logItem(childId, 'grant', 'flightPass', 1, '劇情', '第 40 格：土島飛行學院的飛行學員證');
+    }
+    return { first: this.completeStory(childId, id), pass: pass };
   };
   /** 火島沿路短句看過了：同一輪不再播（重置任務後會再播） */
   Store.prototype.markFireNote = function (childId, id) {
