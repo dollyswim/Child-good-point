@@ -1,6 +1,6 @@
 /* 親子集點 — 土島萊莫的超市（第 50、55 格；2026-12-07 家長規格，先做試玩 #market-test，不寫存檔）
  * 第 50 格：開場（陸龜奶奶問雞蛋）→ 1 亂糟糟找東西（記真實秒數、翻了幾次貨架）→ 2 分類放進 5 區 → 3 掛區域標籤＋貼商品小標籤 → 結尾 ⭐3
- * 第 55 格：4 新貨箱上架（10 樣）→ 5 狐獴小弟放錯（牛奶、肥皂），拖回原本的家 → 6 再找一次，兩次真實數字並排 → 結尾、得到「萊莫的成長日記」
+ * 第 55 格：4 貨箱上架（10 樣）→ 5 狐獴小弟放錯（牛奶、肥皂），拖回原本的家 → 6 再找一次，兩次真實數字並排 → 結尾、得到「萊莫的成長日記」
  * 不設生命值、倒數、扣星；放錯只給提示、可以重來。拖曳或「點商品、再點位置」都可以（家長 12-07）。
  * 區域標籤是平貼在木牌上的標籤卡（圖案＋文字＋顏色，不只靠顏色）。背景、商品、客人都是家長 12-07 交件的正式圖（images/earth/market/，不放 SHELL）。
  * app.js 呼叫 CGPMarket(A) 時把共用工具傳進來（A）。 */
@@ -30,24 +30,24 @@
       { id: 'home', name: '生活用品區', place: '左下的木架', color: '#8a5cc9', rep: 'tissue', box: [12, 61, 38, 28], sign: [33, 66],
         hint: function (n) { return n + '不是吃的，是生活用品喔！'; } }
     ];
-    /** 16 樣商品：x,y＝固定的家（總覽，底部中心，場景百分比）；s＝寬度（場景寬 %）；slot＝正面特寫貨架的固定格（2 層 × 3 格：0～2 上層、3～5 下層） */
+    /** 16 樣商品：s＝總覽上的寬度（場景寬 %）；slot＝固定的家（那區的第幾格：2 層 × 3 格，0～2 上層、3～5 下層；總覽位置查 OVER） */
     var ITEMS = [
-      { id: 'milk', name: '牛奶', zone: 'cold', x: 22.5, y: 29.5, s: 7, slot: 0 },
-      { id: 'egg', name: '雞蛋', zone: 'cold', x: 32.5, y: 22.5, s: 5.5, slot: 1 },
-      { id: 'chicken', name: '雞肉', zone: 'cold', x: 32.5, y: 33.5, s: 8, slot: 3 },
-      { id: 'carrot', name: '紅蘿蔔', zone: 'veg', x: 25, y: 53, s: 9, slot: 0 },
-      { id: 'potato', name: '馬鈴薯', zone: 'veg', x: 32.5, y: 49, s: 8, slot: 1 },
-      { id: 'tomato', name: '番茄', zone: 'veg', x: 44.5, y: 51, s: 8, slot: 2 },
-      { id: 'broccoli', name: '花椰菜', zone: 'veg', x: 29.5, y: 58.5, s: 9, slot: 3 },
-      { id: 'mushroom', name: '蘑菇', zone: 'veg', x: 38.5, y: 55.5, s: 8, slot: 4 },
-      { id: 'apple', name: '蘋果', zone: 'fruit', x: 64.5, y: 56, s: 8, slot: 0 },
-      { id: 'banana', name: '香蕉', zone: 'fruit', x: 70.5, y: 58.5, s: 9, slot: 1 },
-      { id: 'orange', name: '橘子', zone: 'fruit', x: 76.5, y: 61, s: 8, slot: 2 },
-      { id: 'rice', name: '白米', zone: 'grain', x: 70, y: 31.5, s: 9, slot: 0 },
-      { id: 'toast', name: '吐司', zone: 'grain', x: 79.5, y: 35, s: 10, slot: 1 },
-      { id: 'tissue', name: '衛生紙', zone: 'home', x: 24.5, y: 80, s: 10, slot: 0 },
-      { id: 'soap', name: '肥皂', zone: 'home', x: 33, y: 77.5, s: 8, slot: 1 },
-      { id: 'toothpaste', name: '牙膏', zone: 'home', x: 42, y: 74.5, s: 9, slot: 2 }
+      { id: 'milk', name: '牛奶', zone: 'cold', s: 7, slot: 0 },
+      { id: 'egg', name: '雞蛋', zone: 'cold', s: 5.5, slot: 1 },
+      { id: 'chicken', name: '雞肉', zone: 'cold', s: 8, slot: 3 },
+      { id: 'carrot', name: '紅蘿蔔', zone: 'veg', s: 9, slot: 0 },
+      { id: 'potato', name: '馬鈴薯', zone: 'veg', s: 8, slot: 1 },
+      { id: 'tomato', name: '番茄', zone: 'veg', s: 8, slot: 2 },
+      { id: 'broccoli', name: '花椰菜', zone: 'veg', s: 9, slot: 3 },
+      { id: 'mushroom', name: '蘑菇', zone: 'veg', s: 8, slot: 4 },
+      { id: 'apple', name: '蘋果', zone: 'fruit', s: 8, slot: 0 },
+      { id: 'banana', name: '香蕉', zone: 'fruit', s: 9, slot: 1 },
+      { id: 'orange', name: '橘子', zone: 'fruit', s: 8, slot: 2 },
+      { id: 'rice', name: '白米', zone: 'grain', s: 9, slot: 0 },
+      { id: 'toast', name: '吐司', zone: 'grain', s: 10, slot: 1 },
+      { id: 'tissue', name: '衛生紙', zone: 'home', s: 10, slot: 0 },
+      { id: 'soap', name: '肥皂', zone: 'home', s: 8, slot: 1 },
+      { id: 'toothpaste', name: '牙膏', zone: 'home', s: 9, slot: 2 }
     ];
     /**
      * 正面特寫正式圖（家長 12-07 交件，1080×1340，不放 SHELL）：sign＝木牌中心；cols＝3 格的 x；rows＝兩層商品底部的 y；lab＝兩層小標籤的 y；w＝商品寬（%）
@@ -60,17 +60,27 @@
       grain: { sign: [50, 17], cols: [25, 50, 75], rows: [64, 81.5], lab: [66.5, 84.2], w: 18 },
       home: { sign: [50, 20.5], cols: [26, 50, 74], rows: [64.5, 82.5], lab: [67, 85], w: 18 }
     };
+    /** 總覽上每區 6 格的位置：[x, y, 縮放]（底部中心，場景百分比；格號同特寫貨架）。12-07 依背景圖的層板、木箱、籃子逐格量過：東西底部坐在板面上，層板間距小的區（冷藏櫃、麵包架、用品架）縮小，不懸空、不超出板子；用品架用中、下兩層（最上層會被區域標籤蓋住） */
+    var OVER = {
+      cold: [[20.9, 30.3, 0.65], [24.9, 29.1, 0.65], [31.5, 27.3, 0.7], [20.9, 34.8, 0.65], [24.9, 33.6, 0.65], [31.5, 31.8, 0.7]],
+      veg: [[25, 54.5], [32.5, 49.5], [40, 46.5], [31, 59], [38, 55], [45, 51.5]],
+      fruit: [[64.5, 56], [70.5, 58.5], [76.5, 61], [60, 61], [65.5, 64], [71, 66.5]],
+      grain: [[67, 26.2, 0.8], [73.5, 28.8, 0.8], [80, 31.4, 0.8], [67, 31.2, 0.8], [73.5, 33.8, 0.8], [80, 36.4, 0.8]],
+      home: [[24, 81.2, 0.75], [32, 78.4, 0.75], [40, 75.6, 0.75], [24, 86.6, 0.75], [32, 83.8, 0.75], [40, 81, 0.75]]
+    };
     var FIND = ['carrot', 'milk', 'toothpaste'];   // 第 1、6 階段要找的 3 樣
     var FIRST = ['carrot', 'apple', 'milk', 'egg', 'toast', 'toothpaste'];   // 第 50 格：整理前亂放、分類、貼標籤的 6 樣
-    var BOX = ['potato', 'tomato', 'broccoli', 'mushroom', 'banana', 'orange', 'chicken', 'rice', 'tissue', 'soap'];   // 第 55 格新貨箱 10 樣
-    /** 整理前亂放的位置（在別的區）；r＝歪斜角度。雞蛋和牙膏擠在同一個籃子（開場「在牙膏旁邊找到雞蛋」） */
+    var BOX = ['potato', 'tomato', 'broccoli', 'mushroom', 'banana', 'orange', 'chicken', 'rice', 'tissue', 'soap'];   // 第 55 格貨箱 10 樣
+    /** 整理前：16 樣全部亂放在別區（家長 12-07 選 B）；slot＝那區的格子、r＝歪斜角度。雞蛋和牙膏擠在同一個籃子（開場「在牙膏旁邊找到雞蛋」） */
     var MESS = {
-      toast: { zone: 'cold', x: 23.5, y: 30, r: -14, slot: 4 }, apple: { zone: 'veg', x: 33, y: 49.5, r: 10, slot: 5 },
-      egg: { zone: 'fruit', x: 63.5, y: 56, r: 20, slot: 3 }, toothpaste: { zone: 'fruit', x: 68.5, y: 57.5, r: -30, slot: 4 },
-      carrot: { zone: 'grain', x: 73, y: 39.5, r: 70, slot: 5 }, milk: { zone: 'home', x: 30, y: 86, r: -12, slot: 4 }
+      toast: { zone: 'cold', slot: 0, r: -14 }, banana: { zone: 'cold', slot: 2, r: 22 }, soap: { zone: 'cold', slot: 4, r: -28 },
+      orange: { zone: 'veg', slot: 0, r: 12 }, tissue: { zone: 'veg', slot: 1, r: -18 }, rice: { zone: 'veg', slot: 3, r: 16 }, apple: { zone: 'veg', slot: 5, r: -10 },
+      egg: { zone: 'fruit', slot: 0, r: 20 }, toothpaste: { zone: 'fruit', slot: 1, r: -32 }, potato: { zone: 'fruit', slot: 3, r: 14 },
+      carrot: { zone: 'grain', slot: 1, r: 70 }, broccoli: { zone: 'grain', slot: 3, r: -24 }, chicken: { zone: 'grain', slot: 5, r: 12 },
+      milk: { zone: 'home', slot: 0, r: -12 }, tomato: { zone: 'home', slot: 2, r: 18 }, mushroom: { zone: 'home', slot: 4, r: -20 }
     };
     /** 狐獴小弟放錯的地方 */
-    var WRONG = { milk: { zone: 'fruit', x: 60, y: 61, r: 8, slot: 4 }, soap: { zone: 'grain', x: 74, y: 39.5, r: -6, slot: 4 } };
+    var WRONG = { milk: { zone: 'fruit', slot: 3, r: 8 }, soap: { zone: 'grain', slot: 4, r: -6 } };
     function zoneOf(id) { return ZONES.filter(function (z) { return z.id === id; })[0]; }
     function itemOf(id) { return ITEMS.filter(function (it) { return it.id === id; })[0]; }
     function img(id) { return M + 'item_' + id + '.webp'; }
@@ -89,7 +99,7 @@
       '#market.drop .mk-zone{outline:2px dashed #ffffffb0;outline-offset:-2px;background:#ffffff14}',
       '#market .mk-zone.hot{background:#ffd23f44;outline:3px solid #ffd23f}',
       '#market .mk-zone.pickme{animation:mkWant 1s ease-in-out infinite alternate}',
-      '#market .mk-it{position:absolute;z-index:3;transform:translate(-50%,-88%) rotate(var(--r,0deg));pointer-events:none;transition:left .7s ease-in-out,top .7s ease-in-out,transform .4s}',
+      '#market .mk-it{position:absolute;z-index:var(--z,3);transform:translate(-50%,-88%) rotate(var(--r,0deg));pointer-events:none;transition:left .7s ease-in-out,top .7s ease-in-out,width .7s ease-in-out,transform .4s}',
       '#market .mk-it img,#market .mk-tray img,.mk-float img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}',
       '#market .mk-it img{filter:drop-shadow(0 2px 2px #0005)}',
       '#market .mk-it.new{animation:mkPop .45s ease-out}',
@@ -208,7 +218,7 @@
       document.body.appendChild(el);
       var $ = function (s) { return el.querySelector(s); };
       var stage = $('[data-a=stage]'), bottom = $('[data-a=bottom]');
-      var where = {}, slotOf = {}, labeled = {};   // 商品現在在哪一區、特寫貨架的哪一格；小標籤貼好了沒
+      var where = {}, slotOf = {}, labeled = {}, tilt = {};   // 商品現在在哪一區、特寫貨架的哪一格；小標籤貼好了沒
       var cu = null;   // 正在看的正面特寫 {zid, mode, got, el}
       var M1 = me(child);
       // 標籤、字的大小跟著場景寬度縮放（--u＝場景寬的 1%）；托盤裡的標籤卡和貼上去的一樣大
@@ -223,14 +233,16 @@
         var it = itemOf(id), e = itemEl(id);
         if (!e) {
           e = document.createElement('div'); e.className = 'mk-it'; e.setAttribute('data-it', id); e.innerHTML = pic(id);
-          e.style.width = it.s + '%'; e.style.aspectRatio = '1'; stage.appendChild(e);
+          e.style.aspectRatio = '1'; stage.appendChild(e);
           if (anim) e.classList.add('new');
         }
-        e.style.left = p.x + '%'; e.style.top = p.y + '%'; e.style.setProperty('--r', (p.r || 0) + 'deg');
-        where[id] = p.zone; slotOf[id] = p.slot;
+        var xy = OVER[p.zone][p.slot];
+        e.style.left = xy[0] + '%'; e.style.top = xy[1] + '%'; e.style.width = (it.s * (xy[2] || 1)) + '%';
+        e.style.setProperty('--z', p.slot >= 3 ? 4 : 3);   // 前排（下層）蓋在後排上面 e.style.setProperty('--r', (p.r || 0) + 'deg');
+        where[id] = p.zone; slotOf[id] = p.slot; tilt[id] = p.r || 0;
         return e;
       }
-      function home(id, anim) { var it = itemOf(id); return put(id, { zone: it.zone, x: it.x, y: it.y, slot: it.slot }, anim); }
+      function home(id, anim) { var it = itemOf(id); return put(id, { zone: it.zone, slot: it.slot }, anim); }
       function clearItems() { stage.querySelectorAll('.mk-it').forEach(function (e) { e.remove(); }); where = {}; }
       function hang(zid) { var s = stage.querySelector('[data-sign="' + zid + '"]'); s.innerHTML = card(zoneOf(zid)); s.classList.add('done'); }
       /** 商品小標籤貼好（只在特寫貨架上看得到；總覽不放小標籤，才不會擠） */
@@ -242,7 +254,13 @@
       function cuHtml() {
         var z = zoneOf(cu.zid), hung = stage.querySelector('[data-sign="' + cu.zid + '"]').classList.contains('done'), Z = ZOOM[cu.zid];
         function idAt(i) { return Object.keys(where).filter(function (x) { return where[x] === cu.zid && slotOf[x] === i; })[0]; }
-        function itBtn(id, style) { return '<button type="button" class="cu-it' + (cu.got && cu.got[id] ? ' got' : '') + '" data-zi="' + id + '" aria-label="' + itemOf(id).name + '"' + (style ? ' style="' + style + '"' : '') + '>' + pic(id) + '</button>'; }
+        function itBtn(id, style) {
+          if (tilt[id]) {   // 整理前亂放：歪斜、偏離格子（以底部為軸轉，特寫裡最多歪 20 度，才不會浮在半空）
+            var r = Math.max(-20, Math.min(20, tilt[id]));
+            style = (style ? style + ';' : '') + 'transform-origin:50% 100%;transform:translate(' + (Z ? -50 + r / 3 : r / 3) + '%,' + (Z ? -100 : 0) + '%) rotate(' + r + 'deg)';
+          }
+          return '<button type="button" class="cu-it' + (cu.got && cu.got[id] ? ' got' : '') + '" data-zi="' + id + '" aria-label="' + itemOf(id).name + '"' + (style ? ' style="' + style + '"' : '') + '>' + pic(id) + '</button>';
+        }
         function labHtml(id, style) {
           var st = style ? ' style="' + style + '"' : '';
           if (labeled[id]) return '<span class="cu-lab"' + st + '>' + chip(itemOf(id)) + '</span>';
@@ -261,7 +279,7 @@
         function cell(i) {
           var id = Object.keys(where).filter(function (x) { return where[x] === cu.zid && slotOf[x] === i; })[0], inner = '';
           if (id) {
-            inner = '<button type="button" class="cu-it' + (cu.got && cu.got[id] ? ' got' : '') + '" data-zi="' + id + '" aria-label="' + itemOf(id).name + '">' + pic(id) + '</button>';
+            inner = itBtn(id, '');
             if (labeled[id]) inner += '<span class="cu-lab">' + chip(itemOf(id)) + '</span>';
             else if (cu.mode === 'chips' && FIRST.indexOf(id) >= 0) inner += '<span class="cu-lab mk-lslot" data-lslot="' + id + '" aria-label="' + itemOf(id).name + '的標籤位置"></span>';
           }
@@ -546,7 +564,7 @@
       function tile50() {
         step('第 50 格｜開場');
         // 開場：亂放的 6 樣先擺好
-        FIRST.forEach(function (id) { put(id, MESS[id]); });
+        Object.keys(MESS).forEach(function (id) { put(id, MESS[id]); });
         tip('萊莫的超市……東西好像有點亂？');
         return talkSeq([L(TORT, '請問，雞蛋放在哪裡呢？'), L(lemo('wave'), '雞蛋在……那邊！'), L(lemo('surprised'), '咦？怎麼是麵包？'),
           L(NAR, '（萊莫翻了三個貨架，才在牙膏旁邊找到雞蛋）'), L(TORT_OK, '找到了就好，謝謝你喔。'),
@@ -557,18 +575,18 @@
             log1 = r;
             if (opt.onFind) opt.onFind(r);
             tip('花了 ' + r.sec + ' 秒，翻了 ' + r.opens + ' 次貨架。');
-            return talkSeq([L(lemo('list'), '我們記下來：這次花了 ' + r.sec + ' 秒，翻了 ' + r.opens + ' 次貨架。'), L(lemo('wave'), '先把同一類的東西放在一起吧！')]);
+            return talkSeq([L(lemo('list'), '我們記下來：這次花了 ' + r.sec + ' 秒，翻了 ' + r.opens + ' 次貨架。'), L(lemo('box'), '東西太多了！我們先把這 6 樣放回去，其他的先收進倉庫的貨箱。'), L(lemo('wave'), '先把同一類的東西放在一起吧！')]);
           })
           .then(function () {
             step('第 50 格｜2／3 分類'); clearItems();
             tip('把商品放進對的區：拖過去，或點商品、再點那一區。');
-            return stageSort(FIRST, { head: '<p>先把亂放的東西都拿下來，一樣一樣放回去：</p>' });
+            return stageSort(FIRST, { head: '<p>亂放的東西都拿下來了！先把這 6 樣放回對的區（其他的收進貨箱）：</p>' });
           })
           .then(function () { return talkSeq([L(lemo('surprised'), '同一類放在一起，看起來清楚多了！'), L(lemo('list'), '再做幾張標籤，大家一看就知道吧！')]); })
           .then(function () { step('第 50 格｜3／3 標籤'); return stageLabels(); })
           .then(function () {
             return talkSeq([L(lemo('wave'), '分類讓我們知道要去哪裡找，固定位置讓我們知道放在哪一格！'),
-              L(lemo('wave'), '哇，貨架變得好整齊！'), L(lemo('box'), '可是……倉庫裡還有一箱新貨等著上架。'), L(NINI, '那我們下次再來幫忙！')]);
+              L(lemo('wave'), '哇，貨架變得好整齊！'), L(lemo('box'), '可是……倉庫裡還有一箱貨等著上架。'), L(NINI, '那我們下次再來幫忙！')]);
           })
           .then(function () { toast('🛒 第 50 格完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
       }
@@ -579,19 +597,19 @@
         ZONES.forEach(function (z) { hang(z.id); });
       }
       function tile55() {
-        step('第 55 格｜4／6 新貨上架');
+        step('第 55 格｜4／6 貨箱上架');
         stage.querySelectorAll('.mk-it.found').forEach(function (e) { e.classList.remove('found'); });
-        return talkSeq([L(lemo('box'), '新貨到了！這次也一起把它們上架吧！')])
+        return talkSeq([L(lemo('box'), '倉庫裡那箱貨，這次也一起把它們上架吧！')])
           .then(function () {
             return new Promise(function (resolve) {
-              bottom.innerHTML = '<div class="mk-tray"><button type="button" class="box" data-a="box"><img src="' + h(M + 'cargo_box_closed.webp') + '" alt="">點一下，打開新貨箱！</button></div>';
-              tip('倉庫送來一箱新貨。');
+              bottom.innerHTML = '<div class="mk-tray"><button type="button" class="box" data-a="box"><img src="' + h(M + 'cargo_box_closed.webp') + '" alt="">點一下，打開貨箱！</button></div>';
+              tip('倉庫裡搬來那一箱貨。');
               bottom.querySelector('[data-a=box]').addEventListener('click', resolve);
             });
           })
           .then(function () {
-            tip('看區域標籤，把新貨放進對的區。放好會自動貼上小標籤（點貨架靠近看就看得到）。');
-            return stageSort(BOX, { chip: true, head: '<p><img src="' + h(M + 'cargo_box_open.webp') + '" alt="">新貨箱打開了！把 10 樣東西放進對的區：</p>' });
+            tip('看區域標籤，把貨箱裡的東西放進對的區。放好會自動貼上小標籤（點貨架靠近看就看得到）。');
+            return stageSort(BOX, { chip: true, head: '<p><img src="' + h(M + 'cargo_box_open.webp') + '" alt="">貨箱打開了！把 10 樣東西放進對的區：</p>' });
           })
           .then(function () { return talkSeq([L(lemo('wave'), '全部上架了！每樣東西都有自己的家。')]); })
           .then(function () { step('第 55 格｜5／6 放錯了'); return stageMistake(); })
@@ -621,7 +639,7 @@
       return new Promise(function (resolve) {
         var el = document.createElement('div');
         el.id = 'market-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '萊莫的超市試玩');
-        el.innerHTML = '<div class="card"><h2>🛒 萊莫的超市（試玩）</h2><p>不會存檔、不給星星。第 50 格：找東西、分類、標籤；第 55 格：新貨上架、放錯了、再找一次。背景、商品、客人都是正式圖。</p>' +
+        el.innerHTML = '<div class="card"><h2>🛒 萊莫的超市（試玩）</h2><p>不會存檔、不給星星。第 50 格：找東西、分類、標籤；第 55 格：貨箱上架、放錯了、再找一次。背景、商品、客人都是正式圖。</p>' +
           '<button type="button" class="btn" data-part="all">🛒 完整版：第 50＋55 格（6 個階段）</button>' +
           '<button type="button" class="btn" data-part="50">1️⃣ 只玩第 50 格</button>' +
           '<button type="button" class="btn" data-part="55">2️⃣ 只玩第 55 格（第 50 格已整理好）</button>' +
