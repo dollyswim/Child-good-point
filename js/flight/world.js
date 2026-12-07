@@ -555,13 +555,7 @@ export function createWorld(THREE, scene, route) {
     return f.path.clone().addScaledVector(f.right,cos(a)*r).addScaledVector(f.up,sin(a)*r);
   }
   const p0=tunnelShape.start,p1=tunnelShape.end;
-  function arch(p,radius,thick,color) {
-    const f=frame(p),points=[];
-    for(let j=0;j<=34;j++) points.push(hoopPoint(f,-.76+(PI+1.52)*j/34,radius));
-    tube(points,thick,color,f.t,8);
-  }
   for(const p of [p0,p1]) {
-    for(let i=0;i<tunnelShape.portalBands;i++)arch(p,tunnelShape.portalInner+i*tunnelShape.portalSpacing,tunnelShape.portalThickness,spectrum[6-i]);
     const f=frame(p);
     for(const side of [-1,1]) {
       for(let i=0;i<5;i++) {
@@ -571,12 +565,35 @@ export function createWorld(THREE, scene, route) {
       }
     }
   }
-  for(let k=1;k<13;k++) arch(p0+(p1-p0)*k/13,6.42,.17,spectrum[(k-1)%7]);
-  for(let j=0;j<11;j++){
-    const a=-.76+(PI+1.52)*j/10,points=[];
-    for(let k=0;k<=tunnelShape.segments;k++)points.push(hoopPoint(frame(p0+(p1-p0)*k/tunnelShape.segments),a,tunnelShape.railRadius));
-    tube(points,j%2===0?tunnelShape.railThickness:.17,spectrum[Math.min(6,Math.floor(j*7/11))],axis);
+  // 2026-12-07 家長：實心彩虹管 → 半透明光環（一圈一個顏色，紅橙黃綠藍靛紫輪流；邊緣與拱腳淡出）。只是外觀，判定在 tunnel.js。
+  const glowPos=[],glowColor=[],glowIdx=[];
+  const bandColors=spectrum.map(asColor);
+  function glowRing(p,rIn,rOut,alpha,c) {
+    const f=frame(p),A=40,R=14,start=glowPos.length/3;
+    for(let i=0;i<=A;i++){
+      const s=i/A,a=-.76+(PI+1.52)*s,tip=Math.min(1,s/.12,(1-s)/.12);
+      for(let j=0;j<=R;j++){
+        const u=j/R,q=hoopPoint(f,a,rOut+(rIn-rOut)*u);   // u：0 外緣 → 1 內緣
+        const edge=Math.pow(Math.sin(PI*u),.55);
+        glowPos.push(q.x,q.y,q.z); glowColor.push(c.r,c.g,c.b,alpha*edge*tip*tip*(3-2*tip));
+      }
+    }
+    for(let i=0;i<A;i++) for(let j=0;j<R;j++){
+      const v=start+i*(R+1)+j; glowIdx.push(v,v+1,v+R+1,v+1,v+R+2,v+R+1);
+    }
   }
+  const RINGS=26;   // 2026-12-07 家長：間距縮短一半（原 13）
+  // 半透明不寫深度，會照建立順序畫：先建出口那頭（遠）、最後建入口（近），近的才會蓋在遠的上面（飛機一定往出口飛）
+  for(let k=RINGS;k>=0;k--){
+    const portal=k===0||k===RINGS;
+    glowRing(p0+(p1-p0)*k/RINGS,portal?6.1:6.25,portal?8.5:7.45,portal?.78:.62,bandColors[k%7]);
+  }
+  const glowGeo=new THREE.BufferGeometry();
+  glowGeo.setAttribute('position',new THREE.Float32BufferAttribute(glowPos,3));
+  glowGeo.setAttribute('color',new THREE.Float32BufferAttribute(glowColor,4));
+  glowGeo.setIndex(glowIdx);
+  const glow=new THREE.Mesh(glowGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  glow.name='Rainbow light rings'; glow.renderOrder=5; root.add(glow);
   // Wide clay chevrons lie below the flight path. They use the rail mesh's
   // existing vertex buffers and material, with no input or collision updates.
   for(let i=1;i<=7;i++){
@@ -633,7 +650,7 @@ export function createWorld(THREE, scene, route) {
     fallsTexture.offset.y=1-(t*.69)%1;   // 2026-12-05 家長：原本看起來往上流 → 改成往下流
     const z=-300*progress;
     for(const c of chunks.values()) c.group.visible=c.z<z+34 && c.z+stretch>z-185;
-    tunnel.visible=z<-48 && z>-321;
+    tunnel.visible=glow.visible=z<-48 && z>-321;
   }
   update(0,0);
   return {update};
