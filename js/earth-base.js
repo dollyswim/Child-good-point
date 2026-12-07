@@ -301,7 +301,7 @@
           tip('咦？遠處的岩石後面……');
           return new Promise(function (r) { setTimeout(r, 1400); });
         }).then(function () {
-          return talkSeq([L(IG_SHOCK, '天啊！！！'), L(IG_SHOCK, '你看到了嗎？！那裡有生物！'), L(IG_SHOCK, '我們竟然發現了火星生物！')]);
+          return talkSeq([L(IG_SHOCK, '天啊！！！'), L(IG_SHOCK, '你看到了嗎？！那裡有生物！'), L(IG_SHOCK, '太不可思議了！我們竟然發現了火星生物！')]);
         });
       }
       // 第二章「原來這裡是土島」（分鏡 3-1 第 4～29 句；家長 12-06：基地後直接演完）
@@ -328,7 +328,7 @@
       // opt.chapter2Only：基地已經蓋好（中途離開），只演第二章；opt.onBase：基地蓋好、第二章開始前（存檔用）
       var flow = opt.chapter2Only ? Promise.resolve() : intro.then(stageBuild).then(stageWire).then(stageDayNight).then(ending).then(function () { if (opt.onBase) opt.onBase(); });
       return flow.then(function () {
-        if (opt.chapter2Only) return talkSeq([L(IG_SHOCK, '天啊！！！'), L(IG_SHOCK, '你看到了嗎？！那裡有生物！'), L(IG_SHOCK, '我們竟然發現了火星生物！')]).then(function () { return chapter2(child); });
+        if (opt.chapter2Only) return talkSeq([L(IG_SHOCK, '天啊！！！'), L(IG_SHOCK, '你看到了嗎？！那裡有生物！'), L(IG_SHOCK, '太不可思議了！我們竟然發現了火星生物！')]).then(function () { return chapter2(child); });
         return opt.noChapter2 ? null : chapter2(child);
       }).then(function () { el.remove(); return { done: true }; });
     }
