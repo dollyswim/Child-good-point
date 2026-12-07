@@ -76,15 +76,16 @@ Also: a back stockroom doorway with a hanging curtain in the top corner, a small
 Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy highlights, soft studio lighting, warm pastel colors, children's mobile game, full body, centered, arms slightly away from body with clear gaps, plain white background, no text, square 1:1
 ```
 
-### 客人 A：駱駝奶奶（第 50 格問雞蛋）`guest_camel_*`
+### 客人 A：陸龜奶奶（第 50 格問雞蛋）`guest_tortoise_*`
+（2026-12-07 家長：原本的駱駝奶奶和機會卡「坐上駱駝」重複，換成陸龜奶奶）
 角色描述（每張都要貼）：
 ```
-a kind old camel grandma, soft beige fur, one small hump, round glasses, a teal headscarf, a cozy patterned shawl, holding a small woven shopping bag
+a kind old desert tortoise grandma standing upright, soft olive-green skin, a rounded sandy-brown shell with gentle hexagon pattern on her back, round glasses, a teal headscarf, a cozy patterned shawl, holding a small woven shopping basket
 ```
 | 檔名 | 加在後面 |
 |---|---|
-| `guest_camel_ask` | `asking a question politely, one hand raised slightly, head tilted, gentle curious smile` |
-| `guest_camel_thanks` | `smiling happily with eyes curved, both hands holding the shopping bag, saying thank you` |
+| `guest_tortoise_ask` | `asking a question politely, one hand raised slightly, head tilted, gentle curious smile` |
+| `guest_tortoise_thanks` | `smiling happily with eyes curved, both hands holding the basket, saying thank you` |
 
 ### 客人 B：狐獴小弟（第 55 格把商品放錯、第 65 格問衛生紙）`guest_meerkat_*`
 角色描述（每張都要貼）：
@@ -106,7 +107,7 @@ a small meerkat boy standing upright, sandy fur with dark eye patches, big round
 2. 再生 **16 種商品**（同一個對話）。
 3. 道具 4 張、客人 5 張最後。
 
-合計：背景 1＋商品 16＋道具 4＋客人 5＝**26 張**。
+合計：背景 1＋商品 16＋道具 4＋客人 5＝**26 張**（客人 A 已改陸龜奶奶）。
 
 ## 審查紀錄
 ### 2026-12-07 背景＋16 種商品：✅ 定案（已存 `images/earth/market/`，還沒接進遊戲）
