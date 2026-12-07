@@ -677,3 +677,28 @@ Same scene and same camera angle as the "hand" image: both of Xiao Chi's hands a
 
 ### H-13～H-15 後果圖（2026-11-20 新增，已到貨接上）
 原本疊表情符號的 3 個後果改用圖：H-13 水杯打翻（`spill`，用 H-9 改）、H-14 飯掉到桌上（`drop`，用 H-5 改）、H-15 飯粒掉到衣服上（`spit`，用新版 H-6 改）。提示詞格式同 H-4b：「Same scene, same camera angle and same Xiao Chi as the reference image…」。
+
+---
+
+## 土島駱駝商隊（1 張，2026-12-07 新增，家長已交件）
+
+機會卡「🐫 駱駝商隊路過！」用的圖（取代原本的紅土越野車）。交件放 `images/earth/caravan.webp`，原稿 `art_inbox/earth/caravan_v1.jpg`。
+重點：2 隻就看得出是「商隊」；前面那隻有**空坐墊**（對應「坐上駝峰」），後面那隻載貨；長睫毛要明顯（沙塵暴小知識會講到）。
+
+```
+Cute chibi 3D game asset, soft clay-toy style, rounded chunky shapes, glossy highlights,
+soft studio lighting, warm pastel colors, children's mobile game illustration,
+a small friendly camel caravan of TWO cute two-humped camels walking in a line toward the right,
+connected by a short rope with tiny brass bells,
+the front camel has a colorful woven saddle blanket and an EMPTY little cushioned seat between its humps (room for a child to ride),
+the back camel carries cute bundles of goods: rolled carpets, round clay pots, small sacks of spices,
+both camels have big gentle eyes with long curly eyelashes and happy smiles,
+standing on a small patch of warm red-orange desert sand,
+clear simple silhouette readable at small size, three-quarter side view facing right,
+plain white background, centered with generous margin, no people, no riders, no text, no watermark, square 1024 x 1024
+```
+
+中文：兒童手機遊戲用的一小支駱駝商隊，可愛 Q 版 3D 軟黏土風格；兩隻雙峰駱駝排成一列往右走，用掛小銅鈴的繩子連著；前面那隻有彩色編織坐毯，兩個駝峰中間有空的小坐墊；後面那隻載著捲起的地毯、圓陶罐、小香料袋；大眼睛、長長捲捲的睫毛、笑咪咪；腳下一小塊紅橘色沙地；斜側面往右走；純白背景、置中、多留白；不要人物、文字、浮水印；正方形 1024×1024。
+
+> 小提醒：畫出騎乘者時補「no people, the seat is empty」；想要單峰駱駝把 two-humped 改成 one-humped dromedary。
+

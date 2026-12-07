@@ -1953,6 +1953,7 @@ body.story-on .map-page .map-shop, body.story-on .map-page .dice-bar, body.story
 .story-cart.go { opacity: 1; }
 .story-cart.bye { opacity: 0; transition: opacity .45s; }
 .cart-art { width: 110px; height: 110px; object-fit: contain; margin: -6px 0 -4px; }
+.cart-art.wide { width: 170px; height: 108px; }   /* 2026-12-07 土島駱駝商隊：橫的構圖 */
 
 /* 劇情視窗＋前後兩張圖（第 30 格轉轍器）：先看「出問題」的圖，拉下拉桿後換成「問題解決」的圖 */
 .scene-panel { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translateX(-50%); z-index: 1200; width: min(92vw, 380px);

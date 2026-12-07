@@ -28,9 +28,11 @@
 
     /** 土島的圖提前下載：第 0 格附近先下載降落過場、前進基地、尼尼（每張都很小） */
     var preloaded = false;
+    var caravanLoaded = false;
     function earthPreload(board, player) {
       if (!board || board.id !== 'earth') return;
       if (!preloaded && player.pos <= 15) { preloaded = true; A.preloadImages(LAND.concat(BASE_ART), 20000); }
+      if (!caravanLoaded) { caravanLoaded = true; A.preloadImages(['images/earth/caravan.webp'], 20000); }   // 2026-12-07 機會卡駱駝商隊（不放 SHELL）
     }
     /** 火島 → 土島前先下載降落過場（火島第 94 格以後、土島開放時呼叫） */
     function landingAssets() { return LAND.slice(); }

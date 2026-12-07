@@ -2280,7 +2280,7 @@ async function main() {
     }
     await talkUntil('.floor-box:not([disabled])');
     await q.click('.floor-box[data-b="0"]');
-    assert.equal(await q.locator('#box-open').count(), 1, '點一個箱子就能打開（不用三個都看過）');
+    await q.waitForSelector('#box-open', { timeout: 5000 });   // 點一個箱子就能打開（不用三個都看過）；2026-12-07 改成等它出現（偶發來不及顯示）
     if (SHOT_DIR) { await q.waitForTimeout(500); await q.locator('#story-panel').screenshot({ path: path.join(SHOT_DIR, 'water-boxes.png') }); }
     await q.click('#box-open');
     await q.waitForSelector('#water-talk');
