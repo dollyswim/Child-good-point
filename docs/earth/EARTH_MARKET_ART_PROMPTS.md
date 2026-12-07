@@ -151,3 +151,10 @@ Cute 3D clay-toy style game background, soft rounded chunky shapes, gentle gloss
 
 > 貨架被畫上商品時補一句：`IMPORTANT: every shelf, crate and basket is completely empty.`
 
+### 審查紀錄（12-07）
+- 5 張都通過；滿版背景不去背，縮成 1080×1340。冷藏櫃第一版 3 片層板（每層太矮）→ 重生：
+```
+A refrigerated display fridge seen from the front, no doors, cool light-blue inner glow, white interior divided by only ONE horizontal shelf into TWO tall empty compartments of equal height (upper and lower), each compartment tall and roomy, plus a white base with vents at the bottom. Exactly two compartments, not more.
+```
+  重生結果是 2 片層板（3 格），中、下兩格夠高，採用。生活用品架沒有淡紫色側板，家長決定先用。
+

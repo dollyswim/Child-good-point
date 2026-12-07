@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-07｜App 版本 `2026.12.07-375`｜Service Worker 快取 `cgp-shell-v385`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**萊莫的超市試玩** `#market-test`（第 50、55 格 6 個階段，還沒接地圖）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-07｜App 版本 `2026.12.07-376`｜Service Worker 快取 `cgp-shell-v386`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**萊莫的超市試玩** `#market-test`（第 50、55 格 6 個階段，還沒接地圖）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v385`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.07-375`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v386`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.07-376`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 205 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,11 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-07：超市正面特寫換正式圖（C）（版本 2026.12.07-376）
+- 家長交件 5 張正面特寫（1856×2304 → 縮成 1080×1340 webp，滿版背景不去背）：`images/earth/market/zoom_cold／veg／fruit／grain／home.webp`，**不放 SHELL**，開超市時先下載。
+- 冷藏櫃第一版 3 片層板太矮 → 家長重生成 2 片層板（3 格）；商品用中、下兩格。生活用品架沒有淡紫色側板，家長決定先用。
+- `ZOOM[zid]`：木牌中心、3 格的 x、兩層商品底部 y、兩層小標籤 y、商品寬；有圖的區用絕對座標擺（`.mk-cu.pic`），沒圖的區退回程式畫的貨架。「回到超市」改成右下角小按鈕（不擋最下層小標籤）。
 
 ### 2026-12-07：超市改成「總覽＋正面特寫貨架」（版本 2026.12.07-375）
 - 家長：畫面太擠，問能不能讓貨架放大、不要 45 度。比較 A 裁切／B 整張正面／C 總覽＋正面特寫正式圖／D 總覽＋程式畫特寫／E 左右滑後，家長選**先 D 再 C**。
