@@ -130,3 +130,24 @@ an empty red plastic shopping basket with SOLID sides (no holes, no cutouts, no 
 - 2026-12-07 家長改成**霧面**質感重生 5 張（陸龜 2、狐獴 3，含 `guest_meerkat_hold`：雙手在胸前捧著空的位置，商品由程式疊上去），取代上面的亮面版，檔名不變（還沒接進遊戲，沒有快取問題）。被圍住的白色同上（狐獴眼白保留、陸龜眼鏡邊一小點）。
 
 - 2026-12-07 家長：貨架上的肥皂不該有泡泡 → `item_soap` 換成盒裝肥皂（粉紅＋奶油色紙盒、盒上印肥皂圖、沒有字），檔名不變。
+
+---
+
+## 五、正面特寫貨架 5 張（家長 12-07 選「先 D 再 C」；檔名 `zoom_*.webp`）
+45 度總覽太擠 → 點一區切到正面特寫。現在由程式畫木板格子（D），這 5 張來了換上就是 C。每張**直式 4:5（例如 1080×1350）**、正面平視、全部空的、不要字。同一個對話連續生；第 1 張可附 `market_bg.webp` 並加 `same art style and wood colors as the attached image`，第 2 張起附第 1 張特寫。
+
+### 共用風格（每張貼在最前面）
+```
+Cute 3D clay-toy style game background, soft rounded chunky shapes, gentle glossy highlights, soft warm studio lighting, children's mobile game. STRAIGHT-ON FRONT VIEW, eye level, flat orthographic look, no perspective tilt, no 45-degree angle, perfectly horizontal shelves, symmetrical and centered. Warm terracotta adobe wall behind, a thin strip of sandy tiled floor at the bottom. Vertical 4:5 composition, the furniture fills most of the frame. At the top center hangs ONE blank plain wooden sign board, straight and level, completely empty. Everything is EMPTY: no products, no food, no items. No people, no text, no letters, no numbers, no logos.
+```
+
+| 檔名 | 主體（英文） | 中文 |
+|---|---|---|
+| `zoom_cold` | `A refrigerated display fridge seen from the front with its glass doors fully open (or no doors), cool light-blue inner glow, white interior with THREE wide empty horizontal shelves, evenly spaced, each shelf with plenty of empty space.` | 冷藏櫃，門打開，3 層空白色層板 |
+| `zoom_veg` | `A wooden vegetable stand seen from the front with SIX empty wooden crates arranged in two rows of three, crates tilted slightly toward the viewer so the empty inside is visible, crates the same size and evenly spaced.` | 蔬菜木架，6 個空木箱（2 排 × 3） |
+| `zoom_fruit` | `A two-tier wooden fruit stand seen from the front with SIX empty woven baskets arranged in two rows of three, baskets tilted slightly toward the viewer so the empty inside is visible, same size and evenly spaced.` | 兩層水果架，6 個空編織籃（2 排 × 3） |
+| `zoom_grain` | `A warm wooden bakery and grain shelf seen from the front with THREE long empty horizontal shelf levels, evenly spaced, rounded wooden side panels.` | 麵包穀物木架，3 層空層板 |
+| `zoom_home` | `A tidy wooden household goods shelf seen from the front with THREE long empty horizontal shelf levels, evenly spaced, slightly lighter wood with soft pastel lavender accents on the side panels.` | 生活用品木架，3 層空層板、淡紫側板 |
+
+> 貨架被畫上商品時補一句：`IMPORTANT: every shelf, crate and basket is completely empty.`
+

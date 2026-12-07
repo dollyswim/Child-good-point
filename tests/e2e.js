@@ -1310,7 +1310,7 @@ async function main() {
     const find = async (zones) => {
       for (const z of zones) {
         await q.click(`#market [data-zone=${z}]`, { force: true });
-        await q.waitForSelector('#market .mk-zoom');
+        await q.waitForSelector('#market .mk-cu');
         for (const id of ['carrot', 'milk', 'toothpaste']) if (await q.$(`#market [data-zi=${id}]:not(.got)`)) await q.click(`#market [data-zi=${id}]`);
         if (await q.$('#market [data-zi=close]')) await q.click('#market [data-zi=close]');
       }
@@ -1344,7 +1344,17 @@ async function main() {
     assert.equal(await q.locator('#market .mk-sign.done .mk-card img').count(), 5, '5 張區域標籤都有圖案');
     assert.match(await q.textContent('#market [data-sign=grain]'), /穀物麵包區/);
     await q.waitForSelector('#market .mk-tray [data-drag=egg]');
-    for (const id of ['carrot', 'apple', 'milk', 'egg', 'toast', 'toothpaste']) { await q.click(`#market .mk-tray [data-drag=${id}]`); await q.click(`#market [data-lslot=${id}]`, { force: true }); }
+    // 2026-12-07 家長選「先 D 再 C」：小標籤在正面特寫貨架上貼（點一區 → 特寫 → 商品下面的虛線格）
+    await q.click('#market .mk-tray [data-drag=milk]'); await q.click('#market [data-zone=cold]', { force: true });
+    await q.waitForSelector('#market .mk-cu.cu-cold .mk-lslot');
+    await q.click('#market [data-lslot=egg]', { force: true });
+    assert.match(await tip(), /這格上面是雞蛋/, '貼錯格有提示');
+    const ZC = { milk: 'cold', egg: 'cold', carrot: 'veg', apple: 'fruit', toast: 'grain', toothpaste: 'home' };
+    for (const z of ['cold', 'veg', 'fruit', 'grain', 'home']) {
+      await q.waitForFunction((zz) => { const c = document.querySelector('#market .mk-cu'); return !c || c.classList.contains('cu-' + zz); }, z);
+      if (!(await q.$(`#market .mk-cu.cu-${z}`))) await q.click(`#market [data-zone=${z}]`, { force: true });
+      for (const id in ZC) if (ZC[id] === z) { await q.click(`#market .mk-tray [data-drag=${id}]`); await q.click(`#market [data-lslot=${id}]`, { force: true }); }
+    }
     await q.waitForSelector('#water-talk .we-line');
     assert.match(await q.textContent('#water-talk .we-line'), /固定位置讓我們知道放在哪一格/);
     // 第 55 格：新貨箱
@@ -1352,7 +1362,7 @@ async function main() {
     await q.click('#market [data-a=box]');
     await sort(['potato', 'tomato', 'broccoli', 'mushroom', 'banana', 'orange', 'chicken', 'rice', 'tissue', 'soap']);
     assert.equal(await q.locator('#market .mk-it').count(), 16, '16 樣都上架');
-    assert.equal(await q.locator('#market .mk-lslot.done').count(), 16, '每樣都有小標籤');
+    assert.equal(await q.locator('#market .mk-stage > .mk-lslot, #market .mk-stage > .mk-chip').count(), 0, '總覽不放小標籤（不擠）');
     // 階段五：狐獴小弟放錯牛奶、肥皂；只點一下不算，要移回原本的家
     await talkUntil('#market .mk-it[data-drag]');
     assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 2);
@@ -1367,7 +1377,11 @@ async function main() {
     assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 0, '兩樣都回家了');
     // 階段六：再找一次；兩次真實數字並排
     await talkUntil('#market .mk-list');
-    await find(['cold', 'veg', 'home']);
+    await q.click('#market [data-zone=veg]', { force: true });
+    assert.equal(await q.locator('#market .mk-cu.cu-veg .cu-it').count(), 5, '蔬菜特寫 5 樣');
+    assert.equal(await q.locator('#market .mk-cu.cu-veg .mk-chip').count(), 5, '新貨也自動貼好小標籤');
+    await q.click('#market [data-zi=carrot]'); await q.click('#market [data-zi=close]');
+    await find(['cold', 'home']);
     await q.waitForSelector('#market .mk-cmp');
     const cmp = await q.textContent('#market .mk-cmp');
     assert.match(cmp, /整理前.*整理後/); assert.match(cmp, /4\s*次.*3\s*次/, '翻貨架次數並排（4 → 3）');
