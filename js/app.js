@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.06-366';
+  var APP_VERSION = '2026.12.07-367';
   var store;
   try {
     store = new CGP.Store();
@@ -1169,7 +1169,7 @@
     wood: { icon: '🌿', title: '🌿 藤蔓垂下來了！', text: function (n) { return '抓住藤蔓盪過去，額外前進 ' + n + ' 格！'; }, btn: '🌿 抓住！' },
     water: { icon: '🐬', title: '🐬 海豚來了！', text: function (n) { return '一群海豚游過來，載你額外前進 ' + n + ' 格！'; }, btn: '🐬 抓住背鰭！' },
     fire: { icon: '💨', title: '💨 熱氣流來了！', text: function (n) { return '一陣溫暖的熱氣流吹過來，載你額外前進 ' + n + ' 格！'; }, btn: '💨 乘著熱氣流！' },   // 2026-12-01 家長：火島改成火島相關
-    earth: { icon: '🚙', title: '🚙 紅土越野車來了！', text: function (n) { return '搭上一台紅土越野車，載你額外前進 ' + n + ' 格！'; }, btn: '🚙 上車！' }   // 2026-12-06 家長：土島
+    earth: { icon: '🐫', title: '🐫 駱駝商隊路過！', text: function (n) { return '一支駱駝商隊經過，讓你坐上駝峰，載你額外前進 ' + n + ' 格！'; }, btn: '🐫 坐上駱駝！' }   // 2026-12-07 家長：土島改成駱駝商隊（原紅土越野車）
   };
   var CART_OVER_UI = { title: '🚁 無人機來了！', btn: '🚁 抓住無人機！' };   // 機會卡前進 2 格會落在危險格時，改成抓住無人機飛過去
   function cartUI(island) { return CART_UI[island] || CART_UI.gold; }

@@ -201,7 +201,7 @@
       '村民推著一車葡萄經過，先讓他們過去吧！'
     ] };
   // 2026-12-06 家長：土島的機會卡、命運卡、路障（docs/earth/EARTH_ISLAND_PLAN.md 第 3 節；效果與機率不變）
-  CARD_TEXT.earth = { cart: '搭上一台紅土越野車，載你額外前進 2 格！', cartOver: '一台紅土越野車開過來！載你衝過{zone}，額外前進 {n} 格！', ore: '在紅土裡挖到一顆亮晶晶的沙漠玫瑰石，得到 ⭐2', oreLedger: '機會：沙漠玫瑰石',
+  CARD_TEXT.earth = { cart: '一支駱駝商隊經過，讓你坐上駝峰，載你額外前進 2 格！', cartOver: '駱駝不怕{zone}！牠有長長的睫毛，鼻孔還能關起來。商隊帶著你穿過{zone}，額外前進 {n} 格！', ore: '在紅土裡挖到一顆亮晶晶的沙漠玫瑰石，得到 ⭐2', oreLedger: '機會：沙漠玫瑰石',
     d6: '在仙人掌旁邊撿到一顆 🎲 6 面骰', chest: '在紅砂岩縫裡找到一個小寶箱，得到 ⭐', skates: '在路邊的木箱裡撿到一雙 🛼 溜冰鞋',
     backShield: '腳下的紅土突然鬆鬆的，🛡️ 防護罩擋住了！沒有滑下去。', back: '腳下的紅土突然鬆鬆的，往回滑了 {n} 格！',
     roadblocks: [
@@ -859,7 +859,7 @@
             if (over.length) {
               ev.extraPath = ev.extraPath.concat(over); ev.flyOver = true;
               var zone = HAZARD_ZONE[landT.hazard] || '危險區';
-              ev.cartLine = lines[lines.length - 1] = (T.cartOver || '{zone}就在前面！有人拉你一把，額外前進 {n} 格！').replace('{zone}', zone).replace('{n}', ev.extraPath.length);
+              ev.cartLine = lines[lines.length - 1] = (T.cartOver || '{zone}就在前面！有人拉你一把，額外前進 {n} 格！').split('{zone}').join(zone).replace('{n}', ev.extraPath.length);   // 2026-12-07 一句可能有兩個 {zone}（土島駱駝商隊）
             }
           }
         } else if (c === 1 || (c === 0 && depth >= 1)) {

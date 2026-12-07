@@ -4232,7 +4232,13 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
     store.data.adventure.rolls = [];
     store.setPlayerTile(a.id, 5); push(face(1), 0);
     r = store.rollDice(a.id, 'd6');
-    assert.equal(r.event.type, 'chance'); assert.match(r.event.text, /紅土越野車/);
+    assert.equal(r.event.type, 'chance'); assert.match(r.event.text, /駱駝商隊/);
+    // 2026-12-07 駱駝商隊落在沙塵暴格（84 → 86）：直接穿過，前進 3 格
+    store.data.adventure.rolls = [];
+    store.setPlayerTile(a.id, 83); push(face(1), 0);
+    r = store.rollDice(a.id, 'd6');
+    assert.deepEqual([r.event.type, r.event.flyOver, r.event.extraPath, p.pos], ['chance', true, [85, 86, 87], 87]);
+    assert.match(r.event.text, /駱駝不怕沙塵暴！[\s\S]*穿過沙塵暴，額外前進 3 格/);
     // 任務重置：基地、沿路短句重來，降落過場不再播
     store.answerStoryReset(a.id, false);
     p.storyAsk = 'earth';
