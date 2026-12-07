@@ -15,12 +15,13 @@
     var BASE_ART = ['habitat', 'habitat_folded', 'solar', 'solar_folded', 'battery', 'antenna', 'water', 'food', 'cargo', 'ground', 'ground_night'].map(function (n) { return 'images/earth/base/base_' + n + '.webp'; })
       .concat(['peek', 'confused', 'happy', 'nervous', 'distracted'].map(function (k) { return NINI + k + '.webp'; }))
       .concat(['images/fire/npc/igni_shock2.webp', 'images/fire/npc/igni_freeze2.webp', 'images/fire/npc/igni_annoyed.webp', 'images/fire/npc/igni_sorry2.webp', IGNI]);
-    var LEMO = 'images/water/npc/monster_confused.webp';
+    // 2026-12-07 家長：萊莫土島版（超市店員圍裙；家長 ChatGPT 圖，只去除與外框相連的白底）
+    var LEMO_IMG = function (k) { return 'images/earth/npc/lemo_' + k + '.webp'; };
     function line(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
     var WHO = {
       igni: function () { return { who: '伊格尼', img: IGNI }; },
       nini: function (k) { return { who: '尼尼', img: NINI + (k || 'happy') + '.webp' }; },
-      lemo: function () { return { who: '萊莫', big: true, img: LEMO }; },
+      lemo: function (k) { return { who: '萊莫', big: true, img: LEMO_IMG(k || 'wave') }; },   // box 抱貨物箱／wave 揮手／surprised 驚訝／list 看清單
       me: function (child) { return { who: child.name, img: A.kidImg(child), me: true }; },
       narr: function () { return { who: '', img: '' }; }
     };
@@ -28,9 +29,10 @@
 
     /** 土島的圖提前下載：第 0 格附近先下載降落過場、前進基地、尼尼（每張都很小） */
     var preloaded = false;
-    var caravanLoaded = false;
+    var caravanLoaded = false, lemoLoaded = false;
     function earthPreload(board, player) {
       if (!board || board.id !== 'earth') return;
+      if (!lemoLoaded && player.pos >= 30) { lemoLoaded = true; A.preloadImages(['box', 'wave', 'surprised', 'list'].map(LEMO_IMG), 20000); }   // 第 45 格萊莫（不放 SHELL）
       if (!preloaded && player.pos <= 15) { preloaded = true; A.preloadImages(LAND.concat(BASE_ART), 20000); }
       if (!caravanLoaded) { caravanLoaded = true; A.preloadImages(['images/earth/caravan.webp'], 20000); }   // 2026-12-07 機會卡駱駝商隊（不放 SHELL）
     }
@@ -135,27 +137,26 @@
       earthDone(child, id);
     }
     /** 第 45 格：學院外遇見萊莫（原稿八（一）；家長 12-07：走到就停）。一定要保留尼尼用學院教的方法提醒萊莫。 */
-    var LEMO_S = 'images/water/npc/monster_surprised.webp';
     async function lemoMeet(child) {
       if (store.waterTaskHere(child.id) !== 'lemoMeet') return;
-      var me = WHO.me(child), lemo = WHO.lemo(), ls = { who: '萊莫', big: true, img: LEMO_S }, ni = WHO.nini('happy'), narr = WHO.narr();
+      var me = WHO.me(child), box = WHO.lemo('box'), wave = WHO.lemo('wave'), oops = WHO.lemo('surprised'), list = WHO.lemo('list'), ni = WHO.nini('happy'), narr = WHO.narr();
       await talkSeq([
-        line(ls, '哇！剛才那架飛機飛進彩虹裡面了耶！'),
-        line(ls, '咦？！是你！好久不見！'),
+        line(box, '哇！剛才那架飛機飛進彩虹裡面了耶！'),
+        line(wave, '咦？！是你！好久不見！'),
         line(narr, '（萊莫興奮地跑過來，差點弄掉手上的貨物）'),
-        line(ls, '原來剛才開飛機的人是你呀！太厲害了！'),
+        line(wave, '原來剛才開飛機的人是你呀！太厲害了！'),
         line(ni, '我們剛剛完成飛行訓練，拿到飛行學員證了喔！'),
-        line(ls, '真好！下次我也想來試試看！'),
+        line(wave, '真好！下次我也想來試試看！'),
         line(me, '萊莫，你手上搬的是什麼呀？'),
-        line(lemo, '這個喔？是超市的貨物，我現在在土島的超市工作……'),
+        line(box, '這個喔？是超市的貨物，我現在在土島的超市工作……'),
         line(narr, '（萊莫突然愣住，低頭看著手上的箱子）'),
-        line(lemo, '啊啊啊！我忘記了！我本來要把貨物送回超市的！'),
-        line(lemo, '剛才看到飛機，就不小心停下來看了好久！'),
-        line(lemo, '自從上次你教我對抗健忘的方法，我已經比以前進步很多了，'),
-        line(lemo, '可是有時候還是會忘記自己正在做什麼……'),
+        line(oops, '啊啊啊！我忘記了！我本來要把貨物送回超市的！'),
+        line(oops, '剛才看到飛機，就不小心停下來看了好久！'),
+        line(list, '自從上次你教我對抗健忘的方法，我已經比以前進步很多了，'),
+        line(list, '可是有時候還是會忘記自己正在做什麼……'),
         line(ni, '我也常常這樣耶！剛才阿翔教我們，發現自己分心時，要重新想想原本的任務是什麼。'),
-        line(ls, '原本的任務……對！我要把貨物送回超市！'),
-        line(ls, '對了！你還沒去過我工作的地方吧？要不要一起來看看？')
+        line(list, '原本的任務……對！我要把貨物送回超市！'),
+        line(wave, '對了！你還沒去過我工作的地方吧？要不要一起來看看？')
       ]);
       earthDone(child, 'lemoMeet');
     }
@@ -185,12 +186,12 @@
       44: { id: 'n44', who: 'nini', k: 'confused', text: '咦，學院門口那個藍紫色的……是誰呀？', req: 'lemoMeet', has: true },
       // S3 綠洲生活小鎮
       46: { id: 'n46', who: 'me', text: '好多綠色的樹！這裡有水耶！' },
-      48: { id: 'n48', who: 'lemo', text: '超市就在小鎮中間……是往這邊……還是那邊？', req: 'lemoMeet' },
+      48: { id: 'n48', who: 'lemo', k: 'list', text: '超市就在小鎮中間……是往這邊……還是那邊？', req: 'lemoMeet' },
       49: { id: 'n49', who: 'nini', k: 'happy', text: '路口的牌子上有畫購物籃，往這邊！', req: 'lemoMeet' },
       58: { id: 'n58', who: 'nini', k: 'happy', text: '小鎮的房子都是紅土做的，屋頂上還長了草！' },
       60: { id: 'n60', who: 'me', text: '那些很老很老的石柱，是什麼時候留下來的？' },
       62: { id: 'n62', who: 'lemo', text: '聽說遺跡的牆上，畫著以前土島人的生活。', req: 'lemoMeet' },
-      72: { id: 'n72', who: 'lemo', text: '清單還在我手上！……喔對，我們要送去給小莉！', req: 'shopList' },
+      72: { id: 'n72', who: 'lemo', k: 'list', text: '清單還在我手上！……喔對，我們要送去給小莉！', req: 'shopList' },
       74: { id: 'n74', who: 'lemo', text: '小莉的料理教室在美食小鎮，聞到香味就快到了！', req: 'shopList' },
       // S4 美食小鎮
       76: { id: 'n76', who: 'me', text: '好香喔！是麵包的味道！' },
@@ -213,7 +214,7 @@
       for (var i = 0; i < list.length; i++) {
         var F = NOTES[list[i]];
         if (!store.markEarthNote(child.id, F.id)) continue;
-        await talkSeq([line(F.who === 'me' ? WHO.me(child) : F.who === 'lemo' ? WHO.lemo() : WHO.nini(F.k), F.text)]);
+        await talkSeq([line(F.who === 'me' ? WHO.me(child) : F.who === 'lemo' ? WHO.lemo(F.k) : WHO.nini(F.k), F.text)]);
       }
     }
 

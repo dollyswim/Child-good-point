@@ -1397,9 +1397,11 @@ async function main() {
     await q.click('.dice-btn.d6');
     await q.waitForSelector('#water-talk', { timeout: 15000 });
     assert.match(await q.locator('#water-talk .we-line').innerText(), /飛機飛進彩虹/);
-    const said = [];
-    for (let i = 0; i < 30 && await q.$('#water-talk [data-talk]'); i++) { said.push(await q.locator('#water-talk .we-line').innerText()); await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
+    assert.match(await q.locator('#water-talk img').first().getAttribute('src'), /earth\/npc\/lemo_box\.webp/, '萊莫土島版：抱著貨物箱登場');
+    const said = [], pics = new Set();
+    for (let i = 0; i < 30 && await q.$('#water-talk [data-talk]'); i++) { said.push(await q.locator('#water-talk .we-line').innerText()); pics.add(await q.locator('#water-talk img').first().getAttribute('src').catch(() => '')); await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
     assert.ok(said.some((t) => /重新想想原本的任務是什麼/.test(t)), '尼尼用學院教的方法提醒萊莫');
+    for (const k of ['box', 'wave', 'surprised', 'list']) assert.ok([...pics].some((p) => p && p.includes('lemo_' + k)), '萊莫表情 ' + k);
     await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.lemoMeet, kid, { timeout: 5000 });
     const s45 = await st();
     assert.deepEqual([s45.pos, s45.lemo, s45.stars - s40.stars], [45, true, 3], '遇見萊莫 ⭐3');

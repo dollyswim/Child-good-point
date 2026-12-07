@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-07｜App 版本 `2026.12.07-372`｜Service Worker 快取 `cgp-shell-v382`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-07｜App 版本 `2026.12.07-373`｜Service Worker 快取 `cgp-shell-v383`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v382`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.07-372`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v383`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.07-373`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 205 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,11 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-07：萊莫土島版（超市店員）（版本 2026.12.07-373）
+- 家長的女兒喜歡萊莫 → 設計土島版：沿用原本造型（藍紫色、牛角、橘黃毛線帽、左條紋右點點襪子），加紅土色超市圍裙、口袋清單、星星名牌（沒有字）。提示詞見 `docs/art-prompts.md`。
+- 家長 ChatGPT 生 4 張（白底 JPG 2048px）→ 家長同意後只去除與外框相連的白底、柔化邊緣，裁成 640×640 透明 webp（腳底貼近下緣，同水島萊莫）：`images/earth/npc/lemo_box.webp`（抱貨物箱）、`lemo_wave.webp`（揮手）、`lemo_surprised.webp`（驚訝）、`lemo_list.webp`（看清單）。不放 SHELL，走到第 30 格起在背景先下載。
+- 第 45 格地圖上的萊莫改成抱貨物箱；對話依情節換表情（看飛機＝抱箱、重逢＝揮手、「我忘記了」＝驚訝、想原本的任務＝看清單、邀請去超市＝揮手）。`WHO.lemo(k)` 預設揮手；沿路短句第 48、72 格用看清單。
 
 ### 2026-12-07：飛行訓練彩虹隧道改成半透明光環（版本 2026.12.07-372）
 - 家長：實心彩虹管 → 半透明光環（參考 ChatGPT 示意圖）。`js/flight/world.js` 拿掉 11 條縱向彩虹管、12 道細拱、入口／出口的 7 道實心拱，改成獨立的 `Rainbow light rings` 網格：27 圈（入口、出口較寬較亮），**一圈一個顏色**（紅橙黃綠藍靛紫輪流），內外緣與拱腳淡出；`MeshBasicMaterial` 透明、不寫深度。

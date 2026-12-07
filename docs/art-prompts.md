@@ -702,3 +702,15 @@ plain white background, centered with generous margin, no people, no riders, no 
 
 > 小提醒：畫出騎乘者時補「no people, the seat is empty」；想要單峰駱駝把 two-humped 改成 one-humped dromedary。
 
+
+## 萊莫土島版（超市店員）（2026-12-07，已用：`images/earth/npc/lemo_*.webp`）
+每張先上傳原本萊莫（`images/water/npc/monster_surprised.webp`，可轉白底 PNG）當參考，貼「共同造型」＋該張動作。
+
+共同造型：
+```
+The same forgetful monster character as the reference image: same blue-purple round chubby body, light lavender belly, cream curved horns, orange-yellow knitted beanie, mismatched socks (left striped, right polka-dot), same proportions and soft 3D clay style. NEW OUTFIT for his supermarket job on the red-earth island: a terracotta red-orange work apron tied around his round belly, with a front pocket; a small folded paper checklist sticking out of the pocket; a round cream name badge pinned on the apron strap with a tiny star symbol (no letters, no text). Plain white background, full body, centered, square 1:1, no text, no shadow on the ground.
+```
+- `lemo_box`：`Pose: hugging a big cardboard supermarket box with both arms, a few fruits and vegetables (carrot, apple, bread) peeking out of the top, head tilted up looking at the sky with an amazed, dreamy expression, mouth slightly open, as if watching an airplane fly by.`
+- `lemo_surprised`：`Pose: both hands on his cheeks, eyes wide, mouth open in an "oh no, I forgot!" shocked expression, eyebrows raised, slightly leaning back; the checklist still in the apron pocket.`
+- `lemo_wave`：`Pose: waving happily with one hand raised high, big cheerful smile with eyes curved, the other hand on his belly, one foot slightly lifted, friendly and energetic.`
+- `lemo_list`：`Pose: holding the unfolded paper checklist in both hands in front of his belly, looking down at it carefully, one eyebrow raised, lips pursed in concentration, a tiny pencil tucked behind his horn; the list shows only simple doodle icons (apple, bread, milk bottle) and checkboxes, no words.`

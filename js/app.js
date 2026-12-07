@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.07-372';
+  var APP_VERSION = '2026.12.07-373';
   var store;
   try {
     store = new CGP.Store();
@@ -1271,7 +1271,7 @@
         flight1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '飛行學院的保養廠到了！走到第 20 格參加訓練一！' },
         flight2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '阿翔教官在跑道等你們，走到第 30 格開始專注飛行！' },
         flight3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '最後一項訓練！走到第 40 格綜合飛行，拿飛行學員證！' },
-        lemoMeet: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/water/npc/monster_surprised.webp', iw: 640, ih: 640, w: 150 }, hint: '學院門口有個藍紫色的身影抱著箱子……走到第 45 格看看！' }
+        lemoMeet: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 150 }, hint: '學院門口有個藍紫色的身影抱著箱子……走到第 45 格看看！' }
       }
     }
   };
