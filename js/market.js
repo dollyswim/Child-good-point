@@ -99,17 +99,21 @@
       '#market.drop .mk-zone{outline:2px dashed #ffffffb0;outline-offset:-2px;background:#ffffff14}',
       '#market .mk-zone.hot{background:#ffd23f44;outline:3px solid #ffd23f}',
       '#market .mk-zone.pickme{animation:mkWant 1s ease-in-out infinite alternate}',
+      /* 前景圖層（家長 12-07 選方案 3）：從背景裁出的木箱、層板前緣和冰箱玻璃門，透明 webp。
+         疊放順序：區域按鈕 2 → 後排商品 3 → 後排前緣 4 → 前排商品 5 → 前排前緣＋冰箱門 6 → 區域標籤 7 → 放錯的商品、狐獴 8 → 特寫 9 */
+      '#market .mk-fg{position:absolute;inset:0;pointer-events:none;background:center/100% 100% no-repeat}',
+      '#market .mk-fg.back{z-index:4;background-image:url(' + M + 'market_fg_back.webp)}#market .mk-fg.front{z-index:6;background-image:url(' + M + 'market_fg_front.webp)}',
       '#market .mk-it{position:absolute;z-index:var(--z,3);transform:translate(-50%,-88%) rotate(var(--r,0deg));pointer-events:none;transition:left .7s ease-in-out,top .7s ease-in-out,width .7s ease-in-out,transform .4s}',
       '#market .mk-it img,#market .mk-tray img,.mk-float img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}',
       '#market .mk-it img{filter:drop-shadow(0 2px 2px #0005)}',
       '#market .mk-it.new{animation:mkPop .45s ease-out}',
       '#market .mk-it.found{filter:drop-shadow(0 0 6px #fff36b) drop-shadow(0 0 3px #fff)}',
       '#market .mk-it[data-drag]{pointer-events:auto;touch-action:none}',
-      '#market .mk-it.wrong{z-index:6}',   /* 放錯的商品浮在小標籤上面，孩子才看得到、拖得到 */
+      '#market .mk-it.wrong{z-index:8}',   /* 放錯的商品浮在小標籤上面，孩子才看得到、拖得到 */
       '#market .mk-it.pick{outline:3px solid #ffd23f;border-radius:10px}',
       // 標籤只在貼標籤的時候能點，平常不擋住點貨架、放商品
       '#market .mk-sign,#market .mk-lslot{pointer-events:none}#market.signs .mk-sign:not(.done),#market.chips .mk-lslot:not(.done){pointer-events:auto}',
-      '#market .mk-sign{position:absolute;z-index:4;transform:translate(-50%,-50%);width:calc(var(--u) * 19);height:calc(var(--u) * 9);border:2px dashed transparent;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0}',
+      '#market .mk-sign{position:absolute;z-index:7;transform:translate(-50%,-50%);width:calc(var(--u) * 19);height:calc(var(--u) * 9);border:2px dashed transparent;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0}',
       '#market.signs .mk-sign:not(.done){border-color:#fff;background:#ffffff40;animation:mkWant 1s ease-in-out infinite alternate}',
       '#market .mk-sign.hot{background:#ffd23f66 !important}',
       '#market .mk-card{display:inline-flex;align-items:center;gap:calc(var(--u) * 1);padding:calc(var(--u) * .8) calc(var(--u) * 1.4);border-radius:calc(var(--u) * 2);background:#fffdf6;border:calc(var(--u) * .8) solid var(--c);color:var(--c);box-shadow:0 1px 3px #0005;white-space:nowrap}',
@@ -117,7 +121,7 @@
       '#market .mk-card b{font-size:calc(var(--u) * 3);line-height:1.1;color:#3a2a1e;border-bottom:calc(var(--u) * .7) solid var(--c)}',
       '#market .mk-sign .mk-card{animation:mkPop .45s ease-out}',
       // 2026-12-07 家長選「先 D 再 C」：點一區切到正面特寫貨架（先由程式畫木板、格子；正式圖 zoom_*.webp 來了再換）
-      '#market .mk-cu{position:absolute;inset:0;z-index:8;background:linear-gradient(#cf8058 0 82%,#b8673f 82% 83%,#e8c391 83%);animation:mkZoom .25s ease-out}',
+      '#market .mk-cu{position:absolute;inset:0;z-index:9;background:linear-gradient(#cf8058 0 82%,#b8673f 82% 83%,#e8c391 83%);animation:mkZoom .25s ease-out}',
       '#market .cu-sign{position:absolute;top:4%;left:50%;transform:translateX(-50%);width:64%;height:11%;border-radius:calc(var(--u) * 2);background:#d6a06a;border:calc(var(--u) * .9) solid #8f5a32;box-shadow:0 3px 0 #0003;display:flex;align-items:center;justify-content:center}',
       '#market .cu-sign::before,#market .cu-sign::after{content:"";position:absolute;bottom:100%;width:calc(var(--u) * .8);height:calc(var(--u) * 5);background:#e9d9c0}#market .cu-sign::before{left:18%}#market .cu-sign::after{right:18%}',
       '#market .cu-sign .mk-card{transform:scale(1.55)}',
@@ -153,7 +157,7 @@
       '#market .mk-chip img{width:calc(var(--u) * 3.6);height:calc(var(--u) * 3.6);object-fit:contain}',
       '#market .mk-chip i{font-style:normal;font-size:calc(var(--u) * 3);line-height:1;color:#3a2a1e}',
       '#market .mk-lslot .mk-chip{animation:mkPop .4s ease-out}',
-      '#market .mk-guest{position:absolute;z-index:6;left:50%;top:70%;width:30%;transform:translate(-50%,-50%);transition:left .8s ease-in-out,top .8s ease-in-out;pointer-events:none}',
+      '#market .mk-guest{position:absolute;z-index:8;left:50%;top:70%;width:30%;transform:translate(-50%,-50%);transition:left .8s ease-in-out,top .8s ease-in-out;pointer-events:none}',
       '#market .mk-guest>img{width:100%;display:block}',
       '#market .mk-guest .held{position:absolute;left:62%;top:40%;width:28%;transform:translate(-50%,-50%)}',
       '#market .mk-guest .held img{width:100%}',
@@ -213,7 +217,9 @@
           var b = z.box;
           return '<button type="button" class="mk-zone" data-zone="' + z.id + '" style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%" aria-label="' + z.place + '"></button>' +
             '<div class="mk-sign" data-sign="' + z.id + '" style="left:' + z.sign[0] + '%;top:' + z.sign[1] + '%"></div>';
-        }).join('') + '</div>' +
+        }).join('') +
+        '<div class="mk-fg back"></div><div class="mk-fg front"></div>' +   // 方案 3：木箱、層板前緣和冰箱門蓋在商品前面
+        '</div>' +
         '<p class="mk-tip" data-a="tip"></p><div data-a="bottom"></div>';
       document.body.appendChild(el);
       var $ = function (s) { return el.querySelector(s); };
@@ -238,7 +244,8 @@
         }
         var xy = OVER[p.zone][p.slot];
         e.style.left = xy[0] + '%'; e.style.top = xy[1] + '%'; e.style.width = (it.s * (xy[2] || 1)) + '%';
-        e.style.setProperty('--z', p.slot >= 3 ? 4 : 3);   // 前排（下層）蓋在後排上面 e.style.setProperty('--r', (p.r || 0) + 'deg');
+        e.style.setProperty('--r', (p.r || 0) + 'deg');
+        e.style.setProperty('--z', p.slot >= 3 ? 5 : 3);   // 後排在「後排前緣」圖層下面、前排在上面
         where[id] = p.zone; slotOf[id] = p.slot; tilt[id] = p.r || 0;
         return e;
       }
