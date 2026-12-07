@@ -60,13 +60,13 @@
       grain: { sign: [50, 17], cols: [25, 50, 75], rows: [64, 81.5], lab: [66.5, 84.2], w: 18 },
       home: { sign: [50, 20.5], cols: [26, 50, 74], rows: [64.5, 82.5], lab: [67, 85], w: 18 }
     };
-    /** 總覽上每區 6 格的位置：[x, y, 縮放]（底部中心，場景百分比；格號同特寫貨架）。12-07 依背景圖的層板、木箱、籃子逐格量過：東西底部坐在板面上，層板間距小的區（冷藏櫃、麵包架、用品架）縮小，不懸空、不超出板子；用品架用中、下兩層（最上層會被區域標籤蓋住） */
+    /** 總覽上每區 6 格的位置：[x, y, 縮放]（底部中心，場景百分比；格號同特寫貨架）。12-07 依背景圖的層板、木箱、籃子逐格量過：東西底部坐在板面上，層板間距小的區（冷藏櫃、麵包架、用品架）縮小，不懸空、不超出板子；用品架家長 12-07 選「商品放最上層」（中下層看起來會浮在半空），6 格都在最上層，左邊 3 格不會被區域標籤蓋住 */
     var OVER = {
       cold: [[20.9, 30.3, 0.65], [24.9, 29.1, 0.65], [31.5, 27.3, 0.7], [20.9, 34.8, 0.65], [24.9, 33.6, 0.65], [31.5, 31.8, 0.7]],
-      veg: [[25, 54.5], [32.5, 49.5], [40, 46.5], [31, 59], [38, 55], [45, 51.5]],
+      veg: [[25, 53.3], [32.5, 49.5], [40, 46.5], [31, 59], [38, 55], [45, 51.5]],
       fruit: [[64.5, 56], [70.5, 58.5], [76.5, 61], [60, 61], [65.5, 64], [71, 66.5]],
       grain: [[67, 26.2, 0.8], [73.5, 28.8, 0.8], [80, 31.4, 0.8], [67, 31.2, 0.8], [73.5, 33.8, 0.8], [80, 36.4, 0.8]],
-      home: [[24, 81.2, 0.75], [32, 78.4, 0.75], [40, 75.6, 0.75], [24, 86.6, 0.75], [32, 83.8, 0.75], [40, 81, 0.75]]
+      home: [[21.5, 76.5, 0.7], [27, 74.6, 0.7], [32.5, 72.7, 0.7], [23.5, 77.4, 0.7], [29, 75.5, 0.7], [34.5, 73.6, 0.7]]
     };
     var FIND = ['carrot', 'milk', 'toothpaste'];   // 第 1、6 階段要找的 3 樣
     var FIRST = ['carrot', 'apple', 'milk', 'egg', 'toast', 'toothpaste'];   // 第 50 格：整理前亂放、分類、貼標籤的 6 樣
@@ -77,7 +77,7 @@
       orange: { zone: 'veg', slot: 0, r: 12 }, tissue: { zone: 'veg', slot: 1, r: -18 }, rice: { zone: 'veg', slot: 3, r: 16 }, apple: { zone: 'veg', slot: 5, r: -10 },
       egg: { zone: 'fruit', slot: 0, r: 20 }, toothpaste: { zone: 'fruit', slot: 1, r: -32 }, potato: { zone: 'fruit', slot: 3, r: 14 },
       carrot: { zone: 'grain', slot: 1, r: 70 }, broccoli: { zone: 'grain', slot: 3, r: -24 }, chicken: { zone: 'grain', slot: 5, r: 12 },
-      milk: { zone: 'home', slot: 0, r: -12 }, tomato: { zone: 'home', slot: 2, r: 18 }, mushroom: { zone: 'home', slot: 4, r: -20 }
+      milk: { zone: 'home', slot: 0, r: -12 }, tomato: { zone: 'home', slot: 2, r: 18 }, mushroom: { zone: 'home', slot: 1, r: -20 }
     };
     /** 狐獴小弟放錯的地方 */
     var WRONG = { milk: { zone: 'fruit', slot: 3, r: 8 }, soap: { zone: 'grain', slot: 4, r: -6 } };
@@ -102,7 +102,7 @@
       /* 前景圖層（家長 12-07 選方案 3）：從背景裁出的木箱、層板前緣和冰箱玻璃門，透明 webp。
          疊放順序：區域按鈕 2 → 後排商品 3 → 後排前緣 4 → 前排商品 5 → 前排前緣＋冰箱門 6 → 區域標籤 7 → 放錯的商品、狐獴 8 → 特寫 9 */
       '#market .mk-fg{position:absolute;inset:0;pointer-events:none;background:center/100% 100% no-repeat}',
-      '#market .mk-fg.back{z-index:4;background-image:url(' + M + 'market_fg_back.webp)}#market .mk-fg.front{z-index:6;background-image:url(' + M + 'market_fg_front.webp)}',
+      '#market .mk-fg.back{z-index:4;background-image:url(' + M + 'market_fg2_back.webp)}#market .mk-fg.front{z-index:6;background-image:url(' + M + 'market_fg2_front.webp)}',
       '#market .mk-it{position:absolute;z-index:var(--z,3);transform:translate(-50%,-88%) rotate(var(--r,0deg));pointer-events:none;transition:left .7s ease-in-out,top .7s ease-in-out,width .7s ease-in-out,transform .4s}',
       '#market .mk-it img,#market .mk-tray img,.mk-float img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}',
       '#market .mk-it img{filter:drop-shadow(0 2px 2px #0005)}',
