@@ -33,7 +33,7 @@
     /** 16 樣商品：s＝總覽上的寬度（場景寬 %）；slot＝固定的家（那區的第幾格：2 層 × 3 格，0～2 上層、3～5 下層；總覽位置查 OVER） */
     var ITEMS = [
       { id: 'milk', name: '牛奶', zone: 'cold', s: 7, slot: 0 },
-      { id: 'egg', name: '雞蛋', zone: 'cold', s: 5.5, slot: 1 },
+      { id: 'egg', name: '雞蛋', zone: 'cold', s: 4.5, slot: 1 },
       { id: 'chicken', name: '雞肉', zone: 'cold', s: 8, slot: 3 },
       { id: 'carrot', name: '紅蘿蔔', zone: 'veg', s: 9, slot: 0 },
       { id: 'potato', name: '馬鈴薯', zone: 'veg', s: 8, slot: 1 },
@@ -60,9 +60,9 @@
       grain: { sign: [50, 17], cols: [25, 50, 75], rows: [64, 81.5], lab: [66.5, 84.2], w: 18 },
       home: { sign: [50, 20.5], cols: [26, 50, 74], rows: [64.5, 82.5], lab: [67, 85], w: 18 }
     };
-    /** 總覽上每區 6 格的位置：[x, y, 縮放]（底部中心，場景百分比；格號同特寫貨架）。12-07 依背景圖的層板、木箱、籃子逐格量過：東西底部坐在板面上，層板間距小的區（冷藏櫃、麵包架、用品架）縮小，不懸空、不超出板子；蔬菜、水果家長 12-07 選縮 0.75（跟其他區比例一致）；用品架家長 12-07 選「商品放最上層」（中下層看起來會浮在半空），6 格都在最上層，左邊 3 格不會被區域標籤蓋住 */
+    /** 總覽上每區 6 格的位置：[x, y, 縮放]（底部中心，場景百分比；格號同特寫貨架）。12-07 依背景圖的層板、木箱、籃子逐格量過（冷藏櫃 12-07 換成家長的三層新圖 market_bg2，對位用家長手畫的 3 條層板前緣線；底部放在前緣線內側約 2%，看起來放進去、不會掉出來）：東西底部坐在板面上，層板間距小的區（冷藏櫃、麵包架、用品架）縮小，不懸空、不超出板子；蔬菜、水果家長 12-07 選縮 0.75（跟其他區比例一致）；用品架家長 12-07 選「商品放最上層」（中下層看起來會浮在半空），6 格都在最上層，左邊 3 格不會被區域標籤蓋住 */
     var OVER = {
-      cold: [[20.9, 30.3, 0.65], [24.9, 29.1, 0.65], [31.5, 27.3, 0.7], [20.9, 34.8, 0.65], [24.9, 33.6, 0.65], [31.5, 31.8, 0.7]],
+      cold: [[20.8, 29.39, 0.75], [24.9, 27.19, 0.75], [31.5, 24.08, 0.75], [20.8, 35.26, 0.75], [24.9, 33.33, 0.75], [31.5, 30.26, 0.75]],
       veg: [[25, 53.3, 0.75], [32.5, 49.5, 0.75], [40, 46.5, 0.75], [31, 59, 0.75], [38, 55, 0.75], [45, 51.5, 0.75]],
       fruit: [[64.5, 56, 0.75], [70.5, 58.5, 0.75], [76.5, 61, 0.75], [60, 61, 0.75], [65.5, 64, 0.75], [71, 66.5, 0.75]],
       grain: [[67, 26.2, 0.8], [73.5, 28.8, 0.8], [80, 31.4, 0.8], [67, 31.2, 0.8], [73.5, 33.8, 0.8], [80, 36.4, 0.8]],
@@ -78,8 +78,8 @@
      * 雞蛋和牙膏擠在同一個籃子（開場「在牙膏旁邊找到雞蛋」）。
      */
     var MESS = {
-      toast: { zone: 'cold', slot: 0, r: 84, at: [22.6, 30, 0.65], cu: [34, 60.5] },   // 吐司躺在冰箱層板上
-      banana: { zone: 'cold', slot: 1, r: -38, at: [26.3, 29, 0.7], cu: [56, 60.5], z: 5 },   // 香蕉歪靠在門縫
+      toast: { zone: 'cold', slot: 0, r: 84, at: [22.8, 28.6, 0.6], cu: [34, 60.5] },   // 吐司躺在冰箱層板上
+      banana: { zone: 'cold', slot: 1, r: -38, at: [26.3, 26.4, 0.65], cu: [56, 60.5], z: 5 },   // 香蕉歪靠在門縫
       soap: { zone: 'cold', slot: 3, r: 18, at: [19.5, 44.8, 0.7], cu: [40, 98], z: 5 },   // 肥皂掉在冰箱前面的地上
       tissue: { zone: 'veg', slot: 0, r: -24, at: [25, 53.3, 0.7] },
       rice: { zone: 'veg', slot: 0, r: 22, at: [26.6, 50.8, 0.65], cu: [30, 47], z: 5 },   // 白米疊在衛生紙上
@@ -110,7 +110,7 @@
       '#market .mk-top h2{flex:1;margin:0;font-size:19px}',
       '#market .mk-top .mk-step{font-size:13px;padding:3px 10px;border-radius:12px;background:#ffffff22}',
       // 背景 1080×1340：場景固定這個比例，百分比座標才會對準貨架；字和標籤用 --u（場景寬 1%）跟著縮放
-      '#market .mk-stage{position:relative;flex:none;align-self:center;aspect-ratio:1080/1340;width:min(calc(100% - 16px),calc((100dvh - 320px) * .806));border-radius:18px;overflow:hidden;background:#e9c9a0 url(images/earth/market/market_bg.webp) center/100% 100% no-repeat}',
+      '#market .mk-stage{position:relative;flex:none;align-self:center;aspect-ratio:1080/1340;width:min(calc(100% - 16px),calc((100dvh - 320px) * .806));border-radius:18px;overflow:hidden;background:#e9c9a0 url(images/earth/market/market_bg2.webp) center/100% 100% no-repeat}',
       '#market .mk-zone{position:absolute;z-index:2;border:none;background:none;padding:0;border-radius:12px;font:inherit}',
       '#market.drop .mk-zone{outline:2px dashed #ffffffb0;outline-offset:-2px;background:#ffffff14}',
       '#market .mk-zone.hot{background:#ffd23f44;outline:3px solid #ffd23f}',
@@ -118,7 +118,7 @@
       /* 前景圖層（家長 12-07 選方案 3）：從背景裁出的木箱、層板前緣和冰箱玻璃門，透明 webp。
          疊放順序：區域按鈕 2 → 後排商品 3 → 後排前緣 4 → 前排商品 5 → 前排前緣＋冰箱門 6 → 區域標籤 7 → 放錯的商品、狐獴 8 → 特寫 9 */
       '#market .mk-fg{position:absolute;inset:0;pointer-events:none;background:center/100% 100% no-repeat}',
-      '#market .mk-fg.back{z-index:4;background-image:url(' + M + 'market_fg2_back.webp)}#market .mk-fg.front{z-index:6;background-image:url(' + M + 'market_fg2_front.webp)}',
+      '#market .mk-fg.back{z-index:4;background-image:url(' + M + 'market_fg3_back.webp)}#market .mk-fg.front{z-index:6;background-image:url(' + M + 'market_fg3_front.webp)}',
       '#market .mk-it{position:absolute;z-index:var(--z,3);transform:translate(-50%,-88%) rotate(var(--r,0deg));pointer-events:none;transition:left .7s ease-in-out,top .7s ease-in-out,width .7s ease-in-out,transform .4s}',
       '#market .mk-it img,#market .mk-tray img,.mk-float img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}',
       '#market .mk-it img{filter:drop-shadow(0 2px 2px #0005)}',
