@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.07-373';
+  var APP_VERSION = '2026.12.07-374';
   var store;
   try {
     store = new CGP.Store();
@@ -96,6 +96,7 @@
     if (hs === 'flight-test') return { name: 'flight-test', arg: null };
     if (hs === 'academy-test') return { name: 'academy-test', arg: null };   // 家長試玩土島第 6 批「飛行學院」三項訓練＋學員證（2026-12-05，不存檔）     // 家長試玩土島「飛行學院」土島版（2026-12-05，不存檔、不開放）
     if (hs === 'base-test') return { name: 'base-test', arg: null };         // 家長試玩土島第一章「火星前進基地」精簡版（2026-12-06，不存檔）
+    if (hs === 'market-test') return { name: 'market-test', arg: null };     // 家長試玩土島萊莫的超市（第 50、55 格；2026-12-07，不存檔）
     if (hs === 'tunnel-test') return { name: 'tunnel-test', arg: null };     // 家長試玩火島「火山隧道快車」灰盒原型（2026-12-02）
     if (hs === 'lava-test') return { name: 'lava-test', arg: null };         // 家長試玩火島「熔岩跳跳路」（2026-11-22）         // 家長試玩金島「齒輪小屋：吃飯好行為大挑戰」
     var m = hs.match(/^(child|rules|challenge|shop|adventure|map)(?:-(.+))?$/);
@@ -300,6 +301,7 @@
     }
     if (r.name === 'academy-test' && !document.getElementById('academy-menu')) ACADEMY.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'base-test' && !document.getElementById('base-menu')) EBASE.testMenu().then(function () { location.replace('#home'); render(); });
+    if (r.name === 'market-test' && !document.getElementById('market-menu')) MARKET.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'tunnel-test' && !document.getElementById('tunnel-game') && window.CGPTunnel) {
       window.CGPTunnel.testMenu().then(function (mode) {
         if (!mode) { location.replace('#home'); render(); return; }
@@ -2041,6 +2043,8 @@
   var ACADEMY = window.CGPAcademy({ toast: toast, h: h, talkSeq: WATER.talkSeq, soundOn: soundOn, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });   // 2026-12-07 接上地圖：學員證照片、「我」的頭像
   // ---------- 土島第一章：火星前進基地在 js/earth-base.js（2026-12-06，先做試玩 #base-test）----------
   var EBASE = window.CGPEarthBase({ toast: toast, h: h, talkSeq: WATER.talkSeq, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
+  // ---------- 土島萊莫的超市在 js/market.js（2026-12-07，先做試玩 #market-test；第 50、55、65 格共用）----------
+  var MARKET = window.CGPMarket({ toast: toast, h: h, talkSeq: WATER.talkSeq, reduceMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
   // ---------- 土島劇情在 js/earth.js（2026-12-06 第 0 批骨架＋第一、二章）----------
   var EARTH = window.CGPEarth({
     store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE, ACADEMY: ACADEMY,

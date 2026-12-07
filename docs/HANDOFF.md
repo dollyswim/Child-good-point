@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-07｜App 版本 `2026.12.07-373`｜Service Worker 快取 `cgp-shell-v383`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-07｜App 版本 `2026.12.07-374`｜Service Worker 快取 `cgp-shell-v384`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**萊莫的超市試玩** `#market-test`（第 50、55 格 6 個階段，還沒接地圖）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -11,11 +11,11 @@
 - Repo：**`dollyswim/Child-good-point`**，直接在 `main` 開發與推送（家長同意，不開 PR）；GitHub Pages：https://dollyswim.github.io/Child-good-point/
 - 純 HTML／CSS／JS 的 PWA，不需建置；資料存在手機瀏覽器 localStorage（自動備份存在 IndexedDB）。
 - 舊 repo 搬家、手機資料搬家都已完成（舊的交接步驟已移除）。
-- 小遊戲試玩網址：https://dollyswim.github.io/Child-good-point/#minigame-test（抓住星星）、https://dollyswim.github.io/Child-good-point/#leaf-test（木島落葉找松果）、https://dollyswim.github.io/Child-good-point/#gear-test（金島齒輪小屋）、https://dollyswim.github.io/Child-good-point/#academy-test（土島飛行學院三項訓練＋學員證）
+- 小遊戲試玩網址：https://dollyswim.github.io/Child-good-point/#minigame-test（抓住星星）、https://dollyswim.github.io/Child-good-point/#leaf-test（木島落葉找松果）、https://dollyswim.github.io/Child-good-point/#gear-test（金島齒輪小屋）、https://dollyswim.github.io/Child-good-point/#academy-test（土島飛行學院三項訓練＋學員證）、https://dollyswim.github.io/Child-good-point/#market-test（土島萊莫的超市，第 50、55 格）
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v383`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.07-373`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v384`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.07-374`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 205 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,14 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-07：土島萊莫的超市試玩 #market-test（版本 2026.12.07-374）
+- 家長：開始做超市試玩版，第 50、55 格 6 個階段一起；拖曳＋點選都可以；區域名稱用平貼在斜木牌上的標籤卡。新增 `js/market.js`（`window.CGPMarket(A)`，`play(child, opt)`／`testMenu()`；第 65 格購物清單之後也放這裡），`#market-test` 選單：完整版／只玩第 50 格／只玩第 55 格（第 50 格已整理好；同一次試玩玩過第 50 格會拿那次紀錄並排）。不寫存檔、不給星星。
+- 圖全部是家長 12-07 交件的正式圖（`images/earth/market/`，**不放 SHELL**，第一次用到才下載）；`js/market.js` 有加入 SHELL。座標都是背景圖的百分比（`ZONES` 的 box／sign、`ITEMS` 的 x,y＝商品的家、`MESS` 整理前亂放、`WRONG` 狐獴放錯）。字和標籤用 `--u`（場景寬 1%）跟著縮放。
+- 第 50 格：陸龜奶奶問雞蛋＋萊莫原稿台詞（加一句陸龜奶奶「找到了就好，謝謝你喔。」用到 thanks 圖）→ ① 亂放 6 樣（紅蘿蔔、蘋果、牛奶、雞蛋、吐司、牙膏），點貨架放大（背景裁切）找紅蘿蔔、牛奶、牙膏，記**真實秒數**和**翻了幾次貨架**（每打開一次算一次，不排名、不限時）→ ② 6 樣放進 5 區，放錯彈回＋提示（「牛奶要放冰冰的地方喔！」等）→ ③ 5 張區域標籤卡（商品圖＋文字＋顏色框＋底線）貼木牌，貼錯提示「這塊木牌下面放的是……」；再貼 6 張商品小標籤 → 萊莫「分類讓我們知道要去哪裡找……」→ 結尾 3 句。
+- 第 55 格：新貨箱（點一下打開）10 樣上架，放好自動貼小標籤 → ⑤ 狐獴小弟（hold 圖、手上疊商品）把牛奶放進水果區、肥皂放進麵包區，放錯的商品浮在標籤上面；**只點一下不算**，要拖回去或點選後再點原本的區 → ⑥ 再找一次，比較表「整理前／整理後」秒數、翻貨架次數**原樣並排**，按「看完了」才接萊莫結尾；這次比較慢時只說「這次每樣都知道在哪一區」，萊莫第一句也換成這句 → 得到「📔 萊莫的成長日記」3 頁（試玩只顯示）。
+- 我補的串場句（原稿沒有，家長可改）：萊莫「我要找紅蘿蔔、牛奶和牙膏……」「我們記下來：這次花了…」「先把同一類的東西放在一起吧！」「同一類放在一起，看起來清楚多了！」「再做幾張標籤…」「新貨到了！…」「全部上架了！…」「有標籤，一眼就看出哪裡放錯了！」；狐獴小弟「哇，好整齊的超市！…」、兩句旁白。
+- 接地圖（下一步）：`STORIES` 第 50、55 格、⭐3、背包日記、`findLog` 存檔（`migrate()` 補預設值）。
 
 ### 2026-12-07：萊莫土島版（超市店員）（版本 2026.12.07-373）
 - 家長的女兒喜歡萊莫 → 設計土島版：沿用原本造型（藍紫色、牛角、橘黃毛線帽、左條紋右點點襪子），加紅土色超市圍裙、口袋清單、星星名牌（沒有字）。提示詞見 `docs/art-prompts.md`。

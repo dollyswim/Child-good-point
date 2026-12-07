@@ -1290,6 +1290,98 @@ async function main() {
     await c.close();
     console.log('✔ 土島火星前進基地試玩：拖放 6 項設備（放錯不吸附）、3 組電力連線（一次一條、兩端發亮、伊格尼說明、接錯提示、電流、亮燈）、日夜切換（晚上放電燈還亮）、呼叫火島、尼尼探頭、第二章演完、不寫存檔');
   }
+  // ---------- 2026-12-07 土島萊莫的超市試玩（#market-test）：第 50 格找東西（真實秒數、翻了幾次）→ 分類（放錯提示）→ 區域標籤＋小標籤；第 55 格新貨箱 10 樣 → 狐獴放錯（只點不算、要移回去）→ 再找一次並排；日記；不寫存檔 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block' });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
+    await q.goto(url + '#market-test');
+    await q.click('#market-menu [data-part=all]');
+    const next = async () => { await q.waitForSelector('#water-talk [data-talk]'); await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(40); };
+    const tip = () => q.textContent('#market [data-a=tip]');
+    const talkUntil = async (sel) => { while (!(await q.$(sel))) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } };
+    assert.match(await q.textContent('#water-talk .we-line'), /雞蛋放在哪裡/);
+    assert.match(await q.getAttribute('#water-talk img', 'src'), /guest_tortoise_ask\.webp/, '陸龜奶奶問雞蛋');
+    await talkUntil('#market .mk-list');
+    assert.equal(await q.locator('#market .mk-it').count(), 6, '整理前亂放 6 樣');
+    // 階段一：點貨架放大；點錯東西有提示；3 樣找到才結束
+    const find = async (zones) => {
+      for (const z of zones) {
+        await q.click(`#market [data-zone=${z}]`, { force: true });
+        await q.waitForSelector('#market .mk-zoom');
+        for (const id of ['carrot', 'milk', 'toothpaste']) if (await q.$(`#market [data-zi=${id}]:not(.got)`)) await q.click(`#market [data-zi=${id}]`);
+        if (await q.$('#market [data-zi=close]')) await q.click('#market [data-zi=close]');
+      }
+      await q.waitForFunction(() => !document.querySelector('#market .mk-list'));
+    };
+    await q.click('#market [data-zone=fruit]', { force: true });
+    await q.click('#market [data-zi=egg]');
+    assert.match(await tip(), /不是要找的東西/);
+    await q.click('#market [data-zi=toothpaste]'); await q.click('#market [data-zi=close]');
+    await find(['cold', 'grain', 'home']);
+    assert.match(await tip(), /翻了 4 次貨架/, '記下翻了幾次（真實次數）');
+    await next(); await next();
+    // 階段二：真的用手指拖一次；放錯彈回＋提示
+    await q.waitForSelector('#market .mk-tray [data-drag=milk]');
+    const it = await q.locator('#market .mk-tray [data-drag=carrot]').boundingBox(), zv = await q.locator('#market [data-zone=veg]').boundingBox();
+    await q.mouse.move(it.x + it.width / 2, it.y + it.height / 2); await q.mouse.down();
+    await q.mouse.move(zv.x + zv.width / 2, zv.y + zv.height / 2, { steps: 8 }); await q.mouse.up();
+    assert.equal(await q.locator('#market .mk-tray [data-drag=carrot].used').count(), 1, '拖到正確的區');
+    await q.click('#market .mk-tray [data-drag=milk]'); await q.click('#market [data-zone=fruit]', { force: true });
+    assert.match(await tip(), /牛奶要放冰冰的地方/);
+    assert.equal(await q.locator('#market .mk-tray [data-drag=milk].used').count(), 0, '放錯不算');
+    const Z = { apple: 'fruit', milk: 'cold', egg: 'cold', toast: 'grain', toothpaste: 'home', potato: 'veg', tomato: 'veg', broccoli: 'veg', mushroom: 'veg', banana: 'fruit', orange: 'fruit', chicken: 'cold', rice: 'grain', tissue: 'home', soap: 'home' };
+    const sort = async (ids) => { for (const id of ids) { await q.click(`#market .mk-tray [data-drag=${id}]`); await q.click(`#market [data-zone=${Z[id]}]`, { force: true }); } await q.waitForFunction(() => !document.querySelector('#market .mk-tray')); };
+    await sort(['apple', 'milk', 'egg', 'toast', 'toothpaste']);
+    await next(); await next();
+    // 階段三：區域標籤（圖案＋文字＋顏色）貼木牌；貼錯有提示；再貼 6 張小標籤
+    await q.waitForSelector('#market .mk-tray [data-drag=cold]');
+    await q.click('#market .mk-tray [data-drag=cold]'); await q.click('#market [data-sign=veg]', { force: true });
+    assert.match(await tip(), /這塊木牌下面放的是紅蘿蔔/);
+    for (const z of ['cold', 'veg', 'fruit', 'grain', 'home']) { await q.click(`#market .mk-tray [data-drag=${z}]`); await q.click(`#market [data-sign=${z}]`, { force: true }); }
+    assert.equal(await q.locator('#market .mk-sign.done .mk-card img').count(), 5, '5 張區域標籤都有圖案');
+    assert.match(await q.textContent('#market [data-sign=grain]'), /穀物麵包區/);
+    await q.waitForSelector('#market .mk-tray [data-drag=egg]');
+    for (const id of ['carrot', 'apple', 'milk', 'egg', 'toast', 'toothpaste']) { await q.click(`#market .mk-tray [data-drag=${id}]`); await q.click(`#market [data-lslot=${id}]`, { force: true }); }
+    await q.waitForSelector('#water-talk .we-line');
+    assert.match(await q.textContent('#water-talk .we-line'), /固定位置讓我們知道放在哪一格/);
+    // 第 55 格：新貨箱
+    await talkUntil('#market [data-a=box]');
+    await q.click('#market [data-a=box]');
+    await sort(['potato', 'tomato', 'broccoli', 'mushroom', 'banana', 'orange', 'chicken', 'rice', 'tissue', 'soap']);
+    assert.equal(await q.locator('#market .mk-it').count(), 16, '16 樣都上架');
+    assert.equal(await q.locator('#market .mk-lslot.done').count(), 16, '每樣都有小標籤');
+    // 階段五：狐獴小弟放錯牛奶、肥皂；只點一下不算，要移回原本的家
+    await talkUntil('#market .mk-it[data-drag]');
+    assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 2);
+    await q.click('#market .mk-it[data-drag=milk]');
+    assert.equal(await q.locator('#market .mk-it[data-drag=milk]').count(), 1, '只點一下不算');
+    await q.click('#market [data-zone=grain]', { force: true });
+    assert.match(await tip(), /牛奶要放冰冰的地方/);
+    const m = await q.locator('#market .mk-it[data-drag=milk]').boundingBox(), zc = await q.locator('#market [data-zone=cold]').boundingBox();
+    await q.mouse.move(m.x + m.width / 2, m.y + m.height / 2); await q.mouse.down();
+    await q.mouse.move(zc.x + zc.width / 2, zc.y + zc.height / 2, { steps: 8 }); await q.mouse.up();
+    await q.click('#market .mk-it[data-drag=soap]'); await q.click('#market [data-zone=home]', { force: true });
+    assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 0, '兩樣都回家了');
+    // 階段六：再找一次；兩次真實數字並排
+    await talkUntil('#market .mk-list');
+    await find(['cold', 'veg', 'home']);
+    await q.waitForSelector('#market .mk-cmp');
+    const cmp = await q.textContent('#market .mk-cmp');
+    assert.match(cmp, /整理前.*整理後/); assert.match(cmp, /4\s*次.*3\s*次/, '翻貨架次數並排（4 → 3）');
+    await q.click('#market [data-a=seen]');
+    await talkUntil('#market .mk-diary');
+    assert.match(await q.textContent('#market .mk-diary'), /東西都有自己的家/);
+    await q.click('#market [data-a=ok]');
+    await q.waitForSelector('#market-menu:not([hidden])');
+    await q.click('#market-menu [data-part=exit]');
+    await q.waitForFunction(() => !document.getElementById('market-menu'));
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
+    await c.close();
+    console.log('✔ 土島萊莫的超市試玩：陸龜奶奶開場、找東西（點錯提示、真實次數）、拖曳／點選分類（放錯提示）、區域標籤＋小標籤、新貨箱 10 樣、狐獴放錯（只點不算、拖回家）、再找一次並排、成長日記、不寫存檔');
+  }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
