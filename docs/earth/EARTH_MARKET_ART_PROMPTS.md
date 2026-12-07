@@ -1,0 +1,109 @@
+# 土島超市美術提示詞（第 50、55、65 格共用；2026-12-07）
+
+> 原稿：`docs/earth/EARTH_PLAN_V0.2.md` 第九～十一節；分鏡：`docs/earth/EARTH_STORYBOARD_DRAFT.md` 5-2、5-3、6-1。
+> 家長 12-07 決定：**背景只畫空貨架，商品另外一張一張畫，由程式疊上去**（整理前的混亂、整理後的整齊都用程式擺）；區域標籤也由程式畫（圖案＋中文字＋顏色），圖上不要有任何字。
+
+## 使用方式
+1. 一張只畫一個東西，白底，不要文字。生好傳給我審查，我只去除與外框相連的白底再接上遊戲。
+2. 商品 16 張請在**同一個對話**連續生，畫風、大小比例比較一致；第 2 張起可以把第 1 張成品一起上傳當參考，並說 `same style and scale as the attached image`。
+3. 萊莫不用重畫，沿用已完成的土島版 4 張（`images/earth/npc/lemo_*.webp`）。
+
+## 共用風格（物品類，每張貼在最前面）
+```
+Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy highlights, soft studio lighting, warm natural colors, children's mobile game, clean silhouette readable at small size, slight 3/4 top-down view, centered, single object, no text, no letters, no numbers, no logos, plain white background, square 1:1
+```
+
+---
+
+## 一、超市背景（1 張）`market_bg.webp`
+直式 4:5（例如 1080×1350），**不要人物、不要商品、不要文字**。
+```
+Cute 3D clay-toy style game background, interior of a small cozy supermarket in a desert oasis town, fixed 45-degree isometric top-down view, warm terracotta adobe walls, sandy tiled floor, wooden beams, a few potted cacti and green plants, soft warm daylight from windows. Vertical 4:5 composition. The store has FIVE clearly separated display zones, all COMPLETELY EMPTY with no products on them:
+1. top-left: a refrigerated glass-door fridge with empty white shelves (cold zone, light blue glow);
+2. top-right: a wooden bread and grain shelf with three empty shelf levels;
+3. middle-left: a wooden vegetable stand with empty slanted crates;
+4. middle-right: a fruit stand with empty woven baskets;
+5. bottom-left: a household goods shelf with empty shelf levels.
+Also: a back stockroom doorway with a hanging curtain in the top corner, a small wooden checkout counter at the bottom-right, and a clear walking aisle in the middle. Above each of the five zones hang one BLANK plain wooden sign board (empty, nothing written on it). All shelves, crates and baskets must be clearly visible, evenly lit and empty. No people, no products, no text, no letters, no numbers.
+```
+中文：綠洲小鎮的溫馨小超市，45 度斜上方俯瞰，紅土牆、沙色地磚。5 區全部是**空的**：左上冷藏櫃、右上麵包穀物架、左中蔬菜木箱、右中水果籃、左下生活用品架；另外有倉庫門簾、右下收銀台、中間走道。每區上方掛一塊**空白**木牌（程式寫字）。
+
+> 如果貨架被畫上商品，補一句：`IMPORTANT: every shelf, crate and basket is empty.`
+
+---
+
+## 二、16 種商品（每張 1:1，單一個）
+共用風格後面接「主體」。**要能數數的（紅蘿蔔、馬鈴薯、番茄、雞蛋、牛奶）只畫 1 個**，遊戲裡要幾個就疊幾個。
+
+| 區 | 檔名 | 主體（英文） | 中文 |
+|---|---|---|---|
+| 蔬菜 | `item_carrot` | `one fresh orange carrot with bushy green leaves` | 1 根紅蘿蔔 |
+| 蔬菜 | `item_potato` | `one round brown potato with a few tiny dimples` | 1 顆馬鈴薯 |
+| 蔬菜 | `item_tomato` | `one shiny round red tomato with a small green stem` | 1 顆番茄 |
+| 蔬菜 | `item_broccoli` | `one fresh green broccoli head` | 1 顆花椰菜 |
+| 蔬菜 | `item_mushroom` | `two small cute brown mushrooms with round caps, grouped together` | 蘑菇（2 朵一組） |
+| 水果 | `item_apple` | `one shiny red apple with a leaf` | 蘋果 |
+| 水果 | `item_banana` | `a small bunch of three yellow bananas` | 香蕉（一串） |
+| 水果 | `item_orange` | `one round orange fruit with a green leaf` | 橘子 |
+| 冷藏 | `item_egg` | `one single smooth light-brown egg standing upright` | 1 顆雞蛋 |
+| 冷藏 | `item_chicken` | `a small tray of two raw chicken drumsticks wrapped in clear plastic film, clean and cute, not bloody` | 雞肉（盒裝雞腿 2 隻） |
+| 冷藏 | `item_milk` | `one small white milk carton with a blue cap and a simple cute cow-spot pattern, no text` | 1 盒牛奶（乳牛斑點、沒有字） |
+| 穀物麵包 | `item_rice` | `a small cloth rice sack tied with string, top open showing white rice grains, no text` | 一袋白米 |
+| 穀物麵包 | `item_toast` | `a loaf of soft white sliced bread (toast) in a clear bag with a twist tie, no text` | 一條吐司 |
+| 生活用品 | `item_tissue` | `a pack of four white toilet paper rolls wrapped in clear plastic, no text` | 衛生紙（4 捲一包） |
+| 生活用品 | `item_soap` | `one pastel pink bar of soap with a few soap bubbles` | 肥皂 |
+| 生活用品 | `item_toothpaste` | `one toothpaste tube, white with mint green stripes and cap, no text` | 牙膏 |
+
+---
+
+## 三、道具（4 張，1:1）
+| 檔名 | 主體（英文） | 用途 |
+|---|---|---|
+| `basket` | `an empty red plastic shopping basket with two handles, viewed from slightly above so the empty inside is visible` | 第 65 格購物籃（商品放進去） |
+| `cargo_box_closed` | `a closed cardboard delivery box taped on top, slightly worn, sturdy` | 第 55 格新貨箱（打開前） |
+| `cargo_box_open` | `an open empty cardboard box with flaps folded outward, viewed from slightly above so the empty inside is visible` | 第 55 格新貨箱（打開後，商品從裡面拿出來） |
+| `diary` | `a small cute hardcover diary notebook, lavender purple cover with a cream star sticker and a little orange knitted bookmark ribbon, closed, no text` | 背包「📔 萊莫的成長日記」（顏色呼應萊莫） |
+
+> 日記內頁由程式畫（文字要清楚），不用生圖。
+
+---
+
+## 四、客人 2 位（各 2～3 張，白底、全身、1:1）
+原稿沒有指定客人外觀，以下是建議（可以換）：土島居民用沙漠動物，和尼尼、小莉同一畫風。
+
+### 共用角色風格（每張貼在最前面）
+```
+Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy highlights, soft studio lighting, warm pastel colors, children's mobile game, full body, centered, arms slightly away from body with clear gaps, plain white background, no text, square 1:1
+```
+
+### 客人 A：駱駝奶奶（第 50 格問雞蛋）`guest_camel_*`
+角色描述（每張都要貼）：
+```
+a kind old camel grandma, soft beige fur, one small hump, round glasses, a teal headscarf, a cozy patterned shawl, holding a small woven shopping bag
+```
+| 檔名 | 加在後面 |
+|---|---|
+| `guest_camel_ask` | `asking a question politely, one hand raised slightly, head tilted, gentle curious smile` |
+| `guest_camel_thanks` | `smiling happily with eyes curved, both hands holding the shopping bag, saying thank you` |
+
+### 客人 B：狐獴小弟（第 55 格把商品放錯、第 65 格問衛生紙）`guest_meerkat_*`
+角色描述（每張都要貼）：
+```
+a small meerkat boy standing upright, sandy fur with dark eye patches, big round eyes, wearing a yellow t-shirt and a little green backpack
+```
+| 檔名 | 加在後面 |
+|---|---|
+| `guest_meerkat_ask` | `asking a question, pointing forward with one paw, looking around curiously` |
+| `guest_meerkat_hold` | `holding an item in both paws and turning to put it back somewhere, careless cheerful expression, not looking at the shelf` |
+| `guest_meerkat_thanks` | `waving goodbye happily with a big smile` |
+
+> 客人 B 拿著的東西請畫空手比例即可（`holding an empty space` 也可以），手上的商品由程式疊上去；如果 AI 一定要畫東西，就畫一盒牛奶，之後裁掉或直接用。
+
+---
+
+## 生圖順序建議
+1. 先生**背景**，傳給我確認 5 區位置清楚、全部是空的（這張決定程式怎麼擺商品）。
+2. 再生 **16 種商品**（同一個對話）。
+3. 道具 4 張、客人 5 張最後。
+
+合計：背景 1＋商品 16＋道具 4＋客人 5＝**26 張**。
