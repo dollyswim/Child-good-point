@@ -113,4 +113,11 @@ a small meerkat boy standing upright, sandy fur with dark eye patches, big round
 - `market_bg.webp`：家長圖 1856×2304 縮成 1080×1340。5 區全空、5 塊空白木牌、倉庫門簾、收銀台都有。木牌是斜的 → 區域名稱用程式貼（斜字或木牌下方的平標籤，試玩版再給家長選）；水果攤只用前排 6 個籃子。
 - 16 種商品：只去除與外框相連的白底，640×640 透明 webp。白色／透明塑膠商品（牛奶、牙膏、衛生紙、吐司、雞肉）門檻 246，馬鈴薯（有灰影子）門檻 150，其他 226。
 - 白米第一版米粒像白豆子 → 重生（細米粒＋木勺）；番茄第一版和蘋果太像 → 重生（扁圓、一瓣一瓣、橘紅、大星形綠蒂）。兩張都用重生版。
-- 還沒生：道具 4 張、客人 5 張（第三、四節）。
+- 還沒生：購物籃（重生中）、客人 5 張（第四節）。
+
+### 2026-12-07 道具 4 張
+- ✅ `cargo_box_closed`、`cargo_box_open`、`diary`：去背（門檻 226）後存 `images/earth/market/`。日記書籤是橘色毛線，呼應萊莫的毛線帽。
+- ❌ `basket` 第一版：側面鏤空洞洞被籃子圍住，照規則不能去掉，會透出白色補丁；還有 4 個提把。家長選重生，提示詞：
+```
+an empty red plastic shopping basket with SOLID sides (no holes, no cutouts, no mesh), only a few shallow decorative grooves on the sides, two red handles folded down flat outward resting on the left and right rim, viewed from slightly above so the empty inside is clearly visible
+```
