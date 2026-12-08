@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-08｜App 版本 `2026.12.08-386`｜Service Worker 快取 `cgp-shell-v396`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋成長日記；試玩 `#market-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-08｜App 版本 `2026.12.08-387`｜Service Worker 快取 `cgp-shell-v397`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋成長日記；試玩 `#market-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v396`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.08-386`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v397`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.08-387`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 206 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,15 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-08：超市試玩回饋——萊莫逐區介紹、狐獴亂放更自然、商品放大卡＋提示鈕、日記改成「萊莫的小板板」（版本 2026.12.08-387）
+- 家長試玩超市後的 5 點回饋（`js/market.js`）：
+  1. 萊莫補「困惑」「尷尬」表情：「咦？怎麼是麵包？」用 `confused`、「我常常忘記自己把商品放在哪裡」用 `awkward`。**圖還沒到**，`LEMO_HAS` 沒有的表情先用 `lemo_list`；圖到了把 `confused`、`awkward` 加進 `LEMO_HAS`（提示詞見 `docs/earth/EARTH_MARKET_ART_PROMPTS.md` 第六節）。
+  2. 狐獴亂放：走到商品旁、拿起來看一看（商品在牠雙手上）、走到別區、彎腰放下（換位置時關掉 transition，商品不再自己飛過去），走路有小跳步、會轉向。放錯了階段：每樣商品都能點來放大看（放對：「這個商品位置是對的」；放錯：「它好像不在自己的家，看看標籤！」，不說答案）；下方「💡 提示」鈕讓放錯的商品閃爍＋黃框。
+  3. 第 50 格分類前，萊莫一區一區說明打算放什麼（那一區亮黃框，小頭像不擋場景）；分類放錯時，對的那一區亮黃框（第 55 格貨箱上架共用）。
+  4. 第 55 格結尾：萊莫說把今天學到的寫在小板板上、也印一份給你，跳出「萊莫的小板板」（3 句＋小圖示，正式圖 `lemo_board` 還沒到，先用程式畫的木框）。
+  5. 「萊莫的成長日記」改名「萊莫的小板板」（背包、物品說明、紀錄、提示）；存檔欄位仍是 `bag.lemoDiary`，不用 migrate。`diary.webp` 不再使用。
+- E2E：超市試玩區塊加測逐區介紹、對的區亮黃框、商品放大卡、提示鈕、小板板。
 
 ### 2026-12-08：飛行學院訓練一（第 20 格）換正式美術圖＋真實 6 樣工具＋阿翔開場示範（版本 2026.12.08-386）
 - 家長：訓練一要像超市一樣用美術圖。圖在 `images/earth/academy/`（11 張；提示詞與審查紀錄見 `docs/earth/ACADEMY_MAINT_ART_PROMPTS.md`），**不放 SHELL**；土島第 5～22 格先下載（`earthPreload` 呼叫 `ACADEMY.assets()`）。`gauge_fuel` 是備用圖，沒用到。

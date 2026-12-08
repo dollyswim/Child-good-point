@@ -125,7 +125,7 @@
       var r = store.finishEarthStory(child.id, id, opt);
       if (r.first) toast('⭐ 完成任務「' + GAME.STORIES[id].name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
       if (r.pass) setTimeout(function () { toast('🪪 飛行學員證放進背包了！', 'pos'); }, 1600);
-      if (r.diary) setTimeout(function () { toast('📔 萊莫的成長日記放進背包了！', 'pos'); }, 1600);
+      if (r.diary) setTimeout(function () { toast('📋 萊莫的小板板放進背包了！', 'pos'); }, 1600);
       render();
       if (A.announceAchievements) A.announceAchievements(child.id);
       return r;

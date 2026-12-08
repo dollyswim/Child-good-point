@@ -1,6 +1,6 @@
 /* 親子集點 — 土島萊莫的超市（第 50、55 格；2026-12-07 家長規格，先做試玩 #market-test，不寫存檔）
  * 第 50 格：開場（陸龜奶奶問雞蛋）→ 1 亂糟糟找東西（記真實秒數、翻了幾次貨架）→ 2 分類放進 5 區 → 3 掛區域標籤＋貼商品小標籤 → 結尾 ⭐3
- * 第 55 格：4 貨箱上架（10 樣）→ 5 狐獴小弟放錯（牛奶、肥皂），拖回原本的家 → 6 再找一次，兩次真實數字並排 → 結尾、得到「萊莫的成長日記」
+ * 第 55 格：4 貨箱上架（10 樣）→ 5 狐獴小弟放錯（牛奶、肥皂），拖回原本的家 → 6 再找一次，兩次真實數字並排 → 結尾、得到「萊莫的小板板」
  * 不設生命值、倒數、扣星；放錯只給提示、可以重來。拖曳或「點商品、再點位置」都可以（家長 12-07）。
  * 區域標籤是平貼在木牌上的標籤卡（圖案＋文字＋顏色，不只靠顏色）。背景、商品、客人都是家長 12-07 交件的正式圖（images/earth/market/，不放 SHELL）。
  * app.js 呼叫 CGPMarket(A) 時把共用工具傳進來（A）。 */
@@ -10,7 +10,11 @@
   window.CGPMarket = function (A) {
     var toast = A.toast, h = A.h, talkSeq = A.talkSeq;
     var M = 'images/earth/market/';
-    function lemo(k) { return { who: '萊莫', big: true, img: 'images/earth/npc/lemo_' + k + '.webp' }; }   // box 抱貨物箱／wave 揮手／surprised 驚訝／list 看清單
+    // box 抱貨物箱／wave 揮手／surprised 驚訝／list 看清單；2026-12-08 家長要補 confused 困惑、awkward 尷尬（圖到了加進 LEMO_HAS）
+    var LEMO_HAS = { box: 1, wave: 1, surprised: 1, list: 1 };
+    function lemoImg(k) { return 'images/earth/npc/lemo_' + (LEMO_HAS[k] ? k : 'list') + '.webp'; }
+    function lemo(k) { return { who: '萊莫', big: true, img: lemoImg(k) }; }
+    function lemoS(k) { return { who: '萊莫', img: lemoImg(k) }; }   // 小頭像：要看貨架時用（大圖會擋住場景）
     var TORT = { who: '陸龜奶奶', img: M + 'guest_tortoise_ask.webp' }, TORT_OK = { who: '陸龜奶奶', img: M + 'guest_tortoise_thanks.webp' };
     var MEER = { who: '狐獴小弟', img: M + 'guest_meerkat_ask.webp' }, MEER_OK = { who: '狐獴小弟', img: M + 'guest_meerkat_thanks.webp' };
     var NINI = { who: '尼尼', img: 'images/earth/npc/nini_happy.webp' }, NAR = { who: '', img: '' };
@@ -104,6 +108,12 @@
     function card(z) { return '<span class="mk-card" style="--c:' + z.color + '">' + pic(z.rep) + '<b>' + z.name + '</b></span>'; }
     function chip(it) { return '<span class="mk-chip" style="--c:' + zoneOf(it.zone).color + '">' + pic(it.id) + '<i>' + it.name + '</i></span>'; }
 
+    // 萊莫的小板板：3 句話＋手繪小圖（正式圖 lemo_board.webp 還沒到，先用程式畫的木框＋表情符號）
+    var BOARD = [['🔁', '發現自己分心時，想想原本要做的事。'], ['🏠', '東西都有自己的家。'], ['🏷️', '使用圖案和文字標籤。']];
+    function boardHtml() {
+      return '<div class="mk-board" role="img" aria-label="萊莫的小板板"><h3>📌 萊莫的小板板</h3>' +
+        BOARD.map(function (r) { return '<div class="row"><i>' + r[0] + '</i><span>' + r[1] + '</span></div>'; }).join('') + '</div>';
+    }
     var CSS = [
       '#market{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#5a3424;color:#4a2d1c;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}',
       '#market .mk-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 6px;color:#ffe9cf}',
@@ -128,6 +138,14 @@
       '#market .mk-it[data-drag]{pointer-events:auto;touch-action:none}',
       '#market .mk-it.wrong{z-index:8}',   /* 放錯的商品浮在小標籤上面，孩子才看得到、拖得到 */
       '#market .mk-it.pick{outline:3px solid #ffd23f;border-radius:10px}',
+      '#market .mk-it.placed{animation:mkPlace .4s ease-out}',
+      '#market .mk-it.hint{outline:3px solid #ffd23f;outline-offset:2px;border-radius:10px;background:#ffd23f55;animation:mkBlink .5s ease-in-out infinite alternate}',
+      // 第 55 格放錯了：商品都能點來放大看（手上拿著商品時不擋住點貨架）
+      '#market.peek .mk-it{pointer-events:auto}#market.peek:has(.mk-it.pick) .mk-it:not([data-drag]){pointer-events:none}',
+      '#market .mk-peek{position:absolute;z-index:9;left:0;right:0;margin:0 auto;top:3%;display:flex;align-items:center;gap:10px;width:max-content;max-width:88%;padding:8px 14px 8px 8px;border-radius:16px;background:#fffdf6;border:3px solid #7bb35a;box-shadow:0 4px 12px #0006;pointer-events:none;animation:mkPop .3s ease-out}',
+      '#market .mk-peek.no{border-color:#e8862f}#market .mk-peek img{width:76px;height:76px;object-fit:contain}',
+      '#market .mk-peek b{display:block;font-size:18px}#market .mk-peek span{font-size:14px}#market .mk-peek.ok span{color:#3c6a26}#market .mk-peek.no span{color:#9a3a22}',
+      '#market .mk-hintbar{display:flex;justify-content:center;margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}',
       // 標籤只在貼標籤的時候能點，平常不擋住點貨架、放商品
       '#market .mk-sign,#market .mk-lslot{pointer-events:none}#market.signs .mk-sign:not(.done),#market.chips .mk-lslot:not(.done){pointer-events:auto}',
       '#market .mk-sign{position:absolute;z-index:7;transform:translate(-50%,-50%);width:calc(var(--u) * 19);height:calc(var(--u) * 9);border:2px dashed transparent;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0}',
@@ -174,9 +192,12 @@
       '#market .mk-chip img{width:calc(var(--u) * 3.6);height:calc(var(--u) * 3.6);object-fit:contain}',
       '#market .mk-chip i{font-style:normal;font-size:calc(var(--u) * 3);line-height:1;color:#3a2a1e}',
       '#market .mk-lslot .mk-chip{animation:mkPop .4s ease-out}',
-      '#market .mk-guest{position:absolute;z-index:8;left:50%;top:70%;width:30%;transform:translate(-50%,-50%);transition:left .8s ease-in-out,top .8s ease-in-out;pointer-events:none}',
+      '#market .mk-guest{position:absolute;z-index:8;left:50%;top:70%;width:30%;transform:translate(-50%,-50%) scaleX(var(--fx,1));transition:left .9s ease-in-out,top .9s ease-in-out;pointer-events:none}',
+      '#market .mk-guest.walk>img,#market .mk-guest.walk .held{animation:mkStep .3s ease-in-out infinite alternate}',
+      '#market .mk-guest.bow{transform:translate(-50%,-50%) scaleX(var(--fx,1)) rotate(8deg) translateY(4%);transition:left .9s,top .9s,transform .3s}',
       '#market .mk-guest>img{width:100%;display:block}',
-      '#market .mk-guest .held{position:absolute;left:62%;top:40%;width:28%;transform:translate(-50%,-50%)}',
+      '#market .mk-guest .held{position:absolute;left:73%;top:50%;width:26%;transform:translate(-50%,-80%)}',   /* 2026-12-08 放在狐獴的雙手上 */
+      '#market .mk-guest .held.look img{animation:mkLook .7s ease-in-out}',
       '#market .mk-guest .held img{width:100%}',
       '#market .mk-tip{margin:6px 10px 0;padding:8px 12px;border-radius:14px;background:#fff8ec;min-height:42px;font-size:16px;line-height:1.35}',
       '#market .mk-tip.warn{background:#ffe2d6;color:#9a3a22}',
@@ -203,13 +224,18 @@
       '#market .mk-cmp th,#market .mk-cmp td{padding:5px 4px;border-bottom:1px solid #e8d6bd}',
       '#market .mk-cmp td b{font-size:20px}',
       '#market .mk-cmp .btn{display:block;width:100%;margin-top:8px}',
-      '#market .mk-diary{margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:10px 12px;border-radius:16px;background:#f3ecff;font-size:15px;display:flex;gap:10px;align-items:flex-start}',
-      '#market .mk-diary>img{width:78px;height:78px;flex:none}',
-      '#market .mk-diary ol{margin:4px 0 8px;padding-left:20px;line-height:1.45}',
-      '#market .mk-diary h3{margin:0;font-size:17px;color:#6a3fa8}',
+      '#market .mk-boardwrap{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#0006}#market .mk-boardwrap .mk-board{animation:mkPop .4s ease-out}',
+      '.mk-board{width:86%;padding:12px 14px 14px;border-radius:18px;background:#fffaf0;border:10px solid #c98a4b;box-shadow:inset 0 0 0 2px #e9c89a,0 8px 20px #0007;color:#4a2d1c;font-weight:700}',
+      '.mk-board h3{margin:0 0 6px;text-align:center;font-size:19px;color:#a2551f}',
+      '.mk-board .row{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:8px 2px;border-top:2px dashed #e2c9a6;font-size:16px;line-height:1.4}',
+      '.mk-board .row span{flex:1;min-width:0}.mk-board .row i{flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:30px;border-radius:12px;background:#fff1d6}',
       '.mk-float{position:fixed;z-index:61;pointer-events:none;width:70px;height:70px;transform:translate(-50%,-80%);filter:drop-shadow(0 4px 4px #0006)}',
       '.mk-float.card{width:auto;height:auto}',
       '@keyframes mkPop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}',
+      '@keyframes mkStep{from{transform:translateY(0)}to{transform:translateY(-4%)}}',
+      '@keyframes mkLook{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg) scale(1.1)}65%{transform:rotate(12deg) scale(1.1)}}',
+      '@keyframes mkPlace{from{margin-top:-5%;opacity:.6}to{margin-top:0;opacity:1}}',
+      '@keyframes mkBlink{from{filter:brightness(1)}to{filter:brightness(1.35) drop-shadow(0 0 6px #ffd23f)}}',
       '@keyframes mkZoom{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}',
       '@keyframes mkWant{from{box-shadow:0 0 0 2px #ffd23f88}to{box-shadow:0 0 0 5px #ffd23f,0 0 16px 6px #ffe46baa}}',
       '#market-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -433,7 +459,27 @@
         });
       }
 
-      // ---------- 把商品放進對的區（階段二、四共用）；放錯彈回＋提示，不扣分 ----------
+      // ---------- 2026-12-08 家長：分類時還沒有標籤，萊莫先一區一區說明打算放什麼（那一區亮黃框） ----------
+      var TOUR = {
+        cold: '這個冰箱，我打算放牛奶、雞蛋這些要冰起來的東西。',
+        veg: '這些木箱，打算放紅蘿蔔、花椰菜這些蔬菜。',
+        fruit: '這些籃子，打算放蘋果、香蕉這些水果。',
+        grain: '右上的木架，打算放吐司、米這些麵包和穀物。',
+        home: '左下的木架，打算放牙膏、肥皂這些生活用品。'
+      };
+      function zoneTour() {
+        var ids = ['cold', 'veg', 'fruit', 'grain', 'home'];
+        function one(i) {
+          zoneEls().forEach(function (z) { z.classList.toggle('pickme', z.getAttribute('data-zone') === ids[i]); });
+          return talkSeq([L(lemoS('list'), TOUR[ids[i]])]).then(function () { return i + 1 < ids.length ? one(i + 1) : null; });
+        }
+        tip('萊莫：每一區打算放什麼呢？');
+        return talkSeq([L(lemo('list'), '還沒有標籤……我先告訴你，每一區打算放什麼！')]).then(function () { return one(0); })
+          .then(function () { zoneEls().forEach(function (z) { z.classList.remove('pickme'); }); });
+      }
+      function want(zid) { zoneEls().forEach(function (z) { z.classList.toggle('pickme', z.getAttribute('data-zone') === zid); }); }
+
+      // ---------- 把商品放進對的區（階段二、四共用）；放錯彈回＋提示（對的那一區亮黃框），不扣分 ----------
       function stageSort(ids, opt2) {
         return new Promise(function (resolve) {
           var left = ids.length;
@@ -441,12 +487,12 @@
           el.classList.add('drop');
           var k = dnd({
             root: bottom, targets: zoneEls, ghost: pic,
-            pickTip: function (id) { return '好，現在點「' + itemOf(id).name + '」要放的區。'; },
+            pickTip: function (id) { want(null); return '好，現在點「' + itemOf(id).name + '」要放的區。'; },
             drop: function (id, t) {
               var it = itemOf(id);
               if (!t) { tip('要放到貨架上喔！', true); return; }
-              if (t.getAttribute('data-zone') !== it.zone) { tip(zoneOf(it.zone).hint(it.name), true); shake(t); return; }
-              home(id, true); if (opt2.chip) labelSlot(id);
+              if (t.getAttribute('data-zone') !== it.zone) { tip(zoneOf(it.zone).hint(it.name), true); shake(t); want(it.zone); return; }
+              want(null); home(id, true); if (opt2.chip) labelSlot(id);
               bottom.querySelector('[data-drag="' + id + '"]').classList.add('used');
               left--;
               tip('放好了！' + it.name + '在' + zoneOf(it.zone).name + '。（' + (ids.length - left) + '／' + ids.length + '）');
@@ -519,26 +565,48 @@
       }
 
       // ---------- 階段五：狐獴小弟把牛奶放進水果區、肥皂放進麵包區；要拖回原本的家（只點一下不算） ----------
+      // 2026-12-08 家長：亂放要自然——狐獴走到商品旁、拿起來看一看（商品在牠手上）、走到別區、彎腰放下；不再讓商品自己飛過去
       function stageMistake() {
         var g = document.createElement('div'); g.className = 'mk-guest'; g.style.left = '112%';
         g.innerHTML = '<img src="' + h(M + 'guest_meerkat_hold.webp') + '" alt="狐獴小弟"><span class="held"></span>';
         stage.appendChild(g);
-        function hold(id) { g.querySelector('.held').innerHTML = id ? pic(id) : ''; }
-        function walk(x, y) { g.style.left = x + '%'; g.style.top = y + '%'; return wait(A.reduceMotion ? 100 : 850); }
+        var fx = -1;   // 狐獴的圖面向右；-1 = 翻過來面向左
+        function face(d) { fx = d; g.style.setProperty('--fx', d); }
+        function hold(id) { var e = g.querySelector('.held'); e.innerHTML = id ? pic(id) : ''; e.classList.toggle('look', !!id); }
+        function walk(x, y) {
+          if (parseFloat(g.style.left) !== x) face(x < parseFloat(g.style.left) ? -1 : 1);
+          g.classList.add('walk'); g.style.left = x + '%'; g.style.top = y + '%';
+          return wait(A.reduceMotion ? 100 : 900).then(function () { g.classList.remove('walk'); });
+        }
+        function xy(e) { return [parseFloat(e.style.left), parseFloat(e.style.top)]; }
+        // 走到某個位置旁邊：雙手（圖寬約 23% 處）剛好碰到那裡
+        function walkBeside(p, dir) { face(dir); return walk(p[0] - dir * 7, p[1] + 1); }
+        function pickUp(id) {
+          var e = itemEl(id), p = xy(e);
+          return walkBeside(p, p[0] < parseFloat(g.style.left) ? -1 : 1).then(function () {
+            e.style.visibility = 'hidden'; hold(id); return wait(A.reduceMotion ? 100 : 700);
+          });
+        }
+        function putDown(id, wrongAt) {
+          var p = OVER[wrongAt.zone][wrongAt.slot];
+          return walkBeside(p, p[0] < parseFloat(g.style.left) ? -1 : 1).then(function () {
+            g.classList.add('bow'); return wait(A.reduceMotion ? 50 : 350);
+          }).then(function () {
+            hold(null);
+            var e = itemEl(id); e.style.transition = 'none';   // 瞬間換位置（藏著的時候），不要飛過去
+            put(id, wrongAt); void e.offsetWidth; e.style.transition = '';
+            e.style.visibility = ''; e.classList.add('wrong', 'placed');
+            return wait(A.reduceMotion ? 50 : 400);
+          }).then(function () { g.classList.remove('bow'); });
+        }
+        face(-1);
         return wait(50).then(function () { return walk(52, 72); }).then(function () {
           return talkSeq([L(MEER, '哇，好整齊的超市！我要買好多東西！')]);
-        }).then(function () {
-          // 拿起牛奶、隨手放進水果籃
-          var mk = itemEl('milk'); mk.style.visibility = 'hidden'; hold('milk');
-          return walk(40, 50).then(function () { return walk(58, 62); });
-        }).then(function () {
-          hold(null); var e = put('milk', WRONG.milk); e.style.visibility = ''; e.classList.add('wrong');
-          return talkSeq([L(NAR, '（狐獴小弟拿起牛奶看了看，又隨手放進了水果籃……）')]);
-        }).then(function () {
-          var sp = itemEl('soap'); sp.style.visibility = 'hidden'; hold('soap');
-          return walk(44, 76).then(function () { return walk(66, 44); });
-        }).then(function () {
-          hold(null); var e = put('soap', WRONG.soap); e.style.visibility = ''; e.classList.add('wrong');
+        }).then(function () { return pickUp('milk'); }).then(function () {
+          return talkSeq([L(NAR, '（狐獴小弟拿起牛奶看了看……）')]);
+        }).then(function () { return putDown('milk', WRONG.milk); }).then(function () {
+          return talkSeq([L(NAR, '（……又隨手放進了水果籃）')]);
+        }).then(function () { return pickUp('soap'); }).then(function () { return putDown('soap', WRONG.soap); }).then(function () {
           return walk(112, 70);
         }).then(function () {
           g.remove();
@@ -546,24 +614,47 @@
         }).then(function () {
           return new Promise(function (resolve) {
             var left = 2;
-            ['milk', 'soap'].forEach(function (id) { itemEl(id).setAttribute('data-drag', id); });
-            el.classList.add('drop');
-            tip('看看標籤，哪兩樣東西不在自己的家？把它拖回去！');
+            ['milk', 'soap'].forEach(function (id) { itemEl(id).setAttribute('data-drag', id); itemEl(id).classList.remove('placed'); });
+            el.classList.add('drop', 'peek');
+            tip('看看標籤，哪兩樣東西不在自己的家？點商品可以放大看；找到就把它拖回去！');
+            // 2026-12-08 家長：商品太小，點了放大給孩子看（說放對、放錯，不直接說答案）；提示鈕讓放錯的商品閃爍＋黃框
+            bottom.innerHTML = '<div class="mk-hintbar"><button type="button" class="btn" data-a="hint">💡 提示：哪裡放錯了？</button></div>';
+            bottom.querySelector('[data-a=hint]').addEventListener('click', function () {
+              stage.querySelectorAll('.mk-it.wrong').forEach(function (e) { e.classList.add('hint'); });
+              tip('閃閃的就是放錯的東西！把它拖回原本的家。');
+            });
+            function onPeek(e) {
+              var t = e.target.closest('.mk-it'); if (!t || t.hasAttribute('data-drag')) return;
+              peek(t.getAttribute('data-it'), true);
+            }
+            stage.addEventListener('click', onPeek);
             var k = dnd({
               root: stage, targets: zoneEls, ghost: pic,
-              pickTip: function (id) { return '找到了，' + itemOf(id).name + '放錯了！現在把它拖回去，或點它原本的區。'; },
+              pickTip: function (id) { peek(id, false); return '拿起' + itemOf(id).name + '了！現在把它拖回去，或點它原本的區。'; },
               drop: function (id, t) {
                 var it = itemOf(id);
                 if (!t || t.getAttribute('data-zone') === where[id]) { tip('要把' + it.name + '移到它原本的家喔！', true); return; }
                 if (t.getAttribute('data-zone') !== it.zone) { tip(zoneOf(it.zone).hint(it.name), true); shake(t); return; }
-                var e = home(id); e.removeAttribute('data-drag'); e.classList.remove('pick', 'wrong');
+                var e = home(id); e.removeAttribute('data-drag'); e.classList.remove('pick', 'wrong', 'hint');
                 left--;
                 tip(it.name + '回家了！（' + (2 - left) + '／2）');
-                if (!left) { k.off(); el.classList.remove('drop'); setTimeout(resolve, 800); }
+                if (!left) { k.off(); stage.removeEventListener('click', onPeek); el.classList.remove('drop', 'peek'); bottom.innerHTML = ''; peek(null); setTimeout(resolve, 800); }
               }
             });
           });
         });
+      }
+
+      // 商品放大卡（第 55 格放錯了階段）：ok＝在自己的家
+      var peekT = 0;
+      function peek(id, ok) {
+        var c = stage.querySelector('.mk-peek'); clearTimeout(peekT);
+        if (!id) { if (c) c.remove(); return; }
+        if (!c) { c = document.createElement('div'); c.className = 'mk-peek'; c.setAttribute('aria-live', 'polite'); stage.appendChild(c); }
+        var n = itemOf(id).name;
+        c.className = 'mk-peek ' + (ok ? 'ok' : 'no');
+        c.innerHTML = pic(id) + '<div><b>' + n + '</b><span>' + (ok ? '這個商品位置是對的 ✓' : '它好像不在自己的家，看看標籤！') + '</span></div>';
+        peekT = setTimeout(function () { c.remove(); }, 2600);
       }
 
       // ---------- 兩次紀錄並排（真實數字，不改；這次比較慢也只說「這次每樣都知道在哪一區」） ----------
@@ -577,14 +668,15 @@
         return new Promise(function (r) { bottom.querySelector('[data-a=seen]').addEventListener('click', function () { bottom.innerHTML = ''; r(slower); }); });
       }
 
-      // ---------- 得到「萊莫的成長日記」 ----------
-      function diary() {
-        return new Promise(function (resolve) {
-          bottom.innerHTML = '<div class="mk-diary"><img src="' + h(M + 'diary.webp') + '" alt=""><div><h3>📔 得到「萊莫的成長日記」</h3><ol>' +
-            '<li>發現自己分心時，想想原本要做的事。</li><li>東西都有自己的家。</li><li>使用圖案和文字標籤。</li></ol>' +
-            '<button type="button" class="btn primary" data-a="ok">收進背包</button></div></div>';
-          tip('萊莫把今天學到的寫進日記了！');
-          bottom.querySelector('[data-a=ok]').addEventListener('click', function () { bottom.innerHTML = ''; resolve(); });
+      // ---------- 得到「萊莫的小板板」（2026-12-08 家長：日記改成提醒板；萊莫寫下今天學到的事，也印一份給玩家） ----------
+      function board() {
+        return talkSeq([L(lemo('list'), '我把今天學到的事，寫在我的小板板上了！'), L(lemo('wave'), '也印一份給你！以後要整理東西，就可以照著做喔！')]).then(function () {
+          return new Promise(function (resolve) {
+            var w = document.createElement('div'); w.className = 'mk-boardwrap'; w.innerHTML = boardHtml(); stage.appendChild(w);
+            bottom.innerHTML = '<div class="mk-hintbar"><button type="button" class="btn primary" data-a="ok">📋 收進背包</button></div>';
+            tip('得到「萊莫的小板板」！');
+            bottom.querySelector('[data-a=ok]').addEventListener('click', function () { bottom.innerHTML = ''; w.remove(); resolve(); });
+          });
         });
       }
 
@@ -594,9 +686,9 @@
         // 開場：亂放的 6 樣先擺好
         Object.keys(MESS).forEach(function (id) { put(id, MESS[id]); });
         tip('萊莫的超市……東西好像有點亂？');
-        return talkSeq([L(TORT, '請問，雞蛋放在哪裡呢？'), L(lemo('wave'), '雞蛋在……那邊！'), L(lemo('surprised'), '咦？怎麼是麵包？'),
+        return talkSeq([L(TORT, '請問，雞蛋放在哪裡呢？'), L(lemo('wave'), '雞蛋在……那邊！'), L(lemo('confused'), '咦？怎麼是麵包？'),
           L(NAR, '（萊莫翻了三個貨架，才在牙膏旁邊找到雞蛋）'), L(TORT_OK, '找到了就好，謝謝你喔。'),
-          L(lemo('box'), '唉……超市的東西實在太多了，我常常忘記自己把商品放在哪裡。'), L(lemo('box'), '每天光是找東西，就要花好多時間。'),
+          L(lemo('awkward'), '唉……超市的東西實在太多了，我常常忘記自己把商品放在哪裡。'), L(lemo('box'), '每天光是找東西，就要花好多時間。'),
           L(M1, '我們一起想辦法，讓找東西變簡單吧！'), L(lemo('list'), '我要找紅蘿蔔、牛奶和牙膏，可以先幫我找找看嗎？')])
           .then(function () { step('第 50 格｜1／3 找東西'); return stageFind(false); })
           .then(function (r) {
@@ -607,6 +699,9 @@
           })
           .then(function () {
             step('第 50 格｜2／3 分類'); clearItems();
+            return zoneTour();
+          })
+          .then(function () {
             tip('把商品放進對的區：拖過去，或點商品、再點那一區。');
             return stageSort(FIRST, { head: '<p>亂放的東西都拿下來了！先把這 6 樣放回對的區（其他的收進貨箱）：</p>' });
           })
@@ -652,8 +747,8 @@
               L(lemo('wave'), '原來不需要努力記住所有商品的位置，只要讓它們有固定的家，忘記的時候就可以看看標籤！'),
               L(lemo('list'), '我想，我也可以在自己的房間試試這個方法！')]);
           })
-          .then(diary)
-          .then(function () { if (opt.test) toast('🛒 第 55 格完成：主線會得到星星和「萊莫的成長日記」（試玩，不會存檔）', 'pos'); });
+          .then(board)
+          .then(function () { if (opt.test) toast('🛒 第 55 格完成：主線會得到星星和「萊莫的小板板」（試玩，不會存檔）', 'pos'); });
       }
 
       var flow = part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
@@ -693,11 +788,11 @@
 
     /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
-      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'diary', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
         .map(function (n) { return M + n + '.webp'; });
     }
 
-    return { play: play, testMenu: testMenu, assets: assets, ZONES: ZONES, ITEMS: ITEMS };
+    return { boardHtml: boardHtml, play: play, testMenu: testMenu, assets: assets, ZONES: ZONES, ITEMS: ITEMS };
   };
 })();

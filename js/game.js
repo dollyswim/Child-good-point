@@ -1785,7 +1785,7 @@
     flight2: { island: 'earth', tile: 30, name: '訓練二：專注飛行', gate: true },
     flight3: { island: 'earth', tile: 40, name: '訓練三：綜合飛行', gate: true },
     lemoMeet: { island: 'earth', tile: 45, name: '學院外遇見萊莫', gate: true },
-    // 2026-12-08 土島第 2 批：萊莫的超市（js/market.js，和 #market-test 同一套）。第 50 格找東西＋分類＋標籤、第 55 格貨箱上架＋放錯了＋再找一次（完成拿「萊莫的成長日記」）
+    // 2026-12-08 土島第 2 批：萊莫的超市（js/market.js，和 #market-test 同一套）。第 50 格找東西＋分類＋標籤、第 55 格貨箱上架＋放錯了＋再找一次（完成拿「萊莫的小板板」（12-08 由成長日記改名，欄位仍是 lemoDiary））
     market50: { island: 'earth', tile: 50, name: '萊莫的超市：找東西大作戰', gate: true },
     market55: { island: 'earth', tile: 55, name: '萊莫的超市：每樣東西都有家', gate: true }
   };
@@ -2106,7 +2106,7 @@
    * 土島第 1 批：飛行學院三項訓練、遇見萊莫完成（⭐3，completeStory）。
    * 訓練三完成時背包放一張「飛行學員證」（紀念品，沒有使用功能；已經有了就不再給，重置任務也不收回）。
    * 第 2 批超市：第 50、55 格完成（⭐3）；opt.find＝這次找東西的紀錄 {sec, opens}（第 50 格存 find1、第 55 格存 find2）；
-   * 第 55 格完成時背包放一本「萊莫的成長日記」（紀念品，同學員證：只給一次、重置不收回）。
+   * 第 55 格完成時背包放一份「萊莫的小板板」（紀念品，同學員證：只給一次、重置不收回）。
    * @returns {{first: boolean, pass: boolean, diary: boolean}} first＝第一次完成（有給星）；pass＝這次拿到學員證；diary＝這次拿到日記
    */
   Store.prototype.finishEarthStory = function (childId, id, opt) {
@@ -2124,7 +2124,7 @@
     }
     if (id === 'market55' && !(p.bag.lemoDiary > 0)) {
       p.bag.lemoDiary = 1; diary = true;
-      this._logItem(childId, 'grant', 'lemoDiary', 1, '劇情', '第 55 格：萊莫的成長日記');
+      this._logItem(childId, 'grant', 'lemoDiary', 1, '劇情', '第 55 格：萊莫的小板板');
     }
     return { first: this.completeStory(childId, id), pass: pass, diary: diary };
   };

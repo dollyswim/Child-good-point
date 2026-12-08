@@ -4289,7 +4289,7 @@ test('土島第 1 批（2026-12-07，預覽）：飛行學院第 20、30、40 �
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
 
-test('土島第 2 批（2026-12-08，預覽）：第 50、55 格萊莫的超市走到就停；完成各 ⭐3、存找東西紀錄，第 55 格給成長日記（只給一次、重置不收回）', () => {
+test('土島第 2 批（2026-12-08，預覽）：第 50、55 格萊莫的超市走到就停；完成各 ⭐3、存找東西紀錄，第 55 格給萊莫的小板板（只給一次、重置不收回）', () => {
   assert.deepEqual(['market50', 'market55'].map(k => [G.STORIES[k].island, G.STORIES[k].tile, G.STORIES[k].gate]), [['earth', 50, true], ['earth', 55, true]]);
   const { store, a, push } = p3Store();
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
@@ -4316,7 +4316,7 @@ test('土島第 2 批（2026-12-08，預覽）：第 50、55 格萊莫的超市�
     assert.deepEqual(store.finishEarthStory(a.id, 'market55', { find: { sec: 12, opens: 3 } }), { first: true, pass: false, diary: true });
     assert.equal(store.getStarBalance(a.id) - s0, 3, '第 55 格 ⭐3');
     assert.deepEqual(p.earth.market, { find1: { sec: 42, opens: 5 }, find2: { sec: 12, opens: 3 } });
-    assert.equal(p.bag.lemoDiary, 1, '成長日記放進背包');
+    assert.equal(p.bag.lemoDiary, 1, '小板板放進背包');
     push(face(1)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 56, '完成後可以往前');
     // 任務重置：紀錄清空、日記不收回；再完成不重給
