@@ -1,0 +1,75 @@
+# 土島飛行學院・訓練一（飛機保養）美術提示詞（第 20 格；2026-12-08）
+
+> 分鏡：`docs/earth/EARTH_STORYBOARD_DRAFT.md` 4-2；程式：`js/academy.js` 的 `maintenance()`。
+> 家長 12-08 決定：**全部換成正式圖**，做法和超市一樣：背景只畫空的保養廠，飛機、工具、泥點、儀表另外一張一張畫，由程式疊上去；檢查清單、提示文字、指針由程式畫（圖上不要有任何字）。
+
+## 使用方式
+1. 一張只畫一個東西，白底，不要文字。生好傳給我審查，我只去除與外框相連的白底再接上遊戲（背景、木板是滿版，不去背）。
+2. **先生教練機**（它決定所有熱點的位置），通過後再生背景；工具 5 張請在**同一個對話**連續生，第 2 張起附第 1 張成品，說 `same style and scale as the attached image`。
+3. 阿翔教官、尼尼不用重畫，沿用現有圖。
+4. 畫風和超市一致（土島同一套）：第 1 張可以附一張超市商品圖（例如 `item_milk`），說 `same art style as the attached image`。
+
+## 共用風格（物品類，每張貼在最前面）
+```
+Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy highlights, soft studio lighting, warm natural colors, children's mobile game, clean silhouette readable at small size, centered, single object, no text, no letters, no numbers, no logos, plain white background
+```
+
+---
+
+## 一、教練機（1 張）`maint_plane`
+橫式 16:9（例如 1600×900），飛機佔滿寬度、上下留一點白邊。**正側面**（機頭朝右），方便程式對準螺旋槳、輪胎、油量窗、活動片。
+```
+(共用風格) + A small cute single-propeller training airplane, PURE SIDE VIEW PROFILE, nose pointing to the RIGHT, standing on the ground. Bright sunny-yellow body, red-orange tail fin, teal stripes on the wing, a clear bubble cockpit canopy with NO people inside. Clearly visible parts: one two-blade propeller with a round nose cone at the front; one big main landing wheel under the front and one small tail wheel at the back; a low wing with a clearly separated hinged flap (aileron) at its back edge; a tail with a clearly separated hinged rudder and elevator; a small round fuel-check window (porthole) on the side of the body just in front of the wing. Clean and shiny (no mud, no scratches). No text, no numbers, no letters, no registration marks. Wide 16:9, plain white background.
+```
+中文：可愛的單螺旋槳教練機，正側面、機頭朝右、停在地上。黃色機身、紅橙色尾翼、機翼青綠色條紋、透明座艙（**沒有人**）。要看得清楚：機頭的雙葉螺旋槳、前面一個大輪子＋尾巴小輪子、機翼後緣分開的活動片、尾翼分開的方向舵和升降舵、機翼前方機身上一個小圓油量窗。乾乾淨淨（泥點、刮痕由程式疊上去）。**機身不要有字、數字、編號**。
+
+> 如果畫成斜角：補 `IMPORTANT: exact side view, like a profile drawing, no 3/4 angle.`
+
+---
+
+## 二、保養廠背景（1 張）`maint_bg`
+橫式 4:3（例如 1440×1080），**不要飛機、不要人物、不要工具、不要文字**。中間的地板要空出來停飛機。
+```
+Cute 3D clay-toy style game background, soft rounded chunky shapes, gentle glossy highlights, soft warm lighting, children's mobile game. Interior of a small friendly airplane maintenance hangar at a flight school on a red desert plateau, seen from the front at eye level, slightly elevated. Warm terracotta and sand-colored walls, curved metal roof beams, a big open hangar door at the back showing blue sky, red rock mesas and a runway outside, one small side window on the left wall. A wide EMPTY smooth concrete floor in the middle and front for parking a small plane, with ONE straight yellow dashed safety line painted on the floor across the front of the scene. A few cute details near the edges only: a fire extinguisher, a small stack of tires, an oil can on a shelf. The center of the floor must stay completely empty. Horizontal 4:3. No airplane, no people, no tools on the floor, no text, no letters, no numbers, no signs with words.
+```
+中文：沙漠高原飛行學院的小保養廠，正面略高的視角。紅土色、沙色牆，弧形鐵屋樑，後面大機棚門看得到藍天、紅岩台地、跑道；左牆一扇小窗（尼尼看到窗外飛機）。**中間和前面的地板全空**（停飛機用），前方地上一條**黃色虛線安全線**（螺旋槳那一步「站在黃線外」）。邊角可以有滅火器、一疊輪胎、架上的油罐。
+
+> 地板被畫上飛機或東西：補 `IMPORTANT: the floor in the middle is completely empty.`
+
+---
+
+## 三、工具 5 張（1:1，單一個）`tool_*`
+程式會用工具圖本身做**影子**（塗黑變淡），所以 5 樣的**外形要差很多**、輪廓清楚，不要有底座或陰影。
+
+| 檔名 | 主體（英文，接在共用風格後面） | 中文 |
+|---|---|---|
+| `tool_rag` | `one folded light-blue cleaning cloth with a soft fabric texture and one corner flapping out` | 抹布（淺藍、摺好） |
+| `tool_patch` | `one small square silver-gray repair patch sticker with rounded corners, its corner slightly peeled up` | 貼片（銀灰色方形、角翹起來） |
+| `tool_pump` | `one red floor-standing hand air pump with a T-shaped handle and a black coiled hose` | 打氣筒（紅色、T 字把手、黑色軟管） |
+| `tool_scope` | `one pair of chunky green kids' binoculars with a neck strap` | 望遠鏡（綠色兒童雙筒） |
+| `tool_wrench` | `one silver adjustable wrench with an orange rubber grip, lying diagonally` | 扳手（銀色、橘色握把、斜放） |
+
+---
+
+## 四、小物件 4 張（1:1）
+| 檔名 | 主體（英文，接在共用風格後面） | 用途 |
+|---|---|---|
+| `maint_mud` | `one small splat of brown mud, flat, seen from the front, like a sticker` | 第 1 步：飛機上的泥點（程式疊 3 個，大小、角度不同） |
+| `gauge_tire` | `one round pressure gauge dial seen from the front, chrome rim, white face with a thick colored arc band: red on the left part, a wide green zone on the upper right, a small red part at the far right end, NO needle, no numbers, no text` | 第 2 步：輪胎壓力表（指針程式畫、會轉） |
+| `gauge_fuel` | `one round fuel gauge dial seen from the front, chrome rim, light-yellow face with a small fuel-drop icon at the bottom center, a thick colored arc band: red on the left part, green on the right part, NO needle, no numbers, no text` | 第 4 步：油量窗（指針程式畫） |
+| `maint_board` | `a wide flat wooden tool pegboard panel seen straight from the front, warm brown wood with evenly spaced small round holes, a simple darker wooden frame, completely EMPTY with no tools and no hooks. Wide 16:9` | 工具影子板的底板（滿版不去背；程式在上面畫 5 個工具影子） |
+
+> 檢查清單、壓力表／油量窗的指針、「手上拿著」的提示、熱點光圈都由程式畫。刮痕、補好的貼片用程式畫（貼片直接疊 `tool_patch`）。
+
+---
+
+## 生圖順序建議
+1. 先生**教練機**，傳給我確認是正側面、各部位分得清楚、沒有字。
+2. 再生**背景**（附教練機成品，說 `same art style as the attached image`），確認中間地板是空的、有黃線。
+3. **工具 5 張**（同一個對話）。
+4. 小物件 4 張最後。
+
+合計：教練機 1＋背景 1＋工具 5＋小物件 4＝**11 張**。
+
+## 審查紀錄
+（還沒有）
