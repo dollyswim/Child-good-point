@@ -82,6 +82,11 @@ const CSS = `
 #flight-game .cgf-pilot{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 150px);padding:4px 14px;border-radius:14px;background:#8a4fa3d9;color:#fff;font-weight:900;font-size:15px;pointer-events:none;white-space:nowrap}
 #flight-game .cgf-pilot.me{background:#e8862fe6;animation:cgfPulse .8s ease-in-out infinite alternate}
 @keyframes cgfPulse{to{transform:translateX(-50%) scale(1.08)}}
+#flight-game .cgf-fw{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#flight-game .cgf-fw i{position:absolute;width:13px;height:13px;border-radius:50%;opacity:0;animation:cgfFw 1.2s ease-out forwards;box-shadow:0 0 8px currentColor}
+@keyframes cgfFw{0%{opacity:1;transform:translate(0,0) scale(1.2)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 30px)) scale(.6)}}
+#flight-game .cgf-arrive{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:12px 26px;border-radius:24px;border:3px solid #fff;background:#3f8f5af2;color:#fff;font-weight:900;font-size:30px;white-space:nowrap;pointer-events:none;box-shadow:0 8px 20px #0005;animation:cgfPop .4s ease-out}
+@keyframes cgfPop{from{transform:translate(-50%,-50%) scale(.4)}}
 #flight-game .cgf-turn{position:absolute;left:50%;top:63%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);padding:10px 20px;border-radius:22px;border:3px solid #fff;background:#ffd84df2;color:#5a3a10;font-weight:900;font-size:24px;line-height:1.3;text-align:center;pointer-events:none;box-shadow:0 6px 16px #0004;animation:cgfPulse .7s ease-in-out infinite alternate}   /* 2026-12-08 家長：換孩子修回航線的提醒用獨立的大泡泡 */
 #flight-game .cgf-nini i{background:#fff url(images/earth/npc/nini_peek.webp) no-repeat center 30%/140%}   /* 2026-12-06 尼尼正式圖（探頭圖只有頭） */
 #flight-game .cgf-nini i.ax{background:#fff url(images/gold/pilot2.webp) no-repeat -14px 2px/84px auto}   /* 2026-12-08 家長：阿翔說的話用阿翔的頭像 */
@@ -143,11 +148,29 @@ function gateModel(scene, g, idx, shared) {
   ctx.fillStyle = '#6b3b2b'; ctx.beginPath(); ctx.roundRect(2, 2, 124, 60, 28); ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#ffe299'; ctx.stroke();
   ctx.fillStyle = '#fff2c0'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle'; ctx.fillText('0' + (idx + 1), 64, 34);
+  ctx.textBaseline = 'middle'; ctx.fillText(g.finish ? '終點' : '0' + (idx + 1), 64, 34);
   const tex = new THREE.CanvasTexture(sign); tex.colorSpace = THREE.SRGBColorSpace;
   const badge = new THREE.Mesh(shared.sign, new THREE.MeshBasicMaterial({map: tex, transparent: true}));
   badge.position.set(0, g.radius + .38, 0); group.add(badge);
+  if (g.finish) finishFlags(group, g.radius);
   scene.add(group); return group;
+}
+
+// 2026-12-08 家長：終點要看得出來——最後一個金環兩側立黑白格子旗、上面掛格子橫幅（遠遠就看得到，一直顯示）
+function finishFlags(group, r) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 32;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#2b2b2b' : '#ffffff'; x.fillRect(i * 8, j * 8, 8, 8); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter;
+  const flagMat = new THREE.MeshBasicMaterial({map: tex, side: THREE.DoubleSide});
+  const pole = new THREE.MeshLambertMaterial({color: 0xb78046});
+  const poleGeo = new THREE.CylinderGeometry(.12, .12, r * 2 + 3, 8), flagGeo = new THREE.PlaneGeometry(2.6, 1.3);
+  for (const s of [-1, 1]) {
+    const p = new THREE.Mesh(poleGeo, pole); p.position.set(s * (r + .55), .2, 0); group.add(p);
+    const f = new THREE.Mesh(flagGeo, flagMat); f.position.set(s * (r + .55 + 1.3), r + .95, 0); f.rotation.y = s * .25; f.userData.wave = s; group.add(f);
+  }
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(r * 2 + 1.1, .9), flagMat); banner.position.set(0, r + 1.25, -.05); group.add(banner);
+  group.userData.flags = group.children.filter(m => m.userData.wave);
 }
 
 // 空中寶箱：面向鏡頭的寶箱圖（拿到前才顯示）
@@ -195,6 +218,7 @@ function run(opts, done) {
     '<div class="cgf-drift" data-f="drift" hidden></div>' +
     '<div class="cgf-assist" data-f="assist" hidden><i role="img" aria-label="阿翔"></i><span data-f="assistText"></span></div>' +
     '<div class="cgf-pilot" data-f="pilot" hidden></div>' +
+    '<div class="cgf-fw" data-f="fw" hidden></div><div class="cgf-arrive" data-f="arrive" hidden></div>' +
     '<div class="cgf-turn" data-f="turn" hidden>🕹️ 飛機偏掉了！<br>換你用搖桿修回航線！</div>' +
     '<div class="cgf-assist cgf-nini" data-f="nini" hidden><i role="img" aria-label="尼尼"></i><span data-f="niniText"></span></div>' +
     '<div class="cgf-toast" data-f="toast" hidden></div>' +
@@ -261,7 +285,7 @@ function run(opts, done) {
       gold: new THREE.MeshLambertMaterial({color: 0xf4b739, emissive: 0x553008, emissiveIntensity: .22}),
       ivory: new THREE.MeshLambertMaterial({color: 0xfff1b4})
     };
-    const rings = gates.map((g, i) => gateModel(scene, g, i, shared));
+    const rings = gates.map((g, i) => gateModel(scene, {...g, finish: i === gates.length - 1}, i, shared));
     // 航線上的小光點：只是指路，沒有判定
     const trailGeometry = new THREE.IcosahedronGeometry(.19, 1);
     const trailMaterial = new THREE.MeshLambertMaterial({color: 0xffeab0, emissive: 0xf9a739, emissiveIntensity: .55});
@@ -343,7 +367,8 @@ function run(opts, done) {
     const look = aircraft.position.clone().addScaledVector(forward, 3.5);
     look.y += .8;
     s.target.lerp(look, follow); s.camera.lookAt(s.target);
-    s.rings.forEach((ring, i) => { ring.visible = i === f.passed; });
+    s.rings.forEach((ring, i) => { ring.visible = i === f.passed || (i === s.rings.length - 1 && f.passed < i); });
+    const fin = s.rings[s.rings.length - 1].userData.flags; if (fin) fin.forEach(m => { m.rotation.y = m.userData.wave * (.25 + Math.sin(f.elapsed * 4 + m.userData.wave) * .2); });
     s.lights.forEach((mesh, i) => { mesh.visible = i === f.passed; });
     s.world.update(f.elapsed, p); s.aircraft.update(f.elapsed);
     s.critters.update(dt || 0, f.elapsed, position, f.course.point(p), s.camera);
@@ -454,6 +479,7 @@ function run(opts, done) {
   }
   function clearDriftHud(s) {
     $('arrow').hidden = $('drift').hidden = $('assist').hidden = $('nini').hidden = true;
+    if (!s) $('fw').hidden = $('arrive').hidden = true;   // 開始／結束時收掉終點煙火
     if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; s.focusKey = ''; s.pilotWho = null; $('pilot').hidden = true; $('turn').hidden = true; }
   }
   // 輕輕的嘟嘟聲（跟著 App 的音效開關；同一種聲音 1.5 秒內不重複）
@@ -520,9 +546,13 @@ function run(opts, done) {
     pose(s, Math.min(.2, dt));
     s.renderer.render(s.scene, s.camera); s.critters.drawTop(s.renderer, s.camera);
     if (dt > 0) updateStats(s, dt);
-    hud(s);
+    if (!s.arrivedAt) hud(s);   // 抵達終點放煙火時，不再更新提示（收掉「換你修回航線」等）
     if (s.flight.status === 'missed') { missed(); return; }
-    if (s.flight.status === 'won') { finish(); return; }
+    if (s.flight.status === 'won') {
+      if (!s.arrivedAt) { s.arrivedAt = now; celebrate(s); }
+      if (now - s.arrivedAt < 2200) { s.flight.position.z -= 11 * Math.min(dt, .1); frameId = requestAnimationFrame(frame); return; }   // 飛機繼續往前滑，放煙火
+      finish(); return;
+    }
     const chest = s.flight.chest;
     if (chest && chest.taken && !s.chestToasted) { s.chestToasted = true; toast((chest.kind === 'mystery' ? '✨ 拿到神祕寶箱！飛到終點才算喔' : '🎁 拿到一般寶箱！'), 1.8); beep(880, .1, 3, true); }
     if (s.flight.passed > s.lastCheckpoint) {
@@ -530,6 +560,20 @@ function run(opts, done) {
       toast('✓ 通過金環 0' + s.flight.passed, 1.45);
     }
     frameId = requestAnimationFrame(frame);
+  }
+  // 2026-12-08 家長：抵達終點放煙火＋「抵達終點！」
+  function celebrate(s) {
+    const box = $('fw'); box.innerHTML = ''; box.hidden = false;
+    const cols = ['#ff5a5a', '#ffd84d', '#4fb3e8', '#7ad36b', '#ff8ad8', '#ffffff'];
+    [[28, 30, 0], [72, 24, 350], [50, 42, 700], [20, 52, 1050], [80, 48, 1300]].forEach(([x, y, delay]) => {
+      for (let i = 0; i < 18; i++) {
+        const d = document.createElement('i'), a = i / 18 * Math.PI * 2, r = 80 + (i % 3) * 26;
+        d.style.cssText = 'left:' + x + '%;top:' + y + '%;--dx:' + (Math.cos(a) * r).toFixed(0) + 'px;--dy:' + (Math.sin(a) * r).toFixed(0) + 'px;background:' + cols[(i + delay) % cols.length] + ';animation-delay:' + delay + 'ms';
+        box.appendChild(d);
+      }
+    });
+    $('arrive').textContent = s.flight.rescue ? '🏁 阿翔帶你抵達終點！' : '🏁 抵達終點！'; $('arrive').hidden = false;
+    $('toast').hidden = true; clearDriftHud(s); $('turn').hidden = $('pilot').hidden = true; beep(660, .12, 3, true);
   }
   function toast(text, secs) {
     $('toast').textContent = text; $('toast').hidden = false;
