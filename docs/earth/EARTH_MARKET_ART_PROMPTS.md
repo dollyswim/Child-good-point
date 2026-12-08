@@ -179,4 +179,4 @@ Cute 3D clay-toy style game background, soft rounded chunky shapes, gentle gloss
 A refrigerated display fridge seen from the front, no doors, cool light-blue inner glow, white interior divided by only ONE horizontal shelf into TWO tall empty compartments of equal height (upper and lower), each compartment tall and roomy, plus a white base with vents at the bottom. Exactly two compartments, not more.
 ```
   重生結果是 2 片層板（3 格），中、下兩格夠高，採用。生活用品架沒有淡紫色側板，家長決定先用。
-
+- ✅ 2026-12-08 `lemo_confused`（拿麵包、問號、抓頭）、`lemo_awkward`（摸頭、拉圍裙帶、臉紅、汗滴）：只去與外框相連的白底（門檻 226），縮成和其他萊莫一樣 640×640、身高 609px，存 `images/earth/npc/`（不放 SHELL）。`lemo_board` 還沒到。

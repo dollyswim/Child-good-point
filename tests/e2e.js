@@ -1318,6 +1318,9 @@ async function main() {
     const talkUntil = async (sel) => { while (!(await q.$(sel))) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } };
     assert.match(await q.textContent('#water-talk .we-line'), /雞蛋放在哪裡/);
     assert.match(await q.getAttribute('#water-talk img', 'src'), /guest_tortoise_ask\.webp/, '陸龜奶奶問雞蛋');
+    await next(); await next(); await q.waitForSelector('#water-talk .we-line');
+    assert.match(await q.textContent('#water-talk .we-line'), /怎麼是麵包/);
+    assert.match(await q.getAttribute('#water-talk img', 'src'), /lemo_confused\.webp/, '萊莫困惑的表情');
     await talkUntil('#market .mk-list');
     assert.equal(await q.locator('#market .mk-it').count(), 16, '整理前 16 樣全部亂放');
     // 階段一：點貨架放大；點錯東西有提示；3 樣找到才結束

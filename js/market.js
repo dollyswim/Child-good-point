@@ -10,8 +10,8 @@
   window.CGPMarket = function (A) {
     var toast = A.toast, h = A.h, talkSeq = A.talkSeq;
     var M = 'images/earth/market/';
-    // box 抱貨物箱／wave 揮手／surprised 驚訝／list 看清單；2026-12-08 家長要補 confused 困惑、awkward 尷尬（圖到了加進 LEMO_HAS）
-    var LEMO_HAS = { box: 1, wave: 1, surprised: 1, list: 1 };
+    // box 抱貨物箱／wave 揮手／surprised 驚訝／list 看清單／confused 困惑（拿著麵包）／awkward 尷尬（2026-12-08 補）
+    var LEMO_HAS = { box: 1, wave: 1, surprised: 1, list: 1, confused: 1, awkward: 1 };
     function lemoImg(k) { return 'images/earth/npc/lemo_' + (LEMO_HAS[k] ? k : 'list') + '.webp'; }
     function lemo(k) { return { who: '萊莫', big: true, img: lemoImg(k) }; }
     function lemoS(k) { return { who: '萊莫', img: lemoImg(k) }; }   // 小頭像：要看貨架時用（大圖會擋住場景）
