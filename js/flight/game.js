@@ -168,6 +168,7 @@ function chestSprite(scene, course, kind) {
  */
 // 訓練二結算：尼尼分心幾次、孩子自己修回幾次（其餘是阿翔幫忙拉回來）
 function focusLine(n, fixed) {
+  if (!n) return '';
   return '<p>👀 尼尼分心 ' + n + ' 次，' + (fixed >= n ? '你每次都自己把飛機修回航線了！' : fixed ? '你自己修回 ' + fixed + ' 次，其他是阿翔幫忙拉回來的。' : '阿翔幫忙拉回來了，下次試試自己用搖桿修回航線！') + '</p>';
 }
 export function open(opts = {}) {
@@ -527,7 +528,7 @@ function run(opts, done) {
     const record = f ? {
       elapsed: f.elapsed, progress: f.progress, passed: f.rescue ? f.rescuePassed : f.passed, won: f.status === 'won' && !f.rescue, rescued: f.rescue, reason: f.reason, retries: f.retries,
       mode: s.mode, level: f.course.level, assist: f.assist, chestKind: f.chest ? f.chest.kind : null, chest: chestKept(f) ? 1 : 0, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
-      focusFixed: f.focusFixed, distract: f.distract ? f.distract.kind + ':' + f.distract.state : null, pilot: f.nini ? (f.niniFlying ? 'nini' : 'me') : null, critters: s.critters.kinds(),
+      focusFixed: f.focusFixed, focusSeen: f.events.filter(e => e.state !== 'wait' && e.state !== 'skip').length, distract: f.distract ? f.distract.kind + ':' + f.distract.state : null, pilot: f.nini ? (f.niniFlying ? 'nini' : 'me') : null, critters: s.critters.kinds(),
       checkpointResults: f.attempts.map(a => ({...a})), stats: statsSnapshot(s), controlsUsed: {...s.controlsUsed},
       surface: {width: innerWidth, height: innerHeight, devicePixelRatio}
     } : lastRun || {elapsed: 0, progress: 0, passed: 0, won: false, retries: 0, mode, level: MODE[mode].level, assists: 0, chestKind: MODE[mode].chest, chest: 0, stats: {}};
@@ -571,7 +572,7 @@ function run(opts, done) {
     el.remove();
     if (audio) audio.close().catch(() => {});
     done({outcome, won: !!snap.won, rescued: !!snap.rescued, passed: snap.passed || 0, retries: snap.retries || 0, elapsed: snap.elapsed || 0,
-      mode: snap.mode || mode, level: snap.level || MODE[mode].level, assists: snap.assists || 0, focusFixed: snap.focusFixed || 0,
+      mode: snap.mode || mode, level: snap.level || MODE[mode].level, assists: snap.assists || 0, focusFixed: snap.focusFixed || 0, focusSeen: snap.focusSeen,
       chestKind: MODE[snap.mode || mode].chest, chest: snap.chest || 0,
       sessionId: runLog ? runLog.sessionId : null, error});
   }
@@ -719,7 +720,7 @@ function run(opts, done) {
       STAGES.map(name => '<li><span>' + name + '</span><b>✓</b></li>').join('') + '</ul>' +
       '<p>' + MODE[lastRun.mode].name + '・飛了 ' + lastRun.elapsed.toFixed(1) + ' 秒・重試 ' + lastRun.retries + ' 次</p>' +
       (lastRun.assists ? '<p>🧑‍✈️ 阿翔遠端幫忙了 ' + lastRun.assists + ' 次</p>' : '') +
-      (MODE[lastRun.mode].distractions ? focusLine(MODE[lastRun.mode].distractions.length, lastRun.focusFixed || 0) : '') +
+      (MODE[lastRun.mode].distractions ? focusLine(lastRun.focusSeen ?? MODE[lastRun.mode].distractions.length, lastRun.focusFixed || 0) : '') +
       (lastRun.chestKind ? '<p>' + (lastRun.chest ? (lastRun.chestKind === 'mystery' ? '✨ ' : '🎁 ') + '拿到空中' + CHEST_NAME[lastRun.chestKind] + '！' : '空中' + CHEST_NAME[lastRun.chestKind] + '這次沒拿到，下次試試看～') + '</p>' : '') +
       (testMode ? '<p>平均 ' + (lastRun.stats.averageFps || 0).toFixed(1) + ' FPS</p>' : '');
     openModal('🎉 飛行成功！', body, [['done', '完成', true]].concat(opts.replay ? [['replay', '再飛一次', false]] : []).concat(testMode ? [['export', '匯出紀錄', false]] : []));

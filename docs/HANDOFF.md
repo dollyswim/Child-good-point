@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-08｜App 版本 `2026.12.08-392`｜Service Worker 快取 `cgp-shell-v402`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋成長日記；試玩 `#market-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-08｜App 版本 `2026.12.08-393`｜Service Worker 快取 `cgp-shell-v403`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋成長日記；試玩 `#market-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v402`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.08-392`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v403`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.08-393`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 206 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -36,6 +36,12 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-08：小火車拿掉，改成「下面有一座橋」（版本 2026.12.08-393）
+- 家長：小火車看起來像在天上飛，改成看場景裡本來就有的橋（`world.js` 第三座橋 z=-180，約進度 .6）。
+- `FOCUS_EVENTS` 第 4 個改成 `{at:.555, until:.585, kind:'bridge'}`；`critters.spawn` 遇到沒有模型的種類（橋）不放東西；尼尼說「下面有一座橋！」。
+- 事件有 `until`：前面的分心拖太久、輪到時已經飛過橋，就標成 `skip` 不出現；結算的「尼尼分心 N 次」用實際出現的次數（`focusSeen`）。重新進場時 `skip` 會重設。
+- 訓練三的風景也不再有火車（橋沒有模型，所以不放東西）。
 
 ### 2026-12-08：干擾物改成從畫面角落／上方掠過（版本 2026.12.08-392）
 - 家長：鳥群更遠更小、不經過航線，約 2 秒從角落掠過再飛向遠方；別的飛機在玩家上方約 1 秒掠過再飛向遠方；火車像穿過河谷，改成停在一側角落。

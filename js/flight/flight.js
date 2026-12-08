@@ -64,7 +64,7 @@ export function createFlight(course=ADULT,opts={}){
 // 四次分心（分鏡 4-3），都避開金環（.235、.52）和彩虹隧道（.67 起）
 export const FOCUS_EVENTS=Object.freeze([
   Object.freeze({at:.06,kind:'birds',side:1}),Object.freeze({at:.31,kind:'plane',side:-1}),
-  Object.freeze({at:.40,kind:'balloon',side:1}),Object.freeze({at:.555,kind:'train',side:-1})]);
+  Object.freeze({at:.40,kind:'balloon',side:1}),Object.freeze({at:.555,until:.585,kind:'bridge',side:-1})]);
 export const FOCUS_PUSH=1.3, FOCUS_TURN=.26, FOCUS_FIX_AT=1.6, FOCUS_SHOW_DONE=2.6, FOCUS_WAIT=3.5;
 function focus(f,dt){
   let ev=f.distract;
@@ -72,6 +72,7 @@ function focus(f,dt){
   if(!ev || ev.state==='done'){   // 上一次已修好（還在顯示修好的話）也可以開始下一次
     const next=f.events.find(e=>e.state==='wait' && f.progress>=e.at);
     if(!next) return;
+    if(next.until && f.progress>next.until){ next.state='skip'; return; }   // 太晚才輪到（例如橋已經飛過去了）：這次不出現
     next.state='push'; next.t=0; f.distract=next; return;
   }
   ev.t+=dt;
