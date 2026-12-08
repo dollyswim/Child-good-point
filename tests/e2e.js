@@ -1174,21 +1174,35 @@ async function main() {
     const slot = (k) => q.click(`#academy-maint [data-slot=${k}]`), spot = (k) => q.click(`#academy-maint [data-spot=${k}]`, { force: true });
     const check = (k) => q.click(`#academy-maint [data-check="${k}"]`, { force: true });
     await q.click('[data-part=maint]'); await talk();
+    // 2026-12-08 阿翔開場示範 6 樣工具（可以跳過）
+    await q.waitForSelector('#academy-maint [data-demo=next]', { timeout: 15000 });
+    assert.match(await tip(), /阿翔教官：「機身有泥巴，就用抹布輕輕擦掉/);
+    await q.click('#academy-maint [data-demo=next]');
+    await q.waitForFunction(() => /修補膠帶/.test(document.querySelector('#academy-maint [data-a=tip]').textContent));
+    await q.click('#academy-maint [data-a=skipdemo]'); await talk();
+    assert.match(await tip(), /第 1 步/);
+    assert.equal(await q.locator('#academy-maint .am-fly').count(), 0, '跳過示範後飛行中的工具清掉');
+    assert.equal(await q.locator('#academy-maint [data-slot] img.tl').count(), 6, '影子板 6 樣工具');
     // 第 1 步：沒拿工具、拿錯工具都會提示；拿錯的工具彈回影子板
     await spot('mud0'); assert.match(await tip(), /先從工具牆拿抹布/);
-    await slot('pump'); await spot('mud0'); assert.match(await tip(), /拿錯工具/);
-    assert.equal(await q.locator('#academy-maint [data-slot=pump].empty').count(), 0, '拿錯的工具彈回影子板');
+    await slot('inflator'); await spot('mud0'); assert.match(await tip(), /拿錯工具/);
+    assert.equal(await q.locator('#academy-maint [data-slot=inflator].empty').count(), 0, '拿錯的工具彈回影子板');
     await slot('rag'); await spot('mud0'); await spot('mud1'); await spot('mud2');
-    await slot('patch'); assert.match(await tip(), /不是抹布的影子/, '要先把用完的工具放回');
-    await slot('rag'); await slot('patch'); await spot('scratch'); await slot('patch');
-    await slot('pump'); for (let i = 0; i < 3; i++) await spot('tire'); await slot('pump');
+    await slot('tape'); assert.match(await tip(), /不是抹布的影子/, '要先把用完的工具放回');
+    await slot('rag'); await slot('tape'); await spot('scratch'); await slot('tape');
+    assert.equal(await q.locator('#academy-maint .am-tapeon').count(), 1, '刮痕貼上修補膠帶');
+    await slot('inflator'); for (let i = 0; i < 3; i++) await spot('tire'); assert.match(await tip(), /放回它的影子/); await slot('inflator');
     // 第 3 步：尼尼分心 → 點清單上的第 3 步
     await talk(); assert.match(await tip(), /做到第幾步/);
     await check(1); assert.match(await tip(), /閃閃的那一步/);
     await check(2); await talk();
     await spot('prop'); assert.match(await tip(), /不要用手摸/);
-    await slot('scope'); await spot('prop'); await slot('scope');
-    await spot('fuel'); await q.click('#academy-maint [data-fuel=ok]');
+    await slot('flashlight'); await spot('prop'); await slot('flashlight');
+    // 第 4 步：拿油尺看油量
+    await spot('fuel'); assert.match(await tip(), /先從工具牆拿油尺/);
+    await slot('dipstick'); await spot('fuel');
+    await q.click('#academy-maint [data-fuel=low]'); assert.match(await tip(), /剛剛好/);
+    await q.click('#academy-maint [data-fuel=ok]'); await slot('dipstick');
     // 第 5 步：尼尼把扳手留在機翼上 → 影子板空一格 → 放回去
     await spot('aileron'); await spot('tail'); await talk();
     assert.equal(await q.locator('#academy-maint [data-slot=wrench].empty').count(), 1, '影子板空了一格');
@@ -1231,7 +1245,7 @@ async function main() {
     await q.waitForFunction(() => !document.getElementById('academy-menu'));
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
     await c.close();
-    console.log('✔ 土島飛行學院（第 6 批）試玩：訓練一保養六步（拿錯工具彈回、用完放回影子、尼尼分心看清單、扳手歸位、最終檢查不能跳過）、學員證典禮、訓練二專注飛行（不選模式、尼尼分心）、中途離開不算完成、不寫存檔');
+    console.log('✔ 土島飛行學院（第 6 批）試玩：訓練一保養六步（阿翔示範 6 樣工具可跳過、拿錯工具彈回、用完放回影子、尼尼分心看清單、油尺看油量、扳手歸位、最終檢查不能跳過）、學員證典禮、訓練二專注飛行（不選模式、尼尼分心）、中途離開不算完成、不寫存檔');
   }
   // ---------- 2026-12-06 土島第一章「火星前進基地」精簡版試玩（#base-test）：拖放 6 項設備（放錯彈回）、3 組電力連線（接錯提示）、日夜切換、尼尼探頭、第二章；不寫存檔 ----------
   {
