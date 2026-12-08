@@ -83,8 +83,8 @@ const CSS = `
 #flight-game .cgf-pilot.me{background:#e8862fe6;animation:cgfPulse .8s ease-in-out infinite alternate}
 @keyframes cgfPulse{to{transform:translateX(-50%) scale(1.08)}}
 #flight-game .cgf-fw{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#flight-game .cgf-fw i{position:absolute;width:13px;height:13px;border-radius:50%;opacity:0;animation:cgfFw 1.2s ease-out forwards;box-shadow:0 0 8px currentColor}
-@keyframes cgfFw{0%{opacity:1;transform:translate(0,0) scale(1.2)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 30px)) scale(.6)}}
+#flight-game .cgf-fw>b{position:absolute;width:0;height:0;transform:scale(1.7)}
+#flight-game .cgf-fw .fw-ribbons{left:calc(50% - 150px);top:0;height:70%}
 #flight-game .cgf-arrive{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:12px 26px;border-radius:24px;border:3px solid #fff;background:#3f8f5af2;color:#fff;font-weight:900;font-size:30px;white-space:nowrap;pointer-events:none;box-shadow:0 8px 20px #0005;animation:cgfPop .4s ease-out}
 @keyframes cgfPop{from{transform:translate(-50%,-50%) scale(.4)}}
 #flight-game .cgf-turn{position:absolute;left:50%;top:63%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);padding:10px 20px;border-radius:22px;border:3px solid #fff;background:#ffd84df2;color:#5a3a10;font-weight:900;font-size:24px;line-height:1.3;text-align:center;pointer-events:none;box-shadow:0 6px 16px #0004;animation:cgfPulse .7s ease-in-out infinite alternate}   /* 2026-12-08 家長：換孩子修回航線的提醒用獨立的大泡泡 */
@@ -152,25 +152,7 @@ function gateModel(scene, g, idx, shared) {
   const tex = new THREE.CanvasTexture(sign); tex.colorSpace = THREE.SRGBColorSpace;
   const badge = new THREE.Mesh(shared.sign, new THREE.MeshBasicMaterial({map: tex, transparent: true}));
   badge.position.set(0, g.radius + .38, 0); group.add(badge);
-  if (g.finish) finishFlags(group, g.radius);
   scene.add(group); return group;
-}
-
-// 2026-12-08 家長：終點要看得出來——最後一個金環兩側立黑白格子旗、上面掛格子橫幅（遠遠就看得到，一直顯示）
-function finishFlags(group, r) {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 32;
-  const x = c.getContext('2d');
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#2b2b2b' : '#ffffff'; x.fillRect(i * 8, j * 8, 8, 8); }
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter;
-  const flagMat = new THREE.MeshBasicMaterial({map: tex, side: THREE.DoubleSide});
-  const pole = new THREE.MeshLambertMaterial({color: 0xb78046});
-  const poleGeo = new THREE.CylinderGeometry(.12, .12, r * 2 + 3, 8), flagGeo = new THREE.PlaneGeometry(2.6, 1.3);
-  for (const s of [-1, 1]) {
-    const p = new THREE.Mesh(poleGeo, pole); p.position.set(s * (r + .55), .2, 0); group.add(p);
-    const f = new THREE.Mesh(flagGeo, flagMat); f.position.set(s * (r + .55 + 1.3), r + .95, 0); f.rotation.y = s * .25; f.userData.wave = s; group.add(f);
-  }
-  const banner = new THREE.Mesh(new THREE.PlaneGeometry(r * 2 + 1.1, .9), flagMat); banner.position.set(0, r + 1.25, -.05); group.add(banner);
-  group.userData.flags = group.children.filter(m => m.userData.wave);
 }
 
 // 空中寶箱：面向鏡頭的寶箱圖（拿到前才顯示）
@@ -368,7 +350,6 @@ function run(opts, done) {
     look.y += .8;
     s.target.lerp(look, follow); s.camera.lookAt(s.target);
     s.rings.forEach((ring, i) => { ring.visible = i === f.passed || (i === s.rings.length - 1 && f.passed < i); });
-    const fin = s.rings[s.rings.length - 1].userData.flags; if (fin) fin.forEach(m => { m.rotation.y = m.userData.wave * (.25 + Math.sin(f.elapsed * 4 + m.userData.wave) * .2); });
     s.lights.forEach((mesh, i) => { mesh.visible = i === f.passed; });
     s.world.update(f.elapsed, p); s.aircraft.update(f.elapsed);
     s.critters.update(dt || 0, f.elapsed, position, f.course.point(p), s.camera);
@@ -564,14 +545,10 @@ function run(opts, done) {
   // 2026-12-08 家長：抵達終點放煙火＋「抵達終點！」
   function celebrate(s) {
     const box = $('fw'); box.innerHTML = ''; box.hidden = false;
-    const cols = ['#ff5a5a', '#ffd84d', '#4fb3e8', '#7ad36b', '#ff8ad8', '#ffffff'];
-    [[28, 30, 0], [72, 24, 350], [50, 42, 700], [20, 52, 1050], [80, 48, 1300]].forEach(([x, y, delay]) => {
-      for (let i = 0; i < 18; i++) {
-        const d = document.createElement('i'), a = i / 18 * Math.PI * 2, r = 80 + (i % 3) * 26;
-        d.style.cssText = 'left:' + x + '%;top:' + y + '%;--dx:' + (Math.cos(a) * r).toFixed(0) + 'px;--dy:' + (Math.sin(a) * r).toFixed(0) + 'px;background:' + cols[(i + delay) % cols.length] + ';animation-delay:' + delay + 'ms';
-        box.appendChild(d);
-      }
-    });
+    // 2026-12-08 家長：和金島終點一樣的煙火（style.css 的 .fw-burst 放射光條＋.fw-ribbons 彩帶）
+    box.innerHTML = [[25, 26, 0], [75, 22, .35], [50, 34, .7], [22, 46, 1.05], [78, 44, 1.25]].map((b, k) =>
+      '<b style="left:' + b[0] + '%;top:' + b[1] + '%"><span class="fw-burst fw-c' + (k % 4) + '" style="animation-delay:' + b[2] + 's">' + '<i></i>'.repeat(12) + '</span></b>').join('') +
+      '<span class="fw-ribbons">' + '<i></i>'.repeat(18) + '</span>';
     $('arrive').textContent = s.flight.rescue ? '🏁 阿翔帶你抵達終點！' : '🏁 抵達終點！'; $('arrive').hidden = false;
     $('toast').hidden = true; clearDriftHud(s); $('turn').hidden = $('pilot').hidden = true; beep(660, .12, 3, true);
   }
