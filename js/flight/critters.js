@@ -7,6 +7,11 @@ export function createCritters(THREE, scene, groundAt) {
   const LIFE = 7;
   // 共用的幾何、材質都掛在一個看不到的群組（在場景裡），關卡結束時 disposeScene 會一起收掉
   const keep = new THREE.Group(); keep.visible = false; keep.name = 'Distraction parts'; scene.add(keep);
+  // 2026-12-08：鳥群、別的飛機畫在另一層（先清掉深度再畫），飛機偏向岩壁時也不會被峽谷擋住
+  const top = new THREE.Scene(); top.fog = scene.fog;
+  top.add(new THREE.HemisphereLight(0xfff4e0, 0xd8a77a, 1.66));
+  { const sun = new THREE.DirectionalLight(0xffe6c4, 2.15); sun.position.set(-32, 50, 18); top.add(sun); }
+  const ON_TOP = {birds: true, plane: true};
   const mats = new Map();
   function mat(color) {
     if (!mats.has(color)) { const m = new THREE.MeshLambertMaterial({color}); mats.set(color, m); keep.add(new THREE.Mesh(geo.box, m)); }
@@ -46,7 +51,7 @@ export function createCritters(THREE, scene, groundAt) {
     const g = new THREE.Group();
     const list = [[0, 0, 0], [-1.6, -.5, 1.2], [1.6, -.4, 1.1], [-3, -1, 2.4], [3.1, -.9, 2.3], [.2, -1.3, 2.6]].map(p => bird(g, ...p));
     g.userData.tick = t => list.forEach(b => { b.userData.flap(t); b.position.y += Math.sin(t * 3 + b.position.x) * .004; });
-    g.scale.setScalar(3.2);
+    g.scale.setScalar(2.4);
     return g;
   }
   function makePlane() {   // 紅白小飛機（機頭朝 -z），螺旋槳會轉
@@ -103,7 +108,7 @@ export function createCritters(THREE, scene, groundAt) {
       p.position.set(Math.sin(i * 2) * .3, 2.6 + u * 2.4, -.6 + u * 1.6);
       p.scale.setScalar(.35 + u * .6); p.material = mat(u > .7 ? 0xf3ece4 : 0xffffff);
     });
-    g.scale.setScalar(1.7);
+    g.scale.setScalar(2.8);
     return g;
   }
   const MAKE = {birds: makeBirds, plane: makePlane, balloon: makeBalloon, train: makeTrain};
@@ -113,33 +118,46 @@ export function createCritters(THREE, scene, groundAt) {
   function spawn(kind, side) {
     const obj = (MAKE[kind] || makeBirds)();
     obj.name = 'Distraction ' + kind;
-    scene.add(obj);
+    (ON_TOP[kind] ? top : scene).add(obj);
     live.push({kind, side: side || 1, obj, t: 0});
   }
-  const ease = u => u * u * (3 - 2 * u);
+  // 2026-12-08 家長：鳥群在下面遠遠的角落約 2 秒掠過再飛向遠方；別的飛機在高很多的上方約 1 秒掠過再飛向遠方
+  const LIFE_OF = {birds: 3.6, plane: 2, train: 6};
+  const PATH = {
+    birds: (t, s) => {   // 從畫面下方那一側的角落進來，2 秒內橫過角落（不到航線），再轉向遠方、慢慢升高
+      const a = Math.min(t, 2), b = Math.max(0, t - 2);
+      return {x: s * (13 - a * 4 - b * 1.5), y: -4 + b * 3, z: -80 - a * 10 - b * 45};
+    },
+    plane: (t, s) => ({x: s * (20 - t * 30), y: -6 + t * 1.5, z: -45 - t * 35})   // 玩家上方約 1 秒多橫過畫面，一邊飛向遠方
+  };
   /** 每一幀：plane＝飛機位置、heading＝機頭方向、center＝航線中心點（同一個 z 附近） */
-  function update(dt, elapsed, plane, center) {
+  const fwd = new THREE.Vector3();
+  function update(dt, elapsed, plane, center, camera) {
+    // 鏡頭的水平前方、右方：「畫面角落」以孩子看到的方向為準（飛機偏掉時鏡頭也跟著轉）
+    if (camera) { camera.getWorldDirection(fwd); fwd.y = 0; } if (!camera || fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+    fwd.normalize();
+    const rx = -fwd.z, rz = fwd.x;   // 右方
     for (let i = live.length - 1; i >= 0; i--) {
       const c = live[i], o = c.obj, s = c.side;
       c.t += dt;
-      const u = Math.min(1, c.t / LIFE), e = ease(u);
-      if (c.kind === 'train') {   // 地上：從那一側斜斜開到航線下方再開過去，每節車廂各自貼地
-        const ahead = 62 - u * 12, x = center.x + s * (18 - e * 22), z = plane.z - ahead;   // 遠一點：畫面上在飛機前方的地上，不被搖桿蓋住
-        o.position.set(x, 0, z); o.rotation.y = s * .45;   // 機頭（-z）偏向要去的那一側
+      const life = LIFE_OF[c.kind] || LIFE, u = Math.min(1, c.t / life);
+      if (c.kind === 'train') {   // 2026-12-08 家長：火車像穿過河谷，改成待在畫面一側的角落（地上、不穿過航線）
+        // 固定在畫面那一側的遠方角落（跟著鏡頭方向），看起來像在遠處地上和我們一起跑的小火車
+        const k = s * 15, ahead = 105;
+        o.position.set(plane.x + rx * k + fwd.x * ahead, 0, plane.z + rz * k + fwd.z * ahead);
+        o.rotation.y = Math.atan2(-fwd.x, -fwd.z);   // 車頭朝前方
         o.updateMatrixWorld(true);
         const p = new THREE.Vector3();
         o.userData.cars.forEach(car => { car.getWorldPosition(p); car.position.y = (groundAt(p.x, p.z) + .1) / o.scale.y; });
       } else if (c.kind === 'balloon') {   // 慢慢從旁邊飄進畫面、一邊往上升
         const x = center.x + s * (9 - u * 12), z = plane.z - 30 + u * 4;
         o.position.set(x, center.y - 6.5 + u * 3 + Math.sin(c.t * 1.4) * .4, z);
-      } else if (c.kind === 'birds') {   // 2026-12-08 家長：鳥撞到飛機會墜機，鳥群在前方「下面遠遠的」地方側身飛過，看得到眼睛和嘴巴
-        const x = center.x + s * (18 - u * 38), z = plane.z - 72 + u * 4;
-        o.position.set(x, center.y - 8 + Math.sin(c.t * 2) * .5, z);
-        o.rotation.y = s * Math.PI / 2;   // 頭朝要去的那一側：側身給孩子看
-      } else {   // 別的飛機：從那一側飛進來，橫越前方畫面
-        const x = center.x + s * (10 - u * 21), z = plane.z - 26 + u * 3;   // 直式手機畫面窄：從畫面邊緣進來，大部分時間在畫面中間
-        o.position.set(x, center.y - 1.5 + Math.sin(c.t * 2) * .6, z);
-        o.rotation.y = s * 1.0;   // 頭（-z）轉向要去的那一側（同時也跟著往前飛）
+      } else {   // 鳥群、別的飛機：快速從角落／上方掠過，再飛向遠方（不經過航線，鳥擊會墜機）
+        const at = PATH[c.kind], p0 = at(c.t, s), p1 = at(c.t + .05, s);
+        // p.x＝畫面右方、-p.z＝畫面前方（以玩家的飛機、鏡頭方向為準：孩子看到的是畫面角落）
+        const wx = q => plane.x + rx * q.x - fwd.x * q.z, wz = q => plane.z + rz * q.x - fwd.z * q.z;
+        o.position.set(wx(p0), center.y + p0.y + Math.sin(c.t * 2) * .3, wz(p0));
+        o.rotation.y = Math.atan2(-(wx(p1) - wx(p0)), -(wz(p1) - wz(p0)));   // 頭（-z）朝飛行方向
       }
       o.userData.tick?.(elapsed, dt);
       o.visible = true;
@@ -147,10 +165,17 @@ export function createCritters(THREE, scene, groundAt) {
     }
   }
   function drop(o) {
-    scene.remove(o);
+    o.removeFromParent();
     o.traverse(m => { if (m.userData.own) { m.geometry.dispose(); m.material.dispose(); } });
   }
   function clear() { live.splice(0).forEach(c => drop(c.obj)); }
   Object.values(geo).forEach(g => keep.add(new THREE.Mesh(g, mat(0xffffff))));
-  return {spawn, update, clear, get count() { return live.length; }, kinds: () => live.map(c => c.kind)};
+  /** 主畫面畫完之後呼叫：有鳥群／別的飛機才多畫一層 */
+  function drawTop(renderer, camera) {
+    if (!live.some(c => ON_TOP[c.kind])) return;
+    const auto = renderer.autoClear; renderer.autoClear = false;
+    renderer.clearDepth(); renderer.render(top, camera);
+    renderer.autoClear = auto;
+  }
+  return {spawn, update, clear, drawTop, get count() { return live.length; }, kinds: () => live.map(c => c.kind)};
 }

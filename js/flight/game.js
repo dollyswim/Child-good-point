@@ -293,7 +293,7 @@ function run(opts, done) {
     renderer.setSize(width, height, false);
     stats.renderWidth = renderer.domElement.width; stats.renderHeight = renderer.domElement.height;
     camera.aspect = width / height; camera.updateProjectionMatrix();
-    if (['paused', 'preparing', 'countdown', 'missed'].includes(state)) renderer.render(session.scene, camera);
+    if (['paused', 'preparing', 'countdown', 'missed'].includes(state)) { renderer.render(session.scene, camera); session.critters.drawTop(renderer, camera); }
   }
   function steerAxes() {
     const key = (code, letter) => Number(keys.has(code) || keys.has(letter));
@@ -341,7 +341,7 @@ function run(opts, done) {
     s.rings.forEach((ring, i) => { ring.visible = i === f.passed; });
     s.lights.forEach((mesh, i) => { mesh.visible = i === f.passed; });
     s.world.update(f.elapsed, p); s.aircraft.update(f.elapsed);
-    s.critters.update(dt || 0, f.elapsed, position, f.course.point(p));
+    s.critters.update(dt || 0, f.elapsed, position, f.course.point(p), s.camera);
     if (s.shield) {   // 救援防護罩：淡入後輕輕閃
       const want = f.rescue ? .32 + Math.sin(f.elapsed * 6) * .06 : 0, m = s.shield.material;
       m.opacity += (want - m.opacity) * Math.min(1, (dt || .016) * 5);
@@ -497,7 +497,7 @@ function run(opts, done) {
     const axes = steerAxes();
     stepFlight(s.flight, Math.min(dt, .25) * (s.flight.rescue ? 2.5 : 1), axes.x, axes.y);   // 救援時快轉到終點
     pose(s, Math.min(.2, dt));
-    s.renderer.render(s.scene, s.camera);
+    s.renderer.render(s.scene, s.camera); s.critters.drawTop(s.renderer, s.camera);
     if (dt > 0) updateStats(s, dt);
     hud(s);
     if (s.flight.status === 'missed') { missed(); return; }
