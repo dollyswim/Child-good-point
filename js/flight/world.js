@@ -653,5 +653,5 @@ export function createWorld(THREE, scene, route) {
     tunnel.visible=glow.visible=z<-48 && z>-321;
   }
   update(0,0);
-  return {update};
+  return {update, ground};   // ground：小火車要貼著地面跑
 }

@@ -8,6 +8,7 @@
 // 用法：import('js/flight/game.js').then(m => m.open({ test, replay })) → Promise<結果>
 import * as THREE from '../vendor/three-0.160.1.module.min.js';
 import {createWorld} from './world.js';
+import {createCritters} from './critters.js';   // 2026-12-08 會動的分心的東西（3D 黏土風）
 import {createAircraft} from './aircraft.js';
 import {makeCourse, createFlight, stepFlight, retryFlight, guidance, livesLeft, rescueFlight, chestKept} from './flight.js';
 import {createRunRecord} from './record.js';
@@ -78,6 +79,9 @@ const CSS = `
 #flight-game .cgf-assist{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 200px);display:flex;align-items:center;gap:10px;max-width:420px;margin:0 auto;padding:8px 14px;border-radius:18px;background:#2f6f8fe6;font-weight:900;font-size:17px;pointer-events:none}
 #flight-game .cgf-assist i{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:#fff url(images/gold/pilot2.webp) no-repeat -14px 2px/84px auto}   /* 2026-12-05 家長：頭像要對準阿翔的臉 */
 #flight-game .cgf-nini{background:#8a4fa3e6}
+#flight-game .cgf-pilot{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 150px);padding:4px 14px;border-radius:14px;background:#8a4fa3d9;color:#fff;font-weight:900;font-size:15px;pointer-events:none;white-space:nowrap}
+#flight-game .cgf-pilot.me{background:#e8862fe6;animation:cgfPulse .8s ease-in-out infinite alternate}
+@keyframes cgfPulse{to{transform:translateX(-50%) scale(1.08)}}
 #flight-game .cgf-nini i{background:#fff url(images/earth/npc/nini_peek.webp) no-repeat center 30%/140%}   /* 2026-12-06 尼尼正式圖（探頭圖只有頭） */
 #flight-game .cgf-cheer{font-weight:900;color:#ffe29a}
 #flight-game [hidden]{display:none!important}
@@ -161,34 +165,10 @@ function chestSprite(scene, course, kind) {
  *   modes：開始畫面可以選哪些模式（預設三個都有；只有一個就不顯示選擇）；sound：偏離提示音。
  * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, rescued:boolean（機會用完由阿翔救援抵達，passed＝救援前自己通過的金環）, passed:number, retries:number, elapsed:number, mode:string, level:'kid'|'adult', assists:number, chestKind:'chest'|'mystery'|null, chest:0|1, sessionId:string|null, error?:string}>}
  */
-// 訓練二讓尼尼分心的東西（正式圖到貨前用程式畫：鳥群、熱氣球、小火車、別的飛機）
-function distractionSprite(scene, ev, at) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round';
-  if (ev.kind === 'birds') {
-    g.strokeStyle = '#3b2a26'; g.lineWidth = 7;
-    [[30, 50], [64, 34], [96, 56], [52, 80], [86, 92]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x - 14, y - 6); g.quadraticCurveTo(x - 6, y - 12, x, y); g.quadraticCurveTo(x + 6, y - 12, x + 14, y - 6); g.stroke(); });
-  } else if (ev.kind === 'balloon') {
-    ['#e8564a', '#ffd84d', '#4fb3e8', '#ffd84d', '#e8564a'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.ellipse(64, 50, 40 - i * 8, 44, 0, 0, Math.PI * 2); g.fill(); });
-    g.strokeStyle = '#6b4a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(44, 86); g.lineTo(56, 104); g.moveTo(84, 86); g.lineTo(72, 104); g.stroke();
-    g.fillStyle = '#8b5a2b'; g.fillRect(52, 102, 24, 18);
-  } else if (ev.kind === 'train') {
-    ['#d9453b', '#3f8f5a', '#3f6fb8'].forEach((col, i) => { g.fillStyle = col; g.fillRect(6 + i * 40, 58, 34, 30); g.fillStyle = '#2b2b2b'; g.beginPath(); g.arc(14 + i * 40, 92, 7, 0, 7); g.arc(32 + i * 40, 92, 7, 0, 7); g.fill(); });
-    g.fillStyle = '#d9453b'; g.fillRect(12, 40, 10, 18); g.fillStyle = '#fff6'; g.beginPath(); g.arc(17, 30, 9, 0, 7); g.fill();
-  } else {
-    g.fillStyle = '#f4f1ea'; g.beginPath(); g.ellipse(64, 64, 46, 12, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#e04a3a'; g.fillRect(40, 44, 34, 40); g.fillStyle = '#f4f1ea'; g.beginPath(); g.moveTo(104, 64); g.lineTo(118, 44); g.lineTo(110, 66); g.fill();
-    g.fillStyle = '#7ec8f0'; g.fillRect(28, 58, 10, 6);
-  }
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true, fog: false}));
-  const ground = ev.kind === 'train';
-  sprite.position.set(at.x + ev.side * (ground ? 10 : 12), ground ? 2.2 : at.y + 4.5, at.z - 34);
-  sprite.scale.setScalar(ground ? 9 : 7);
-  sprite.name = 'Distraction ' + ev.kind;
-  scene.add(sprite); return sprite;
+// 訓練二結算：尼尼分心幾次、孩子自己修回幾次（其餘是阿翔幫忙拉回來）
+function focusLine(n, fixed) {
+  return '<p>👀 尼尼分心 ' + n + ' 次，' + (fixed >= n ? '你每次都自己把飛機修回航線了！' : fixed ? '你自己修回 ' + fixed + ' 次，其他是阿翔幫忙拉回來的。' : '阿翔幫忙拉回來了，下次試試自己用搖桿修回航線！') + '</p>';
 }
-
 export function open(opts = {}) {
   if (opened) return opened;
   injectStyle();
@@ -208,6 +188,7 @@ function run(opts, done) {
     '<div class="cgf-arrow" data-f="arrow" hidden><svg viewBox="0 0 100 100"><path d="M14 36h40V14l38 36-38 36V64H14z" fill="#ffd84d" stroke="#7a4a12" stroke-width="6" stroke-linejoin="round"/></svg></div>' +
     '<div class="cgf-drift" data-f="drift" hidden></div>' +
     '<div class="cgf-assist" data-f="assist" hidden><i role="img" aria-label="阿翔"></i><span data-f="assistText"></span></div>' +
+    '<div class="cgf-pilot" data-f="pilot" hidden></div>' +
     '<div class="cgf-assist cgf-nini" data-f="nini" hidden><i role="img" aria-label="尼尼"></i><span data-f="niniText"></span></div>' +
     '<div class="cgf-toast" data-f="toast" hidden></div>' +
     '<div class="cgf-diag" data-f="diag" hidden></div>' +
@@ -259,6 +240,7 @@ function run(opts, done) {
     const route = p => { const v = course.point(p); return new THREE.Vector3(v.x, v.y, v.z); };
     const gates = course.gates;
     const world = createWorld(THREE, scene, route);
+    const critters = createCritters(THREE, scene, world.ground);
     const aircraft = createAircraft(THREE); scene.add(aircraft.model);
     // 2026-12-06 家長：阿翔救援時機身罩上藍色防護罩（和火山隧道快車同一種：半透明藍色球）
     const shield = new THREE.Mesh(new THREE.SphereGeometry(2.7, 24, 16), new THREE.MeshBasicMaterial({color: 0x5ab4ff, transparent: true, opacity: 0, depthWrite: false}));
@@ -294,7 +276,7 @@ function run(opts, done) {
       loadMs: 0, pixelRatio: ratio, renderWidth: 0, renderHeight: 0,
       dprReductions: 0, slowFramesOver50ms: 0, longestFrameMs: 0,
       fullSeconds: 0, secondsAtLeast30Fps: 0, minFramesInFullSecond: null};
-    return {scene, camera, world, aircraft, shield, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODE[mode].assist, chest: MODE[mode].chest, distractions: MODE[mode].distractions, lives: MODE[mode].lives}), mode, chestSprite: chestSprite(scene, course, MODE[mode].chest), wasAuto: false, lastDrift: null,
+    return {scene, camera, world, critters, scenery: (opts.lesson && opts.lesson.scenery || []).map(e => ({...e, shown: false})), aircraft, shield, rings, lights, renderer, stats, startedAt, flight: createFlight(course, {assist: MODE[mode].assist, chest: MODE[mode].chest, distractions: MODE[mode].distractions, nini: MODE[mode].nini, lives: MODE[mode].lives}), mode, chestSprite: chestSprite(scene, course, MODE[mode].chest), wasAuto: false, lastDrift: null,
       wallTime: 0, target: new THREE.Vector3(), prev: 0, frameHistogram: new Uint32Array(501),
       secondBucket: 0, bucketFrames: 0, controlsUsed: {touch: 0, mouse: 0, pen: 0, keyboard: 0},
       pathHistory: [], sampleTime: 0, sampleFrames: 0, slowWindows: 0, cooldown: 0, toastUntil: 0, stage: -1,
@@ -357,6 +339,7 @@ function run(opts, done) {
     s.rings.forEach((ring, i) => { ring.visible = i === f.passed; });
     s.lights.forEach((mesh, i) => { mesh.visible = i === f.passed; });
     s.world.update(f.elapsed, p); s.aircraft.update(f.elapsed);
+    s.critters.update(dt || 0, f.elapsed, position, f.course.point(p));
     if (s.shield) {   // 救援防護罩：淡入後輕輕閃
       const want = f.rescue ? .32 + Math.sin(f.elapsed * 6) * .06 : 0, m = s.shield.material;
       m.opacity += (want - m.opacity) * Math.min(1, (dt || .016) * 5);
@@ -419,7 +402,7 @@ function run(opts, done) {
       else { $('assistText').textContent = '阿翔：交給你囉！'; s.assistHideAt = f.elapsed + 1.3; }
     }
     if (!auto && s.assistHideAt && f.elapsed > s.assistHideAt) { $('assist').hidden = true; s.assistHideAt = 0; }
-    focusHud(s);
+    focusHud(s); scenery(s); pilotHud(s);
   }
   // 訓練二：尼尼分心（畫面上方出現尼尼的話＋場景裡出現讓她分心的東西）；孩子自己修回航線後換成修好的話
   function focusHud(s) {
@@ -427,19 +410,27 @@ function run(opts, done) {
     if (key === s.focusKey) return;
     s.focusKey = key;
     const lines = opts.lesson && opts.lesson.lines || {};
-    if (!ev) { $('nini').hidden = true; dropDistraction(s); return; }
+    if (!ev) { $('nini').hidden = true; return; }
     const L = lines[ev.kind] || {};
-    if (ev.state === 'done') { $('niniText').textContent = L.fixed || '回到航線了！'; beep(880, .1, 2); return; }
-    $('niniText').textContent = L.say || '咦？那是什麼？'; $('nini').hidden = false; beep(440, .16, 2);
-    dropDistraction(s); s.distraction = distractionSprite(s.scene, ev, s.flight.position);
+    if (ev.state === 'done') { $('niniText').textContent = ev.helped ? '阿翔：我幫你們拉回來了！下次試試自己修回航線。' : (L.fixed || '回到航線了！') + '　尼尼：換我開！'; beep(880, .1, 2); return; }
+    // 2026-12-08 家長：尼尼駕駛，分心偏掉才換孩子修回航線
+    $('niniText').textContent = (L.say || '咦？那是什麼？') + (s.flight.nini ? '　🕹️ 飛機偏掉了！換你用搖桿修回航線！' : ''); $('nini').hidden = false; beep(440, .16, 2);
+    s.critters.spawn(ev.kind, ev.side);   // 讓尼尼分心的東西從那一側飛進畫面
   }
-  function dropDistraction(s) {
-    if (!s || !s.distraction) return;
-    s.scene.remove(s.distraction); s.distraction.material.map.dispose(); s.distraction.material.dispose(); s.distraction = null;
+  // 訓練三：同樣的東西當會動的風景（飛機不會偏、尼尼不說話）
+  function scenery(s) {
+    for (const e of s.scenery) if (!e.shown && s.flight.progress >= e.at) { e.shown = true; s.critters.spawn(e.kind, e.side); }
+  }
+  // 誰在開飛機（訓練二）
+  function pilotHud(s) {
+    const f = s.flight, who = !f.nini || state !== 'flying' ? '' : f.autopilot > 0 ? '' : f.niniFlying ? 'nini' : 'me';
+    if (who === s.pilotWho) return;
+    s.pilotWho = who; $('pilot').hidden = !who;
+    if (who) { $('pilot').textContent = who === 'nini' ? '👧 尼尼駕駛中' : '🕹️ 換你駕駛！'; $('pilot').classList.toggle('me', who === 'me'); }
   }
   function clearDriftHud(s) {
     $('arrow').hidden = $('drift').hidden = $('assist').hidden = $('nini').hidden = true;
-    if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; s.focusKey = ''; dropDistraction(s); }
+    if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; s.focusKey = ''; s.pilotWho = null; $('pilot').hidden = true; }
   }
   // 輕輕的嘟嘟聲（跟著 App 的音效開關；同一種聲音 1.5 秒內不重複）
   function beep(freq, secs, times, always) {
@@ -533,7 +524,7 @@ function run(opts, done) {
     const record = f ? {
       elapsed: f.elapsed, progress: f.progress, passed: f.rescue ? f.rescuePassed : f.passed, won: f.status === 'won' && !f.rescue, rescued: f.rescue, reason: f.reason, retries: f.retries,
       mode: s.mode, level: f.course.level, assist: f.assist, chestKind: f.chest ? f.chest.kind : null, chest: chestKept(f) ? 1 : 0, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
-      focusFixed: f.focusFixed, distract: f.distract ? f.distract.kind + ':' + f.distract.state : null,
+      focusFixed: f.focusFixed, distract: f.distract ? f.distract.kind + ':' + f.distract.state : null, pilot: f.nini ? (f.niniFlying ? 'nini' : 'me') : null, critters: s.critters.kinds(),
       checkpointResults: f.attempts.map(a => ({...a})), stats: statsSnapshot(s), controlsUsed: {...s.controlsUsed},
       surface: {width: innerWidth, height: innerHeight, devicePixelRatio}
     } : lastRun || {elapsed: 0, progress: 0, passed: 0, won: false, retries: 0, mode, level: MODE[mode].level, assists: 0, chestKind: MODE[mode].chest, chest: 0, stats: {}};
@@ -688,6 +679,7 @@ function run(opts, done) {
   function retry() {
     if (state !== 'missed' || !session || document.hidden) return;
     const s = session; retryFlight(s.flight);
+    s.critters.clear(); s.scenery.forEach(e => { if (e.at > s.flight.progress) e.shown = false; });   // 重新進場：後面的風景再出現一次
     s.pathHistory.length = 0; s.guidanceCache = null; s.hudSignature = ''; s.prev = 0;
     s.sampleTime = 0; s.sampleFrames = 0; s.slowWindows = 0;
     resetControls(); closeModal(); setPhase('flying');
@@ -718,7 +710,7 @@ function run(opts, done) {
       STAGES.map(name => '<li><span>' + name + '</span><b>✓</b></li>').join('') + '</ul>' +
       '<p>' + MODE[lastRun.mode].name + '・飛了 ' + lastRun.elapsed.toFixed(1) + ' 秒・重試 ' + lastRun.retries + ' 次</p>' +
       (lastRun.assists ? '<p>🧑‍✈️ 阿翔遠端幫忙了 ' + lastRun.assists + ' 次</p>' : '') +
-      (MODE[lastRun.mode].distractions ? '<p>👀 尼尼分心 ' + MODE[lastRun.mode].distractions.length + ' 次，你都把飛機修回航線了！</p>' : '') +
+      (MODE[lastRun.mode].distractions ? focusLine(MODE[lastRun.mode].distractions.length, lastRun.focusFixed || 0) : '') +
       (lastRun.chestKind ? '<p>' + (lastRun.chest ? (lastRun.chestKind === 'mystery' ? '✨ ' : '🎁 ') + '拿到空中' + CHEST_NAME[lastRun.chestKind] + '！' : '空中' + CHEST_NAME[lastRun.chestKind] + '這次沒拿到，下次試試看～') + '</p>' : '') +
       (testMode ? '<p>平均 ' + (lastRun.stats.averageFps || 0).toFixed(1) + ' FPS</p>' : '');
     openModal('🎉 飛行成功！', body, [['done', '完成', true]].concat(opts.replay ? [['replay', '再飛一次', false]] : []).concat(testMode ? [['export', '匯出紀錄', false]] : []));

@@ -73,10 +73,11 @@
       '#academy-menu h2{margin:0 0 4px}#academy-menu p{margin:0 0 12px;font-size:14px}',
       '#academy-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}',
       '#academy-pass{position:fixed;inset:0;z-index:65;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px}',
-      '#academy-pass .pass{width:min(340px,92vw);border-radius:18px;padding:16px 18px;background:linear-gradient(135deg,#2f6f8f,#4fa3c7);color:#fff;box-shadow:0 10px 30px #0008;animation:amPop .5s ease-out}',
+      '#academy-pass .pass{width:min(340px,92vw);border-radius:18px;padding:16px 18px;background:linear-gradient(135deg,var(--c,#9bd5ff),color-mix(in srgb,var(--c,#9bd5ff) 55%,#fff));border:3px solid #fff;color:#3a2a1c;box-shadow:0 10px 30px #0008;animation:amPop .5s ease-out}',
       '#academy-pass .pass h3{margin:0 0 10px;font-size:20px}#academy-pass .pass .row{display:flex;gap:12px;align-items:center}',
-      '#academy-pass .pass .ph{width:84px;height:96px;border-radius:10px;background:#fff center/cover no-repeat}',
-      '#academy-pass .pass dl{margin:0;font-size:14px;line-height:1.6}#academy-pass .pass dt{opacity:.8;font-size:12px}#academy-pass .pass dd{margin:0 0 4px;font-weight:900}',
+      '#academy-pass .pass .ph{position:relative;flex:none;width:88px;height:100px;border-radius:12px;background:#fff center 20%/cover no-repeat;box-shadow:0 0 0 3px #fff,0 3px 8px #0003}',
+      '#academy-pass .pass .ph .bd{position:absolute;right:-10px;bottom:-10px;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0004;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}',
+      '#academy-pass .pass dl{margin:0;font-size:14px;line-height:1.6}#academy-pass .pass dt{opacity:.75;font-size:12px}#academy-pass .pass dd{margin:0 0 4px;font-weight:900}',
       '#academy-pass .btn{display:block;margin:16px auto 0}',
       '@keyframes amPop{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}'
     ].join('\n');
@@ -406,9 +407,11 @@
       try { mods = await loadFlight(); } catch (e) { return 'nogl'; }
       var game = mods[0], F = mods[1];
       var lesson = kind === 'focus'
-        ? { name: '訓練二：專注飛行', level: 'kid', assist: false, distractions: F.FOCUS_EVENTS, lines: FOCUS_LINES,
-          intro: '尼尼坐前座，你坐後座幫忙。尼尼分心時飛機會偏掉，要你自己用搖桿把飛機修回航線，再穿過金環！' }
-        : { name: '訓練三：綜合飛行', level: 'kid', assist: true, cheer: CHEER,
+        // 2026-12-08 家長：尼尼駕駛（自動），分心偏掉才換孩子用搖桿修回航線；偏太多阿翔遙控拉回
+        ? { name: '訓練二：專注飛行', level: 'kid', assist: true, nini: true, distractions: F.FOCUS_EVENTS, lines: FOCUS_LINES,
+          intro: '尼尼坐前座開飛機，你坐後座幫忙。尼尼分心時飛機會偏掉，這時換你用搖桿把飛機修回航線，再交還給尼尼！' }
+        // 訓練三：訓練二的鳥群、飛機、熱氣球、小火車照樣出現（會動的風景，飛機不會偏）
+        : { name: '訓練三：綜合飛行', level: 'kid', assist: true, cheer: CHEER, scenery: F.FOCUS_EVENTS,
           intro: '綜合飛行：從高原出發，穿過峽谷和瀑布，最後飛過彩虹隧道！阿翔教官會在旁邊遠端幫忙。' };
       var res = await game.open({ lesson: lesson, title: kind === 'focus' ? '🛩️ 訓練二：專注飛行' : '🛩️ 訓練三：綜合飛行', sound: A.soundOn ? A.soundOn() : false });
       if (res.outcome === 'completed') return 'completed';
@@ -416,7 +419,7 @@
       return 'exited';
     }
     async function focusFlight(child) {
-      await talkSeq([L(AX, '今天由尼尼坐前座，冒險者坐後座幫忙。'), L(AX, '飛機會自己往前飛，你們要讓它穿過每一個圈圈。'), L(NI_N, '我……我會努力不分心的！')]);
+      await talkSeq([L(AX, '今天由尼尼坐前座開飛機，冒險者坐後座幫忙。'), L(AX, '如果尼尼分心、飛機偏掉了，就換你用搖桿把飛機修回航線！'), L(NI_N, '我……我會努力不分心的！')]);
       var r = await fly('focus');
       if (r === 'exited') return { done: false };
       if (r === 'nogl') toast('這支手機不支援 3D 畫面，直接看訓練結果～');
@@ -438,7 +441,8 @@
         var d = new Date(), el = document.createElement('div');
         el.id = 'academy-pass'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '飛行學員證');
         var photo = child && A.kidImg ? A.kidImg(child) : '';
-        el.innerHTML = '<div><div class="pass"><h3>🪪 土島飛行學院｜學員證</h3><div class="row"><div class="ph" style="' + (photo ? 'background-image:url(' + h(photo) + ')' : '') + '">' + (photo ? '' : '<span style="font-size:52px;display:block;text-align:center;line-height:96px">🧑‍✈️</span>') + '</div>' +
+        el.innerHTML = '<div><div class="pass" style="--c:' + h(child && child.color || '#9bd5ff') + '"><h3>🪪 土島飛行學院｜學員證</h3><div class="row"><div class="ph" style="' + (photo ? 'background-image:url(' + h(photo) + ')' : '') + '">' + (photo ? '' : '<span style="font-size:52px;display:block;text-align:center;line-height:96px">🧑‍✈️</span>') +
+          (child && child.badge ? '<b class="bd" data-a="badge">' + h(child.badge) + '</b>' : '') + '</div>' +   // 2026-12-08 家長：照片＝孩子選的角色、右下角放孩子選的代表圖示、底色用孩子選的顏色
           '<dl><dt>學員</dt><dd data-a="name">' + h(child ? child.name : '小冒險家') + '</dd><dt>完成訓練</dt><dd>保養・專注飛行・綜合飛行</dd><dt>發證日期</dt><dd>' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '</dd></dl></div></div>' +
           '<button type="button" class="btn primary" data-a="ok">收下學員證</button></div>';
         el.addEventListener('click', function (e) { if (e.target.closest('[data-a="ok"]')) { el.remove(); resolve(); } });

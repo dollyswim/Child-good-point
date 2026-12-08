@@ -1229,13 +1229,16 @@ async function main() {
     await q.click('#flight-game button:has-text("不用全螢幕")');
     await q.waitForSelector('#flight-game [data-f=ready]:not([disabled])', { timeout: 30000 });
     await q.click('#flight-game [data-f=ready]');
+    await q.waitForFunction(() => window.__cgpFlight.snapshot().pilot === 'nini', null, { timeout: 8000 });   // 一開始尼尼自動駕駛
+    assert.match(await q.locator('#flight-game [data-f=pilot]').innerText(), /尼尼駕駛中/);
     let seen = null;
     for (let i = 0; i < 80 && !seen; i++) {
       seen = await q.evaluate(() => { const x = window.__cgpFlight.snapshot(), n = document.querySelector('#flight-game [data-f=nini]');
-        return x.distract && !n.hidden ? { d: x.distract, text: n.textContent, mode: x.mode } : null; });
+        return x.distract && !n.hidden ? { d: x.distract, text: n.textContent, mode: x.mode, pilot: x.pilot, critters: x.critters } : null; });
       if (!seen) await q.waitForTimeout(200);
     }
     assert.ok(seen, '飛行中尼尼分心'); assert.equal(seen.mode, 'lesson'); assert.match(seen.text, /尼尼：哇，好多鳥/);
+    assert.equal(seen.pilot, 'me', '分心偏掉時換孩子駕駛'); assert.ok(seen.critters.includes('birds'), '3D 鳥群飛進畫面');
     await q.click('#flight-game [data-f=pause]');
     await q.click('#flight-game [data-f=mActs] button:has-text("離開")');
     await q.waitForFunction(() => !document.getElementById('flight-game'));

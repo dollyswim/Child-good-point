@@ -56,7 +56,8 @@ export function createFlight(course=ADULT,opts={}){
     passed:0,attempts:[],retries:0,status:'flying',reason:null,
     offset:0,drift:null,autopilot:0,autoElapsed:0,assistCooldown:0,assists:0,
     chest:opts.chest?{kind:opts.chest,taken:false,takenAt:null}:null,
-    events:(opts.distractions||[]).map(e=>({...e,state:'wait',t:0,doneAt:null})),distract:null,focusFixed:0};
+    events:(opts.distractions||[]).map(e=>({...e,state:'wait',t:0,doneAt:null})),distract:null,focusFixed:0,
+    nini:!!opts.nini,niniFlying:false};   // 2026-12-08 訓練二：尼尼自動駕駛，分心偏掉才換孩子修回航線
 }
 // 訓練二「專注飛行」（土島第 30 格，2026-12-05）：飛到 at 時尼尼分心，飛機往 side 那邊偏 PUSH 秒；
 // 孩子要自己用搖桿修回標準線（離線 FIX_AT 公尺內）才算修好。提示不會自動幫忙轉（分鏡 4-3）。
@@ -64,7 +65,7 @@ export function createFlight(course=ADULT,opts={}){
 export const FOCUS_EVENTS=Object.freeze([
   Object.freeze({at:.06,kind:'birds',side:1}),Object.freeze({at:.31,kind:'plane',side:-1}),
   Object.freeze({at:.40,kind:'balloon',side:1}),Object.freeze({at:.555,kind:'train',side:-1})]);
-export const FOCUS_PUSH=1.3, FOCUS_TURN=.26, FOCUS_FIX_AT=1.6, FOCUS_SHOW_DONE=2.6;
+export const FOCUS_PUSH=1.3, FOCUS_TURN=.26, FOCUS_FIX_AT=1.6, FOCUS_SHOW_DONE=2.6, FOCUS_WAIT=3.5;
 function focus(f,dt){
   let ev=f.distract;
   if(ev && ev.state==='done' && f.elapsed-ev.doneAt>FOCUS_SHOW_DONE) f.distract=ev=null;
@@ -77,10 +78,12 @@ function focus(f,dt){
   if(ev.state==='push'){
     f.heading=clamp(f.heading+FOCUS_TURN*ev.side*dt,-.99,.99);   // 被分心：機頭慢慢偏過去
     if(ev.t>=FOCUS_PUSH) ev.state='fix';
-  } else if(ev.state==='fix' && f.offset<FOCUS_FIX_AT){
+  } else if(ev.state==='fix' && f.assist && f.autopilot<=0 && !ev.helped && ev.t>FOCUS_PUSH+FOCUS_WAIT && f.offset>=FOCUS_FIX_AT){
+    f.autopilot=AUTO_SECONDS;f.autoElapsed=0;f.assists++;f.drift=null;   // 偏掉一直沒修回來：阿翔遙控拉回航線
+  } else if(ev.state==='fix' && f.offset<FOCUS_FIX_AT && f.autopilot<=0 && (ev.steered || ev.helped)){
     const a=f.course.point(f.progress), b=f.course.point(Math.min(1,f.progress+.01));
-    if(Math.abs(Math.atan2(b.x-a.x,a.z-b.z)-f.heading)>.3) return;   // 機頭也要轉回航線方向
-    ev.state='done'; ev.doneAt=f.elapsed; f.focusFixed++;
+    if(!ev.helped && Math.abs(Math.atan2(b.x-a.x,a.z-b.z)-f.heading)>.3) return;   // 自己修：機頭也要轉回航線方向（阿翔拉回來的就直接算結束，免得卡住）
+    ev.state='done'; ev.doneAt=f.elapsed; if(!ev.helped) f.focusFixed++;
   }
 }
 export function guidance(f){
@@ -93,7 +96,7 @@ function missed(f,reason,distance){
   f.attempts.push({checkpoint:f.passed+1,passed:false,reason,distance,elapsed:f.elapsed,progress:f.progress});
 }
 function advance(f,dt,x,y){
-  const start={...f.position}, gate=f.course.gates[f.passed],p=f.position, auto=f.autopilot>0;
+  const start={...f.position}, gate=f.course.gates[f.passed],p=f.position, auto=f.autopilot>0||f.niniFlying;
   f.heading=clamp(f.heading+TURN_RATE*x*dt,-.99,.99);
   p.x=clamp(p.x+Math.sin(f.heading)*SPEED*dt,-37,37);
   p.y=clamp(p.y+CLIMB_RATE*y*dt,6.4,24);
@@ -128,11 +131,11 @@ function watch(f){
   f.offset=Math.hypot(dx,dy);
   f.drift=null;
   const chasing=f.chest && !f.chest.taken && f.passed===2 && f.progress>.9;   // 去拿寶箱時不提示偏離
-  if(cfg.hint && f.autopilot<=0 && !chasing){
+  if(cfg.hint && f.autopilot<=0 && !f.niniFlying && !chasing){
     if(Math.abs(dx)>=cfg.hintAt && Math.abs(dx)>=Math.abs(dy)) f.drift=dx>0?'left':'right';
     else if(Math.abs(dy)>=cfg.hintAt) f.drift=dy>0?'down':'up';
   }
-  if(!f.assist || f.autopilot>0 || f.assistCooldown>0 || f.status!=='flying') return;
+  if(!f.assist || f.niniFlying || f.autopilot>0 || f.assistCooldown>0 || f.status!=='flying') return;
   let severe=f.offset>=cfg.severe;
   const gate=f.course.gates[f.passed], ahead=p.z-gate.z;
   if(!severe && gate && ahead>0 && ahead<22){   // 照現在的方向飛下去會不會錯過金環
@@ -143,17 +146,23 @@ function watch(f){
 }
 export function stepFlight(f,dt,x=0,y=0){
   if(f.status!=='flying'||dt<=0)return;
+  {  // 訓練二：這次分心有沒有阿翔幫忙、孩子有沒有自己動搖桿（沒動搖桿、航線剛好彎回來不算修好）
+    const ev=f.distract;
+    if(ev && ev.state!=='done'){ if(f.autopilot>0) ev.helped=true; else if(Math.hypot(x,y)>.2) ev.steered=true; }
+  }
   if(f.assistCooldown>0)f.assistCooldown=Math.max(0,f.assistCooldown-dt);
   if(f.autopilot>0){   // 阿翔遙控中：搖桿暫時沒作用，自動朝前方標準線飛
-    const p=f.position, ahead=f.course.point(clamp(f.progress+.04,0,1)), line=f.course.point(f.progress);
-    const want=clamp(Math.atan2(ahead.x-p.x,Math.max(.1,p.z-ahead.z)),-.99,.99);
-    x=clamp((want-f.heading)*2.5,-1,1); y=clamp((line.y-p.y)*.5,-1,1);
+    ({x,y}=autoSteer(f));
     f.autoElapsed+=dt;
     // 至少 2 秒；時間到而且回到線上才還給孩子（救援時一路遙控到終點）
     if(f.rescue) f.autopilot=1;
     else if(f.autoElapsed>=AUTO_SECONDS && f.offset<1.2){f.autopilot=0;f.assistCooldown=AUTO_COOLDOWN;}
     else f.autopilot=Math.max(.01,AUTO_SECONDS-f.autoElapsed);
   }
+  // 訓練二：沒有分心（或已修好）時尼尼駕駛，搖桿沒作用；分心偏掉時換孩子駕駛
+  const ev=f.distract;
+  f.niniFlying=f.nini && f.autopilot<=0 && !f.rescue && !(ev && ev.state!=='done');
+  if(f.niniFlying) ({x,y}=autoSteer(f));
   const mag=Math.max(1,Math.hypot(x,y));x/=mag;y/=mag;
   // Give the thumb room to correct yaw near centre, especially while climbing.
   const travel=Math.max(0,(Math.abs(x)-TURN_DEAD_ZONE)/(1-TURN_DEAD_ZONE));
@@ -162,6 +171,11 @@ export function stepFlight(f,dt,x=0,y=0){
   for(let i=0;i<n && f.status==='flying';i++)advance(f,dt/n,turn,y);
   watch(f);
   if(f.events.length && f.status==='flying') focus(f,dt);
+}
+function autoSteer(f){   // 自動駕駛（阿翔遙控、尼尼駕駛）：朝前方標準線飛
+  const p=f.position, ahead=f.course.point(clamp(f.progress+.04,0,1)), line=f.course.point(f.progress);
+  const want=clamp(Math.atan2(ahead.x-p.x,Math.max(.1,p.z-ahead.z)),-.99,.99);
+  return {x:clamp((want-f.heading)*2.5,-1,1), y:clamp((line.y-p.y)*.5,-1,1)};
 }
 export function retryFlight(f){
   if(f.status!=='missed')return;
