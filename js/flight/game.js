@@ -84,6 +84,10 @@ const CSS = `
 @keyframes cgfPulse{to{transform:translateX(-50%) scale(1.08)}}
 #flight-game .cgf-turn{position:absolute;left:50%;top:63%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);padding:10px 20px;border-radius:22px;border:3px solid #fff;background:#ffd84df2;color:#5a3a10;font-weight:900;font-size:24px;line-height:1.3;text-align:center;pointer-events:none;box-shadow:0 6px 16px #0004;animation:cgfPulse .7s ease-in-out infinite alternate}   /* 2026-12-08 家長：換孩子修回航線的提醒用獨立的大泡泡 */
 #flight-game .cgf-nini i{background:#fff url(images/earth/npc/nini_peek.webp) no-repeat center 30%/140%}   /* 2026-12-06 尼尼正式圖（探頭圖只有頭） */
+#flight-game .cgf-nini i.ax{background:#fff url(images/gold/pilot2.webp) no-repeat -14px 2px/84px auto}   /* 2026-12-08 家長：阿翔說的話用阿翔的頭像 */
+#flight-game .cgf-nini i.me{background:#fff no-repeat center 18%/cover;display:flex;align-items:center;justify-content:center;font-size:22px}   /* 孩子說的話用孩子的角色 */
+#flight-game .cgf-nini.ax{background:#2f6f8fe6}
+#flight-game .cgf-nini.me{background:#c9762ee6}
 #flight-game .cgf-cheer{font-weight:900;color:#ffe29a}
 #flight-game [hidden]{display:none!important}
 `;
@@ -416,10 +420,26 @@ function run(opts, done) {
     $('turn').hidden = !(ev && ev.state !== 'done' && s.flight.nini);   // 換孩子修回航線：獨立的大泡泡
     if (!ev) { $('nini').hidden = true; return; }
     const L = lines[ev.kind] || {};
-    if (ev.state === 'done') { $('niniText').textContent = ev.helped ? '阿翔：我幫你們拉回來了！下次試試自己修回航線。' : (L.fixed || '回到航線了！') + '　尼尼：換我開！'; beep(880, .1, 2); return; }
+    clearTimeout(s.sayTimer);
+    if (ev.state === 'done') {
+      // 修好的話可以好幾句（例如「我」提醒、尼尼回答），一句一句換，每句換成說話的人的頭像
+      const seq = ev.helped ? ['阿翔：我幫你們拉回來了！下次試試自己修回航線。'] : [].concat(L.fixed || '回到航線了！');
+      if (!ev.helped) seq[seq.length - 1] += /^尼尼：/.test(seq[seq.length - 1]) ? '　換我開！' : '　尼尼：換我開！';
+      const next = i => { say(seq[i]); if (i + 1 < seq.length) s.sayTimer = setTimeout(() => { if (s.focusKey === key) next(i + 1); }, 1500); };
+      next(0); beep(880, .1, 2); return;
+    }
     // 2026-12-08 家長：尼尼駕駛，分心偏掉才換孩子修回航線
-    $('niniText').textContent = (L.say || '咦？那是什麼？'); $('nini').hidden = false; beep(440, .16, 2);
+    say(L.say || '尼尼：咦？那是什麼？'); $('nini').hidden = false; beep(440, .16, 2);
     s.critters.spawn(ev.kind, ev.side);   // 讓尼尼分心的東西從那一側飛進畫面
+  }
+  // 上方對話泡泡：照開頭的名字換頭像（阿翔／我／尼尼）
+  function say(text) {
+    const who = /^阿翔：/.test(text) ? 'ax' : /^我：/.test(text) ? 'me' : 'nini', i = $('nini').querySelector('i');
+    $('niniText').textContent = text;
+    $('nini').classList.remove('ax', 'me'); i.className = ''; i.style.backgroundImage = ''; i.textContent = '';
+    if (who !== 'nini') { $('nini').classList.add(who); i.className = who; }
+    if (who === 'me') { if (opts.kidImg) i.style.backgroundImage = 'url("' + opts.kidImg + '")'; else i.textContent = '🙂'; }
+    i.setAttribute('aria-label', who === 'ax' ? '阿翔' : who === 'me' ? '我' : '尼尼');
   }
   // 訓練三：同樣的東西當會動的風景（飛機不會偏、尼尼不說話）
   function scenery(s) {

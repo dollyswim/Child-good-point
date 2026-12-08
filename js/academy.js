@@ -395,10 +395,10 @@
       return Promise.all([import(new URL('js/flight/game.js', base).href), import(new URL('js/flight/flight.js', base).href)]);
     }
     var FOCUS_LINES = {
-      birds: { say: '尼尼：哇，好多鳥！牠們要飛去哪裡？', fixed: '我：尼尼，我們原本的任務是什麼？　尼尼：穿過下一個圈圈！' },
+      birds: { say: '尼尼：哇，好多鳥！牠們要飛去哪裡？', fixed: ['我：尼尼，我們原本的任務是什麼？', '尼尼：穿過下一個圈圈！'] },   // 2026-12-08 家長：「我」說的話用孩子的頭像
       plane: { say: '尼尼：那架飛機好帥！', fixed: '尼尼：專心，專心！' },
       balloon: { say: '尼尼：熱氣球耶！好想坐坐看！', fixed: '尼尼：啊，又分心了！回到航線！' },
-      rainbow: { say: '尼尼：前面有好多彩虹喔！', fixed: '尼尼：我發現自己分心了，回來！' }   // 2026-12-08 家長：小火車像在天上飛，改成看前方本來就有的彩虹隧道（一直看得到，不另外放東西）
+      rainbow: { say: '尼尼：這裡的彩虹好多，真是美呆了！', fixed: '尼尼：我發現自己分心了，回來！' }   // 2026-12-08 家長：小火車像在天上飛，改成在彩虹隧道中間看彩虹（不另外放東西）
     };
     var CHEER = ['阿翔：再試一次！每次都會比上一次更穩。', '尼尼：沒關係，我們從這個圈圈重新開始！', '阿翔：慢慢來，看著前面的圈圈。'];
     function introLines(kind) {
@@ -407,7 +407,7 @@
         : [L(AX, '最後一項：綜合飛行！'), L(AX, '從高原出發，穿過峽谷、瀑布，再飛過彩虹隧道。'), L(NI, '我們一起加油！')];
     }
     /** 飛一次：回傳 'completed'｜'exited'｜'nogl'（不支援 3D：直接演結尾） */
-    async function fly(kind) {
+    async function fly(kind, child) {
       var mods;
       try { mods = await loadFlight(); } catch (e) { await talkSeq(introLines(kind)); return 'nogl'; }   // 不支援 3D：開頭對話照樣講
       var game = mods[0], F = mods[1];
@@ -425,20 +425,23 @@
         return p;
       };
       lesson.cancelTalk = function () { var t = document.getElementById('water-talk'); if (t) t.remove(); };
-      var res = await game.open({ lesson: lesson, title: kind === 'focus' ? '🛩️ 訓練二：專注飛行' : '🛩️ 訓練三：綜合飛行', sound: A.soundOn ? A.soundOn() : false });
+      var res = await game.open({ lesson: lesson, kidImg: child && A.kidImg ? A.kidImg(child) : '', title: kind === 'focus' ? '🛩️ 訓練二：專注飛行' : '🛩️ 訓練三：綜合飛行', sound: A.soundOn ? A.soundOn() : false });
       if (res.outcome === 'completed') return 'completed';
       if (res.outcome === 'error') { await talkSeq(introLines(kind)); return 'nogl'; }
       return 'exited';
     }
     async function focusFlight(child) {
-      var r = await fly('focus');
+      var r = await fly('focus', child);
       if (r === 'exited') return { done: false };
       if (r === 'nogl') toast('這支手機不支援 3D 畫面，直接看訓練結果～');
-      await talkSeq([L(AX, '分心不可怕。發現自己分心，再回到原本的任務，這就是專注的練習。'), L(NI, '發現分心……再回到原本的任務。我記住了！')]);
+      // 2026-12-08 家長選 B：我和阿翔跟尼尼開玩笑，數一數她分心了幾次
+      await talkSeq([L(me(child), '尼尼，你剛剛分心了 4 次耶！'), L(NI, '嘿嘿……因為天空上的東西都好好看嘛！'),
+        L(AX, '好看的東西可以等降落後再慢慢看，開飛機的時候，眼睛要先看前面的圈圈！'), L(NI, '好！下次我要專心！'),
+        L(AX, '分心不可怕。發現自己分心，再回到原本的任務，這就是專注的練習。'), L(NI, '發現分心……再回到原本的任務。我記住了！')]);
       return { done: true, nogl: r === 'nogl' };
     }
     async function finalFlight(child) {
-      var r = await fly('final');
+      var r = await fly('final', child);
       if (r === 'exited') return { done: false };
       if (r === 'nogl') toast('這支手機不支援 3D 畫面，直接看訓練結果～');
       await ceremony(child);

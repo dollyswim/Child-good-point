@@ -3319,7 +3319,10 @@ test('土島飛行學院訓練二（專注飛行）：4 次分心會讓飛機偏
   const course = F.makeCourse('kid');
   assert.deepEqual(F.FOCUS_EVENTS.map(e => e.kind), ['birds', 'plane', 'balloon', 'rainbow']);
   for (const e of F.FOCUS_EVENTS) for (const g of course.gates) assert.ok(Math.abs(e.at - g.at) > .03, e.kind + ' 不在金環旁邊');
-  assert.ok(F.FOCUS_EVENTS.every(e => e.at < .64), '都在彩虹隧道之前');
+  // 2026-12-08 家長：彩虹改在彩虹隧道中間（其他都在隧道之前）
+  const T = (await import('../js/flight/tunnel.js')).tunnel;
+  assert.ok(F.FOCUS_EVENTS.filter(e => e.kind !== 'rainbow').every(e => e.at < T.start - .03), '鳥、飛機、熱氣球在彩虹隧道之前');
+  const rb = F.FOCUS_EVENTS.find(e => e.kind === 'rainbow'); assert.ok(rb.at > T.start + .08 && rb.at < T.end - .08, '彩虹在隧道中間');
   const fly = (steer) => {
     const f = F.createFlight(course, { distractions: F.FOCUS_EVENTS }); let maxOff = 0, seen = new Set();
     for (let i = 0; i < 3600 && f.status === 'flying'; i++) {
