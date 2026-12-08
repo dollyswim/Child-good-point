@@ -1444,6 +1444,127 @@ async function main() {
     await c.close();
     console.log('✔ 土島萊莫的超市試玩：陸龜奶奶開場、找東西（點錯提示、真實次數）、拖曳／點選分類（放錯提示）、區域標籤＋小標籤、16 樣亂放、貨箱 10 樣、萊莫逐區介紹＋放錯時對的區亮黃框、狐獴放錯（點商品放大看、提示鈕、只點不算、拖回家）、再找一次並排、萊莫的小板板、不寫存檔');
   }
+  // ---------- 2026-12-08 土島第 3 批：第 65 格萊莫的購物清單（試玩 #market-test 與主線）：選怎麼辦（選錯回到選項）→ 自己做清單（比對不給答案）→ 照清單採買（數量對才能勾、數量改了勾勾取消）→ 分心事件照實際進度 → 結帳前檢查（多拿的要放回）→ 小板板（二）；主線中途離開接著做 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const tip = () => q.textContent('#market [data-a=tip]');
+    const talkUntil = async (sel) => { for (let i = 0; i < 200 && !(await q.$(sel)); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } assert.ok(await q.$(sel), '等到 ' + sel); };
+    const talkDone = async () => { for (let i = 0; i < 200 && await q.$('#water-talk'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } assert.ok(!(await q.$('#water-talk')), '對話講完'); };
+    const ZONE = { carrot: 'veg', potato: 'veg', tomato: 'veg', egg: 'cold', milk: 'cold', apple: 'fruit' };
+    const buy = async (id, n) => { await q.click(`#market [data-zone=${ZONE[id]}]`, { force: true }); await q.waitForSelector('#market .mk-cu'); for (let i = 0; i < n; i++) await q.click(`#market [data-zi=${id}]`); await q.click('#market [data-zi=close]'); };
+    const writeList = async () => { for (const [id, n] of [['carrot', 2], ['potato', 3], ['tomato', 2], ['egg', 4], ['milk', 1]]) { await q.click(`#market [data-mk=pick][data-id=${id}]`); for (let i = 1; i < n; i++) await q.click(`#market [data-mk=plus][data-id=${id}]`); } };
+    // 試玩：不寫存檔
+    const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
+    await q.goto(url + '#market-test');
+    await q.click('#market-menu [data-part="65"]');
+    await q.waitForSelector('#water-talk .we-line');
+    assert.match(await q.textContent('#water-talk .we-line'), /小莉打來的/);
+    for (let i = 0; i < 20 && !(await q.$('#water-talk [data-talk="2"]')); i++) { await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
+    assert.equal(await q.locator('#water-talk [data-talk]').count(), 3, '三個選項');
+    await q.click('#water-talk [data-talk="0"]');   // 隨便猜一猜：不扣分，回到選項
+    await q.waitForFunction(() => /猜錯的話/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+    await q.click('#water-talk [data-talk]');
+    await q.waitForSelector('#water-talk [data-talk="2"]');
+    await q.click('#water-talk [data-talk="2"]');
+    await talkUntil('#market .mk-make');
+    assert.equal(await q.locator('#market .mk-make .row').count(), 0, '清單由孩子自己做，不給做好的清單');
+    assert.equal(await q.locator('#market [data-mk=pick]').count(), 8, '8 樣食材裡挑');
+    await q.click('#market [data-a=again]');   // 再問一次小莉
+    await q.waitForFunction(() => /再說一次.*四顆雞蛋/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+    await talkDone();
+    await q.click('#market [data-mk=pick][data-id=apple]');
+    await q.click('#market [data-a=done]');
+    assert.match(await tip(), /蘋果.*小莉有說要買嗎/, '寫錯只提示，不給答案');
+    await q.click('#market [data-mk=del][data-id=apple]');
+    await writeList();
+    await q.click('#market [data-mk=minus][data-id=egg]');
+    await q.click('#market [data-a=done]');
+    assert.match(await tip(), /雞蛋.*數量/);
+    await q.click('#market [data-mk=plus][data-id=egg]');
+    await q.click('#market [data-a=done]');
+    await talkUntil('#market .mk-rows');
+    assert.equal(await q.locator('#market .mk-rows .r').count(), 5);
+    await buy('carrot', 3);
+    await q.click('#market [data-ck=carrot]');
+    assert.match(await tip(), /拿太多了/, '數量不對不能勾');
+    await q.click('#market [data-back=carrot]');
+    await q.click('#market [data-ck=carrot]');
+    assert.equal(await q.textContent('#market [data-ck=carrot]'), '✔');
+    await buy('carrot', 1);
+    assert.match(await tip(), /勾勾先拿掉/, '數量改了，勾勾自動取消');
+    assert.equal(await q.textContent('#market [data-ck=carrot]'), '☐');
+    await q.click('#market [data-back=carrot]'); await q.click('#market [data-ck=carrot]');
+    await buy('apple', 1);   // 多拿一樣清單沒有的
+    await buy('milk', 1); await q.click('#market [data-ck=milk]');
+    // 第 2 樣打勾 → 分心事件：照實際進度說
+    await q.waitForFunction(() => /衛生紙放在哪裡/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+    assert.match(await q.getAttribute('#water-talk img', 'src'), /guest_tortoise_ask\.webp/, '陸龜奶奶問衛生紙');
+    for (let i = 0; i < 20 && !/打勾的是/.test(await q.textContent('#water-talk .we-line')); i++) { await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
+    assert.equal(await q.textContent('#water-talk .we-line'), '打勾的是紅蘿蔔、牛奶，還差馬鈴薯、番茄、雞蛋！', '照實際採買進度');
+    await talkDone();
+    await buy('potato', 3); await q.click('#market [data-ck=potato]');
+    await buy('tomato', 2); await q.click('#market [data-ck=tomato]');
+    await buy('egg', 4); await q.click('#market [data-ck=egg]');
+    await q.waitForFunction(() => /清單上的都打勾了/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+    await talkDone();
+    for (const id of ['carrot', 'potato', 'tomato', 'egg', 'milk']) await q.click(`#market [data-ck=${id}]`);
+    assert.match(await tip(), /蘋果.*清單上沒有/, '結帳前檢查：多拿的要放回');
+    assert.ok(await q.$('#market [data-back=apple].x'), '多拿的標出來');
+    await q.click('#market [data-back=apple]');
+    await talkUntil('#market .mk-boardwrap');
+    assert.match(await q.getAttribute('#market .mk-board', 'aria-label'), /萊莫的小板板（二）：製作提醒清單。記錄已經完成的進度。最後再檢查一次。/);
+    await q.click('#market [data-a=ok]');
+    await q.waitForSelector('#market-menu:not([hidden])');
+    await q.click('#market-menu [data-part=exit]');
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
+    // 主線：第 65 格走到就停；中途離開存進度，下次接著做；完成 ⭐3＋小板板（二）
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小單' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {} };
+      for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 62); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, done: !!p.story.market65, list: p.earth.list, b2: p.bag.lemoBoard2 || 0, stars: s.getStarBalance(cid) }; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal((await st()).list, null, '舊存檔補上清單進度');
+    await q.evaluate(() => { const seq = [5.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#market [data-a=exit]', { timeout: 15000 });
+    assert.equal((await st()).pos, 65, '走到就停');
+    await talkUntil('#market .mk-make');
+    await writeList(); await q.click('#market [data-a=done]');
+    await talkDone();
+    await buy('egg', 2);
+    await q.click('#market [data-a=exit]');
+    await q.waitForFunction(() => !document.getElementById('market'));
+    let s1 = await st();
+    assert.deepEqual([s1.done, s1.list.phase, s1.list.list.length, s1.list.basket], [false, 'shop', 5, { egg: 2 }], '中途離開不算完成、進度存起來');
+    await q.click('.dice-btn.d6');   // 停在還沒完成的關卡：點骰子先開任務
+    await q.waitForSelector('#market [data-a=exit]', { timeout: 15000 });
+    await q.waitForFunction(() => /購物清單還在/.test(document.querySelector('#water-talk .we-line')?.textContent || ''), null, { timeout: 5000 });
+    await talkDone();
+    assert.match(await q.textContent('#market .mk-rows'), /2／4/, '接著做：購物籃還在');
+    await buy('egg', 2); await q.click('#market [data-ck=egg]');
+    await buy('milk', 1); await q.click('#market [data-ck=milk]');
+    await talkDone();
+    for (const [id, n] of [['carrot', 2], ['potato', 3], ['tomato', 2]]) { await buy(id, n); await q.click(`#market [data-ck=${id}]`); }
+    await talkDone();
+    const s2 = await st();
+    for (const id of ['carrot', 'potato', 'tomato', 'egg', 'milk']) await q.click(`#market [data-ck=${id}]`);
+    await talkUntil('#market .mk-boardwrap');
+    await q.click('#market [data-a=ok]');
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.market65, kid, { timeout: 10000 });
+    const s3 = await st();
+    assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.list, s3.b2], [65, 3, null, 1], '⭐3、清掉進度、小板板（二）');
+    await q.waitForSelector('[data-kind=lemoBoard2]');
+    await q.click('[data-kind=lemoBoard2]');
+    await q.waitForFunction(() => /最後再檢查一次/.test(document.body.innerText));
+    await c.close();
+    console.log('✔ 土島第 3 批：第 65 格萊莫的購物清單（試玩＋主線）：選錯回到選項、自己做清單（比對只提示）、數量對才能勾、數量改了勾勾取消、分心事件照實際進度、結帳前檢查多拿的要放回、小板板（二）；主線中途離開存進度、接著做、⭐3、背包看得到');
+  }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });

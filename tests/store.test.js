@@ -4208,7 +4208,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', eb);
   try {
     const p = store.getPlayer(a.id);
-    assert.deepEqual(p.earth, { seen: {}, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄）');
+    assert.deepEqual(p.earth, { seen: {}, list: null, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄）');
     p.island = 'fire'; G.storiesOf('fire').forEach(k => { p.story[k] = '2026-11-01'; }); store.setPlayerTile(a.id, 100); p.bag.d6 = 5; p.bag.shield = 0;
     push(face(4));
     let r = store.rollDice(a.id, 'd6');
@@ -4246,7 +4246,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
     store.answerStoryReset(a.id, false);
     p.storyAsk = 'earth';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {} });
+    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {}, list: null });
     assert.ok(!p.story.earthBase);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
@@ -4269,7 +4269,7 @@ test('土島第 1 批（2026-12-07，預覽）：飛行學院第 20、30、40 �
     assert.throws(() => store.finishEarthStory(a.id, 'flight2'), /現在不在這一關/);
     assert.throws(() => store.finishEarthStory(a.id, 'earthBase'), /沒有這個土島任務/);
     let s0 = store.getStarBalance(a.id);
-    assert.deepEqual(store.finishEarthStory(a.id, 'flight1'), { first: true, pass: false, diary: false });
+    assert.deepEqual(store.finishEarthStory(a.id, 'flight1'), { first: true, pass: false, diary: false, board2: false });
     assert.equal(store.getStarBalance(a.id) - s0, 3, '訓練一 ⭐3');
     // 訓練二、三、萊莫
     for (const [n, id] of [[30, 'flight2'], [40, 'flight3'], [45, 'lemoMeet']]) {
@@ -4309,14 +4309,14 @@ test('土島第 2 批（2026-12-08，預覽）：第 50、55 格萊莫的超市�
     assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「萊莫的超市：找東西大作戰」/);
     assert.throws(() => store.finishEarthStory(a.id, 'market55'), /現在不在這一關/);
     let s0 = store.getStarBalance(a.id);
-    assert.deepEqual(store.finishEarthStory(a.id, 'market50', { find: { sec: 42.4, opens: 5 } }), { first: true, pass: false, diary: false });
+    assert.deepEqual(store.finishEarthStory(a.id, 'market50', { find: { sec: 42.4, opens: 5 } }), { first: true, pass: false, diary: false, board2: false });
     assert.equal(store.getStarBalance(a.id) - s0, 3, '第 50 格 ⭐3');
     assert.deepEqual(p.earth.market.find1, { sec: 42, opens: 5 }, '存第 50 格找東西紀錄');
     assert.ok(!p.bag.lemoDiary, '第 50 格還沒有日記');
     push(face(6)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 55, '第 55 格走到就停');
     s0 = store.getStarBalance(a.id);
-    assert.deepEqual(store.finishEarthStory(a.id, 'market55', { find: { sec: 12, opens: 3 } }), { first: true, pass: false, diary: true });
+    assert.deepEqual(store.finishEarthStory(a.id, 'market55', { find: { sec: 12, opens: 3 } }), { first: true, pass: false, diary: true, board2: false });
     assert.equal(store.getStarBalance(a.id) - s0, 3, '第 55 格 ⭐3');
     assert.deepEqual(p.earth.market, { find1: { sec: 42, opens: 5 }, find2: { sec: 12, opens: 3 } });
     assert.equal(p.bag.lemoDiary, 1, '小板板放進背包');
@@ -4328,5 +4328,79 @@ test('土島第 2 批（2026-12-08，預覽）：第 50、55 格萊莫的超市�
     assert.deepEqual(p.earth.market, {});
     assert.equal(p.bag.lemoDiary, 1, '重置不收回日記');
     if (!p.story.market55) { store.setPlayerTile(a.id, 55); assert.equal(store.finishEarthStory(a.id, 'market55').diary, false, '已經有日記就不再給'); }
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});
+
+test('土島第 3 批（2026-12-08）：第 65 格購物清單的狀態——拿、放回、數量改了自動取消勾勾、只有數量剛好才能勾、做清單比對、存檔清乾淨', () => {
+  const S = G.SHOP_LIST;
+  assert.deepEqual(S.ORDER.map(o => [o.id, o.need]), [['carrot', 2], ['potato', 3], ['tomato', 2], ['egg', 4], ['milk', 1]], '小莉要的 5 樣（原稿十一）');
+  assert.equal(S.CHOICES.length, 8, '從 8 樣食材裡挑');
+  S.ORDER.forEach(o => assert.ok(S.CHOICES.includes(o.id)));
+  // 做清單：比對少寫、不用買、數量不對
+  let c = S.compare([{ id: 'carrot', need: 2 }, { id: 'apple', need: 1 }, { id: 'egg', need: 3 }]);
+  assert.deepEqual([c.missing, c.wrong, c.qty, c.ok], [['potato', 'tomato', 'milk'], ['apple'], ['egg'], false]);
+  assert.equal(S.compare(S.ORDER.map(o => ({ ...o }))).ok, true);
+  // 採買
+  const st = S.create(); st.list = S.ORDER.map(o => ({ ...o }));
+  assert.deepEqual(S.check(st, 'milk'), { ok: false, why: 'less' }, '還沒拿不能勾');
+  S.take(st, 'milk');
+  assert.deepEqual(S.check(st, 'milk'), { ok: true, why: '' });
+  assert.deepEqual(S.take(st, 'milk'), { ok: true, unchecked: true }, '多拿一個：勾勾自動取消');
+  assert.equal(st.checked.milk, undefined);
+  assert.deepEqual(S.check(st, 'milk'), { ok: false, why: 'more' }, '拿太多不能勾');
+  assert.deepEqual(S.put(st, 'milk'), { ok: true, unchecked: false }, '放回一個');
+  S.check(st, 'milk');
+  assert.deepEqual(S.put(st, 'milk'), { ok: true, unchecked: true }, '放回：勾勾也取消');
+  assert.equal(st.basket.milk, undefined, '放回到 0 個就從購物籃拿掉');
+  assert.deepEqual(S.put(st, 'milk'), { ok: false, unchecked: false }, '購物籃沒有就不能放回');
+  assert.deepEqual(S.check(st, 'apple'), { ok: false, why: 'not-list' });
+  S.take(st, 'apple');
+  for (let i = 0; i < 2; i++) S.take(st, 'carrot');
+  S.check(st, 'carrot');
+  let g = S.progress(st);
+  assert.deepEqual([g.done, g.left, g.extra, g.all], [['carrot'], ['potato', 'tomato', 'egg', 'milk'], ['apple'], false], '進度照實際採買');
+  S.ORDER.forEach(o => { while ((st.basket[o.id] || 0) < o.need) S.take(st, o.id); S.check(st, o.id); });
+  assert.equal(S.progress(st).all, false, '多拿了蘋果還不算完成');
+  S.put(st, 'apple');
+  assert.equal(S.progress(st).all, true);
+  for (let i = 0; i < 12; i++) S.take(st, 'tomato');
+  assert.equal(st.basket.tomato, S.MAX, '一樣最多 9 個');
+  // 存檔清乾淨：壞掉的欄位丟掉、數量不對的勾勾拿掉、清單不對就回到做清單
+  assert.equal(S.clean(null), null);
+  assert.equal(S.clean({ list: 'x' }), null);
+  const v = S.clean({ phase: 'shop', list: S.ORDER.map(o => ({ ...o })).concat([{ id: 'zzz', need: 2 }]), basket: { carrot: 2, egg: 1, zzz: 3, milk: -1 }, checked: { carrot: true, egg: true }, distracted: 1 });
+  assert.deepEqual([v.phase, v.list.length, v.basket, v.checked, v.distracted], ['shop', 5, { carrot: 2, egg: 1 }, { carrot: true }, true]);
+  assert.equal(S.clean({ phase: 'check', list: [{ id: 'carrot', need: 2 }] }).phase, 'make', '清單不完整：回到做清單');
+});
+
+test('土島第 3 批（2026-12-08，預覽）：第 65 格萊莫的購物清單走到就停；進度可以存（中途離開接著做）；完成 ⭐3、清掉進度、給萊莫的小板板（二）（只給一次）', () => {
+  assert.deepEqual([G.STORIES.market65.island, G.STORIES.market65.tile, G.STORIES.market65.gate], ['earth', 65, true]);
+  const { store, a, push } = p3Store();
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
+  try {
+    const p = store.getPlayer(a.id);
+    delete p.earth.list;
+    assert.equal(store.getPlayer(a.id).earth.list, null, '舊存檔補上清單進度 null');
+    p.island = 'earth'; p.bag.d6 = 20; p.bag.shield = 0;
+    ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55'].forEach((k) => { p.story[k] = '2026-11-01'; });
+    store.setPlayerTile(a.id, 61);
+    assert.equal(store.setEarthList(a.id, { list: [] }), false, '不在第 65 格不能存');
+    push(face(6)); store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 65, '第 65 格走到就停');
+    assert.equal(store.waterTaskHere(a.id), 'market65');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「萊莫的購物清單」/);
+    assert.equal(store.setEarthList(a.id, { phase: 'shop', list: G.SHOP_LIST.ORDER, basket: { egg: 2 }, checked: {} }), true);
+    assert.deepEqual(store.getPlayer(a.id).earth.list.basket, { egg: 2 }, '存了清單進度');
+    const s0 = store.getStarBalance(a.id);
+    assert.deepEqual(store.finishEarthStory(a.id, 'market65'), { first: true, pass: false, diary: false, board2: true });
+    assert.equal(store.getStarBalance(a.id) - s0, 3, '⭐3');
+    assert.equal(p.earth.list, null, '完成後清掉進度');
+    assert.equal(p.bag.lemoBoard2, 1, '小板板（二）放進背包');
+    push(face(1)); store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 66, '完成後可以往前');
+    store.answerStoryReset(a.id, false); p.storyAsk = 'earth';
+    assert.equal(store.answerStoryReset(a.id, true), true);
+    assert.equal(p.bag.lemoBoard2, 1, '重置不收回');
+    if (!p.story.market65) { store.setPlayerTile(a.id, 65); assert.equal(store.finishEarthStory(a.id, 'market65').board2, false, '已經有就不再給'); }
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });

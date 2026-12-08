@@ -35,7 +35,7 @@
       if (!lemoLoaded && player.pos >= 30) { lemoLoaded = true; A.preloadImages(['box', 'wave', 'surprised', 'list', 'confused', 'awkward'].map(LEMO_IMG), 20000); }   // 第 45 格萊莫（不放 SHELL）
       if (!preloaded && player.pos <= 15) { preloaded = true; A.preloadImages(LAND.concat(BASE_ART), 20000); }
       if (!academyLoaded && player.pos >= 5 && player.pos <= 22 && A.ACADEMY && A.ACADEMY.assets) { academyLoaded = true; A.preloadImages(A.ACADEMY.assets(), 20000); }   // 2026-12-08 第 20 格訓練一正式圖（不放 SHELL）
-      if (!marketLoaded && player.pos >= 40 && player.pos <= 60 && A.MARKET) { marketLoaded = true; A.preloadImages(A.MARKET.assets(), 20000); }   // 2026-12-08 第 50、55 格超市（不放 SHELL）
+      if (!marketLoaded && player.pos >= 40 && player.pos <= 66 && A.MARKET) { marketLoaded = true; A.preloadImages(A.MARKET.assets(), 20000); }   // 2026-12-08 第 50、55 格超市（不放 SHELL）
       if (!caravanLoaded) { caravanLoaded = true; A.preloadImages(['images/earth/caravan.webp'], 20000); }   // 2026-12-07 機會卡駱駝商隊（不放 SHELL）
     }
     /** 火島 → 土島前先下載降落過場（火島第 94 格以後、土島開放時呼叫） */
@@ -118,6 +118,7 @@
       if (id === 'lemoMeet') return lemoMeet(child);
       if (/^flight[123]$/.test(id)) return academy(child, id);
       if (id === 'market50' || id === 'market55') return market(child, id);
+      if (id === 'market65') return shopList(child);
     }
 
     /** 完成一關：⭐3、學員證、成就（中途離開不算，下次走到或點 NPC 再來） */
@@ -126,6 +127,7 @@
       if (r.first) toast('⭐ 完成任務「' + GAME.STORIES[id].name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
       if (r.pass) setTimeout(function () { toast('🪪 飛行學員證放進背包了！', 'pos'); }, 1600);
       if (r.diary) setTimeout(function () { toast('📋 萊莫的小板板放進背包了！', 'pos'); }, 1600);
+      if (r.board2) setTimeout(function () { toast('📋 萊莫的小板板（二）放進背包了！', 'pos'); }, 1600);
       render();
       if (A.announceAchievements) A.announceAchievements(child.id);
       return r;
@@ -150,6 +152,16 @@
       var r = await A.MARKET.play(child, { part: id === 'market50' ? '50' : '55', findLog: id === 'market55' ? (m.find1 || null) : null, exit: true });
       if (!r || !r.done) { toast('下次走到這裡（或點萊莫）可以再試一次！'); return; }
       earthDone(child, id, { find: id === 'market50' ? r.findLog : r.findLog2 });
+    }
+    /**
+     * 第 65 格：萊莫的購物清單（2026-12-08 第 3 批，玩法在 js/market.js part '65'，和 #market-test 同一套）。
+     * 走到就停；做清單、採買的進度每一步都存（earth.list），中途離開下次接著做；完成 ⭐3＋萊莫的小板板（二）。
+     */
+    async function shopList(child) {
+      if (store.waterTaskHere(child.id) !== 'market65' || !A.MARKET) return;
+      var r = await A.MARKET.play(child, { part: '65', list: store.getPlayer(child.id).earth.list, onSave: function (st) { store.setEarthList(child.id, st); }, exit: true });
+      if (!r || !r.done) { toast('清單和購物籃都幫你記下來了，下次走到這裡（或點萊莫）接著做！'); return; }
+      earthDone(child, 'market65');
     }
     /** 第 45 格：學院外遇見萊莫（原稿八（一）；家長 12-07：走到就停）。一定要保留尼尼用學院教的方法提醒萊莫。 */
     async function lemoMeet(child) {

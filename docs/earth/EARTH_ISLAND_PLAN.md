@@ -136,7 +136,7 @@ bag.flightPass（🪪 學員證）、bag.lemoDiary（📔 日記，記已寫的�
 | **第 0 批：骨架** | 4 張地圖、格子資料、場景切換、沙塵暴危險格、土島卡片文字、火島 → 土島降落過場（先用暫代圖）、預覽開關 | Codex 地圖（需求已寫好：`docs/earth/CODEX_EARTH_MAP_BRIEF.md`，2026-12-06） | `board-earth.js`、`game.js`、`app.js`、`store.js`、`tools/gen_board_earth.py` |
 | **第 1 批：第一、二章** | 第 0 格降落＋前進基地、第 12 格火星生物、S1 沿路短句 | 碎片設定（家長提供）、尼尼角色設定圖、基地玩法定稿 | `earth.js` |
 | **第 2 批：超市原型＋第四章** | `#market-test` 試玩（不寫存檔）→ 家長試玩 → 接進第 45、50、55 格 | 16 種商品圖、超市背景 | `market.js`、`earth.js` |
-| **第 3 批：第五章** | 第 65 格購物清單（共用 `market.js`） | 第 2 批驗收通過 | `market.js`、`earth.js` |
+| **第 3 批：第五章** ✅ 2026-12-08（版本 398） | 第 65 格購物清單（共用 `market.js`；清單規則在 `game.js` 的 `SHOP_LIST`；完成給「萊莫的小板板（二）」） | 第 2 批驗收通過 | `market.js`、`earth.js` |
 | **第 4 批：料理原型＋第六章** | `#kitchen-test` 蔬菜湯試玩 → 接進第 78 格 | 小莉角色設定圖、廚房和食材圖 | `kitchen.js`、`earth.js` |
 | **第 5 批：餐廳簡易版＋第七章** | 第 95 格開幕準備＋試營運、第 100 格結局、通關後營業；小遊戲格的餐廳遊戲 | 第 4 批驗收通過 | `kitchen.js`、`earth.js` |
 | **第 5b 批：四島之旅** | 第 97 格四天：火島（沿用 `clawGame`）、水島（沿用燈籠魚照亮＋潛水艇夾子）、木島（新做爬樹洞：伸縮木棍搭平台，`#climb-test`）、金島（和小齒做珍珠奶茶 5 步，共用 `kitchen.js`）；金島搭專機回土島 | 小齒媽媽角色圖；第 4 批料理模組 | `earth.js`、`climb.js`、`kitchen.js`（呼叫 `fire.js`、`water.js` 的共用玩法） |

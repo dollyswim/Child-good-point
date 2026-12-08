@@ -425,6 +425,7 @@
     if (!p.fire.seen || typeof p.fire.seen !== 'object') p.fire.seen = {};
     if (!p.earth || typeof p.earth !== 'object') p.earth = {};   // 土島故事進度（2026-12-06）：intro（降落過場＋開場看過）、base（基地蓋好，接著第二章）、seen（沿路短句）
     if (!p.earth.seen || typeof p.earth.seen !== 'object') p.earth.seen = {};
+    if (p.earth.list !== null) p.earth.list = SHOPLIST.clean(p.earth.list);   // 2026-12-08 第 65 格購物清單進度（中途離開可以接著做；沒有＝null）
     if (!p.earth.market || typeof p.earth.market !== 'object') p.earth.market = {};   // 2026-12-08 萊莫的超市找東西紀錄：find1（第 50 格整理前）、find2（第 55 格整理後），各是 {sec, opens}
     if (!p.belugaFeed || typeof p.belugaFeed !== 'object') p.belugaFeed = { stock: 0, count: 0 };   // 2026-12-02 餵小白鯨（魚桶存魚）
     if (!p.water || typeof p.water !== 'object') p.water = {};   // 水島故事進度：seen（沿路對話）、bucket（魚桶）、bottle（牛奶瓶）、welcomed、bossStage、folkMet（看過結尾昏倒的火島居民；重置任務會清掉）
@@ -1787,8 +1788,72 @@
     lemoMeet: { island: 'earth', tile: 45, name: '學院外遇見萊莫', gate: true },
     // 2026-12-08 土島第 2 批：萊莫的超市（js/market.js，和 #market-test 同一套）。第 50 格找東西＋分類＋標籤、第 55 格貨箱上架＋放錯了＋再找一次（完成拿「萊莫的小板板」（12-08 由成長日記改名，欄位仍是 lemoDiary））
     market50: { island: 'earth', tile: 50, name: '萊莫的超市：找東西大作戰', gate: true },
-    market55: { island: 'earth', tile: 55, name: '萊莫的超市：每樣東西都有家', gate: true }
+    market55: { island: 'earth', tile: 55, name: '萊莫的超市：每樣東西都有家', gate: true },
+    // 2026-12-08 土島第 3 批：第 65 格萊莫的購物清單（js/market.js part '65'；做清單 → 照清單採買 → 分心事件 → 結帳前檢查；完成拿「萊莫的小板板（二）」）
+    market65: { island: 'earth', tile: 65, name: '萊莫的購物清單', gate: true }
   };
+  /**
+   * 第 65 格購物清單（2026-12-08 第 3 批，原稿十一）：小莉要的 5 樣食材和數量（第一版暫定任務資料），做清單時從 8 樣食材裡挑。
+   * 清單狀態 st＝{ list: [{id, need}], basket: {id: 個數}, checked: {id: true} }；下面的函式都只改 st、回傳結果，給 market.js 和單元測試共用。
+   */
+  var SHOP_ORDER = [{ id: 'carrot', need: 2 }, { id: 'potato', need: 3 }, { id: 'tomato', need: 2 }, { id: 'egg', need: 4 }, { id: 'milk', need: 1 }];
+  var SHOP_CHOICES = ['carrot', 'chicken', 'potato', 'broccoli', 'tomato', 'egg', 'apple', 'milk'];
+  var SHOP_MAX = 9;   // 一樣最多拿 9 個（＋／－ 和購物籃都一樣）
+  function shopNew() { return { list: [], basket: {}, checked: {} }; }
+  function shopRow(st, id) { return st.list.filter(function (r) { return r.id === id; })[0] || null; }
+  /** 拿一個放進購物籃：數量改變，原本打的勾自動取消（unchecked＝true 要提示「再確認一次」） */
+  function shopTake(st, id) {
+    var n = st.basket[id] || 0; if (n >= SHOP_MAX) return { ok: false, unchecked: false };
+    st.basket[id] = n + 1;
+    var u = !!st.checked[id]; delete st.checked[id];
+    return { ok: true, unchecked: u };
+  }
+  /** 從購物籃放回一個（放回原位） */
+  function shopPut(st, id) {
+    var n = st.basket[id] || 0; if (n <= 0) return { ok: false, unchecked: false };
+    if (n === 1) delete st.basket[id]; else st.basket[id] = n - 1;
+    var u = !!st.checked[id]; delete st.checked[id];
+    return { ok: true, unchecked: u };
+  }
+  /** 打勾：清單上的東西、數量剛好才能勾 @returns {{ok, why: 'not-list'|'less'|'more'|''}} */
+  function shopCheck(st, id) {
+    var r = shopRow(st, id), n = st.basket[id] || 0;
+    if (!r) return { ok: false, why: 'not-list' };
+    if (n < r.need) return { ok: false, why: 'less' };
+    if (n > r.need) return { ok: false, why: 'more' };
+    st.checked[id] = true; return { ok: true, why: '' };
+  }
+  /** 採買進度：done＝打勾的、left＝還沒勾的（照清單順序）、extra＝購物籃裡清單沒有的 */
+  function shopProgress(st) {
+    var done = [], left = [];
+    st.list.forEach(function (r) { (st.checked[r.id] ? done : left).push(r.id); });
+    var extra = Object.keys(st.basket).filter(function (id) { return !shopRow(st, id); });
+    return { done: done, left: left, extra: extra, all: st.list.length > 0 && !left.length && !extra.length };
+  }
+  /** 做好的清單和小莉說的比一比：missing 少寫的、wrong 不用買的、qty 數量不對的（都是商品代號） */
+  function shopCompare(list, order) {
+    order = order || SHOP_ORDER;
+    var want = {}; order.forEach(function (o) { want[o.id] = o.need; });
+    var has = {}; list.forEach(function (r) { has[r.id] = r.need; });
+    return {
+      missing: order.filter(function (o) { return !(o.id in has); }).map(function (o) { return o.id; }),
+      wrong: list.filter(function (r) { return !(r.id in want); }).map(function (r) { return r.id; }),
+      qty: list.filter(function (r) { return (r.id in want) && want[r.id] !== r.need; }).map(function (r) { return r.id; }),
+      ok: list.length === order.length && list.every(function (r) { return want[r.id] === r.need; })
+    };
+  }
+  /** 存檔裡的清單進度清乾淨（壞掉的就當作沒有） */
+  function shopClean(v) {
+    if (!v || typeof v !== 'object' || !Array.isArray(v.list)) return null;
+    var ok = {}; SHOP_CHOICES.forEach(function (id) { ok[id] = true; });
+    var st = { phase: ['make', 'shop', 'check'].indexOf(v.phase) >= 0 ? v.phase : 'make', list: [], basket: {}, checked: {}, distracted: !!v.distracted };
+    v.list.forEach(function (r) { if (r && ok[r.id] && !shopRow(st, r.id)) st.list.push({ id: r.id, need: Math.max(1, Math.min(SHOP_MAX, Math.round(r.need) || 1)) }); });
+    Object.keys(v.basket || {}).forEach(function (id) { var n = Math.round(v.basket[id]); if (ok[id] && n > 0) st.basket[id] = Math.min(SHOP_MAX, n); });
+    Object.keys(v.checked || {}).forEach(function (id) { var r = shopRow(st, id); if (v.checked[id] && r && st.basket[id] === r.need) st.checked[id] = true; });
+    if (st.phase !== 'make' && !shopCompare(st.list).ok) st.phase = 'make';
+    return st;
+  }
+  var SHOPLIST = { ORDER: SHOP_ORDER, CHOICES: SHOP_CHOICES, MAX: SHOP_MAX, create: shopNew, row: shopRow, take: shopTake, put: shopPut, check: shopCheck, progress: shopProgress, compare: shopCompare, clean: shopClean };
   /** 某座島的劇情代號（依 STORIES 的順序） */
   function storiesOf(island) { return Object.keys(STORIES).filter(function (k) { return STORIES[k].island === island; }); }
   /** @returns {boolean} 這次是第一次完成（有給獎勵） */
@@ -1828,7 +1893,7 @@
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
       if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
       if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;
-      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {} };   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null };   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -2110,9 +2175,13 @@
    * @returns {{first: boolean, pass: boolean, diary: boolean}} first＝第一次完成（有給星）；pass＝這次拿到學員證；diary＝這次拿到日記
    */
   Store.prototype.finishEarthStory = function (childId, id, opt) {
-    if (['flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
+    if (['flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'market65'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
     if (this.waterTaskHere(childId) !== id) throw new Error('現在不在這一關');
-    var p = this.getPlayer(childId), pass = false, diary = false;
+    var p = this.getPlayer(childId), pass = false, diary = false, board2 = false;
+    if (id === 'market65') {
+      p.earth.list = null;   // 做完了：清單進度清掉
+      if (!(p.bag.lemoBoard2 > 0)) { p.bag.lemoBoard2 = 1; board2 = true; this._logItem(childId, 'grant', 'lemoBoard2', 1, '劇情', '第 65 格：萊莫的小板板（二）'); }
+    }
     if (id === 'flight3' && !(p.bag.flightPass > 0)) {
       p.bag.flightPass = 1; pass = true;
       this._logItem(childId, 'grant', 'flightPass', 1, '劇情', '第 40 格：土島飛行學院的飛行學員證');
@@ -2126,7 +2195,14 @@
       p.bag.lemoDiary = 1; diary = true;
       this._logItem(childId, 'grant', 'lemoDiary', 1, '劇情', '第 55 格：萊莫的小板板');
     }
-    return { first: this.completeStory(childId, id), pass: pass, diary: diary };
+    return { first: this.completeStory(childId, id), pass: pass, diary: diary, board2: board2 };
+  };
+  /** 第 65 格：存購物清單進度（中途離開，下次接著做）；只在停在第 65 格時存 */
+  Store.prototype.setEarthList = function (childId, st) {
+    if (this.waterTaskHere(childId) !== 'market65') return false;
+    this.getPlayer(childId).earth.list = st ? SHOPLIST.clean(st) : null;
+    this.save();
+    return true;
   };
   /** 火島沿路短句看過了：同一輪不再播（重置任務後會再播） */
   Store.prototype.markFireNote = function (childId, id) {
@@ -2323,7 +2399,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -110,9 +110,21 @@
 
     // 萊莫的小板板（2026-12-08 家長提供正式圖 lemo_board：左邊手繪小圖、右邊空白，3 句話由程式寫在右邊）
     var BOARD = ['發現自己分心時，<br>想想原本要做的事。', '東西都有<br>自己的家。', '使用圖案和<br>文字標籤。'], BOARD_Y = [33, 57, 80];   // <br> 讓斷行在詞中間不會怪怪的
-    function boardHtml() {
-      return '<div class="mk-board" role="img" aria-label="萊莫的小板板：' + BOARD.join('').replace(/<br>/g, '') + '"><img src="' + h(M + 'lemo_board.webp') + '" alt="" draggable="false">' +
-        BOARD.map(function (t, i) { return '<span style="top:' + BOARD_Y[i] + '%">' + t + '</span>'; }).join('') + '</div>';
+    // 2026-12-08 第 3 批：第 65 格給第二塊小板板（家長選：沿用同一張圖，寫原稿日記第 4～6 頁）
+    var BOARD2 = ['製作<br>提醒清單。', '記錄已經<br>完成的進度。', '最後再<br>檢查一次。'];
+    function boardHtml(n) {
+      var lines = n === 2 ? BOARD2 : BOARD, name = n === 2 ? '萊莫的小板板（二）' : '萊莫的小板板';
+      return '<div class="mk-board" role="img" aria-label="' + name + '：' + lines.join('').replace(/<br>/g, '') + '"><img src="' + h(M + 'lemo_board.webp') + '" alt="" draggable="false">' +
+        lines.map(function (t, i) { return '<span style="top:' + BOARD_Y[i] + '%">' + t + '</span>'; }).join('') + '</div>';
+    }
+    /** 第 65 格購物清單：小莉、量詞、清單規則（規則在 game.js 的 SHOP_LIST，和單元測試同一套） */
+    var SL = A.SHOP_LIST;
+    var XIAOLI = { who: '小莉（電話）', img: 'images/earth/npc/xiaoli_talk.webp' };
+    var UNIT = { carrot: '根', potato: '顆', tomato: '顆', egg: '顆', milk: '盒', chicken: '盒', broccoli: '顆', apple: '顆' };
+    var NUM = ['零', '一', '兩', '三', '四', '五', '六', '七', '八', '九'];
+    function orderText() {
+      var o = SL.ORDER.map(function (r) { return NUM[r.need] + UNIT[r.id] + itemOf(r.id).name; });
+      return '我需要' + o.slice(0, -1).join('、') + '，還有' + o[o.length - 1] + '。';
     }
     var CSS = [
       '#market{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#5a3424;color:#4a2d1c;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}',
@@ -238,6 +250,38 @@
       '@keyframes mkBlink{from{filter:brightness(1)}to{filter:brightness(1.35) drop-shadow(0 0 6px #ffd23f)}}',
       '@keyframes mkZoom{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}',
       '@keyframes mkWant{from{box-shadow:0 0 0 2px #ffd23f88}to{box-shadow:0 0 0 5px #ffd23f,0 0 16px 6px #ffe46baa}}',
+      // 2026-12-08 第 3 批：第 65 格做清單（蓋在場景上的清單紙）、採買時下方的清單＋購物籃
+      '#market .mk-make{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;gap:6px;padding:8px;background:#f3dfc0f2;animation:mkZoom .25s ease-out;overflow:auto}',
+      '#market .mk-make>p{margin:0;font-size:15px}',
+      '#market .mk-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}',
+      '#market .mk-picks button{position:relative;border:none;border-radius:12px;background:#fffaf0;font:inherit;font-size:12px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;color:#4a2d1c;box-shadow:0 2px 0 #c9a77a}',
+      '#market .mk-picks button img{width:44px;height:44px;object-fit:contain}',
+      '#market .mk-picks button.on{background:#e5f6d8;box-shadow:0 0 0 3px #6fb24a}',
+      '#market .mk-picks button.on::after{content:"✔";position:absolute;top:0;right:5px;color:#2e9d3a;font-size:18px}',
+      '#market .mk-paper{flex:1;margin:0;padding:6px 10px;border-radius:12px;background:#fffdf6 repeating-linear-gradient(#0000 0 33px,#e3d3bb 33px 34px);box-shadow:0 2px 6px #0003;min-height:120px}',
+      '#market .mk-paper h3{margin:0 0 2px;font-size:16px}',
+      '#market .mk-paper .row{display:flex;align-items:center;gap:6px;height:34px;font-size:16px}',
+      '#market .mk-paper .row img{width:30px;height:30px;object-fit:contain}',
+      '#market .mk-paper .row b{flex:1}',
+      '#market .mk-paper .row button{width:34px;height:30px;border:none;border-radius:10px;background:#f0dcc0;font:inherit;font-size:18px;line-height:1;color:#4a2d1c}',
+      '#market .mk-paper .row .n{min-width:44px;text-align:center}',
+      '#market .mk-paper .row button[data-mk=del]{background:none;font-size:15px;color:#9a3a22}',
+      '#market .mk-paper .empty{margin:6px 0;color:#9a7a5a;font-size:14px}',
+      '#market .mk-acts{display:flex;gap:8px;margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}#market .mk-acts .btn{flex:1;min-height:0;padding:10px 6px}',
+      '#market .mk-shop{margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;gap:5px}',
+      '#market .mk-rows{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:5px;border-radius:14px;background:#fffdf6}',
+      '#market .mk-rows .r{position:relative;display:flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.15;padding:2px 0;border-radius:10px}',
+      '#market .mk-rows .r img{width:34px;height:34px;object-fit:contain}',
+      '#market .mk-rows .r .c{font-size:14px}#market .mk-rows .r .c.ok{color:#2e7d32}',
+      '#market .mk-rows .r button{margin-top:2px;min-width:48px;height:28px;border:2px solid #b98d5e;border-radius:8px;background:#fff;font:inherit;font-size:16px;line-height:1;color:#4a2d1c;padding:0 4px}',
+      '#market .mk-rows .r.done button{background:#e5f6d8;border-color:#5aa53a;color:#2e7d32}',
+      '#market .mk-rows .r.seen{background:#fff3c4}',
+      '#market .mk-bk{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:46px;padding:4px 6px;border-radius:14px;background:#8a5a3a}',
+      '#market .mk-bk>img{width:36px;height:36px;flex:none}',
+      '#market .mk-bk>span{color:#fff3df;font-size:13px}',
+      '#market .mk-bk button{flex:none;display:flex;align-items:center;gap:1px;height:36px;border:none;border-radius:10px;background:#fff8ec;font:inherit;font-size:13px;padding:0 5px;color:#4a2d1c}',
+      '#market .mk-bk button img{width:24px;height:24px;object-fit:contain}',
+      '#market .mk-bk button.x{box-shadow:0 0 0 3px #e8862f}#market .mk-bk button.pop{animation:mkPop .35s ease-out}#market .mk-bk button.look{box-shadow:0 0 0 3px #ffd23f}',
       '#market-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
       '#market-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;color:#4a2d1c}',
       '#market-menu h2{margin:0 0 4px}#market-menu p{margin:0 0 12px;font-size:14px}#market-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}'
@@ -246,7 +290,7 @@
 
     /**
      * 主程式：回傳 Promise<{done:true, findLog, findLog2}>（試玩不寫存檔；接地圖時由呼叫端發星、存 findLog）
-     * opt.part：'all'（第 50＋55 格）／'50'／'55'；opt.findLog：第 50 格的紀錄 {sec, opens}（第 55 格並排用）
+     * opt.part：'all'（第 50＋55 格）／'50'／'55'／'65'（購物清單；opt.list＝存檔裡的清單進度、opt.onSave(st)＝每次改變時存）；opt.findLog：第 50 格的紀錄 {sec, opens}（第 55 格並排用）
      * opt.test：試玩（結尾跳「試玩，不會存檔」）；opt.exit：右上角有「離開」（主線用，中途離開回傳 {done:false}，不算完成）
      */
     function play(child, opt) {
@@ -688,6 +732,225 @@
         });
       }
 
+      // ================= 2026-12-08 第 3 批：第 65 格萊莫的購物清單（原稿十一；分鏡 6-1） =================
+      // st＝清單狀態（game.js SHOP_LIST）＋ phase（make 做清單／shop 採買／check 結帳前檢查）＋ distracted（分心事件演過了）
+      var st = null;
+      function save65() { if (opt.onSave && st) opt.onSave(JSON.parse(JSON.stringify(st))); }
+      function setup65() {
+        clearItems();
+        ITEMS.forEach(function (it) { home(it.id); labelSlot(it.id); });
+        ZONES.forEach(function (z) { hang(z.id); });
+      }
+      function unit(id) { return UNIT[id] || '個'; }
+      function nm(ids) { return ids.map(function (id) { return itemOf(id).name; }).join('、'); }
+      /** 開場：小莉打電話 → 萊莫忘記 → 選怎麼辦（選錯不扣分，回到選項） */
+      function opening65() {
+        var CH = [
+          { label: '隨便猜一猜', val: 'guess' },
+          { label: '一直努力回想', val: 'think' },
+          { label: '再問一次小莉，寫成清單', val: 'ask' }
+        ];
+        var RE = { guess: L(lemo('awkward'), '猜錯的話，小莉的晚餐就不夠了……'), think: L(lemo('confused'), '嗯……嗯……越想越想不起來！') };
+        function ask() {
+          return talkSeq([L(NAR, '萊莫該怎麼辦呢？', { choices: CH })]).then(function (v) {
+            if (v === 'ask') return talkSeq([L(lemo('surprised'), '對！問清楚，再寫下來，就不怕忘記！')]);
+            return talkSeq([RE[v]]).then(ask);
+          });
+        }
+        return talkSeq([L(NAR, '（鈴鈴鈴！萊莫的電話響了，是小莉打來的）'), L(XIAOLI, '萊莫，可以幫我準備晚餐的食材嗎？' + orderText()),
+          L(lemo('wave'), '沒問題！交給我吧！'), L(NAR, '（萊莫掛掉電話，拿起購物籃）'), L(lemo('list'), '紅蘿蔔、馬鈴薯……還有……'),
+          L(lemo('confused'), '奇怪，雞蛋是要幾顆來著？'), L(lemo('awkward'), '糟糕！我又忘記了！')]).then(ask);
+      }
+      /** 階段二：自己做清單（從 8 樣食材挑、＋／－ 設數量；可以不限次數再問小莉；做好才比對，不直接給答案） */
+      function stageMake() {
+        return new Promise(function (resolve) {
+          var list = st.list;   // 接著做：清單留著
+          var w = document.createElement('div'); w.className = 'mk-make'; w.setAttribute('aria-label', '做購物清單');
+          stage.appendChild(w);
+          function row(id) { return list.filter(function (r) { return r.id === id; })[0]; }
+          function draw() {
+            w.innerHTML = '<p>點小莉要買的東西，寫進清單；再按 ＋／－ 改數量：</p><div class="mk-picks">' +
+              SL.CHOICES.map(function (id) { return '<button type="button" data-mk="pick" data-id="' + id + '" class="' + (row(id) ? 'on' : '') + '" aria-pressed="' + !!row(id) + '">' + pic(id) + itemOf(id).name + '</button>'; }).join('') +
+              '</div><div class="mk-paper"><h3>📝 萊莫的購物清單</h3>' +
+              (list.length ? list.map(function (r) {
+                return '<div class="row" data-row="' + r.id + '">' + pic(r.id) + '<b>' + itemOf(r.id).name + '</b>' +
+                  '<button type="button" data-mk="minus" data-id="' + r.id + '" aria-label="少一個">－</button><span class="n">' + r.need + ' ' + unit(r.id) + '</span>' +
+                  '<button type="button" data-mk="plus" data-id="' + r.id + '" aria-label="多一個">＋</button>' +
+                  '<button type="button" data-mk="del" data-id="' + r.id + '" aria-label="從清單拿掉">✕</button></div>';
+              }).join('') : '<p class="empty">還沒寫東西。點上面的食材，寫進清單！</p>') + '</div>';
+          }
+          draw();
+          bottom.innerHTML = '<div class="mk-acts"><button type="button" class="btn" data-a="again">📞 再問一次小莉</button><button type="button" class="btn primary" data-a="done">✅ 清單寫好了</button></div>';
+          tip('小莉要買什麼呢？忘記了就再問一次！');
+          w.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-mk]'); if (!b) return;
+            var id = b.getAttribute('data-id'), k = b.getAttribute('data-mk'), r = row(id);
+            if (k === 'pick') { if (r) { tip(itemOf(id).name + '已經寫在清單上了，要改數量就按 ＋／－。'); return; } list.push({ id: id, need: 1 }); tip('寫上「' + itemOf(id).name + '」了！要買幾' + unit(id) + '呢？'); }
+            if (k === 'plus' && r) r.need = Math.min(SL.MAX, r.need + 1);
+            if (k === 'minus' && r) r.need = Math.max(1, r.need - 1);
+            if (k === 'del' && r) { list.splice(list.indexOf(r), 1); tip('把「' + itemOf(id).name + '」從清單拿掉了。'); }
+            draw(); save65();
+          });
+          bottom.querySelector('[data-a=again]').addEventListener('click', function () {
+            talkSeq([L(XIAOLI, '好喔，我再說一次：' + orderText()), L(lemo('list'), '這次要好好寫下來！')]);
+          });
+          bottom.querySelector('[data-a=done]').addEventListener('click', function () {
+            var c = SL.compare(list);
+            if (c.ok) { w.remove(); bottom.innerHTML = ''; resolve(); return; }
+            if (!list.length) tip('清單還是空的喔！點上面的食材寫上去。', true);
+            else if (c.wrong.length) tip('「' + itemOf(c.wrong[0]).name + '」小莉有說要買嗎？再問一次小莉聽聽看！', true);
+            else if (c.qty.length) tip('「' + itemOf(c.qty[0]).name + '」的數量，跟小莉說的一樣嗎？', true);
+            else tip('小莉說的東西，好像還有沒寫到的喔！再問一次小莉聽聽看？', true);
+          });
+        });
+      }
+      /** 下方的清單（圖案、名稱、已經拿了幾個／要買幾個、勾勾）＋購物籃（點一下放回原位） */
+      function drawShop(seen, look) {
+        var pg = SL.progress(st), check = st.phase === 'check';
+        var rows = st.list.map(function (r) {
+          var n = st.basket[r.id] || 0, done = !!st.checked[r.id], ok = n === r.need;
+          var btn = check ? (seen[r.id] ? '👍' : '🔍') : (done ? '✔' : '☐');
+          return '<div class="r' + (done ? ' done' : '') + (check && seen[r.id] ? ' seen' : '') + '">' + pic(r.id) + itemOf(r.id).name +
+            '<span class="c' + (ok ? ' ok' : '') + '">' + n + '／' + r.need + ' ' + unit(r.id) + '</span>' +
+            '<button type="button" data-ck="' + r.id + '" aria-label="' + itemOf(r.id).name + (check ? '對一對' : '打勾') + '">' + btn + '</button></div>';
+        }).join('');
+        var bk = Object.keys(st.basket).map(function (id) {
+          return '<button type="button" data-back="' + id + '" class="' + (pg.extra.indexOf(id) >= 0 ? 'x' : '') + (look === id ? ' look' : '') + '" aria-label="把一個' + itemOf(id).name + '放回去">' + pic(id) + '×' + st.basket[id] + '</button>';
+        }).join('');
+        bottom.innerHTML = '<div class="mk-shop"><div class="mk-rows" aria-label="購物清單">' + rows + '</div>' +
+          '<div class="mk-bk" aria-label="購物籃"><img src="' + h(M + 'basket.webp') + '" alt="購物籃">' + (bk || '<span>購物籃還是空的</span>') + '</div></div>';
+      }
+      /** 階段三～五：照清單採買（中間發生一次分心事件）→ 結帳前檢查 */
+      function stageShop() {
+        return new Promise(function (resolve) {
+          var seen = {}, busy = false, look = null;
+          zoneEls().forEach(function (z) { z.classList.add('pickme'); });
+          function redraw() { drawShop(seen, look); }
+          function after(r, verb, id) {
+            var u = unit(id), n = st.basket[id] || 0;
+            if (r.unchecked) { delete seen[id]; tip('數量變了！' + itemOf(id).name + '的勾勾先拿掉，再確認一次。', true); }
+            else tip(verb + '1 ' + u + itemOf(id).name + '（購物籃裡有 ' + n + ' ' + u + '）');
+            if (st.phase === 'check' && r.unchecked) { st.phase = 'shop'; seen = {}; }
+            redraw(); save65();
+          }
+          function maybeDistract() {
+            if (st.distracted || SL.progress(st).done.length < 2) return Promise.resolve();
+            busy = true; closeCu();
+            st.distracted = true; save65();
+            return distraction().then(function () { busy = false; redraw(); tip('看清單：還沒打勾的，就是還要買的！'); });
+          }
+          function maybeCheckout() {
+            if (st.phase !== 'shop' || SL.progress(st).left.length) return Promise.resolve();
+            busy = true; closeCu();
+            return talkSeq([L(lemo('list'), '清單上的都打勾了！'), L(lemo('wave'), '去結帳之前，我們照著清單，最後再檢查一次購物籃吧！')]).then(function () {
+              st.phase = 'check'; seen = {}; busy = false; save65(); redraw();
+              tip('一樣一樣按 🔍，對一對購物籃裡的東西和數量。');
+            });
+          }
+          function finishCheck() {
+            var pg = SL.progress(st);
+            if (st.phase !== 'check' || st.list.some(function (r) { return !seen[r.id]; })) return;
+            if (pg.extra.length) { tip('購物籃裡還有「' + nm(pg.extra) + '」，清單上沒有喔！點它放回去。', true); return; }
+            busy = true; zoneEls().forEach(function (z) { z.classList.remove('pickme'); });
+            tip('全部對了！');
+            stage.removeEventListener('click', onStage); bottom.removeEventListener('click', onBottom);
+            setTimeout(function () { bottom.innerHTML = ''; resolve(); }, 800);
+          }
+          function onStage(e) {
+            if (busy) return;
+            var zi = e.target.closest('[data-zi]');
+            if (zi && cu) {
+              var id = zi.getAttribute('data-zi');
+              if (id === 'close') { closeCu(); if (!$('[data-a=tip]').classList.contains('warn')) tip('再點一個貨架，看看清單上的東西在哪裡。'); return; }   // 「勾勾先拿掉」這類提醒留著
+              var r = SL.take(st, id);
+              if (!r.ok) { tip(itemOf(id).name + '已經拿很多了，不能再拿囉！', true); return; }
+              look = id; after(r, '拿了', id); zi.classList.add('got'); setTimeout(function () { zi.classList.remove('got'); }, 400);
+              var b = bottom.querySelector('[data-back="' + id + '"]'); if (b) b.classList.add('pop');
+              return;
+            }
+            var z = e.target.closest('.mk-zone');
+            if (z && !cu) { openCu(z.getAttribute('data-zone'), 'shop', {}); tip('要拿什麼？點商品，就會放進購物籃。'); }
+          }
+          function onBottom(e) {
+            if (busy) return;
+            var b = e.target.closest('[data-back]');
+            if (b) {
+              var id = b.getAttribute('data-back'), r = SL.put(st, id);
+              if (r.ok) { look = null; after(r, '放回了', id); finishCheck(); }
+              return;
+            }
+            var c = e.target.closest('[data-ck]'); if (!c) return;
+            var cid = c.getAttribute('data-ck'), row = SL.row(st, cid), n = st.basket[cid] || 0;
+            if (st.phase === 'check') {
+              seen[cid] = true; look = cid; redraw();
+              tip(itemOf(cid).name + '：清單要 ' + row.need + ' ' + unit(cid) + '，購物籃有 ' + n + ' ' + unit(cid) + '，對了！');
+              finishCheck(); return;
+            }
+            if (st.checked[cid]) { tip(itemOf(cid).name + '已經打勾了！'); return; }
+            var k = SL.check(st, cid);
+            if (!k.ok) {
+              tip(k.why === 'less' ? itemOf(cid).name + '還不夠喔！清單上要 ' + row.need + ' ' + unit(cid) + '，購物籃裡有 ' + n + ' ' + unit(cid) + '。' :
+                itemOf(cid).name + '拿太多了！點購物籃裡的' + itemOf(cid).name + '，放回去一些。', true);
+              shake(c); return;
+            }
+            tip(itemOf(cid).name + '買好了，打勾！'); redraw(); save65();
+            maybeDistract().then(maybeCheckout);
+          }
+          stage.addEventListener('click', onStage); bottom.addEventListener('click', onBottom);
+          redraw();
+          if (st.phase === 'check') tip('一樣一樣按 🔍，對一對購物籃裡的東西和數量。');
+          else tip('點貨架拿清單上的東西。數量對了，按 ☐ 打勾！');
+          maybeDistract().then(maybeCheckout);
+        });
+      }
+      /** 階段四：分心事件（固定一次；萊莫自己拿出清單，第 8 句照實際進度產生） */
+      function distraction() {
+        return talkSeq([L(TORT, '不好意思，請問衛生紙放在哪裡？'), L(lemo('wave'), '在生活用品區！我帶你去！')]).then(function () {
+          want('home'); var t = itemEl('tissue'); if (t) t.classList.add('found');
+          return talkSeq([L(NAR, '（萊莫帶陸龜奶奶到生活用品區，找到了衛生紙）'), L(TORT_OK, '找到了！謝謝你喔。')]);
+        }).then(function () {
+          want(null); var t = itemEl('tissue'); if (t) t.classList.remove('found');
+          zoneEls().forEach(function (z) { z.classList.add('pickme'); });
+          var pg = SL.progress(st);
+          return talkSeq([L(lemo('confused'), '咦？我剛才本來要做什麼？'), L(lemo('surprised'), '啊！對了，我正在幫小莉準備食材！'),
+            L(lemo('awkward'), '可是……我買到哪裡了呢？'), L(NAR, '（萊莫自己拿出了購物清單）'),
+            L(lemoS('list'), '打勾的是' + nm(pg.done) + '，' + (pg.left.length ? '還差' + nm(pg.left) + '！' : '全部都買好了！')),
+            L(lemo('wave'), '太好了！有購物清單，就算我忘記做到哪裡，也可以繼續完成任務！')]);
+        });
+      }
+      function board2() {
+        return talkSeq([L(lemo('list'), '今天學到的事，我也寫在第二塊小板板上了！'), L(lemo('wave'), '這塊也送給你！')]).then(function () {
+          return new Promise(function (resolve) {
+            var w = document.createElement('div'); w.className = 'mk-boardwrap'; w.innerHTML = '<h3 class="mk-boardt">📌 萊莫的小板板（二）</h3>' + boardHtml(2); stage.appendChild(w);
+            bottom.innerHTML = '<div class="mk-hintbar"><button type="button" class="btn primary" data-a="ok">📋 收進背包</button></div>';
+            tip('得到「萊莫的小板板（二）」！');
+            bottom.querySelector('[data-a=ok]').addEventListener('click', function () { bottom.innerHTML = ''; w.remove(); resolve(); });
+          });
+        });
+      }
+      function tile65() {
+        setup65();
+        var saved = SL.clean(opt.list);
+        st = saved || { phase: 'make', list: [], basket: {}, checked: {}, distracted: false };
+        var resume = !!(saved && (saved.phase !== 'make' || saved.list.length));
+        var go = resume ? talkSeq([L(lemo('list'), '我們的購物清單還在！接著做吧！')]) : opening65();
+        return go
+          .then(function () {
+            if (st.phase !== 'make') return;
+            step('第 65 格｜做清單');
+            return stageMake().then(function () {
+              st.phase = 'shop'; save65();
+              return talkSeq([L(lemo('surprised'), '清單寫好了！'), L(lemo('list'), '現在照著清單去拿東西。拿對數量，就在清單上打勾！')]);
+            });
+          })
+          .then(function () { step('第 65 格｜照清單採買'); return stageShop(); })
+          .then(function () {
+            return talkSeq([L(lemo('wave'), '每一樣都對了！'), L(lemo('list'), '我的腦袋還是常常忘記事情，但是現在的我，已經慢慢知道忘記的時候該怎麼辦了！'), L(lemo('box'), '走吧！我們把食材送去給小莉！')]);
+          })
+          .then(board2)
+          .then(function () { if (opt.test) toast('🛒 第 65 格完成：主線會得到 ⭐3 和「萊莫的小板板（二）」（試玩，不會存檔）', 'pos'); });
+      }
+
       var log1 = opt.findLog || null, log2 = null;
       function tile50() {
         step('第 50 格｜開場');
@@ -755,7 +1018,7 @@
           .then(function () { if (opt.test) toast('🛒 第 55 格完成：主線會得到星星和「萊莫的小板板」（試玩，不會存檔）', 'pos'); });
       }
 
-      var flow = part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
+      var flow = part === '65' ? tile65() : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
       // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');
@@ -772,10 +1035,11 @@
       return new Promise(function (resolve) {
         var el = document.createElement('div');
         el.id = 'market-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '萊莫的超市試玩');
-        el.innerHTML = '<div class="card"><h2>🛒 萊莫的超市（試玩）</h2><p>不會存檔、不給星星。第 50 格：找東西、分類、標籤；第 55 格：貨箱上架、放錯了、再找一次。背景、商品、客人都是正式圖。</p>' +
+        el.innerHTML = '<div class="card"><h2>🛒 萊莫的超市（試玩）</h2><p>不會存檔、不給星星。第 50 格：找東西、分類、標籤；第 55 格：貨箱上架、放錯了、再找一次；第 65 格：做清單、照清單採買、結帳前檢查。背景、商品、客人都是正式圖。</p>' +
           '<button type="button" class="btn" data-part="all">🛒 完整版：第 50＋55 格（6 個階段）</button>' +
           '<button type="button" class="btn" data-part="50">1️⃣ 只玩第 50 格</button>' +
           '<button type="button" class="btn" data-part="55">2️⃣ 只玩第 55 格（第 50 格已整理好）</button>' +
+          '<button type="button" class="btn" data-part="65">3️⃣ 第 65 格：萊莫的購物清單</button>' +
           '<button type="button" class="btn primary" data-part="exit" style="text-align:center">離開</button></div>';
         el.addEventListener('click', async function (e) {
           var b = e.target.closest('[data-part]'); if (!b) return;
@@ -792,9 +1056,9 @@
 
     /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
-      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
-        .map(function (n) { return M + n + '.webp'; });
+        .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp']);
     }
 
     return { boardHtml: boardHtml, play: play, testMenu: testMenu, assets: assets, ZONES: ZONES, ITEMS: ITEMS };
