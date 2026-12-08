@@ -3317,7 +3317,7 @@ test('土島飛行學院：大人版航線＝原型；小孩版放寬；任務�
 test('土島飛行學院訓練二（專注飛行）：4 次分心會讓飛機偏掉；要自己修回航線才算修好；照航線修回來可以通關', async () => {
   const F = await import('../js/flight/flight.js');
   const course = F.makeCourse('kid');
-  assert.deepEqual(F.FOCUS_EVENTS.map(e => e.kind), ['birds', 'plane', 'balloon', 'bridge']);
+  assert.deepEqual(F.FOCUS_EVENTS.map(e => e.kind), ['birds', 'plane', 'balloon', 'rainbow']);
   for (const e of F.FOCUS_EVENTS) for (const g of course.gates) assert.ok(Math.abs(e.at - g.at) > .03, e.kind + ' 不在金環旁邊');
   assert.ok(F.FOCUS_EVENTS.every(e => e.at < .64), '都在彩虹隧道之前');
   const fly = (steer) => {
@@ -3334,7 +3334,7 @@ test('土島飛行學院訓練二（專注飛行）：4 次分心會讓飛機偏
   const good = fly(true);
   assert.equal(good.f.status, 'won', '分心後自己修回來：通關');
   assert.equal(good.f.focusFixed, 4, '4 次都修好');
-  assert.deepEqual([...good.seen].sort(), ['balloon', 'birds', 'bridge', 'plane']);
+  assert.deepEqual([...good.seen].sort(), ['balloon', 'birds', 'plane', 'rainbow']);
   assert.ok(good.maxOff > 1.5, '分心時真的偏掉了（' + good.maxOff.toFixed(2) + ' 公尺）');
   const idle = fly(false);
   assert.equal(idle.f.status, 'missed', '不修：錯過金環');

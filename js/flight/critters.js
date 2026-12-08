@@ -116,7 +116,7 @@ export function createCritters(THREE, scene, groundAt) {
   // ---------- 出現、移動、離開 ----------
   const live = [];
   function spawn(kind, side) {
-    if (!MAKE[kind]) return;   // 例如「橋」：場景裡本來就有，不另外放東西
+    if (!MAKE[kind]) return;   // 例如「彩虹」：場景裡本來就有，不另外放東西
     const obj = MAKE[kind]();
     obj.name = 'Distraction ' + kind;
     (ON_TOP[kind] ? top : scene).add(obj);
