@@ -102,6 +102,28 @@ a small meerkat boy standing upright, sandy fur with dark eye patches, big round
 
 ---
 
+## 六、第 50、55 格修改：萊莫新表情 2 張＋萊莫的小板板（2026-12-08）
+> 家長 12-08 試玩後決定：萊莫補「困惑」「尷尬」兩個表情；「萊莫的成長日記」改成「**萊莫的小板板**」（萊莫把今天學到的寫在提醒板上，也印一份給玩家）。
+
+### 萊莫表情 2 張（白底、全身、1:1）
+先上傳 `lemo_list.webp`（土島版萊莫）當參考，貼上面「萊莫土島版」的**共同造型**＋該張動作：
+- `lemo_confused`（困惑：「咦？怎麼是麵包？」）：
+  `Pose: holding a loaf of bread in one hand and staring at it with a puzzled, confused expression, head tilted to one side, one eyebrow raised and the other lowered, mouth twisted sideways, the other hand scratching the side of his beanie; a small floating question mark shape near his head (a simple shape, not a letter).`
+- `lemo_awkward`（尷尬：「我常常忘記把商品放在哪裡……」）：
+  `Pose: embarrassed and sheepish, one hand rubbing the back of his head under the beanie, the other hand fiddling with the apron strap, an awkward apologetic smile showing teeth, eyes looking away to the side, soft pink blush on his cheeks, a single small sweat drop on his forehead, shoulders slightly hunched.`
+
+中文：困惑——一手拿著麵包盯著看、歪頭、一邊眉毛挑高、嘴巴歪一邊、另一手抓毛線帽，頭旁邊一個小問號形狀；尷尬——一手摸後腦勺、一手拉圍裙帶子、不好意思的傻笑、眼睛看旁邊、臉頰粉紅、額頭一滴汗、肩膀縮一點。
+
+### 萊莫的小板板（1 張，直式 3:4）`lemo_board`
+程式會把 3 句話寫在每一格右邊的空白處（AI 寫中文常常錯字，所以**圖上不要有任何字**），圖只負責木框、紙、手繪小圖。
+```
+Cute 3D game asset, soft clay-toy style, warm natural colors, children's mobile game. A small hanging memo board seen straight from the front: a rounded wooden frame in warm honey wood, a cream-colored paper sheet pinned on it with two little colorful push pins, an orange knitted string at the top for hanging (matching an orange beanie), and a tiny cream star sticker in one corner. The paper is divided into THREE equal horizontal rows by soft dashed pencil lines. Each row has ONE cute hand-drawn crayon-style doodle on the LEFT third, and the RIGHT two-thirds of each row is EMPTY blank paper. Row 1 doodle: a round cute face with a thought bubble containing a little checklist with one tick mark and a curved arrow pointing back (remembering what you were doing). Row 2 doodle: a tiny house shape with an apple and a milk carton sitting inside it (everything has its home). Row 3 doodle: a hanging price-tag shape with a carrot icon on it (picture labels). Doodles in crayon colors (red, green, blue, orange), simple and childlike. Vertical 3:4. No text, no letters, no numbers, no words anywhere, plain white background.
+```
+中文：掛起來的小提醒板，正面看；蜂蜜色圓角木框、米白色紙用兩顆彩色圖釘釘著、上面一條橘色毛線（呼應萊莫的毛線帽）、角落一個小星星貼紙。紙分成上下 3 格（虛線），每格**左邊三分之一**一個蠟筆手繪小圖、**右邊空白**（程式寫字）：①一張臉＋想法泡泡裡有打勾清單和往回的箭頭（分心時想想原本要做的事）；②小房子裡放蘋果和牛奶盒（東西都有自己的家）；③吊牌上畫紅蘿蔔（用圖案和文字標籤）。**整張不要有任何字**。
+
+> 若畫出字：補 `IMPORTANT: the paper has absolutely no writing, only the three doodles and blank space.`
+
+
 ## 生圖順序建議
 1. 先生**背景**，傳給我確認 5 區位置清楚、全部是空的（這張決定程式怎麼擺商品）。
 2. 再生 **16 種商品**（同一個對話）。
