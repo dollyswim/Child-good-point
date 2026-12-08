@@ -1515,6 +1515,55 @@ async function main() {
     console.log('✔ 土島第 1 批（預覽）：第 20 格訓練一走到就停（中途離開不算）、第 40 格訓練三（不支援 3D 直接演結尾）⭐3＋飛行學員證＋成就「飛行學員」、第 45 格遇見萊莫（走到就停、尼尼提醒萊莫）⭐3');
   }
 
+  // ---------- 2026-12-08 土島第 2 批（預覽）：第 50、55 格萊莫的超市走到就停（中途離開不算）、完成各 ⭐3、存找東西紀錄、第 55 格並排用第 50 格紀錄、成長日記進背包 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小超' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {} };
+      for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 47); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, m50: !!p.story.market50, m55: !!p.story.market55, log: p.earth.market, diary: p.bag.lemoDiary || 0, stars: s.getStarBalance(cid) }; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.deepEqual((await st()).log, {}, '舊存檔補上超市紀錄');
+    // 第 50 格：擲 6 也停在第 50 格，開超市（和試玩同一套）；右上角離開不算完成
+    await q.evaluate(() => { const seq = [5.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#market [data-a=exit]', { timeout: 15000 });
+    assert.equal((await st()).pos, 50, '走到就停');
+    assert.match(await q.textContent('#water-talk .we-line'), /雞蛋放在哪裡/);
+    for (let i = 0; i < 30 && !(await q.$('#market .mk-list')); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
+    await q.click('#market [data-a=exit]');
+    await q.waitForFunction(() => !document.getElementById('market') && !document.getElementById('water-talk'));
+    assert.equal((await st()).m50, false, '中途離開不算完成');
+    // 玩法另有 #market-test 測試：這裡換成假的超市，只測主線接起來（給星、存紀錄、日記）
+    await q.evaluate(() => { window.__mkCalls = []; window.__cgpMarket.play = (child, opt) => { window.__mkCalls.push(opt); return Promise.resolve(opt.part === '50' ? { done: true, findLog: { sec: 47, opens: 6 }, findLog2: null } : { done: true, findLog: null, findLog2: { sec: 15, opens: 3 } }); }; });
+    const s0 = await st();
+    await q.click('.dice-btn.d6');   // 停在還沒完成的關卡：點骰子先開任務（不擲骰）
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.market50, kid, { timeout: 10000 });
+    const s50 = await st();
+    assert.deepEqual([s50.pos, s50.stars - s0.stars, s50.log, s50.diary], [50, 3, { find1: { sec: 47, opens: 6 } }, 0], '第 50 格 ⭐3、存整理前紀錄');
+    // 第 55 格：把第 50 格的紀錄帶進去並排；完成 ⭐3＋成長日記
+    await q.evaluate(() => { const seq = [4.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    for (let i = 0; i < 10 && await q.$('#confirm[open] [data-yes]'); i++) { await q.click('#confirm [data-yes]'); await q.waitForTimeout(300); }
+    await q.waitForTimeout(500);
+    await q.click('.dice-btn.d6');
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.market55, kid, { timeout: 15000 });
+    const s55 = await st();
+    assert.deepEqual([s55.pos, s55.stars - s50.stars, s55.log.find2, s55.diary], [55, 3, { sec: 15, opens: 3 }, 1], '第 55 格 ⭐3、存整理後紀錄、成長日記');
+    const calls = await q.evaluate(() => window.__mkCalls);
+    assert.deepEqual(calls.map((o) => [o.part, o.findLog, o.exit]), [['50', null, true], ['55', { sec: 47, opens: 6 }, true]], '第 55 格拿第 50 格紀錄並排');
+    await q.waitForSelector('[data-kind=lemoDiary]');
+    await q.click('[data-kind=lemoDiary]');
+    await q.waitForFunction(() => /東西都有自己的家/.test(document.body.innerText));
+    await c.close();
+    console.log('✔ 土島第 2 批（預覽）：第 50、55 格萊莫的超市走到就停（右上角離開不算完成）、各 ⭐3、存整理前／後找東西紀錄、第 55 格並排用第 50 格紀錄、成長日記進背包');
+  }
+
   // ---------- 2026-12-03 火山隧道快車整合：家長設定先解鎖（要密碼）→ 小遊戲格開快車 → 開始畫面選王者 → 結算發星星、神祕寶箱、只一次 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true });

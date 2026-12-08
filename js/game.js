@@ -425,6 +425,7 @@
     if (!p.fire.seen || typeof p.fire.seen !== 'object') p.fire.seen = {};
     if (!p.earth || typeof p.earth !== 'object') p.earth = {};   // 土島故事進度（2026-12-06）：intro（降落過場＋開場看過）、base（基地蓋好，接著第二章）、seen（沿路短句）
     if (!p.earth.seen || typeof p.earth.seen !== 'object') p.earth.seen = {};
+    if (!p.earth.market || typeof p.earth.market !== 'object') p.earth.market = {};   // 2026-12-08 萊莫的超市找東西紀錄：find1（第 50 格整理前）、find2（第 55 格整理後），各是 {sec, opens}
     if (!p.belugaFeed || typeof p.belugaFeed !== 'object') p.belugaFeed = { stock: 0, count: 0 };   // 2026-12-02 餵小白鯨（魚桶存魚）
     if (!p.water || typeof p.water !== 'object') p.water = {};   // 水島故事進度：seen（沿路對話）、bucket（魚桶）、bottle（牛奶瓶）、welcomed、bossStage、folkMet（看過結尾昏倒的火島居民；重置任務會清掉）
     // 位置以穩定格子 ID 為準；舊存檔只有整數格號時對應到同號的格子（第 n 格 → gold-01-00n）
@@ -1783,7 +1784,10 @@
     flight1: { island: 'earth', tile: 20, name: '訓練一：飛機保養', gate: true },
     flight2: { island: 'earth', tile: 30, name: '訓練二：專注飛行', gate: true },
     flight3: { island: 'earth', tile: 40, name: '訓練三：綜合飛行', gate: true },
-    lemoMeet: { island: 'earth', tile: 45, name: '學院外遇見萊莫', gate: true }
+    lemoMeet: { island: 'earth', tile: 45, name: '學院外遇見萊莫', gate: true },
+    // 2026-12-08 土島第 2 批：萊莫的超市（js/market.js，和 #market-test 同一套）。第 50 格找東西＋分類＋標籤、第 55 格貨箱上架＋放錯了＋再找一次（完成拿「萊莫的成長日記」）
+    market50: { island: 'earth', tile: 50, name: '萊莫的超市：找東西大作戰', gate: true },
+    market55: { island: 'earth', tile: 55, name: '萊莫的超市：每樣東西都有家', gate: true }
   };
   /** 某座島的劇情代號（依 STORIES 的順序） */
   function storiesOf(island) { return Object.keys(STORIES).filter(function (k) { return STORIES[k].island === island; }); }
@@ -1824,7 +1828,7 @@
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
       if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
       if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;
-      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {} };   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {} };   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -2101,17 +2105,28 @@
   /**
    * 土島第 1 批：飛行學院三項訓練、遇見萊莫完成（⭐3，completeStory）。
    * 訓練三完成時背包放一張「飛行學員證」（紀念品，沒有使用功能；已經有了就不再給，重置任務也不收回）。
-   * @returns {{first: boolean, pass: boolean}} first＝第一次完成（有給星）；pass＝這次拿到學員證
+   * 第 2 批超市：第 50、55 格完成（⭐3）；opt.find＝這次找東西的紀錄 {sec, opens}（第 50 格存 find1、第 55 格存 find2）；
+   * 第 55 格完成時背包放一本「萊莫的成長日記」（紀念品，同學員證：只給一次、重置不收回）。
+   * @returns {{first: boolean, pass: boolean, diary: boolean}} first＝第一次完成（有給星）；pass＝這次拿到學員證；diary＝這次拿到日記
    */
-  Store.prototype.finishEarthStory = function (childId, id) {
-    if (['flight1', 'flight2', 'flight3', 'lemoMeet'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
+  Store.prototype.finishEarthStory = function (childId, id, opt) {
+    if (['flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
     if (this.waterTaskHere(childId) !== id) throw new Error('現在不在這一關');
-    var p = this.getPlayer(childId), pass = false;
+    var p = this.getPlayer(childId), pass = false, diary = false;
     if (id === 'flight3' && !(p.bag.flightPass > 0)) {
       p.bag.flightPass = 1; pass = true;
       this._logItem(childId, 'grant', 'flightPass', 1, '劇情', '第 40 格：土島飛行學院的飛行學員證');
     }
-    return { first: this.completeStory(childId, id), pass: pass };
+    var f = opt && opt.find;
+    if ((id === 'market50' || id === 'market55') && f && f.sec >= 0 && f.opens >= 0) {
+      if (!p.earth.market || typeof p.earth.market !== 'object') p.earth.market = {};
+      p.earth.market[id === 'market50' ? 'find1' : 'find2'] = { sec: Math.round(f.sec), opens: Math.round(f.opens) };
+    }
+    if (id === 'market55' && !(p.bag.lemoDiary > 0)) {
+      p.bag.lemoDiary = 1; diary = true;
+      this._logItem(childId, 'grant', 'lemoDiary', 1, '劇情', '第 55 格：萊莫的成長日記');
+    }
+    return { first: this.completeStory(childId, id), pass: pass, diary: diary };
   };
   /** 火島沿路短句看過了：同一輪不再播（重置任務後會再播） */
   Store.prototype.markFireNote = function (childId, id) {

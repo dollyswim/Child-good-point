@@ -4205,7 +4205,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', eb);
   try {
     const p = store.getPlayer(a.id);
-    assert.deepEqual(p.earth, { seen: {} }, '舊存檔補上土島進度');
+    assert.deepEqual(p.earth, { seen: {}, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄）');
     p.island = 'fire'; G.storiesOf('fire').forEach(k => { p.story[k] = '2026-11-01'; }); store.setPlayerTile(a.id, 100); p.bag.d6 = 5; p.bag.shield = 0;
     push(face(4));
     let r = store.rollDice(a.id, 'd6');
@@ -4243,7 +4243,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
     store.answerStoryReset(a.id, false);
     p.storyAsk = 'earth';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.earth, { intro: true, base: false, seen: {} });
+    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {} });
     assert.ok(!p.story.earthBase);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
@@ -4266,7 +4266,7 @@ test('土島第 1 批（2026-12-07，預覽）：飛行學院第 20、30、40 �
     assert.throws(() => store.finishEarthStory(a.id, 'flight2'), /現在不在這一關/);
     assert.throws(() => store.finishEarthStory(a.id, 'earthBase'), /沒有這個土島任務/);
     let s0 = store.getStarBalance(a.id);
-    assert.deepEqual(store.finishEarthStory(a.id, 'flight1'), { first: true, pass: false });
+    assert.deepEqual(store.finishEarthStory(a.id, 'flight1'), { first: true, pass: false, diary: false });
     assert.equal(store.getStarBalance(a.id) - s0, 3, '訓練一 ⭐3');
     // 訓練二、三、萊莫
     for (const [n, id] of [[30, 'flight2'], [40, 'flight3'], [45, 'lemoMeet']]) {
@@ -4286,5 +4286,44 @@ test('土島第 1 批（2026-12-07，預覽）：飛行學院第 20、30、40 �
     assert.equal(store.answerStoryReset(a.id, true), true);
     assert.equal(p.bag.flightPass, 1, '重置不收回學員證');
     if (!p.story.flight3) { store.setPlayerTile(a.id, 40); assert.equal(store.finishEarthStory(a.id, 'flight3').pass, false, '已經有學員證就不再給'); assert.equal(p.bag.flightPass, 1); }
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});
+
+test('土島第 2 批（2026-12-08，預覽）：第 50、55 格萊莫的超市走到就停；完成各 ⭐3、存找東西紀錄，第 55 格給成長日記（只給一次、重置不收回）', () => {
+  assert.deepEqual(['market50', 'market55'].map(k => [G.STORIES[k].island, G.STORIES[k].tile, G.STORIES[k].gate]), [['earth', 50, true], ['earth', 55, true]]);
+  const { store, a, push } = p3Store();
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
+  try {
+    const p = store.getPlayer(a.id);
+    delete p.earth.market;
+    assert.deepEqual(store.getPlayer(a.id).earth.market, {}, '舊存檔補上超市紀錄');
+    p.island = 'earth'; p.bag.d6 = 20; p.bag.shield = 0;
+    ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet'].forEach((k) => { p.story[k] = '2026-11-01'; });
+    store.setPlayerTile(a.id, 47);
+    push(face(6)); store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 50, '第 50 格走到就停');
+    assert.equal(store.waterTaskHere(a.id), 'market50');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「萊莫的超市：找東西大作戰」/);
+    assert.throws(() => store.finishEarthStory(a.id, 'market55'), /現在不在這一關/);
+    let s0 = store.getStarBalance(a.id);
+    assert.deepEqual(store.finishEarthStory(a.id, 'market50', { find: { sec: 42.4, opens: 5 } }), { first: true, pass: false, diary: false });
+    assert.equal(store.getStarBalance(a.id) - s0, 3, '第 50 格 ⭐3');
+    assert.deepEqual(p.earth.market.find1, { sec: 42, opens: 5 }, '存第 50 格找東西紀錄');
+    assert.ok(!p.bag.lemoDiary, '第 50 格還沒有日記');
+    push(face(6)); store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 55, '第 55 格走到就停');
+    s0 = store.getStarBalance(a.id);
+    assert.deepEqual(store.finishEarthStory(a.id, 'market55', { find: { sec: 12, opens: 3 } }), { first: true, pass: false, diary: true });
+    assert.equal(store.getStarBalance(a.id) - s0, 3, '第 55 格 ⭐3');
+    assert.deepEqual(p.earth.market, { find1: { sec: 42, opens: 5 }, find2: { sec: 12, opens: 3 } });
+    assert.equal(p.bag.lemoDiary, 1, '成長日記放進背包');
+    push(face(1)); store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 56, '完成後可以往前');
+    // 任務重置：紀錄清空、日記不收回；再完成不重給
+    store.answerStoryReset(a.id, false); p.storyAsk = 'earth';
+    assert.equal(store.answerStoryReset(a.id, true), true);
+    assert.deepEqual(p.earth.market, {});
+    assert.equal(p.bag.lemoDiary, 1, '重置不收回日記');
+    if (!p.story.market55) { store.setPlayerTile(a.id, 55); assert.equal(store.finishEarthStory(a.id, 'market55').diary, false, '已經有日記就不再給'); }
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });

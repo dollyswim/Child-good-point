@@ -109,6 +109,7 @@
       '#market .mk-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 6px;color:#ffe9cf}',
       '#market .mk-top h2{flex:1;margin:0;font-size:19px}',
       '#market .mk-top .mk-step{font-size:13px;padding:3px 10px;border-radius:12px;background:#ffffff22}',
+      '#market .mk-top .mk-exit{padding:4px 12px;font-size:14px}',
       // 背景 1080×1340：場景固定這個比例，百分比座標才會對準貨架；字和標籤用 --u（場景寬 1%）跟著縮放
       '#market .mk-stage{position:relative;flex:none;align-self:center;aspect-ratio:1080/1340;width:min(calc(100% - 16px),calc((100dvh - 320px) * .806));border-radius:18px;overflow:hidden;background:#e9c9a0 url(images/earth/market/market_bg2.webp) center/100% 100% no-repeat}',
       '#market .mk-zone{position:absolute;z-index:2;border:none;background:none;padding:0;border-radius:12px;font:inherit}',
@@ -220,6 +221,7 @@
     /**
      * 主程式：回傳 Promise<{done:true, findLog, findLog2}>（試玩不寫存檔；接地圖時由呼叫端發星、存 findLog）
      * opt.part：'all'（第 50＋55 格）／'50'／'55'；opt.findLog：第 50 格的紀錄 {sec, opens}（第 55 格並排用）
+     * opt.test：試玩（結尾跳「試玩，不會存檔」）；opt.exit：右上角有「離開」（主線用，中途離開回傳 {done:false}，不算完成）
      */
     function play(child, opt) {
       opt = opt || {};
@@ -227,7 +229,8 @@
       var part = opt.part || 'all';
       var el = document.createElement('div');
       el.id = 'market'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '萊莫的超市');
-      el.innerHTML = '<div class="mk-top"><h2>🛒 萊莫的超市</h2><span class="mk-step" data-a="step"></span></div>' +
+      el.innerHTML = '<div class="mk-top"><h2>🛒 萊莫的超市</h2><span class="mk-step" data-a="step"></span>' +
+        (opt.exit ? '<button type="button" class="btn mk-exit" data-a="exit">離開</button>' : '') + '</div>' +
         '<div class="mk-stage" data-a="stage">' +
         ZONES.map(function (z) {
           var b = z.box;
@@ -613,7 +616,7 @@
             return talkSeq([L(lemo('wave'), '分類讓我們知道要去哪裡找，固定位置讓我們知道放在哪一格！'),
               L(lemo('wave'), '哇，貨架變得好整齊！'), L(lemo('box'), '可是……倉庫裡還有一箱貨等著上架。'), L(NINI, '那我們下次再來幫忙！')]);
           })
-          .then(function () { toast('🛒 第 50 格完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
+          .then(function () { if (opt.test) toast('🛒 第 50 格完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
       }
       function setup55() {
         // 只玩第 55 格：第 50 格整理好的樣子
@@ -650,11 +653,17 @@
               L(lemo('list'), '我想，我也可以在自己的房間試試這個方法！')]);
           })
           .then(diary)
-          .then(function () { toast('🛒 第 55 格完成：主線會得到星星和「萊莫的成長日記」（試玩，不會存檔）', 'pos'); });
+          .then(function () { if (opt.test) toast('🛒 第 55 格完成：主線會得到星星和「萊莫的成長日記」（試玩，不會存檔）', 'pos'); });
       }
 
       var flow = part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
-      return flow.then(function () { window.removeEventListener('resize', setU); el.remove(); return { done: true, findLog: log1, findLog2: log2 }; });
+      // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
+      var quit = new Promise(function (r) {
+        var b = $('[data-a=exit]');
+        if (b) b.addEventListener('click', function () { var t = document.getElementById('water-talk'); if (t) t.remove(); r({ done: false }); });
+      });
+      return Promise.race([flow.then(function () { return { done: true, findLog: log1, findLog2: log2 }; }), quit])
+        .then(function (r) { window.removeEventListener('resize', setU); closeCu(); el.remove(); return r; });
     }
 
     // ---------------- 試玩選單 #market-test（不寫存檔） ----------------
@@ -674,7 +683,7 @@
           var part = b.getAttribute('data-part');
           if (part === 'exit') { el.remove(); resolve(); return; }
           el.hidden = true;
-          var r = await play(null, { part: part, findLog: last });
+          var r = await play(null, { part: part, findLog: last, test: true });
           if (r && r.findLog) last = r.findLog;
           el.hidden = false;
         });
@@ -682,6 +691,13 @@
       });
     }
 
-    return { play: play, testMenu: testMenu, ZONES: ZONES, ITEMS: ITEMS };
+    /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
+    function assets() {
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'diary', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
+        .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
+        .map(function (n) { return M + n + '.webp'; });
+    }
+
+    return { play: play, testMenu: testMenu, assets: assets, ZONES: ZONES, ITEMS: ITEMS };
   };
 })();

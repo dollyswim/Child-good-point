@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.07-383';
+  var APP_VERSION = '2026.12.08-384';
   var store;
   try {
     store = new CGP.Store();
@@ -1273,7 +1273,10 @@
         flight1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '飛行學院的保養廠到了！走到第 20 格參加訓練一！' },
         flight2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '阿翔教官在跑道等你們，走到第 30 格開始專注飛行！' },
         flight3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '最後一項訓練！走到第 40 格綜合飛行，拿飛行學員證！' },
-        lemoMeet: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 150 }, hint: '學院門口有個藍紫色的身影抱著箱子……走到第 45 格看看！' }
+        lemoMeet: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 150 }, hint: '學院門口有個藍紫色的身影抱著箱子……走到第 45 格看看！' },
+        // 2026-12-08 第 2 批：萊莫的超市（走到就停；中途離開不算完成）
+        market50: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 150 }, hint: '萊莫的超市到了！走到第 50 格幫萊莫找東西！' },
+        market55: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 150 }, hint: '倉庫裡還有一箱貨等著上架，走到第 55 格幫萊莫！' }
       }
     }
   };
@@ -2047,7 +2050,7 @@
   var MARKET = window.CGPMarket({ toast: toast, h: h, talkSeq: WATER.talkSeq, reduceMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
   // ---------- 土島劇情在 js/earth.js（2026-12-06 第 0 批骨架＋第一、二章）----------
   var EARTH = window.CGPEarth({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE, ACADEMY: ACADEMY,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE, ACADEMY: ACADEMY, MARKET: MARKET,
     kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; },
     get reduceMotion() { return reduceMotion; }
   });
@@ -3790,7 +3793,8 @@
     if (player.island === 'fire' && bag.droneRemote) { var ds = store.droneState(child.id); btn('droneRemote', 'use-drone', '無人機遙控器', ds.open ? '還沒玩完・接著玩' : ds.left ? '回收垃圾・玩一局' : '遙控器充電中，明天再來', !st.canPlay || st.pending || st.picking || (!ds.left && !ds.open)); }   // 2026-12-03 第 5 批
     if (player.island === 'fire' && bag.droneRide) btn('droneRide', 'pick-drone', '無人機載我', '×' + bag.droneRide + '・往前 1～3 格', busy || store.fireRestToday(child.id));
     if (bag.stoneShard) btn('stoneShard', 'item-info', '古老石門碎片', '紀念品', false);
-    if (bag.flightPass) btn('flightPass', 'item-info', '飛行學員證', '紀念品', false);   // 2026-12-07 土島第 1 批：第 40 格訓練三完成   // 2026-12-04 火島第 6 批：奧提斯送的（沒有使用功能）
+    if (bag.flightPass) btn('flightPass', 'item-info', '飛行學員證', '紀念品', false);
+    if (bag.lemoDiary) btn('lemoDiary', 'item-info', '萊莫的成長日記', '紀念品', false);   // 2026-12-08 土島第 2 批：第 55 格超市完成   // 2026-12-07 土島第 1 批：第 40 格訓練三完成   // 2026-12-04 火島第 6 批：奧提斯送的（沒有使用功能）
     if (player.island === 'fire' && player.fire && player.fire.block) btn('blackBlock', 'item-info', '奇怪的黑塊', '×3・故事物品', false);   // 2026-11-29 火島第 30 格撿到
     var games = st.quota.games ? '<p class="medal-on">🎮 再來 3 次：今天還有 ' + st.quota.rolls + ' 次擲骰、' + st.quota.games + ' 次小遊戲</p>' : '';
     return games + (list.length ? '<section class="item-bar" data-testid="item-bar"><h3 class="item-bar-title">🎒 背包道具</h3>' + list.join('') + '</section>' : '');
@@ -3801,6 +3805,7 @@
     airplane: '✈️ 呼叫專機：可以直接飛到其他島嶼的入口，其他島嶼開放後才能使用。',
     stoneShard: '🪨 古老石門碎片：這塊古老的碎片看起來很神祕……奧提斯爺爺說，想念火島的時候就握著它。',
     flightPass: '🪪 飛行學員證：在土島飛行學院完成三項入門訓練拿到的。阿翔教官說，這是「學習開飛機」的第一步！',
+    lemoDiary: '📔 萊莫的成長日記：在萊莫的超市一起學到的——① 發現自己分心時，想想原本要做的事。② 東西都有自己的家。③ 使用圖案和文字標籤。',
     blackBlock: '⬛ 奇怪的黑塊 ×3：在火島受損的農田裡找到的。邊緣平平的，好像被切過一樣……說不定以後用得到。（故事物品，不能使用）',
     get goldenKey() { return '🔑 黃金鑰匙：打開地圖上撿到的神祕寶箱。累計得分每 +' + store.scalePoints(500) + ' 點送 1 把，星星商店也有賣。'; }   // 2026-11-24 跟著家庭點數尺度
   };
@@ -3853,7 +3858,8 @@
     droneRemote: { name: '無人機遙控器', img: 'images/fire/items/drone_remote.webp', note: '只能在火島用・每天 1 次' },   // 2026-12-03 第 5 批
     droneRide: { name: '無人機載我', img: 'images/fire/items/drone_body.webp', note: '只能在火島用' },
     stoneShard: { name: '古老石門碎片', img: 'images/fire/items/stone_shard.webp', note: '紀念品' },   // 2026-12-04 火島第 6 批
-    flightPass: { name: '飛行學員證', icon: '🪪', note: '紀念品' }   // 2026-12-07 土島第 1 批（還沒有圖，先用圖示）
+    flightPass: { name: '飛行學員證', icon: '🪪', note: '紀念品' },   // 2026-12-07 土島第 1 批（還沒有圖，先用圖示）
+    lemoDiary: { name: '萊莫的成長日記', icon: '📔', img: 'images/earth/market/diary.webp', note: '紀念品' }   // 2026-12-08 土島第 2 批（圖不在 SHELL）
   };
 
 
@@ -5242,6 +5248,7 @@
 
   // 測試與除錯用
   window.__cgpStore = store;
+  window.__cgpMarket = MARKET;   // 2026-12-08 自動測試：主線第 50、55 格可以換成假的超市（玩法另有 #market-test 測試）
 
   render();
 

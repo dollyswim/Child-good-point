@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-07｜App 版本 `2026.12.07-383`｜Service Worker 快取 `cgp-shell-v393`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**萊莫的超市試玩** `#market-test`（第 50、55 格 6 個階段，還沒接地圖）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-08｜App 版本 `2026.12.08-384`｜Service Worker 快取 `cgp-shell-v394`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋成長日記；試玩 `#market-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,8 +15,8 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v393`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.07-383`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
-2. 測試：`npm test`（單元，約 1 秒，目前 205 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v394`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.08-384`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+2. 測試：`npm test`（單元，約 1 秒，目前 206 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
 
@@ -36,6 +36,15 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-08：土島第 2 批——萊莫的超市接上第 50、55 格主線（版本 2026.12.08-384）
+- `GAME.STORIES` 加 `market50`（第 50 格「萊莫的超市：找東西大作戰」）、`market55`（第 55 格「萊莫的超市：每樣東西都有家」），都是 `gate`（走到就停），完成各 ⭐3；`finishEarthStory(childId, id, {find})` 接受這兩個代號。
+- 玩法和 `#market-test` 同一套（`js/market.js` 的 `play(child, {part:'50'|'55', findLog, exit:true})`）：主線右上角有「離開」，中途離開回傳 `{done:false}`、不算完成，下次點骰子（或點萊莫）重來；試玩才跳「試玩，不會存檔」的提示（`opt.test`）。
+- 存檔：`p.earth.market = {find1, find2}`（各 `{sec, opens}`，第 50 格整理前、第 55 格整理後）；`getPlayer()` 補 `{}` 預設值，任務重置清空。只玩第 55 格時拿 `find1` 並排比較。
+- 第 55 格完成時背包放「📔 萊莫的成長日記」（`bag.lemoDiary`，紀念品，用 `diary.webp`；只給一次、重置不收回），點一下顯示三句學到的事。
+- 地圖：第 50、55 格站萊莫（看清單／抱貨物箱）；走到第 40～60 格時背景先下載超市的圖（`MARKET.assets()`，不放 SHELL）。
+- 自動測試：主線段落把 `window.__cgpMarket.play` 換成假的（玩法另有 `#market-test` 測試），測走到就停、離開不算、⭐3、紀錄、並排、日記；單元測試 206 項。
+- 第 65 格（購物清單 `shopList`）還沒做。
 
 ### 2026-12-07：超市冰箱依家長畫的紅線、藍線對位（版本 2026.12.07-383）
 - 家長：382 的冰箱東西放太進去、蓋到上面的櫃板。家長在 4 倍裁切圖上畫了：紅線＝物品下的櫃板上緣（物品盡量在內側；超出的話，超出部分不超過物品寬 1/5）、藍線＝物品上的櫃板下緣（物品完全不可超出）、黃圈＝看起來放得很穩的位置（上、中、下各一）。
