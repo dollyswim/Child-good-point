@@ -7,7 +7,7 @@
 - 每階段完成後回報：修改檔案、新增功能、測試結果、已知問題、下一步。
 
 ## 專案
-- 先讀 `PROJECT_SPEC.md`、`docs/HANDOFF.md`，Phase 4 進度見 `docs/PHASE4_PLAN.md`、寶物商店與神諭祝福見 `docs/TREASURE_SHOP_PLAN.md`，木島規劃見 `docs/art/WOOD_ISLAND_PLAN.md`，美術提示詞見 `docs/art-prompts.md`（飛行學院訓練一見 `docs/earth/ACADEMY_MAINT_ART_PROMPTS.md`）；火島各批見 `docs/fire/`，土島開頭素材見 `docs/earth/EARTH_OPENING_BRIEF.md`，超市美術提示詞見 `docs/earth/EARTH_MARKET_ART_PROMPTS.md`，土島原稿、開發計畫與分鏡草稿見 `docs/earth/EARTH_PLAN_V0.2.md`、`docs/earth/EARTH_ISLAND_PLAN.md`、`docs/earth/EARTH_STORYBOARD_DRAFT.md`，五島全通成就與全通後跨島交通見 `docs/earth/FIVE_ISLAND_CLEAR_PLAN.md`（等土島做完再開發）。
+- 先讀 `PROJECT_SPEC.md`、`docs/HANDOFF.md`，Phase 4 進度見 `docs/PHASE4_PLAN.md`、寶物商店與神諭祝福見 `docs/TREASURE_SHOP_PLAN.md`，木島規劃見 `docs/art/WOOD_ISLAND_PLAN.md`，美術提示詞見 `docs/art-prompts.md`（飛行學院訓練一見 `docs/earth/ACADEMY_MAINT_ART_PROMPTS.md`）；火島各批見 `docs/fire/`，土島開頭素材見 `docs/earth/EARTH_OPENING_BRIEF.md`，超市美術提示詞見 `docs/earth/EARTH_MARKET_ART_PROMPTS.md`，料理教室美術提示詞見 `docs/earth/EARTH_KITCHEN_ART_PROMPTS.md`，土島原稿、開發計畫與分鏡草稿見 `docs/earth/EARTH_PLAN_V0.2.md`、`docs/earth/EARTH_ISLAND_PLAN.md`、`docs/earth/EARTH_STORYBOARD_DRAFT.md`，五島全通成就與全通後跨島交通見 `docs/earth/FIVE_ISLAND_CLEAR_PLAN.md`（等土島做完再開發）。
 - 純 HTML／CSS／JS 的 PWA，不需建置。測試：`npm test`（單元）、`npm run test:e2e`（Playwright 手機尺寸）。
 - 改圖片或 JS 時：新檔加入 `sw.js` 的 `SHELL`，並升 `CACHE` 版本與 `js/app.js` 的 `APP_VERSION`。
 - 圖片在 `sw.js` 的獨立快取 `cgp-img-v1`（不跟版本走）：升版不重抓圖；同檔名換新圖時，孩子要開第二次才看到（需要立刻生效就換檔名）。其他島（木島以後）的大地圖背景、大廳插圖、劇情圖**不要**加入 `SHELL`，第一次用到才下載並快取（金島也會用到的圖除外，例如落葉找松果）。
