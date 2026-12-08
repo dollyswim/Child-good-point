@@ -38,38 +38,50 @@ Cute 3D clay-toy style game background, soft rounded chunky shapes, gentle gloss
 
 ---
 
-## 三、工具 5 張（1:1，單一個）`tool_*`
-程式會用工具圖本身做**影子**（塗黑變淡），所以 5 樣的**外形要差很多**、輪廓清楚，不要有底座或陰影。
+## 三、工具 6 樣（1:1，單一個）`tool_*`
+程式會用工具圖本身做**影子**（塗黑變淡），所以 6 樣的**外形要差很多**、輪廓清楚，不要有底座。每張加 `no cast shadow`。
 
-| 檔名 | 主體（英文，接在共用風格後面） | 中文 |
-|---|---|---|
-| `tool_rag` | `one folded light-blue cleaning cloth with a soft fabric texture and one corner flapping out` | 抹布（淺藍、摺好） |
-| `tool_patch` | `one small square silver-gray repair patch sticker with rounded corners, its corner slightly peeled up` | 貼片（銀灰色方形、角翹起來） |
-| `tool_pump` | `one red floor-standing hand air pump with a T-shaped handle and a black coiled hose` | 打氣筒（紅色、T 字把手、黑色軟管） |
-| `tool_scope` | `one pair of chunky green kids' binoculars with a neck strap` | 望遠鏡（綠色兒童雙筒） |
-| `tool_wrench` | `one silver adjustable wrench with an orange rubber grip, lying diagonally` | 扳手（銀色、橘色握把、斜放） |
+> 2026-12-08 家長：先問「真實的飛機保養工具長這樣嗎？」→ 對照真實的小飛機飛行前檢查後，改成**真實版 6 樣**：貼片 → 鋁箔修補膠帶（真的有，俗稱 speed tape）、手壓打氣筒 → 附壓力表的打氣機（真實是先量胎壓再補氣）、望遠鏡 → 手電筒（真實是走近用眼睛看、手電筒照；「不要站在螺旋槳範圍、當它隨時會轉」的觀念保留）、第 4 步加油尺（真實會用油尺量油量）。抹布、扳手保留（扳手忘在飛機上在航空業是很嚴重的事，保養廠真的用影子板清點工具）。
 
----
+| 檔名 | 主體（英文，接在共用風格後面） | 中文 | 狀態 |
+|---|---|---|---|
+| `tool_rag` | `one folded light-blue cleaning cloth with a soft fabric texture and one corner flapping out` | 抹布 | ✅ 定案 |
+| `tool_tape` | `one roll of shiny silver aluminum repair tape, seen at a slight angle so the round hole in the middle is clearly visible, a short strip of tape peeled loose from the roll` | 鋁箔修補膠帶（銀色一捲，中間有洞） | 待產（取代貼片） |
+| `tool_inflator` | `one small yellow portable tire air inflator with a big round pressure gauge on its front (no numbers), a carry handle on top and a short black air hose with a metal nozzle` | 附壓力表的打氣機（黃色、圓壓力表、短軟管） | 待產（取代打氣筒） |
+| `tool_flashlight` | `one chunky blue handheld flashlight lying diagonally, a wide round lens at the front with a soft glow, a rubber grip and a wrist loop` | 手電筒（藍色、粗粗的、斜放） | 待產（取代望遠鏡） |
+| `tool_dipstick` | `one long thin metal oil dipstick with a round red pull ring handle at the top, the lower part of the stick has three colored bands: red at the bottom, green in the middle, red at the top, lying diagonally, no numbers, no text` | 油尺（細長金屬棒、紅色拉環、下半段紅綠紅色帶） | 待產（第 4 步新增） |
+| `tool_wrench` | `one silver adjustable wrench with an orange rubber grip, lying diagonally` | 扳手 | ✅ 定案 |
 
-## 四、小物件 4 張（1:1）
+## 四、小物件 3 張（1:1）
 | 檔名 | 主體（英文，接在共用風格後面） | 用途 |
 |---|---|---|
 | `maint_mud` | `one small splat of brown mud, flat, seen from the front, like a sticker` | 第 1 步：飛機上的泥點（程式疊 3 個，大小、角度不同） |
-| `gauge_tire` | `one round pressure gauge dial seen from the front, chrome rim, white face with a thick colored arc band: red on the left part, a wide green zone on the upper right, a small red part at the far right end, NO needle, no numbers, no text` | 第 2 步：輪胎壓力表（指針程式畫、會轉） |
-| `gauge_fuel` | `one round fuel gauge dial seen from the front, chrome rim, light-yellow face with a small fuel-drop icon at the bottom center, a thick colored arc band: red on the left part, green on the right part, NO needle, no numbers, no text` | 第 4 步：油量窗（指針程式畫） |
+| `gauge_tire` | `one round pressure gauge dial seen from the front, chrome rim, white face with a thick colored arc band: red on the left part, a wide green zone on the upper right, a small red part at the far right end, NO needle, no numbers, no text` | 第 2 步：打氣時放大的壓力表（指針程式畫、會轉） |
 | `maint_board` | `a wide flat wooden tool pegboard panel seen straight from the front, warm brown wood with evenly spaced small round holes, a simple darker wooden frame, completely EMPTY with no tools and no hooks. Wide 16:9` | 工具影子板的底板（滿版不去背；程式在上面畫 5 個工具影子） |
 
-> 檢查清單、壓力表／油量窗的指針、「手上拿著」的提示、熱點光圈都由程式畫。刮痕、補好的貼片用程式畫（貼片直接疊 `tool_patch`）。
+> 第 4 步油量用油尺的色帶看（程式畫油的高度），不另外畫油量表（12-08 改）。檢查清單、壓力表的指針、「手上拿著」的提示、熱點光圈都由程式畫。刮痕、補好的貼片用程式畫（貼片直接疊 `tool_patch`）。
 
 ---
 
 ## 生圖順序建議
 1. 先生**教練機**，傳給我確認是正側面、各部位分得清楚、沒有字。
 2. 再生**背景**（附教練機成品，說 `same art style as the attached image`），確認中間地板是空的、有黃線。
-3. **工具 5 張**（同一個對話）。
-4. 小物件 4 張最後。
+3. **工具 6 樣**（同一個對話）。
+4. 小物件 3 張最後。
 
-合計：教練機 1＋背景 1＋工具 5＋小物件 4＝**11 張**。
+合計：教練機 1＋背景 1＋工具 6＋小物件 3＝**11 張**。
 
 ## 審查紀錄
-（還沒有）
+### 2026-12-08 教練機 ✅
+- 第一版有一大片地上影子；家長重產沒有影子的版本，只去除與外框相連的白底（門檻 226），座艙玻璃保留。1200×581 透明 `maint_plane.webp`。
+- 圓窗在機翼後面靠尾巴（不是提示詞說的機翼前面），當油量窗用。
+
+### 2026-12-08 保養廠背景 ✅ 用 A 版
+- 家長產了 2 版，選 A（窗戶大，尼尼看窗外飛機那段可以讓小飛機從窗外飛過）。滿版不去背，縮成 1440×1080 `maint_bg.webp`。
+
+### 2026-12-08 工具第一批
+- ✅ 扳手：與外框相連的白去掉；家長同意特例，被圍住的純白（握把小洞、螺絲後面透出的白）也去掉。640px 透明 webp。
+- ✅ 抹布：保留。
+- 貼片：和抹布都是「軟軟、有縫線的布」，太像 → 家長改成真實版工具（見第三節），貼片、打氣筒、望遠鏡改產膠帶、打氣機、手電筒，另加油尺。
+
+> 素材確定前先放在工作區，全部到齊接進遊戲時才放進 `images/earth/academy/`（不放 SHELL）。接進遊戲時台詞、提示也要跟著改：貼片 → 膠帶、打氣筒 → 打氣機、望遠鏡 → 手電筒，第 4 步「點油量窗」→「拿油尺量油量」。
