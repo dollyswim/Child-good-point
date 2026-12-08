@@ -3272,3 +3272,6 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .f6-arrow { animation: f6-blink2 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .f6-steam b, .f6-crew.ask button, .f6-go button.ask, .f6-big.pop, .fs5-pad .f6-big.pop, .f6-go-big, .f6-lid, .f6-fire .f6-ring, .f6-arrow, .f6-pose.bump, .f6-plug.back { animation: none; } .fire-launch .fs5-scene, .f6-lid, .f6-hand { transition: none; } }
 .ev-card .ev-ico .ev-emoji { font-style: normal; font-size: 36px; line-height: 1; }
+/* 2026-12-08 每天餵小白鯨（最多 5 條；不足 5 條時置中） */
+.feed-fish.few { display: flex; justify-content: center; }
+.feed-fish.few .feed-one { width: calc((100% - 16px) / 5); }

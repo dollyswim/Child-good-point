@@ -2464,6 +2464,19 @@ async function main() {
     for (let k = 0; k < 10; k++) await q.click('.feed-one[data-i="' + k + '"]');
     await idle();
     assert.equal(!!(await P()).story.feed, true, '撈滿 10 條後餵小白鯨完成');
+    // 2b-2. 每天餵小白鯨（2026-12-08 家長：比照任務，開視窗一條一條餵）：魚桶 7 條 → 這次 5 條；第 10 次送一般寶箱
+    await idle();
+    const chestB = await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.belugaFeed = { stock: 7, count: 9 }; s.save(); return p.bag.chest || 0; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.click('[data-action=feed-beluga]');
+    await talkUntil('.feed-one');
+    assert.equal(await q.locator('.feed-one').count(), 5, '一次餵 5 條，一條一條點');
+    assert.match(await q.locator('#feed-count').innerText(), /0 \/ 5/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'water-feed-daily.png') });
+    for (let k = 0; k < 5; k++) await q.click('.feed-one[data-i="' + k + '"]');
+    await talkUntil('[data-action=feed-beluga]:disabled');
+    assert.deepEqual(await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [p.belugaFeed.stock, p.belugaFeed.count, (p.bag.chest || 0), s.belugaFeedState(cid).fedToday]; }, kid), [2, 10, chestB + 1, true], '剩 2 條、第 10 次送一般寶箱、今天餵過了');
+    assert.equal(await q.locator('#party-shade').count(), 0, '餵完視窗關掉');
     // 3. 鯊魚：第 47 格擲 1 → 48 → 免費 12 面骰 10 沒過、11 過關 → 第 49 格
     await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); ['potion', 'feed'].forEach((k) => { p.story[k] = '2026-11-17'; }); s.data.adventure.rolls = []; s.setPlayerTile(cid, 47); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');

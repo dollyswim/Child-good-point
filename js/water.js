@@ -398,30 +398,45 @@
         if (!full) return;   // 先休息：關卡還在，下次接著撈
       }
       await talkSeq([line(B, '咕嚕～我肚子好餓喔……'), line(WHO.me(child), '魚桶裝滿了！一條一條餵你吃！')]);
-      var P = partyPanel({ title: '餵小白鯨吃魚！', sub: '點一條魚，餵給小白鯨（共 10 條）' }, null, 'water-panel feed-panel');
-      P.art.innerHTML = (WATER_ART.seabed ? '<img class="party-bg" src="' + WATER_ART.seabed + '" alt="" draggable="false">' : '') +
-        '<div class="feed-beluga" id="feed-beluga">' + waterImg(WATER_NPC.beluga, '小白鯨') + '</div>' +
-        '<div class="feed-fish">' + Array.from({ length: 10 }, function (_, i) { return '<button type="button" class="feed-one" data-i="' + i + '" aria-label="魚">' + waterImg(WATER_ART.fish, '', '', '🐟') + '</button>'; }).join('') + '</div>';
-      P.tools.innerHTML = '<span class="party-count" id="feed-count">🐟 0 / 10</span>';
-      await new Promise(function (resolve) {
-        var n = 0, bel = P.art.querySelector('#feed-beluga');
-        P.art.addEventListener('click', function (e) {
-          var f = e.target.closest('.feed-one');
-          if (!f || f.classList.contains('got')) return;
-          f.classList.add('got'); n++;
-          bel.classList.remove('yum'); void bel.offsetWidth; bel.classList.add('yum');
-          var hb = document.createElement('img'); hb.className = 'feed-heart'; hb.src = 'images/water/items/heart_bubble.webp'; hb.alt = ''; hb.draggable = false;   // 每餵一條冒一顆愛心泡泡
-          hb.style.left = (bel.offsetLeft + bel.offsetWidth * (0.35 + Math.random() * 0.3)).toFixed(0) + 'px'; hb.style.top = (bel.offsetTop + bel.offsetHeight * 0.5).toFixed(0) + 'px';
-          P.art.appendChild(hb); setTimeout(function () { hb.remove(); }, 1600);
-          P.tools.querySelector('#feed-count').textContent = '🐟 ' + n + ' / 10';
-          if (n >= 10) setTimeout(resolve, A.reduceMotion ? 100 : 700);
-        });
-      });
-      P.shade.remove();
+      await feedPanel(10);
       wflag(child, 'bucket', false);   // 魚桶空了
       waterDone(child, 'feed');
       await talkSeq([line(B, '好飽好飽！謝謝你！我們是好朋友了！'), line(B, '以後我每天可以載你游 ' + store.getLimits().beluga + ' 次喔！按「小白鯨載我」就可以了！'),
         line(B, '還有這個貝殼送你！在水島想我的時候吹一吹，我就會游過來陪你玩！', { choices: [{ label: '🐚 收下呼喚貝殼', val: true, primary: true }] })]);
+    }
+
+    /** 餵小白鯨的視窗：點一條魚就餵一條（每條冒一顆愛心泡泡），n 條都餵完才關掉（第 34 格任務 10 條；每天餵魚也用同一個） */
+    function feedPanel(n) {
+      var P = partyPanel({ title: '餵小白鯨吃魚！', sub: '點一條魚，餵給小白鯨（共 ' + n + ' 條）' }, null, 'water-panel feed-panel');
+      P.art.innerHTML = (WATER_ART.seabed ? '<img class="party-bg" src="' + WATER_ART.seabed + '" alt="" draggable="false">' : '') +
+        '<div class="feed-beluga" id="feed-beluga">' + waterImg(WATER_NPC.beluga, '小白鯨') + '</div>' +
+        '<div class="feed-fish' + (n < 5 ? ' few' : '') + '">' + Array.from({ length: n }, function (_, i) { return '<button type="button" class="feed-one" data-i="' + i + '" aria-label="魚">' + waterImg(WATER_ART.fish, '', '', '🐟') + '</button>'; }).join('') + '</div>';
+      P.tools.innerHTML = '<span class="party-count" id="feed-count">🐟 0 / ' + n + '</span>';
+      return new Promise(function (resolve) {
+        var k = 0, bel = P.art.querySelector('#feed-beluga');
+        P.art.addEventListener('click', function (e) {
+          var f = e.target.closest('.feed-one');
+          if (!f || f.classList.contains('got')) return;
+          f.classList.add('got'); k++;
+          bel.classList.remove('yum'); void bel.offsetWidth; bel.classList.add('yum');
+          var hb = document.createElement('img'); hb.className = 'feed-heart'; hb.src = 'images/water/items/heart_bubble.webp'; hb.alt = ''; hb.draggable = false;   // 每餵一條冒一顆愛心泡泡
+          hb.style.left = (bel.offsetLeft + bel.offsetWidth * (0.35 + Math.random() * 0.3)).toFixed(0) + 'px'; hb.style.top = (bel.offsetTop + bel.offsetHeight * 0.5).toFixed(0) + 'px';
+          P.art.appendChild(hb); setTimeout(function () { hb.remove(); }, 1600);
+          P.tools.querySelector('#feed-count').textContent = '🐟 ' + k + ' / ' + n;
+          if (k >= n) setTimeout(function () { P.shade.remove(); resolve(); }, A.reduceMotion ? 100 : 700);
+        });
+      });
+    }
+    /**
+     * 每天餵小白鯨（2026-12-08 家長：比照第 34 格任務，一條一條餵）：先記帳（store.feedBeluga，規則不變：一次最多 5 條、每天 1 次、每 10 次送一般寶箱），
+     * 再開視窗讓孩子把這次的魚一條一條餵完，最後小白鯨道謝。
+     */
+    async function feedDaily(child) {
+      var fr = store.feedBeluga(child.id), B = WHO.beluga();
+      await talkSeq([line(B, '咕嚕～我肚子餓了……'), line(WHO.me(child), '魚桶裡有魚！一條一條餵你吃！')]);
+      await feedPanel(fr.fish);
+      await talkSeq([line(B, '好好吃！謝謝你餵我 ' + fr.fish + ' 條魚！')].concat(fr.gift ? [line(B, '你已經餵我 ' + fr.count + ' 次了！這個寶箱送給你！', { choices: [{ label: '🎁 收下一般寶箱', val: true, primary: true }] })] : []));
+      return fr;
     }
 
     // 第二版：小白鯨呼喚貝殼（2026-11-17 家長決定現在做）。餵過小白鯨（story.feed）就有，只限水島、不限次數、不給獎勵，也不存檔
@@ -1182,7 +1197,7 @@
 
     return {
       belugaAct: belugaAct, waterArrivalAssets: waterArrivalAssets, WATER_NPC: WATER_NPC, waterPreload: waterPreload, waterDecor: waterDecor,
-      waterNotes: waterNotes, waterWelcome: waterWelcome, waterTask: waterTask, callBeluga: callBeluga,
+      waterNotes: waterNotes, waterWelcome: waterWelcome, waterTask: waterTask, callBeluga: callBeluga, feedDaily: feedDaily,
       WATER_TRIP: WATER_TRIP, FOLK_THANKS: FOLK_THANKS, waterEnding: waterEnding, waterOpening: waterOpening,
       waterLeave: waterLeave, openFishMinigame: openFishMinigame,
       talkSeq: talkSeq   // 2026-11-29 火島劇情（js/fire.js）共用同一種對話框

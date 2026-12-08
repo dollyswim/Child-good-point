@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.08-393';
+  var APP_VERSION = '2026.12.08-394';
   var store;
   try {
     store = new CGP.Store();
@@ -5067,11 +5067,11 @@
         case 'cancel-door': ui.doorPick = null; ui.pickKind = null; ui.sceneView = null; render(); break;   // 取消時回到角色所在場景（還沒走到的場景不能停留）
         case 'beluga-ride': playMove(childId, 'beluga'); break;
         case 'call-beluga': callBeluga(); break;
-        case 'feed-beluga': {   // 2026-12-02 魚桶存魚、每天餵 1 次；每餵 10 次送一般寶箱
-          var fr = store.feedBeluga(childId);
-          callBeluga({ fish: fr.fish, msg: '🐳 好好吃！謝謝你餵我 ' + fr.fish + ' 條魚！' });
-          if (fr.gift) setTimeout(function () { toast('🎁 小白鯨送你一個一般寶箱！（餵了 ' + fr.count + ' 次）', 'pos'); }, 1800);
-          render();
+        case 'feed-beluga': {   // 2026-12-02 魚桶存魚、每天餵 1 次；每餵 10 次送一般寶箱。2026-12-08 家長：比照第 34 格任務，開視窗一條一條餵
+          if (ui.busy) break;
+          ui.busy = true; document.body.classList.add('pawn-acting');
+          WATER.feedDaily(store.getChild(childId)).catch(function (err) { toast(err.message, 'neg'); })
+            .then(function () { ui.busy = false; document.body.classList.remove('pawn-acting'); render(); });
           break;
         }
         case 'activate-medal':
