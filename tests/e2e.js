@@ -1240,7 +1240,7 @@ async function main() {
     let seen = null;
     for (let i = 0; i < 80 && !seen; i++) {
       seen = await q.evaluate(() => { const x = window.__cgpFlight.snapshot(), n = document.querySelector('#flight-game [data-f=nini]');
-        return x.distract && !n.hidden ? { d: x.distract, text: n.textContent, mode: x.mode, pilot: x.pilot, critters: x.critters } : null; });
+        return x.distract && !/:done$/.test(x.distract) && !n.hidden ? { d: x.distract, text: n.textContent, mode: x.mode, pilot: x.pilot, critters: x.critters } : null; });
       if (!seen) await q.waitForTimeout(200);
     }
     assert.ok(seen, '飛行中尼尼分心'); assert.equal(seen.mode, 'lesson'); assert.match(seen.text, /尼尼：哇，好多鳥/);
