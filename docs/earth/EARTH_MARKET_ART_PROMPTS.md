@@ -124,6 +124,22 @@ Cute 3D game asset, soft clay-toy style, warm natural colors, children's mobile 
 > 若畫出字：補 `IMPORTANT: the paper has absolutely no writing, only the three doodles and blank space.`
 
 
+---
+
+## 七、萊莫的小板板（二）（1 張，直式 3:4）`lemo_board2`（2026-12-08）
+> 家長 12-08：小板板改成「萊莫一格一格畫圖、玩家把字卡拼到對應的格子」。第二塊（第 65 格，寫原稿第 4～6 頁）的手繪圖要配合新的三句，所以另外生一張。
+> **一定要先上傳 `lemo_board.webp`**，加 `same board, same frame, same layout, same row positions and doodle sizes as the attached image, only change the three doodles`——三格的位置要和第一塊一樣，程式才能用同一套格子位置。
+
+```
+Cute 3D game asset, soft clay-toy style, warm natural colors, children's mobile game. The SAME hanging memo board as the attached image: rounded honey wooden frame, cream paper, two colorful push pins, orange knitted string at the top, tiny cream star sticker in the bottom-right corner. The paper is divided into THREE equal horizontal rows by soft dashed pencil lines, exactly like the attached image. Each row has ONE cute hand-drawn crayon-style doodle on the LEFT third, the RIGHT two-thirds of each row is EMPTY blank paper. Row 1 doodle: a small notepad with a pencil, the notepad shows three tiny food pictures (a carrot, a potato, an egg) each with an empty checkbox next to it (making a reminder list). Row 2 doodle: the same small notepad where the first two checkboxes have big green tick marks and the last one is still empty (recording what is already done). Row 3 doodle: a big magnifying glass over a red shopping basket full of vegetables, with a small green tick mark (checking one last time). Doodles in crayon colors (red, green, blue, orange), simple and childlike, same size as in the attached image. Vertical 3:4. No text, no letters, no numbers, no words anywhere, plain white background.
+```
+中文：跟第一塊**同一個板子**（木框、圖釘、橘色毛線、星星貼紙、三格的位置都一樣），只換左邊三張蠟筆手繪圖：
+1. 第 4 頁「製作提醒清單」：小記事本＋鉛筆，本子上 3 個食物小圖（紅蘿蔔、馬鈴薯、雞蛋），旁邊各一個空的勾勾格。
+2. 第 5 頁「記錄已經完成的進度」：同一本記事本，前兩格打了綠色大勾、最後一格還空著。
+3. 第 6 頁「最後再檢查一次」：放大鏡照著裝滿蔬菜的紅色購物籃，旁邊一個綠色小勾。
+
+**整張不要有任何字**（字卡由程式放）。若畫出字：補 `IMPORTANT: the paper has absolutely no writing, only the three doodles and blank space.`
+
 ## 生圖順序建議
 1. 先生**背景**，傳給我確認 5 區位置清楚、全部是空的（這張決定程式怎麼擺商品）。
 2. 再生 **16 種商品**（同一個對話）。

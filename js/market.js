@@ -112,6 +112,15 @@
     var BOARD = ['發現自己分心時，<br>想想原本要做的事。', '東西都有<br>自己的家。', '使用圖案和<br>文字標籤。'], BOARD_Y = [33, 57, 80];   // <br> 讓斷行在詞中間不會怪怪的
     // 2026-12-08 第 3 批：第 65 格給第二塊小板板（家長選：沿用同一張圖，寫原稿日記第 4～6 頁）
     var BOARD2 = ['製作<br>提醒清單。', '記錄已經<br>完成的進度。', '最後再<br>檢查一次。'];
+    /**
+     * 2026-12-08 家長：小板板改成「萊莫和玩家一起完成」——萊莫一格一格把圖畫出來，玩家把字卡拼到對應的格子（用原圖 lemo_board 改）。
+     * DOODLE＝每格手繪圖在原圖上的範圍（左、上、寬、高，%）；SLOT＝字卡要放的空白處（上、下 %，左右同 .mk-board span）。
+     * 小板板（二）要等配合第 4～6 頁的新圖 lemo_board2（家長 12-08 選；提示詞在 EARTH_MARKET_ART_PROMPTS.md 第七節），到之前第 65 格維持直接給（BOARD2_PUZZLE＝false）；
+     * 新圖來了：BOARD2_PUZZLE 改 true、量 DOODLE 位置是否一樣、boardHtml 和 app.js 背包圖換成 lemo_board2、加進 assets()。
+     */
+    var DOODLE = [[7.5, 22, 28.5, 23], [7.5, 46, 28.5, 21], [7.5, 68, 28.5, 21]], SLOT = [[25, 42], [49, 65], [71, 88]];
+    var BOARD_HINT = ['這格畫的是蝴蝶讓人分心，再想起原本要做的事喔！', '這格畫的是東西放回自己的家喔！', '這格畫的是貼了圖案的標籤喔！'];
+    var BOARD2_PUZZLE = false;
     function boardHtml(n) {
       var lines = n === 2 ? BOARD2 : BOARD, name = n === 2 ? '萊莫的小板板（二）' : '萊莫的小板板';
       return '<div class="mk-board" role="img" aria-label="' + name + '：' + lines.join('').replace(/<br>/g, '') + '"><img src="' + h(M + 'lemo_board.webp') + '" alt="" draggable="false">' +
@@ -241,6 +250,15 @@
       '.mk-board{position:relative;width:70%;container-type:inline-size;color:#4a2d1c;font-weight:800}#market .mk-boardwrap .mk-board{width:min(70%,calc((100% - 40px) * .75))}',
       '.mk-board img{display:block;width:100%;filter:drop-shadow(0 6px 14px #0008)}',
       '.mk-board span{position:absolute;left:36%;right:8%;transform:translateY(-50%);font-size:6cqw;line-height:1.4;white-space:nowrap}',
+      '.mk-board .mk-mask{position:absolute;background:#faecd5;box-shadow:0 0 3px 2px #faecd5;border-radius:6px;transition:width .9s linear;pointer-events:none}',   /* 還沒畫出來的圖先用紙色蓋住，從左往右露出來 */
+      '.mk-board .mk-pen{position:absolute;font-size:9cqw;transform:translate(-30%,-80%);transition:left .9s linear;pointer-events:none}',
+      '.mk-board .mk-bslot{position:absolute;left:36%;right:9%;border:3px dashed #d9a066;border-radius:3cqw;background:#fff8e780;display:flex;align-items:center;padding-left:2cqw}',
+      '.mk-board .mk-bslot.hot{background:#ffd23f66;border-color:#ffb000}',
+      '.mk-board .mk-bslot.done{border-color:transparent;background:none}',
+      '.mk-board .mk-bslot b{font-size:6cqw;line-height:1.4;white-space:nowrap;animation:mkPop .35s ease-out}',
+      '#market .mk-tray.words{grid-template-columns:1fr}',
+      '#market .mk-tray .ti.word,.mk-float .word{height:auto;padding:8px 12px;font-size:17px;line-height:1.3;background:#fffaf0;border:2px solid #d9a066;border-radius:12px;color:#4a2d1c;font-weight:800;white-space:nowrap}',
+      '.mk-float .word{display:inline-block;font:inherit;font-weight:800}',
       '.mk-float{position:fixed;z-index:61;pointer-events:none;width:70px;height:70px;transform:translate(-50%,-80%);filter:drop-shadow(0 4px 4px #0006)}',
       '.mk-float.card{width:auto;height:auto}',
       '@keyframes mkPop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}',
@@ -721,16 +739,61 @@
       }
 
       // ---------- 得到「萊莫的小板板」（2026-12-08 家長：日記改成提醒板；萊莫寫下今天學到的事，也印一份給玩家） ----------
-      function board() {
-        return talkSeq([L(lemo('list'), '我把今天學到的事，寫在我的小板板上了！'), L(lemo('wave'), '也印一份給你！以後要整理東西，就可以照著做喔！')]).then(function () {
-          return new Promise(function (resolve) {
-            var w = document.createElement('div'); w.className = 'mk-boardwrap'; w.innerHTML = '<h3 class="mk-boardt">📌 萊莫的小板板</h3>' + boardHtml(); stage.appendChild(w);
-            bottom.innerHTML = '<div class="mk-hintbar"><button type="button" class="btn primary" data-a="ok">📋 收進背包</button></div>';
-            tip('得到「萊莫的小板板」！');
-            bottom.querySelector('[data-a=ok]').addEventListener('click', function () { bottom.innerHTML = ''; w.remove(); resolve(); });
+      /** 萊莫一格一格畫圖 → 玩家把字卡拼到對的格子（放錯彈回去＋萊莫提示，可以一直試）→ 收進背包 */
+      function boardPuzzle(n) {
+        var lines = (n === 2 ? BOARD2 : BOARD).map(function (t) { return t.replace(/<br>/g, ''); }), name = n === 2 ? '萊莫的小板板（二）' : '萊莫的小板板';
+        var w = document.createElement('div'); w.className = 'mk-boardwrap';
+        w.innerHTML = '<h3 class="mk-boardt">📌 ' + name + '</h3><div class="mk-board" role="img" aria-label="' + name + '"><img src="' + h(M + (n === 2 ? 'lemo_board2' : 'lemo_board') + '.webp') + '" alt="" draggable="false">' +
+          DOODLE.map(function (d, i) { return '<span class="mk-mask" data-mask="' + i + '" style="left:' + d[0] + '%;top:' + d[1] + '%;width:' + d[2] + '%;height:' + d[3] + '%;right:auto;transform:none"></span>'; }).join('') +
+          '<span class="mk-pen" style="display:none;right:auto">✏️</span>' +
+          SLOT.map(function (y, i) { return '<div class="mk-bslot" data-bslot="' + i + '" style="top:' + y[0] + '%;height:' + (y[1] - y[0]) + '%" aria-label="第 ' + (i + 1) + ' 格的空白處"></div>'; }).join('') + '</div>';
+        stage.appendChild(w);
+        var pen = w.querySelector('.mk-pen'), slow = A.reduceMotion ? 60 : 1000;
+        function draw(i) {   // 一格一格畫：紙色的蓋子從左往右縮掉，鉛筆跟著走
+          var m = w.querySelector('[data-mask="' + i + '"]'), d = DOODLE[i];
+          m.style.left = 'auto'; m.style.right = (100 - d[0] - d[2]) + '%'; m.style.width = d[2] + '%';
+          pen.style.display = ''; pen.style.transition = 'none'; pen.style.left = d[0] + '%'; pen.style.top = (d[1] + d[3] / 2) + '%';
+          void m.offsetWidth; pen.style.transition = '';
+          m.style.width = '0%'; pen.style.left = (d[0] + d[2]) + '%';
+          return wait(slow);
+        }
+        tip('萊莫在畫圖……');
+        return talkSeq([L(lemoS('list'), n === 2 ? '今天學到的事，我也來畫在小板板上！' : '我想把今天學到的事，畫在我的小板板上！')])
+          .then(function () { return draw(0); }).then(function () { return draw(1); }).then(function () { return draw(2); })
+          .then(function () { pen.style.display = 'none'; return talkSeq([L(lemoS('wave'), '圖畫好了！你可以幫我把字卡，貼到對的格子嗎？')]); })
+          .then(function () {
+            return new Promise(function (resolve) {
+              var order = [0, 1, 2].sort(function () { return Math.random() - 0.5; }), left = 3;
+              if (order.join() === '0,1,2') order = [1, 2, 0];   // 不要剛好照順序排
+              bottom.innerHTML = '<div class="mk-tray words" aria-label="字卡">' + order.map(function (i) { return '<button type="button" class="ti word" data-drag="w' + i + '">' + h(lines[i]) + '</button>'; }).join('') + '</div>';
+              tip('看圖，把字卡拖到對的格子（或點字卡、再點格子）。');
+              function slots() { return [].slice.call(w.querySelectorAll('.mk-bslot:not(.done)')); }
+              var k = dnd({
+                root: bottom, targets: slots, ghost: function (id) { return '<span class="word">' + h(lines[+id.slice(1)]) + '</span>'; }, cardGhost: true,
+                pickTip: function (id) { return '好，現在點「' + lines[+id.slice(1)] + '」要貼的格子。'; },
+                drop: function (id, t) {
+                  if (!t) return;
+                  var i = +id.slice(1), at = +t.getAttribute('data-bslot');
+                  if (i !== at) { tip('萊莫：' + BOARD_HINT[at], true); shake(t); return; }
+                  t.classList.add('done'); t.innerHTML = '<b>' + (n === 2 ? BOARD2 : BOARD)[i] + '</b>';
+                  var b = bottom.querySelector('[data-drag="' + id + '"]'); if (b) b.classList.add('used');
+                  left--;
+                  tip(left ? '貼對了！（' + (3 - left) + '／3）' : '3 張都貼好了！');
+                  if (!left) { k.off(); setTimeout(resolve, 700); }
+                }
+              });
+            });
+          })
+          .then(function () { return talkSeq([L(lemoS('surprised'), '我們一起完成了！'), L(lemoS('wave'), '也印一份給你！' + (n === 2 ? '以後要做事，就可以照著做喔！' : '以後要整理東西，就可以照著做喔！'))]); })
+          .then(function () {
+            return new Promise(function (resolve) {
+              bottom.innerHTML = '<div class="mk-hintbar"><button type="button" class="btn primary" data-a="ok">📋 收進背包</button></div>';
+              tip('得到「' + name + '」！');
+              bottom.querySelector('[data-a=ok]').addEventListener('click', function () { bottom.innerHTML = ''; w.remove(); resolve(); });
+            });
           });
-        });
       }
+      function board() { return boardPuzzle(1); }
 
       // ================= 2026-12-08 第 3 批：第 65 格萊莫的購物清單（原稿十一；分鏡 6-1） =================
       // st＝清單狀態（game.js SHOP_LIST）＋ phase（make 做清單／shop 採買／check 結帳前檢查）＋ distracted（分心事件演過了）
@@ -919,6 +982,7 @@
         });
       }
       function board2() {
+        if (BOARD2_PUZZLE) return boardPuzzle(2);
         return talkSeq([L(lemo('list'), '今天學到的事，我也寫在第二塊小板板上了！'), L(lemo('wave'), '這塊也送給你！')]).then(function () {
           return new Promise(function (resolve) {
             var w = document.createElement('div'); w.className = 'mk-boardwrap'; w.innerHTML = '<h3 class="mk-boardt">📌 萊莫的小板板（二）</h3>' + boardHtml(2); stage.appendChild(w);
@@ -1018,7 +1082,8 @@
           .then(function () { if (opt.test) toast('🛒 第 55 格完成：主線會得到星星和「萊莫的小板板」（試玩，不會存檔）', 'pos'); });
       }
 
-      var flow = part === '65' ? tile65() : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
+      // part 'board'：只玩小板板拼字卡（自動測試、家長檢查用；opt.board＝1 或 2）
+      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? tile65() : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
       // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');

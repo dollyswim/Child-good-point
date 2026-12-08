@@ -1433,7 +1433,14 @@ async function main() {
     const cmp = await q.textContent('#market .mk-cmp');
     assert.match(cmp, /整理前.*整理後/); assert.match(cmp, /4\s*次.*3\s*次/, '翻貨架次數並排（4 → 3）');
     await q.click('#market [data-a=seen]');
-    await talkUntil('#market .mk-board');
+    // 2026-12-08 家長：小板板改成萊莫一格一格畫圖、玩家把字卡拼到對的格子（放錯彈回去＋萊莫提示）
+    await talkUntil('#market .mk-tray.words');
+    assert.equal(await q.locator('#market .mk-bslot:not(.done)').count(), 3, '3 個空白格');
+    await q.click('#market [data-drag=w0]'); await q.click('#market [data-bslot="2"]');
+    assert.match(await tip(), /萊莫：這格畫的是貼了圖案的標籤/, '放錯：萊莫提示這格畫的是什麼');
+    assert.equal(await q.locator('#market .mk-bslot.done').count(), 0, '放錯彈回去');
+    for (const i of [0, 1, 2]) { await q.click(`#market [data-drag=w${i}]`); await q.click(`#market [data-bslot="${i}"]`); }
+    await talkUntil('#market [data-a=ok]');
     assert.match(await q.textContent('#market .mk-boardwrap'), /萊莫的小板板[\s\S]*東西都有自己的家/);
     assert.match(await q.getAttribute('#market .mk-board img', 'src'), /lemo_board\.webp/, '小板板正式圖');
     await q.click('#market [data-a=ok]');
