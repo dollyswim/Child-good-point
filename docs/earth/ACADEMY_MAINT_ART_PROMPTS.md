@@ -46,10 +46,10 @@ Cute 3D clay-toy style game background, soft rounded chunky shapes, gentle gloss
 | 檔名 | 主體（英文，接在共用風格後面） | 中文 | 狀態 |
 |---|---|---|---|
 | `tool_rag` | `one folded light-blue cleaning cloth with a soft fabric texture and one corner flapping out` | 抹布 | ✅ 定案 |
-| `tool_tape` | `one roll of shiny silver aluminum repair tape, seen at a slight angle so the round hole in the middle is clearly visible, a short strip of tape peeled loose from the roll` | 鋁箔修補膠帶（銀色一捲，中間有洞） | 待產（取代貼片） |
-| `tool_inflator` | `one small yellow portable tire air inflator with a big round pressure gauge on its front (no numbers), a carry handle on top and a short black air hose with a metal nozzle` | 附壓力表的打氣機（黃色、圓壓力表、短軟管） | 待產（取代打氣筒） |
-| `tool_flashlight` | `one chunky blue handheld flashlight lying diagonally, a wide round lens at the front with a soft glow, a rubber grip and a wrist loop` | 手電筒（藍色、粗粗的、斜放） | 待產（取代望遠鏡） |
-| `tool_dipstick` | `one long thin metal oil dipstick with a round red pull ring handle at the top, the lower part of the stick has three colored bands: red at the bottom, green in the middle, red at the top, lying diagonally, no numbers, no text` | 油尺（細長金屬棒、紅色拉環、下半段紅綠紅色帶） | 待產（第 4 步新增） |
+| `tool_tape` | `one roll of shiny silver aluminum repair tape, seen at a slight angle so the round hole in the middle is clearly visible, a short strip of tape peeled loose from the roll` | 鋁箔修補膠帶（銀色一捲，中間有洞） | ✅ 定案 |
+| `tool_inflator` | `one small yellow portable tire air inflator with a big round pressure gauge on its front (no numbers), a carry handle on top and a short black air hose with a metal nozzle` | 附壓力表的打氣機（黃色、圓壓力表、短軟管） | ✅ 定案 |
+| `tool_flashlight` | `one chunky blue handheld flashlight lying diagonally, a wide round lens at the front with a soft glow, a rubber grip and a wrist loop` | 手電筒（藍色、粗粗的、斜放） | ✅ 定案 |
+| `tool_dipstick` | `one long thin metal oil dipstick with a round red pull ring handle at the top, the lower part of the stick has three colored bands: red at the bottom, green in the middle, red at the top, lying diagonally, no numbers, no text` | 油尺（細長金屬棒、紅色拉環、下半段紅綠紅色帶） | ✅ 定案 |
 | `tool_wrench` | `one silver adjustable wrench with an orange rubber grip, lying diagonally` | 扳手 | ✅ 定案 |
 
 ## 四、小物件 3 張（1:1）
@@ -85,3 +85,7 @@ Cute 3D clay-toy style game background, soft rounded chunky shapes, gentle gloss
 - 貼片：和抹布都是「軟軟、有縫線的布」，太像 → 家長改成真實版工具（見第三節），貼片、打氣筒、望遠鏡改產膠帶、打氣機、手電筒，另加油尺。
 
 > 定案的圖先存在 `images/earth/academy/`（程式還沒用到；不放 SHELL）。接進遊戲時台詞、提示也要跟著改：貼片 → 膠帶、打氣筒 → 打氣機、望遠鏡 → 手電筒，第 4 步「點油量窗」→「拿油尺量油量」。
+
+### 2026-12-08 工具第二批 ✅（6 樣到齊）
+- 膠帶、打氣機、手電筒、油尺：與外框相連的白去掉；照家長同意的特例，被圍住的純白也去掉（油尺拉環中間、膠帶中間的洞看出去的白；打氣機提把、手電筒手腕帶的圈本來就和外框相連）。打氣機壓力表的白色錶面是工具本身的顏色，保留。640px 透明 webp，存 `images/earth/academy/`。
+- 6 樣影子外形都分得出來（抹布一團、膠帶圓環、打氣機方盒加提把、手電筒加手腕帶、油尺細長加圓環、扳手）。油尺比較細，在影子板上色帶很小；第 4 步看油量時程式會放大顯示油尺。
