@@ -24,12 +24,16 @@ export function createCritters(THREE, scene, groundAt) {
   }
 
   // ---------- 模型 ----------
-  function bird(parent, x, y, z) {   // 一隻鳥：圓身體＋兩片會拍的翅膀（翅膀掛在支點上，轉支點就是拍翅膀）
+  function bird(parent, x, y, z) {   // 一隻鳥：圓身體＋大頭（兩側大眼睛、黃色鳥嘴）＋兩片會拍的翅膀（掛在支點上，轉支點就是拍翅膀）
     const b = new THREE.Group(); b.position.set(x, y, z); parent.add(b);
     part('ball', 0x5b4636, 0, 0, 0, .38, .3, .55, b);
-    part('ball', 0x5b4636, 0, .14, -.48, .22, .2, .22, b);   // 頭
-    part('cone', 0xf2a43a, 0, .12, -.74, .07, .16, .07, b).rotation.x = -Math.PI / 2;   // 嘴
-    part('ball', 0xffffff, .1, .2, -.6, .05, .05, .05, b); part('ball', 0xffffff, -.1, .2, -.6, .05, .05, .05, b);
+    part('ball', 0x6b5140, 0, .18, -.5, .3, .28, .3, b);   // 頭（大一點）
+    part('ball', 0xf6c7a0, 0, .06, -.2, .28, .2, .32, b);   // 淺色肚子
+    part('cone', 0xf2a43a, 0, .14, -.88, .12, .3, .12, b).rotation.x = -Math.PI / 2;   // 鳥嘴
+    [-1, 1].forEach(s => {   // 兩側眼睛：白底＋黑眼珠（側身飛過時看得到）
+      part('ball', 0xffffff, s * .27, .26, -.6, .13, .13, .13, b);
+      part('ball', 0x1d1510, s * .37, .27, -.63, .07, .08, .07, b);
+    });
     const wings = [-1, 1].map(s => {
       const hinge = new THREE.Group(); hinge.position.set(s * .25, .08, 0); b.add(hinge);
       part('ball', 0x7a5c44, s * .55, 0, 0, .6, .07, .3, hinge);
@@ -42,7 +46,7 @@ export function createCritters(THREE, scene, groundAt) {
     const g = new THREE.Group();
     const list = [[0, 0, 0], [-1.6, -.5, 1.2], [1.6, -.4, 1.1], [-3, -1, 2.4], [3.1, -.9, 2.3], [.2, -1.3, 2.6]].map(p => bird(g, ...p));
     g.userData.tick = t => list.forEach(b => { b.userData.flap(t); b.position.y += Math.sin(t * 3 + b.position.x) * .004; });
-    g.scale.setScalar(2);
+    g.scale.setScalar(3.2);
     return g;
   }
   function makePlane() {   // 紅白小飛機（機頭朝 -z），螺旋槳會轉
@@ -128,7 +132,11 @@ export function createCritters(THREE, scene, groundAt) {
       } else if (c.kind === 'balloon') {   // 慢慢從旁邊飄進畫面、一邊往上升
         const x = center.x + s * (9 - u * 12), z = plane.z - 30 + u * 4;
         o.position.set(x, center.y - 6.5 + u * 3 + Math.sin(c.t * 1.4) * .4, z);
-      } else {   // 鳥群、別的飛機：從那一側飛進來，橫越前方畫面
+      } else if (c.kind === 'birds') {   // 2026-12-08 家長：鳥撞到飛機會墜機，鳥群在前方「下面遠遠的」地方側身飛過，看得到眼睛和嘴巴
+        const x = center.x + s * (18 - u * 38), z = plane.z - 72 + u * 4;
+        o.position.set(x, center.y - 8 + Math.sin(c.t * 2) * .5, z);
+        o.rotation.y = s * Math.PI / 2;   // 頭朝要去的那一側：側身給孩子看
+      } else {   // 別的飛機：從那一側飛進來，橫越前方畫面
         const x = center.x + s * (10 - u * 21), z = plane.z - 26 + u * 3;   // 直式手機畫面窄：從畫面邊緣進來，大部分時間在畫面中間
         o.position.set(x, center.y - 1.5 + Math.sin(c.t * 2) * .6, z);
         o.rotation.y = s * 1.0;   // 頭（-z）轉向要去的那一側（同時也跟著往前飛）

@@ -459,43 +459,51 @@
         });
       }
 
-      // ---------- 2026-12-08 家長：分類時還沒有標籤，萊莫先一區一區說明打算放什麼（那一區亮黃框） ----------
+      // ---------- 2026-12-08 家長：分類時還沒有標籤。萊莫一次只介紹一區（那一區亮黃框），說完孩子從托盤選這一區的東西放進去，放完再到下一區 ----------
       var TOUR = {
-        cold: '這個冰箱，我打算放牛奶、雞蛋這些要冰起來的東西。',
-        veg: '這些木箱，打算放紅蘿蔔、花椰菜這些蔬菜。',
-        fruit: '這些籃子，打算放蘋果、香蕉這些水果。',
-        grain: '右上的木架，打算放吐司、米這些麵包和穀物。',
-        home: '左下的木架，打算放牙膏、肥皂這些生活用品。'
+        cold: '這個冰箱，我打算放要冰起來的東西。',
+        veg: '這些木箱，我打算放蔬菜。',
+        fruit: '這些籃子，我打算放水果。',
+        grain: '右上的木架，我打算放麵包和穀物。',
+        home: '左下的木架，我打算放生活用品。'
       };
-      function zoneTour() {
-        var ids = ['cold', 'veg', 'fruit', 'grain', 'home'];
+      function zoneTour(ids) {
+        var order = ['cold', 'veg', 'fruit', 'grain', 'home'].filter(function (z) { return ids.some(function (id) { return itemOf(id).zone === z; }); });
+        var left = ids.slice();
         function one(i) {
-          zoneEls().forEach(function (z) { z.classList.toggle('pickme', z.getAttribute('data-zone') === ids[i]); });
-          return talkSeq([L(lemoS('list'), TOUR[ids[i]])]).then(function () { return i + 1 < ids.length ? one(i + 1) : null; });
+          var zid = order[i];
+          want(zid);
+          tip('萊莫：' + zoneOf(zid).name + '要放什麼呢？');
+          return talkSeq([L(lemoS('list'), TOUR[zid] + '哪些東西要放這裡呢？')])
+            .then(function () { return stageSort(left, { only: zid, head: '<p>哪些要放「' + zoneOf(zid).name + '」？拖過去，或點商品、再點亮黃框那一區：</p>' }); })
+            .then(function () {
+              left = left.filter(function (id) { return itemOf(id).zone !== zid; });
+              return i + 1 < order.length ? one(i + 1) : null;
+            });
         }
-        tip('萊莫：每一區打算放什麼呢？');
-        return talkSeq([L(lemo('list'), '還沒有標籤……我先告訴你，每一區打算放什麼！')]).then(function () { return one(0); })
-          .then(function () { zoneEls().forEach(function (z) { z.classList.remove('pickme'); }); });
+        return talkSeq([L(lemo('list'), '還沒有標籤……我們一區一區來，我先說這一區打算放什麼！')]).then(function () { return one(0); })
+          .then(function () { want(null); });
       }
       function want(zid) { zoneEls().forEach(function (z) { z.classList.toggle('pickme', z.getAttribute('data-zone') === zid); }); }
 
       // ---------- 把商品放進對的區（階段二、四共用）；放錯彈回＋提示（對的那一區亮黃框），不扣分 ----------
       function stageSort(ids, opt2) {
         return new Promise(function (resolve) {
-          var left = ids.length;
-          bottom.innerHTML = '<div class="mk-tray">' + (opt2.head || '') + ids.map(function (id) { return '<button type="button" class="ti" data-drag="' + id + '">' + pic(id) + '<small>' + itemOf(id).name + '</small></button>'; }).join('') + '</div>';
+          var only = opt2.only, total = only ? ids.filter(function (id) { return itemOf(id).zone === only; }).length : ids.length, left = total;
+          bottom.innerHTML = '<div class="mk-tray"' + (only ? ' data-z="' + only + '"' : '') + '>' + (opt2.head || '') + ids.map(function (id) { return '<button type="button" class="ti" data-drag="' + id + '">' + pic(id) + '<small>' + itemOf(id).name + '</small></button>'; }).join('') + '</div>';
           el.classList.add('drop');
           var k = dnd({
             root: bottom, targets: zoneEls, ghost: pic,
-            pickTip: function (id) { want(null); return '好，現在點「' + itemOf(id).name + '」要放的區。'; },
+            pickTip: function (id) { if (only) return '好，點亮黃框的' + zoneOf(only).name + '，把「' + itemOf(id).name + '」放進去。'; want(null); return '好，現在點「' + itemOf(id).name + '」要放的區。'; },
             drop: function (id, t) {
               var it = itemOf(id);
               if (!t) { tip('要放到貨架上喔！', true); return; }
+              if (only && it.zone !== only) { tip(it.name + '不是放' + zoneOf(only).name + '的喔，等一下再放！', true); shake(t); want(only); return; }
               if (t.getAttribute('data-zone') !== it.zone) { tip(zoneOf(it.zone).hint(it.name), true); shake(t); want(it.zone); return; }
-              want(null); home(id, true); if (opt2.chip) labelSlot(id);
+              want(only || null); home(id, true); if (opt2.chip) labelSlot(id);
               bottom.querySelector('[data-drag="' + id + '"]').classList.add('used');
               left--;
-              tip('放好了！' + it.name + '在' + zoneOf(it.zone).name + '。（' + (ids.length - left) + '／' + ids.length + '）');
+              tip('放好了！' + it.name + '在' + zoneOf(it.zone).name + '。（' + (total - left) + '／' + total + '）');
               if (!left) { k.off(); el.classList.remove('drop'); setTimeout(function () { bottom.innerHTML = ''; resolve(); }, 800); }
             }
           });
@@ -699,17 +707,13 @@
           })
           .then(function () {
             step('第 50 格｜2／3 分類'); clearItems();
-            return zoneTour();
-          })
-          .then(function () {
-            tip('把商品放進對的區：拖過去，或點商品、再點那一區。');
-            return stageSort(FIRST, { head: '<p>亂放的東西都拿下來了！先把這 6 樣放回對的區（其他的收進貨箱）：</p>' });
+            return zoneTour(FIRST);
           })
           .then(function () { return talkSeq([L(lemo('surprised'), '同一類放在一起，看起來清楚多了！'), L(lemo('list'), '再做幾張標籤，大家一看就知道吧！')]); })
           .then(function () { step('第 50 格｜3／3 標籤'); return stageLabels(); })
           .then(function () {
             return talkSeq([L(lemo('wave'), '分類讓我們知道要去哪裡找，固定位置讓我們知道放在哪一格！'),
-              L(lemo('wave'), '哇，貨架變得好整齊！'), L(lemo('box'), '可是……倉庫裡還有一箱貨等著上架。'), L(NINI, '那我們下次再來幫忙！')]);
+              L(lemo('wave'), '哇，貨架變得好整齊！'), L(lemo('box'), '可是……倉庫裡還有一箱貨等著上架。')]);
           })
           .then(function () { if (opt.test) toast('🛒 第 50 格完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
       }

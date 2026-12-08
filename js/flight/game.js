@@ -82,6 +82,7 @@ const CSS = `
 #flight-game .cgf-pilot{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 150px);padding:4px 14px;border-radius:14px;background:#8a4fa3d9;color:#fff;font-weight:900;font-size:15px;pointer-events:none;white-space:nowrap}
 #flight-game .cgf-pilot.me{background:#e8862fe6;animation:cgfPulse .8s ease-in-out infinite alternate}
 @keyframes cgfPulse{to{transform:translateX(-50%) scale(1.08)}}
+#flight-game .cgf-turn{position:absolute;left:50%;top:63%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);padding:10px 20px;border-radius:22px;border:3px solid #fff;background:#ffd84df2;color:#5a3a10;font-weight:900;font-size:24px;line-height:1.3;text-align:center;pointer-events:none;box-shadow:0 6px 16px #0004;animation:cgfPulse .7s ease-in-out infinite alternate}   /* 2026-12-08 家長：換孩子修回航線的提醒用獨立的大泡泡 */
 #flight-game .cgf-nini i{background:#fff url(images/earth/npc/nini_peek.webp) no-repeat center 30%/140%}   /* 2026-12-06 尼尼正式圖（探頭圖只有頭） */
 #flight-game .cgf-cheer{font-weight:900;color:#ffe29a}
 #flight-game [hidden]{display:none!important}
@@ -189,6 +190,7 @@ function run(opts, done) {
     '<div class="cgf-drift" data-f="drift" hidden></div>' +
     '<div class="cgf-assist" data-f="assist" hidden><i role="img" aria-label="阿翔"></i><span data-f="assistText"></span></div>' +
     '<div class="cgf-pilot" data-f="pilot" hidden></div>' +
+    '<div class="cgf-turn" data-f="turn" hidden>🕹️ 飛機偏掉了！<br>換你用搖桿修回航線！</div>' +
     '<div class="cgf-assist cgf-nini" data-f="nini" hidden><i role="img" aria-label="尼尼"></i><span data-f="niniText"></span></div>' +
     '<div class="cgf-toast" data-f="toast" hidden></div>' +
     '<div class="cgf-diag" data-f="diag" hidden></div>' +
@@ -208,7 +210,7 @@ function run(opts, done) {
   function on(target, type, fn, o) { target.addEventListener(type, fn, o); offs.push(() => target.removeEventListener(type, fn, o)); }
 
   let state = 'home', session = null, frameId = 0, countdownTimer = 0, generation = 0;
-  let runLog = null, lastRun = null, requestedMode = 'fullscreen', fullscreenSettled = false, sceneReady = false, closed = false;
+  let runLog = null, lastRun = null, requestedMode = 'fullscreen', fullscreenSettled = false, sceneReady = false, closed = false, talking = false, talked = false;
   // 模式：孩子在開始畫面自己選（opts.modes 可限制能選哪些）
   // 飛行學院訓練關卡（opts.lesson）：固定一種玩法，不讓孩子選模式
   const MODE = opts.lesson ? {...MODES, lesson: Object.freeze({chest: null, assist: false, level: 'kid', ...opts.lesson})} : MODES;
@@ -410,11 +412,12 @@ function run(opts, done) {
     if (key === s.focusKey) return;
     s.focusKey = key;
     const lines = opts.lesson && opts.lesson.lines || {};
+    $('turn').hidden = !(ev && ev.state !== 'done' && s.flight.nini);   // 換孩子修回航線：獨立的大泡泡
     if (!ev) { $('nini').hidden = true; return; }
     const L = lines[ev.kind] || {};
     if (ev.state === 'done') { $('niniText').textContent = ev.helped ? '阿翔：我幫你們拉回來了！下次試試自己修回航線。' : (L.fixed || '回到航線了！') + '　尼尼：換我開！'; beep(880, .1, 2); return; }
     // 2026-12-08 家長：尼尼駕駛，分心偏掉才換孩子修回航線
-    $('niniText').textContent = (L.say || '咦？那是什麼？') + (s.flight.nini ? '　🕹️ 飛機偏掉了！換你用搖桿修回航線！' : ''); $('nini').hidden = false; beep(440, .16, 2);
+    $('niniText').textContent = (L.say || '咦？那是什麼？'); $('nini').hidden = false; beep(440, .16, 2);
     s.critters.spawn(ev.kind, ev.side);   // 讓尼尼分心的東西從那一側飛進畫面
   }
   // 訓練三：同樣的東西當會動的風景（飛機不會偏、尼尼不說話）
@@ -430,7 +433,7 @@ function run(opts, done) {
   }
   function clearDriftHud(s) {
     $('arrow').hidden = $('drift').hidden = $('assist').hidden = $('nini').hidden = true;
-    if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; s.focusKey = ''; s.pilotWho = null; $('pilot').hidden = true; }
+    if (s) { s.lastDrift = null; s.wasAuto = false; s.assistHideAt = 0; s.focusKey = ''; s.pilotWho = null; $('pilot').hidden = true; $('turn').hidden = true; }
   }
   // 輕輕的嘟嘟聲（跟著 App 的音效開關；同一種聲音 1.5 秒內不重複）
   function beep(freq, secs, times, always) {
@@ -558,6 +561,7 @@ function run(opts, done) {
   function close(outcome, error) {
     if (closed) return;
     closed = true;
+    if (talking && opts.lesson && opts.lesson.cancelTalk) opts.lesson.cancelTalk();   // 開頭對話還沒講完就離開
     generation++; clearTimeout(countdownTimer); countdownTimer = 0;
     if (runLog && state !== 'finished') runLog.end(outcome === 'completed' ? 'completed' : 'exited');
     const snap = lastRun || snapshot();
@@ -576,7 +580,7 @@ function run(opts, done) {
     release(); setPhase('home');
     openModal('3D 畫面中斷了', '<p>手機把 3D 畫面收回去了，請離開後再試一次。</p>', [['exit', '好', true]]);
   }
-  function updateReady() { $('ready').disabled = !sceneReady || !fullscreenSettled; }
+  function updateReady() { $('ready').disabled = !sceneReady || !fullscreenSettled || talking; }
   async function requestDisplay(mode, log) {
     const willRequest = mode === 'fullscreen' && !document.fullscreenElement && typeof document.documentElement.requestFullscreen === 'function';
     const request = log.fullscreenRequest(mode === 'windowed' ? 'windowed-button' : 'fullscreen-button', willRequest);
@@ -624,6 +628,11 @@ function run(opts, done) {
       sceneReady = true; session.stats.loadMs = Math.round(performance.now() - startedAt);
       session.stats.drawCalls = renderer.info.render.calls; session.stats.triangles = renderer.info.render.triangles;
       updateReady(); testPanel();
+      // 2026-12-08 家長：開頭對話（阿翔、尼尼說明）疊在 3D 飛行畫面上，不是土島地圖
+      if (opts.lesson && opts.lesson.before && !talked) {
+        talked = talking = true; updateReady();
+        try { await opts.lesson.before(); } finally { talking = false; if (ticket === generation) updateReady(); }
+      }
     } catch (error) {
       console.error(error);
       if (renderer && !session) { renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); }
@@ -637,7 +646,7 @@ function run(opts, done) {
     runLog.preparationStarted(); updateReady();
   }
   function readyForTakeoff() {
-    if (state !== 'preparing' || !sceneReady || !fullscreenSettled || document.hidden) return;
+    if (state !== 'preparing' || !sceneReady || !fullscreenSettled || talking || document.hidden) return;
     resetControls(); runLog.preparationCompleted(); setPhase('countdown');
     let remaining = 3;
     function tick() {

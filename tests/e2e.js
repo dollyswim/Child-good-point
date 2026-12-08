@@ -1222,11 +1222,17 @@ async function main() {
     await q.click('#academy-pass [data-a=ok]'); await talk();
     // 訓練二：固定玩法（不選模式），飛行中尼尼分心
     await q.waitForSelector('#academy-menu:not([hidden]) [data-part=focus]');
-    await q.click('[data-part=focus]'); await talk();
+    await q.click('[data-part=focus]');   // 開頭對話移到飛行畫面裡
     await q.waitForSelector('#flight-game button:has-text("不用全螢幕")');
     assert.match(await q.locator('#flight-game').innerText(), /訓練二：專注飛行[\s\S]*尼尼分心/);
     assert.equal(await q.locator('#flight-game [data-mode]').count(), 0, '訓練關卡不選模式');
     await q.click('#flight-game button:has-text("不用全螢幕")');
+    // 2026-12-08 家長：開頭對話等 3D 飛行畫面出來再講（疊在飛行畫面上），講完才能開始倒數
+    await q.waitForSelector('#water-talk [data-talk]', { timeout: 30000 });
+    assert.match(await q.textContent('#water-talk .we-line'), /尼尼坐前座開飛機/);
+    assert.equal(await q.locator('#flight-game canvas').count(), 1, '對話時後面已經是 3D 飛行畫面');
+    assert.ok(await q.$eval('#flight-game [data-f=ready]', b => b.disabled), '對話講完前不能開始');
+    while (await q.$('#water-talk [data-talk]')) { await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
     await q.waitForSelector('#flight-game [data-f=ready]:not([disabled])', { timeout: 30000 });
     await q.click('#flight-game [data-f=ready]');
     await q.waitForFunction(() => window.__cgpFlight.snapshot().pilot === 'nini', null, { timeout: 8000 });   // 一開始尼尼自動駕駛
@@ -1238,7 +1244,7 @@ async function main() {
       if (!seen) await q.waitForTimeout(200);
     }
     assert.ok(seen, '飛行中尼尼分心'); assert.equal(seen.mode, 'lesson'); assert.match(seen.text, /尼尼：哇，好多鳥/);
-    assert.equal(seen.pilot, 'me', '分心偏掉時換孩子駕駛'); assert.ok(seen.critters.includes('birds'), '3D 鳥群飛進畫面');
+    assert.equal(seen.pilot, 'me', '分心偏掉時換孩子駕駛'); assert.match(await q.locator('#flight-game [data-f=turn]').innerText(), /換你用搖桿修回航線/, '獨立的大泡泡'); assert.doesNotMatch(seen.text, /換你用搖桿/, '不混在尼尼的話裡'); assert.ok(seen.critters.includes('birds'), '3D 鳥群飛進畫面');
     await q.click('#flight-game [data-f=pause]');
     await q.click('#flight-game [data-f=mActs] button:has-text("離開")');
     await q.waitForFunction(() => !document.getElementById('flight-game'));
@@ -1343,24 +1349,33 @@ async function main() {
     await find(['cold', 'grain', 'home']);
     assert.match(await tip(), /翻了 4 次貨架/, '記下翻了幾次（真實次數）');
     await next(); await next(); await next();
-    // 2026-12-08 還沒有標籤：萊莫先一區一區說明打算放什麼（那一區亮黃框）
-    await q.waitForSelector('#water-talk .we-line'); assert.match(await q.textContent('#water-talk .we-line'), /每一區打算放什麼/); await next();
+    // 2026-12-08 還沒有標籤：萊莫一次只介紹一區（那一區亮黃框），孩子把這一區的東西放好，再到下一區
+    await q.waitForSelector('#water-talk .we-line'); assert.match(await q.textContent('#water-talk .we-line'), /一區一區來/); await next();
     await q.waitForSelector('#market [data-zone=cold].pickme'); assert.match(await q.textContent('#water-talk .we-line'), /冰箱/);
     assert.equal(await q.locator('#market .mk-zone.pickme').count(), 1, '一次只亮一區');
-    await talkUntil('#market .mk-tray [data-drag=milk]');
-    assert.equal(await q.locator('#market .mk-zone.pickme').count(), 0, '介紹完黃框收掉');
-    // 階段二：真的用手指拖一次；放錯彈回＋提示
-    const it = await q.locator('#market .mk-tray [data-drag=carrot]').boundingBox(), zv = await q.locator('#market [data-zone=veg]').boundingBox();
+    await talkUntil('#market .mk-tray[data-z=cold] [data-drag=milk]');
+    assert.equal(await q.locator('#market [data-zone=cold].pickme').count(), 1, '放東西時這一區繼續亮黃框');
+    assert.equal(await q.locator('#market .mk-tray [data-drag]').count(), 6, '托盤有全部 6 樣，讓孩子自己選');
+    // 真的用手指拖一次
+    const it = await q.locator('#market .mk-tray [data-drag=milk]').boundingBox(), zv = await q.locator('#market [data-zone=cold]').boundingBox();
     await q.mouse.move(it.x + it.width / 2, it.y + it.height / 2); await q.mouse.down();
     await q.mouse.move(zv.x + zv.width / 2, zv.y + zv.height / 2, { steps: 8 }); await q.mouse.up();
-    assert.equal(await q.locator('#market .mk-tray [data-drag=carrot].used').count(), 1, '拖到正確的區');
-    await q.click('#market .mk-tray [data-drag=milk]'); await q.click('#market [data-zone=fruit]', { force: true });
-    assert.match(await tip(), /牛奶要放冰冰的地方/);
-    assert.equal(await q.locator('#market .mk-tray [data-drag=milk].used').count(), 0, '放錯不算');
+    assert.equal(await q.locator('#market .mk-tray [data-drag=milk].used').count(), 1, '拖到正確的區');
+    await q.click('#market .mk-tray [data-drag=carrot]'); await q.click('#market [data-zone=cold]', { force: true });
+    assert.match(await tip(), /紅蘿蔔不是放冷藏區的/, '選到不是這一區的東西');
+    assert.equal(await q.locator('#market .mk-tray [data-drag=carrot].used').count(), 0, '放錯不算');
+    await q.click('#market .mk-tray [data-drag=egg]'); await q.click('#market [data-zone=fruit]', { force: true });
+    assert.match(await tip(), /雞蛋要放冰冰的地方/);
     assert.equal(await q.locator('#market [data-zone=cold].pickme').count(), 1, '放錯時對的區亮黃框');
-    const Z = { apple: 'fruit', milk: 'cold', egg: 'cold', toast: 'grain', toothpaste: 'home', potato: 'veg', tomato: 'veg', broccoli: 'veg', mushroom: 'veg', banana: 'fruit', orange: 'fruit', chicken: 'cold', rice: 'grain', tissue: 'home', soap: 'home' };
+    await q.click('#market .mk-tray [data-drag=egg]'); await q.click('#market [data-zone=cold]', { force: true });
+    const Z = { carrot: 'veg', apple: 'fruit', milk: 'cold', egg: 'cold', toast: 'grain', toothpaste: 'home', potato: 'veg', tomato: 'veg', broccoli: 'veg', mushroom: 'veg', banana: 'fruit', orange: 'fruit', chicken: 'cold', rice: 'grain', tissue: 'home', soap: 'home' };
+    for (const [z, id] of [['veg', 'carrot'], ['fruit', 'apple'], ['grain', 'toast'], ['home', 'toothpaste']]) {
+      await talkUntil(`#market .mk-tray[data-z=${z}] [data-drag=${id}]`);
+      assert.equal(await q.locator(`#market [data-zone=${z}].pickme`).count(), 1, z + ' 亮黃框');
+      await q.click(`#market .mk-tray [data-drag=${id}]`); await q.click(`#market [data-zone=${z}]`, { force: true });
+    }
+    await q.waitForFunction(() => !document.querySelector('#market .mk-tray'));
     const sort = async (ids) => { for (const id of ids) { await q.click(`#market .mk-tray [data-drag=${id}]`); await q.click(`#market [data-zone=${Z[id]}]`, { force: true }); } await q.waitForFunction(() => !document.querySelector('#market .mk-tray')); };
-    await sort(['apple', 'milk', 'egg', 'toast', 'toothpaste']);
     await next(); await next();
     // 階段三：區域標籤（圖案＋文字＋顏色）貼木牌；貼錯有提示；再貼 6 張小標籤
     await q.waitForSelector('#market .mk-tray [data-drag=cold]');
