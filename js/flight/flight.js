@@ -170,7 +170,11 @@ export function stepFlight(f,dt,x=0,y=0){
   const n=Math.ceil(dt*120);
   for(let i=0;i<n && f.status==='flying';i++)advance(f,dt/n,turn,y);
   watch(f);
-  if(f.events.length && f.status==='flying') focus(f,dt);
+  if(f.events.length && f.status==='flying'){
+    focus(f,dt);
+    const e2=f.distract;   // 這一步剛開始分心：馬上換孩子駕駛（不要等到下一幀才更新畫面上的「誰在開」）
+    if(f.niniFlying && e2 && e2.state!=='done') f.niniFlying=false;
+  }
 }
 function autoSteer(f){   // 自動駕駛（阿翔遙控、尼尼駕駛）：朝前方標準線飛
   const p=f.position, ahead=f.course.point(clamp(f.progress+.04,0,1)), line=f.course.point(f.progress);
