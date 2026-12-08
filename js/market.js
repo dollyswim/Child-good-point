@@ -108,11 +108,11 @@
     function card(z) { return '<span class="mk-card" style="--c:' + z.color + '">' + pic(z.rep) + '<b>' + z.name + '</b></span>'; }
     function chip(it) { return '<span class="mk-chip" style="--c:' + zoneOf(it.zone).color + '">' + pic(it.id) + '<i>' + it.name + '</i></span>'; }
 
-    // 萊莫的小板板：3 句話＋手繪小圖（正式圖 lemo_board.webp 還沒到，先用程式畫的木框＋表情符號）
-    var BOARD = [['🔁', '發現自己分心時，想想原本要做的事。'], ['🏠', '東西都有自己的家。'], ['🏷️', '使用圖案和文字標籤。']];
+    // 萊莫的小板板（2026-12-08 家長提供正式圖 lemo_board：左邊手繪小圖、右邊空白，3 句話由程式寫在右邊）
+    var BOARD = ['發現自己分心時，<br>想想原本要做的事。', '東西都有<br>自己的家。', '使用圖案和<br>文字標籤。'], BOARD_Y = [33, 57, 80];   // <br> 讓斷行在詞中間不會怪怪的
     function boardHtml() {
-      return '<div class="mk-board" role="img" aria-label="萊莫的小板板"><h3>📌 萊莫的小板板</h3>' +
-        BOARD.map(function (r) { return '<div class="row"><i>' + r[0] + '</i><span>' + r[1] + '</span></div>'; }).join('') + '</div>';
+      return '<div class="mk-board" role="img" aria-label="萊莫的小板板：' + BOARD.join('').replace(/<br>/g, '') + '"><img src="' + h(M + 'lemo_board.webp') + '" alt="" draggable="false">' +
+        BOARD.map(function (t, i) { return '<span style="top:' + BOARD_Y[i] + '%">' + t + '</span>'; }).join('') + '</div>';
     }
     var CSS = [
       '#market{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#5a3424;color:#4a2d1c;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}',
@@ -224,11 +224,11 @@
       '#market .mk-cmp th,#market .mk-cmp td{padding:5px 4px;border-bottom:1px solid #e8d6bd}',
       '#market .mk-cmp td b{font-size:20px}',
       '#market .mk-cmp .btn{display:block;width:100%;margin-top:8px}',
-      '#market .mk-boardwrap{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#0006}#market .mk-boardwrap .mk-board{animation:mkPop .4s ease-out}',
-      '.mk-board{width:86%;padding:12px 14px 14px;border-radius:18px;background:#fffaf0;border:10px solid #c98a4b;box-shadow:inset 0 0 0 2px #e9c89a,0 8px 20px #0007;color:#4a2d1c;font-weight:700}',
-      '.mk-board h3{margin:0 0 6px;text-align:center;font-size:19px;color:#a2551f}',
-      '.mk-board .row{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:8px 2px;border-top:2px dashed #e2c9a6;font-size:16px;line-height:1.4}',
-      '.mk-board .row span{flex:1;min-width:0}.mk-board .row i{flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:30px;border-radius:12px;background:#fff1d6}',
+      '#market .mk-boardwrap{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#0007}#market .mk-boardwrap .mk-board{animation:mkPop .4s ease-out}',
+      '#market .mk-boardt{margin:0;padding:2px 12px;border-radius:12px;background:#fffaf0;color:#a2551f;font-size:17px}',
+      '.mk-board{position:relative;width:70%;container-type:inline-size;color:#4a2d1c;font-weight:800}#market .mk-boardwrap .mk-board{width:min(70%,calc((100% - 40px) * .75))}',
+      '.mk-board img{display:block;width:100%;filter:drop-shadow(0 6px 14px #0008)}',
+      '.mk-board span{position:absolute;left:36%;right:8%;transform:translateY(-50%);font-size:6cqw;line-height:1.4;white-space:nowrap}',
       '.mk-float{position:fixed;z-index:61;pointer-events:none;width:70px;height:70px;transform:translate(-50%,-80%);filter:drop-shadow(0 4px 4px #0006)}',
       '.mk-float.card{width:auto;height:auto}',
       '@keyframes mkPop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}',
@@ -672,7 +672,7 @@
       function board() {
         return talkSeq([L(lemo('list'), '我把今天學到的事，寫在我的小板板上了！'), L(lemo('wave'), '也印一份給你！以後要整理東西，就可以照著做喔！')]).then(function () {
           return new Promise(function (resolve) {
-            var w = document.createElement('div'); w.className = 'mk-boardwrap'; w.innerHTML = boardHtml(); stage.appendChild(w);
+            var w = document.createElement('div'); w.className = 'mk-boardwrap'; w.innerHTML = '<h3 class="mk-boardt">📌 萊莫的小板板</h3>' + boardHtml(); stage.appendChild(w);
             bottom.innerHTML = '<div class="mk-hintbar"><button type="button" class="btn primary" data-a="ok">📋 收進背包</button></div>';
             tip('得到「萊莫的小板板」！');
             bottom.querySelector('[data-a=ok]').addEventListener('click', function () { bottom.innerHTML = ''; w.remove(); resolve(); });
@@ -788,7 +788,7 @@
 
     /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
-      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
         .map(function (n) { return M + n + '.webp'; });
     }

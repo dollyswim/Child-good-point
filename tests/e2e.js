@@ -1416,7 +1416,8 @@ async function main() {
     assert.match(cmp, /整理前.*整理後/); assert.match(cmp, /4\s*次.*3\s*次/, '翻貨架次數並排（4 → 3）');
     await q.click('#market [data-a=seen]');
     await talkUntil('#market .mk-board');
-    assert.match(await q.textContent('#market .mk-board'), /萊莫的小板板[\s\S]*東西都有自己的家/);
+    assert.match(await q.textContent('#market .mk-boardwrap'), /萊莫的小板板[\s\S]*東西都有自己的家/);
+    assert.match(await q.getAttribute('#market .mk-board img', 'src'), /lemo_board\.webp/, '小板板正式圖');
     await q.click('#market [data-a=ok]');
     await q.waitForSelector('#market-menu:not([hidden])');
     await q.click('#market-menu [data-part=exit]');

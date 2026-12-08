@@ -180,3 +180,4 @@ A refrigerated display fridge seen from the front, no doors, cool light-blue inn
 ```
   重生結果是 2 片層板（3 格），中、下兩格夠高，採用。生活用品架沒有淡紫色側板，家長決定先用。
 - ✅ 2026-12-08 `lemo_confused`（拿麵包、問號、抓頭）、`lemo_awkward`（摸頭、拉圍裙帶、臉紅、汗滴）：只去與外框相連的白底（門檻 226），縮成和其他萊莫一樣 640×640、身高 609px，存 `images/earth/npc/`（不放 SHELL）。`lemo_board` 還沒到。
+- ✅ 2026-12-08 `lemo_board`：家長改寫提示詞自己產圖（三格：蝴蝶分心→箭頭回到想做的事、商品放進有圖案標籤的籃子、貼圖案標籤的籃子），已透明，縮成 720×960 存 `images/earth/market/`；字由程式寫在右邊。`lemo_confused`、`lemo_awkward` 補去手臂和頭之間的白底。
