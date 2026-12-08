@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.08-384';
+  var APP_VERSION = '2026.12.08-385';
   var store;
   try {
     store = new CGP.Store();
@@ -4085,7 +4085,9 @@
       '</section>';
     // 2026-12-06 土島預覽（第 0 批骨架＋第一、二章）：比照火島預覽，只限這台裝置
     var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
-      '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、沿路短句；第 50 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
+      '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、第 50／55 格萊莫的超市、沿路短句；第 65 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
+      // 2026-12-08 家長：試玩入口放進設定（不存檔、不給星星）
+      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55 格）</a></div>' +
       '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
       (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +

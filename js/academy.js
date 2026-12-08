@@ -353,6 +353,7 @@
         var el = document.createElement('div');
         el.id = 'academy-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '飛行學院試玩');
         el.innerHTML = '<div class="card"><h2>🛩️ 土島飛行學院（試玩）</h2><p>不會存檔、不給星星。正式關卡在土島第 20、30、40 格。</p>' +
+          '<button type="button" class="btn" data-part="all">🛩️ 完整版：訓練一 → 二 → 三＋學員證（第 20、30、40 格）</button>' +
           '<button type="button" class="btn" data-part="maint">🔧 訓練一：飛機保養（第 20 格）</button>' +
           '<button type="button" class="btn" data-part="focus">👀 訓練二：專注飛行（第 30 格）</button>' +
           '<button type="button" class="btn" data-part="final">🌈 訓練三：綜合飛行＋學員證（第 40 格）</button>' +
@@ -363,8 +364,10 @@
           var part = b.getAttribute('data-part');
           if (part === 'exit') { el.remove(); resolve(); return; }
           el.hidden = true;
-          var r = part === 'maint' ? await maintenance(null) : part === 'focus' ? await focusFlight(null) : part === 'final' ? await finalFlight(null) : (await ceremony(null), { done: true });
-          if (r && r.done) toast({ maint: '🔧 訓練一完成：主線會得到 ⭐3', focus: '👀 訓練二完成：主線會得到 ⭐3', final: '🪪 訓練三完成：主線會得到 ⭐3＋飛行學員證＋成就「飛行學員」', pass: '🪪 學員證典禮' }[part] + '（試玩，不會存檔）', 'pos');
+          // 2026-12-08 家長：完整版三項連著玩；中途離開就停在那一項
+          var r = part === 'all' ? ((await maintenance(null) || {}).done && (await focusFlight(null) || {}).done ? await finalFlight(null) : { done: false }) :
+            part === 'maint' ? await maintenance(null) : part === 'focus' ? await focusFlight(null) : part === 'final' ? await finalFlight(null) : (await ceremony(null), { done: true });
+          if (r && r.done) toast({ all: '🛩️ 三項訓練都完成：主線會得到 ⭐3×3＋飛行學員證＋成就「飛行學員」', maint: '🔧 訓練一完成：主線會得到 ⭐3', focus: '👀 訓練二完成：主線會得到 ⭐3', final: '🪪 訓練三完成：主線會得到 ⭐3＋飛行學員證＋成就「飛行學員」', pass: '🪪 學員證典禮' }[part] + '（試玩，不會存檔）', 'pos');
           el.hidden = false;
         });
         document.body.appendChild(el);

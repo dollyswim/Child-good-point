@@ -1453,6 +1453,23 @@ async function main() {
     await q2.goto(url + '#rules-children'); await passPin(q2);
     await q2.waitForSelector('[data-testid=earth-preview]');
     assert.match(await q2.locator('[data-testid=earth-preview]').innerText(), /土島預覽[\s\S]*打開土島預覽/);
+    // 2026-12-08 家長：設定裡有飛行學院、超市試玩入口；飛行學院有完整版（三項連著玩，中途離開就停）
+    await q2.reload(); await passPin(q2);   // 地圖上的尼尼短句框會留著，重新整理再測試玩入口
+    assert.match(await q2.locator('[data-testid=earth-tryouts]').innerText(), /飛行學院試玩[\s\S]*萊莫的超市試玩/);
+    await q2.click('[data-testid=earth-tryouts] a[href="#market-test"]');
+    await q2.waitForSelector('#market-menu [data-part=all]');
+    await q2.click('#market-menu [data-part=exit]');
+    await q2.goto(url + '#rules-children'); await passPin(q2);
+    await q2.click('[data-testid=earth-tryouts] a[href="#academy-test"]');
+    await q2.waitForSelector('#academy-menu [data-part=all]');
+    await q2.click('#academy-menu [data-part=all]');
+    await q2.waitForSelector('#academy-maint', { timeout: 15000 });
+    for (let i = 0; i < 12 && await q2.$('#water-talk [data-talk]'); i++) { await q2.click('#water-talk [data-talk]:last-child'); await q2.waitForTimeout(60); }
+    await q2.click('#academy-maint [data-a="exit"]');
+    await q2.waitForSelector('#academy-menu:not([hidden]) [data-part=all]');
+    await q2.waitForTimeout(500);
+    assert.equal(await q2.locator('#water-talk').count(), 0, '完整版中途離開就停，不接著訓練二');
+    await q2.click('#academy-menu [data-part=exit]');
     await c2.close();
     console.log('✔ 土島第 0 批（預覽）：火島第 100 格搭火箭降落土島第 0 格（降落動畫、記住已演）、已蓋好基地只演第二章 ⭐3、沙塵暴先跳視窗再後退 2 格、家長設定有土島預覽');
   }
