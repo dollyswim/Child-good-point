@@ -23,23 +23,26 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 
 ## 一、廚房總覽（1 張）`kitchen_bg.webp`
 直式 4:5（例如 1080×1350），**不要人物、不要器具、不要食材、不要文字**。
+
+> 家長 12-09：配置改成一般家庭廚房常見的 **L 型**——照做菜順序沿兩面後牆排成一條連續檯面：冰箱 → 水槽（窗戶在水槽上面）→ 轉角備料檯（工具掛架在它上面的牆上）→ 瓦斯爐（不在窗戶下面）→ 盛盤檯；前方空地放出餐檯和圓桌。動線沿著牆走，沒有回頭路。
+> 配置草圖（程式畫的方塊圖）：`docs/earth/sketch/kitchen_layout_iso.png`（45 度）、`kitchen_layout_plan.png`（平面＋45 度並排）。生圖時把 45 度草圖和超市背景一起上傳，提示詞最後加 `Follow the furniture layout of the attached sketch, but draw it in the cute clay-toy style.`
+
 ```
-Cute 3D clay-toy style game background, interior of a small cozy cooking classroom kitchen in a desert oasis town, fixed 45-degree isometric top-down view, warm terracotta adobe walls, sandy tiled floor, wooden beams, rounded clay shapes, terracotta pottery accents, a window showing a red tiled roof and green plants outside, soft warm daylight. Vertical 4:5 composition. The kitchen has SIX clearly separated work areas, all COMPLETELY EMPTY:
-1. top-left: a rounded cream refrigerator with its door open, showing empty white shelves inside, next to a wooden pantry shelf with empty woven baskets;
-2. top-right: a wooden wall rack with a row of empty hooks and one empty shelf (for tools to hang back in place);
-3. middle-left: a sink area with a curved faucet and an empty basin;
-4. middle: a long wooden prep counter with a clear empty work surface;
-5. middle-right: a small stove with two empty round burners, no pots on it;
-6. bottom: a serving counter with an empty surface, and at the bottom-left a round wooden dining table with four little stools.
-All counters, shelves and the stove must be clearly visible, evenly lit and EMPTY, with a clear walking space in the middle. No people, no pots, no pans, no knives, no food, no dishes, no text, no letters, no numbers.
+Cute 3D clay-toy style game background, interior of a small cozy cooking classroom kitchen in a desert oasis town, fixed 45-degree isometric top-down view, warm terracotta adobe walls, sandy tiled floor, wooden beams, rounded clay shapes, terracotta pottery accents, soft warm daylight. Vertical 4:5 composition. An L-SHAPED kitchen: one continuous wooden counter runs along BOTH back walls and meets in the back corner, in cooking order:
+1. on the LEFT back wall, nearest the front: a rounded cream refrigerator with its door open showing empty white shelves, and a small wooden pantry shelf with empty woven baskets next to it;
+2. then on the same LEFT wall: a sink with a curved faucet and an empty basin, with a window ABOVE the sink showing a red tiled roof and green plants outside;
+3. in the BACK CORNER: a clear empty prep counter, and on the RIGHT wall above it a wooden wall rack with a row of FOUR empty hooks and one empty shelf (for tools to hang back in place);
+4. then on the RIGHT back wall: a small stove with two empty round burners, no pots, NOT under a window;
+5. then at the end of the RIGHT wall: an empty plating counter.
+In the open front area: a small empty serving counter on the right, and a round wooden dining table with four little stools on the left. The middle of the floor is a clear open walking space. All counters, shelves and the stove are clearly visible, evenly lit and EMPTY. No people, no pots, no pans, no knives, no food, no dishes, no text, no letters, no numbers.
 ```
-中文：綠洲小鎮的溫馨料理教室，45 度斜上方俯瞰，紅土牆、沙色地磚、窗外看得到紅屋頂。6 區全部是**空的**：
-1. 左上：門打開的冰箱（空層板）＋木頭食材櫃（空籃子）
-2. 右上：掛工具的木架（一排空掛勾＋一層空板子，給清潔歸位用）
-3. 左中：水槽（彎彎的水龍頭、空水槽）
-4. 中間：長長的木頭備料檯（檯面空的）
-5. 右中：小瓦斯爐（兩個空爐口、沒有鍋子）
-6. 下方：出餐檯；左下：圓木桌＋4 張小凳子（結尾大家一起喝湯）
+中文：綠洲小鎮的溫馨料理教室，45 度斜上方俯瞰，紅土牆、沙色地磚。**L 型**連續檯面沿兩面後牆，照做菜順序：
+1. 左後牆最前面：冰箱（門打開、空層板）＋小食材櫃（空籃子）
+2. 左後牆：水槽，**窗戶在水槽上面**（看得到紅屋頂）
+3. 轉角：空的備料檯，上面的牆掛工具掛架（4 個空掛勾＋一層空板子）
+4. 右後牆：小瓦斯爐（兩個空爐口、沒有鍋子、**不在窗戶下面**）
+5. 右後牆最後：空的盛盤檯
+6. 前方空地：右邊出餐檯、左邊圓木桌＋4 張小凳子；地板中間空著當走道
 
 > 如果被畫上鍋子或食材，補一句：`IMPORTANT: every counter, shelf and burner is completely empty, no cookware and no food anywhere.`
 
@@ -55,9 +58,9 @@ Cute 3D clay-toy style game background, soft rounded chunky shapes, gentle gloss
 
 | 檔名 | 主體（英文） | 中文（用在哪一步） |
 |---|---|---|
-| `zoom_sink` | `A wide rounded sink basin set into a wooden counter, seen from the front and slightly above so the EMPTY inside of the basin is clearly visible, a cute curved faucet with a round handle above it, a little empty wooden drying rack on the right side of the counter.` | 水槽：洗菜（第 2 步）、洗鍋子和砧板（第 7 步） |
+| `zoom_sink` | `A wide rounded sink basin set into a wooden counter, seen from the front and slightly above so the EMPTY inside of the basin is clearly visible, a cute curved faucet with a round handle above it, a small window on the wall above the sink showing a red tiled roof outside, a little empty wooden drying rack on the right side of the counter.` | 水槽：洗菜（第 2 步）、洗鍋子和砧板（第 7 步） |
 | `zoom_prep` | `A long wooden prep counter seen from the front and slightly above, a large EMPTY smooth work surface in the middle. On the wall above the counter: a wooden rack with FOUR empty hooks evenly spaced in a row, and below it one empty wooden shelf, so tools can be hung back in fixed places.` | 備料檯：放食材（第 1 步）、切菜（第 3 步）、盛湯（第 6 步）、工具歸位（第 7 步） |
-| `zoom_stove` | `A cute small clay stove seen from the front and slightly above, ONE large round EMPTY burner in the center of the stove top, two round control knobs on the front panel, a little empty space on each side of the stove top.` | 瓦斯爐：下鍋、煮湯（第 4、5 步）；火焰由程式畫 |
+| `zoom_stove` | `A cute small clay stove seen from the front and slightly above, ONE large round EMPTY burner in the center of the stove top, two round control knobs on the front panel, a little empty space on each side of the stove top, plain wall behind (no window).` | 瓦斯爐：下鍋、煮湯（第 4、5 步）；火焰由程式畫 |
 
 > 被畫上東西時補一句：`IMPORTANT: the counter, sink, hooks, shelf and burner are completely empty.`
 
