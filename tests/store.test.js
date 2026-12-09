@@ -1790,7 +1790,7 @@ test('寶物磁鐵：吸前後 5 格內的神祕寶箱或一般寶箱格；吸�
 
 test('星星商店：黃金鑰匙、寶物磁鐵（各 10 星）、命運重骰券（15 星，2026-11-24）', () => {
   const { store, a } = p3Store();
-  assert.deepEqual(G.SHOP.map(x => [x.id, x.price]), [['d6', 5], ['d12', 10], ['skates', 4], ['goldenKey', 10], ['magnet', 10], ['rerollTicket', 15], ['magicDice', 50], ['wings', 150], ['magicShoes', 40]]);
+  assert.deepEqual(G.SHOP.map(x => [x.id, x.price]), [['d6', 5], ['d12', 10], ['skates', 4], ['goldenKey', 10], ['magnet', 10], ['rerollTicket', 15], ['magicDice', 50], ['wings', 100], ['magicShoes', 40]]);
   store.buyItem(a.id, 'goldenKey'); store.buyItem(a.id, 'magnet');
   assert.deepEqual([store.getPlayer(a.id).bag.goldenKey, store.getPlayer(a.id).bag.magnet, store.getStarBalance(a.id)], [1, 1, 0]);
 });
@@ -3025,7 +3025,7 @@ test('潛水艇：只在水島第 25 格以後、到 25～99、不能跳過未�
   } finally { delete G.BOARDS.water; }
 });
 
-test('水島第 100 格：先幫萊莫找到小被被才通關；第一次 3 個神祕寶箱＋⭐3，之後 10 星；完成後下一擲回金島', () => {
+test('水島第 100 格：先幫萊莫找到小被被才通關；第一次 1 個神祕寶箱（2026-12-09 原 3 個）＋⭐3，之後 10 星；完成後下一擲回金島', () => {
   const { store, a, p, roll } = waterStore('water', 97);
   try {
     doneUpTo(p, ['memo', 'potion', 'feed', 'shark', 'lantern']);
@@ -3035,7 +3035,7 @@ test('水島第 100 格：先幫萊莫找到小被被才通關；第一次 3 個
     assert.throws(() => roll(3), /先完成「萊莫的小被被」/);
     const gift = p.bag.giftMysteryChest, stars = store.getStarBalance(a.id);
     const ev = store.finishWaterBoss(a.id);
-    assert.deepEqual([ev.clear.first, ev.clear.island, ev.items.giftMysteryChest, p.bag.giftMysteryChest - gift, p.islandClears.water], [true, 'water', 3, 3, 1]);
+    assert.deepEqual([ev.clear.first, ev.clear.island, ev.items.giftMysteryChest, p.bag.giftMysteryChest - gift, p.islandClears.water], [true, 'water', 1, 1, 1]);
     assert.equal(store.getStarBalance(a.id), stars + G.STORY_STARS);
     assert.throws(() => store.finishWaterBoss(a.id), /不在萊莫的家/);
     const t = roll(2);
@@ -3720,7 +3720,7 @@ test('寶物平衡（2026-11-24 家長）：寶箱 3～8 星或溜冰鞋／6 面
   assert.equal(store.getStarBalance(a.id), before - 15);
 });
 
-test('星星商店（2026-11-25 家長）：神奇骰子 ⭐50 每週 2 顆、飛行翼 ⭐150 每週 1 個；下週重算', () => {
+test('星星商店（2026-11-25 家長）：神奇骰子 ⭐50 每週 2 顆、飛行翼 ⭐100（2026-12-09 原 150）每週 1 個；下週重算', () => {
   const { store, a, setDate } = p3Store();
   store._ledger(a.id, 1000, '測試');
   assert.equal(store.shopWeeklyLeft(a.id, 'd6'), null, '沒有每週上限');

@@ -2907,9 +2907,9 @@ async function main() {
     if (SHOT_DIR) { await q.waitForTimeout(800); await q.locator('#story-panel').screenshot({ path: path.join(SHOT_DIR, '41-water-box-open.png') }); }
     await talkUntil('[data-testid=water-end-card]', 20000);
     if (SHOT_DIR) { await q.waitForTimeout(800); await q.screenshot({ path: path.join(SHOT_DIR, '45a-water-end-photo.png') }); await q.waitForTimeout(1800); await q.screenshot({ path: path.join(SHOT_DIR, '45-water-end.png') }); }
-    assert.match(await q.locator('[data-testid=water-end-card]').innerText(), /水島冒險完成[\s\S]*神祕寶箱 ×3/);
+    assert.match(await q.locator('[data-testid=water-end-card]').innerText(), /水島冒險完成[\s\S]*神祕寶箱 ×1/);
     st = await P();
-    assert.deepEqual([st.clears, st.gift - gift0, !!st.story.blanket], [1, 3, true], '第一次通關：3 個神祕寶箱');
+    assert.deepEqual([st.clears, st.gift - gift0, !!st.story.blanket], [1, 1, true], '第一次通關：1 個神祕寶箱');
     assert.ok(await q.evaluate((cid) => { const s = window.__cgpStore; s.checkAchievements(cid); return !!(s.data.achievements[cid] || {}).waterHero && !!(s.data.achievements[cid] || {}).waterClear1; }, kid), '6 個任務都完成：水島小英雄＋水島通關');
     assert.match(await q.locator('[data-testid=water-end-card]').innerText(), /小白鯨先送你回「金島」/);
     await q.click('[data-we-ok]');
@@ -3839,7 +3839,7 @@ async function main() {
     await q.waitForFunction(() => [...document.querySelectorAll('#confirm .shop-row img')].every((i) => i.complete && i.naturalWidth));
     await checkArt('#confirm .shop-row .item-art img', '商店');
     const prices = await q.$$eval('#confirm [data-buy]', (bs) => bs.map((b) => b.getAttribute('data-buy') + b.textContent.trim()));
-    assert.deepEqual(prices, ['d6⭐5', 'd12⭐10', 'skates⭐4', 'goldenKey⭐10', 'magnet⭐10', 'rerollTicket⭐15', 'magicDice⭐50', 'wings⭐150', 'magicShoes⭐40']);
+    assert.deepEqual(prices, ['d6⭐5', 'd12⭐10', 'skates⭐4', 'goldenKey⭐10', 'magnet⭐10', 'rerollTicket⭐15', 'magicDice⭐50', 'wings⭐100', 'magicShoes⭐40']);
     assert.match(await q.locator('#confirm [data-item=d12]').innerText(), /12 面骰/);
     if (SHOT_DIR) await q.locator('#confirm .shop-box').screenshot({ path: path.join(SHOT_DIR, '17-shop-items-' + width + '.png') });
     await q.click('#confirm [data-buy=d12]');

@@ -89,13 +89,13 @@
 
   var SHOP = [
     { id: 'd6', name: '6 面骰', icon: '🎲', img: 'images/items/dice_6.webp', price: 5, desc: '擲出 1～6 步' },
-    { id: 'd12', name: '12 面骰', icon: '🎲', img: 'images/items/dice_12.webp', price: 10, desc: '擲出 1～12 步' },
+    { id: 'd12', name: '12 面骰', icon: '🎲', img: 'images/items/dice_12.webp', price: 10, desc: '擲出 1～12 步（每天還是只能擲 3 次骰子，只是換成大骰子）' },   // 2026-12-09 家長：說明不占額外次數
     { id: 'skates', name: '溜冰鞋', icon: '🛼', img: 'images/items/roller_skate.webp', price: 4, desc: '直接前進 3 格（不算擲骰次數；和飛行翼合計每天最多 5 次）' },
     { id: 'goldenKey', name: '黃金鑰匙', icon: '🔑', img: 'images/items/golden_key.webp', price: 10, desc: '打開地圖上撿到的神祕寶箱' },
     { id: 'magnet', name: '寶物磁鐵', icon: '🧲', img: 'images/items/treasure_magnet.webp', price: 10, desc: '吸取前後 5 格內的寶箱' },
     { id: 'rerollTicket', name: '命運重骰券', icon: '🎲', img: 'images/items/reroll_ticket.webp', price: 15, desc: '擲骰後可以重擲一次（不占每日次數；同一次只能用 1 張）' },   // 2026-11-24 家長：星星的新用途
     { id: 'magicDice', name: '神奇骰子', icon: '🎲', img: 'images/items/magic_dice.webp', price: 50, weekly: 2, desc: '額外擲一次 12 面骰（不占每日 3 次，每天最多用 1 顆）' },   // 2026-11-25 家長：每週最多買 2 顆
-    { id: 'wings', name: '飛行翼', icon: '🪽', img: 'images/items/flying_wings.webp', price: 150, weekly: 1, desc: '向前飛行 20 格（和溜冰鞋合計每天最多 5 次）' },   // 2026-11-25 家長：每週最多買 1 個
+    { id: 'wings', name: '飛行翼', icon: '🪽', img: 'images/items/flying_wings.webp', price: 100, weekly: 1, desc: '向前飛行 20 格（和溜冰鞋合計每天最多 5 次）' },   // 2026-11-25 家長：每週最多買 1 個；2026-12-09 家長：⭐150 降到 ⭐100
     { id: 'magicShoes', name: '魔法鞋', icon: '👟', img: 'images/items/magic_shoes.webp', price: 40, weekly: 2, desc: '在地圖上選前後 3 格內的任一格走過去（不占擲骰和溜冰鞋次數，每天最多用 1 個）' }   // 2026-11-25 家長：docs/MAGIC_SHOES_PLAN.md
   ];
   /** 星星商店本週還能買幾個（沒有每週上限回傳 null） */
@@ -996,13 +996,13 @@
   };
 
   /**
-   * 島嶼通關：第一次＝神祕寶箱（免鑰匙；水島 3 個＝萊莫贈送，其他島 1 個）（金島另得「金島通關」成就）；之後＝ +10 能量星星；
+   * 島嶼通關：第一次＝神祕寶箱（免鑰匙；每座島 1 個，2026-12-09 家長：水島原本 3 個改成 1 個）（金島另得「金島通關」成就）；之後＝ +10 能量星星；
    * 下一次移動前往下一座已開放的島（沒有就從起點開始新的一輪）
    */
   Store.prototype._clearIsland = function (childId, ev) {
     var p = this.getPlayer(childId), bd = this.getBoard(childId), isGold = p.island === 'gold';
     var count = isGold ? ++p.goldClears : (p.islandClears[p.island] = (p.islandClears[p.island] || 0) + 1);
-    var first = count === 1, nx = nextIsland(p.island), gift = p.island === 'water' ? 3 : 1;
+    var first = count === 1, nx = nextIsland(p.island), gift = 1;
     ev.title = '🏁 恭喜通關' + bd.name + '！';
     ev.clear = { count: count, first: first, island: p.island, name: bd.name, goal: bd.goalName || '', next: nx ? BOARDS[nx].name : '' };
     if (first) {
@@ -2316,7 +2316,7 @@
     this.save();
     return { pass: true, paid: true, stars: SHARK_PAY_STARS, first: first, pos: this.getPlayer(childId).pos, found: this._found };
   };
-  /** 第 100 格：幫萊莫找到小被被 → 完成關卡（⭐3）並通關（第一次 3 個神祕寶箱，之後 10 星） */
+  /** 第 100 格：幫萊莫找到小被被 → 完成關卡（⭐3）並通關（第一次 1 個神祕寶箱，之後 10 星） */
   Store.prototype.finishWaterBoss = function (childId) {
     this._requirePlay(childId);
     if (this.waterTaskHere(childId) !== 'blanket') throw new Error('現在不在萊莫的家');

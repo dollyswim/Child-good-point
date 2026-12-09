@@ -863,8 +863,8 @@
       await new Promise(function (r) { setTimeout(r, A.reduceMotion ? 300 : 1800); });   // 先讓孩子看到小被被從箱子裡冒出來，再關掉視窗
       P.shade.remove();
       await talkSeq([line(WHO.monster('blanket'), '找到啦！小被被，你都沒長高，我怎麼會找不到你！'), line(me, '原來最重要的寶……是小被被！'), line(WHO.monster('blanket'), '它從我小時候就陪著我，有它就安心了。')]);   // 2026-11-18 家長：前兩句互換
-      // 通關：⭐3＋第一次 3 個神祕寶箱（之後 10 星）
-      var ev = child.preview ? { clear: { first: true, next: '金島' }, text: '\n通關獎勵：🎁 神祕寶箱 ×3（不用鑰匙）（預覽，沒有存檔）' } : store.finishWaterBoss(child.id);
+      // 通關：⭐3＋第一次 1 個神祕寶箱（之後 10 星）
+      var ev = child.preview ? { clear: { first: true, next: '金島' }, text: '\n通關獎勵：🎁 神祕寶箱 ×1（不用鑰匙）（預覽，沒有存檔）' } : store.finishWaterBoss(child.id);
       if (ev.clear.first) {
         await talkSeq([line(me, '下面好像還有東西，那是什麼？'), line(M, '哦？那個東西喔？'),
           line(WHO.monster('blanket'), '太佔空間了啦，小被被都快沒空間放了！你幫我把這個拿走吧！', { choices: [{ label: '🎁 收下神祕禮物', val: true, primary: true }] })]);
@@ -929,7 +929,7 @@
         })();
         function showCard() {
           el.insertAdjacentHTML('beforeend', islandCard({ testid: 'water-end-card', badge: A.BADGE_IMG.waterClear1, title: '水島冒險完成！', quote: '「火山口冒出黑煙……<br>火島到底發生了什麼事？」',
-            first: ev.clear.first, chest: 3, chestName: '神祕寶箱', ach: '水島通關', soon: false,
+            first: ev.clear.first, chest: 1, chestName: '神祕寶箱', ach: '水島通關', soon: false,
             next: fireOpen ? '漁夫爺爺現在就划船載你去「火島」！' : '漁夫爺爺修好船就載你去火島！在那之前，小白鯨先送你回「' + h(ev.clear.next || '金島') + '」。', ok: 'data-we-ok' }));
           // 2026-12-02 家長回報：演完不再回到水島第 100 格（海底），直接出發去下一座島（去火島＝漁夫划船＋洛洛登場）
           el.querySelector('[data-we-ok]').onclick = async function () {
