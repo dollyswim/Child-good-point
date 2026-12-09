@@ -1514,7 +1514,14 @@ async function main() {
     for (let i = 0; i < 20 && !/打勾的是/.test(await q.textContent('#water-talk .we-line')); i++) { await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
     assert.equal(await q.textContent('#water-talk .we-line'), '打勾的是紅蘿蔔、牛奶，還差馬鈴薯、番茄、雞蛋！', '照實際採買進度');
     await talkDone();
-    await buy('potato', 3); await q.click('#market [data-ck=potato]');
+    // 2026-12-09 拿到的商品飛進購物籃；拿夠了架上變淡，放回去就恢復
+    await q.click('#market [data-zone=veg]', { force: true }); await q.waitForSelector('#market .mk-cu');
+    for (let i = 0; i < 3; i++) { assert.equal(await q.locator('#market [data-zi=potato].enough').count(), 0, '還沒拿夠不變淡'); await q.click('#market [data-zi=potato]'); }
+    assert.ok(await q.$('#market .mk-fly'), '商品飛進購物籃');
+    assert.equal(await q.locator('#market [data-zi=potato].enough').count(), 1, '拿夠 3 顆：架上變淡');
+    await q.click('#market [data-back=potato]');
+    assert.equal(await q.locator('#market [data-zi=potato].enough').count(), 0, '放回 1 顆：恢復');
+    await q.click('#market [data-zi=potato]'); await q.click('#market [data-zi=close]'); await q.click('#market [data-ck=potato]');
     await buy('tomato', 2); await q.click('#market [data-ck=tomato]');
     await buy('egg', 4); await q.click('#market [data-ck=egg]');
     await q.waitForFunction(() => /清單上的都打勾了/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));

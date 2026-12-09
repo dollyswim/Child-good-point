@@ -187,6 +187,9 @@
       '#market .cu-it{position:relative;z-index:1;width:84%;aspect-ratio:1;margin-bottom:calc(var(--u) * 2);border:none;background:none;padding:0;font:inherit}',
       '#market .cu-it img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #0005);pointer-events:none}',
       '#market .cu-it.got img{filter:drop-shadow(0 0 7px #fff36b) drop-shadow(0 0 3px #fff)}',
+      '#market .cu-it.enough img{opacity:.35;filter:grayscale(.5)}',
+      '#market .mk-fly{position:fixed;z-index:90;pointer-events:none;transition:left .55s cubic-bezier(.4,-.3,.6,1),top .55s cubic-bezier(.4,-.4,.7,1),width .55s,opacity .2s .5s}',
+      '#market .mk-fly img{width:100%;display:block;filter:drop-shadow(0 3px 3px #0005)}',
       '#market .cu-lab{position:absolute;z-index:3;left:50%;bottom:0;transform:translate(-50%,72%)}',
       '#market .mk-cu .mk-chip{animation:mkPop .4s ease-out;border-width:calc(var(--u) * .7)}',
       '#market .mk-cu .mk-chip i{font-size:calc(var(--u) * 4.4)}#market .mk-cu .mk-chip img{width:calc(var(--u) * 5.5);height:calc(var(--u) * 5.5)}',
@@ -217,6 +220,12 @@
       '#market .mk-guest.walk>img,#market .mk-guest.walk .held{animation:mkStep .3s ease-in-out infinite alternate}',
       '#market .mk-guest.bow{transform:translate(-50%,-50%) scaleX(var(--fx,1)) rotate(8deg) translateY(4%);transition:left .9s,top .9s,transform .3s}',
       '#market .mk-guest>img{width:100%;display:block}',
+      '#market .mk-say{position:absolute;z-index:12;left:4%;right:4%;top:3%;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:16px;background:#fffdf6;box-shadow:0 4px 12px #0004;font-size:calc(var(--u) * 3.8);line-height:1.35;color:#4a2d1c;pointer-events:none;animation:mkSayIn .3s ease-out}',
+      '#market .mk-say.low{top:auto;bottom:4%;left:30%;right:30%}',
+      '#market .mk-say img{flex:none;width:calc(var(--u) * 13);height:calc(var(--u) * 13);object-fit:contain}',
+      '#market .mk-say b{display:block;font-size:.85em;color:#b0582a}',
+      '#market .mk-say.bye{opacity:0;transform:translateY(-8px);transition:opacity .35s,transform .35s}',
+      '@keyframes mkSayIn{from{opacity:0;transform:translateY(-8px) scale(.95)}to{opacity:1;transform:none}}',
       '#market .mk-guest .held{position:absolute;left:73%;top:50%;width:26%;transform:translate(-50%,-80%)}',   /* 2026-12-08 放在狐獴的雙手上 */
       '#market .mk-guest .held.look img{animation:mkLook .7s ease-in-out}',
       '#market .mk-guest .held img{width:100%}',
@@ -372,7 +381,8 @@
             var r = tilt[id], big = Math.abs(r) > 30, dy = big ? -100 + 24 * Math.abs(Math.sin(r * Math.PI / 180)) : -100;
             style = (style ? style + ';' : '') + 'transform-origin:' + (big ? '50% 50%' : '50% 100%') + ';transform:translate(' + (Z ? -50 : 0) + '%,' + (Z ? dy : 0) + '%) rotate(' + r + 'deg)';
           }
-          return '<button type="button" class="cu-it' + (cu.got && cu.got[id] ? ' got' : '') + '" data-zi="' + id + '" aria-label="' + itemOf(id).name + '"' + (style ? ' style="' + style + '"' : '') + '>' + pic(id) + '</button>';
+          var row = cu.mode === 'shop' && st && SL.row(st, id), enough = row && (st.basket[id] || 0) >= row.need;   // 2026-12-09 家長：拿夠了，架上變淡（放回去就恢復）
+          return '<button type="button" class="cu-it' + (cu.got && cu.got[id] ? ' got' : '') + (enough ? ' enough' : '') + '" data-zi="' + id + '" aria-label="' + itemOf(id).name + '"' + (style ? ' style="' + style + '"' : '') + '>' + pic(id) + '</button>';
         }
         function labHtml(id, style) {
           var st = style ? ' style="' + style + '"' : '';
@@ -416,6 +426,13 @@
       function drawCu() { if (cu) cu.el.innerHTML = cuHtml(); }
       function closeCu() { if (cu) { cu.el.remove(); cu = null; } }
       function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+      /** 不擋畫面的對話泡泡：自己出現、ms 後自己消失（low＝放在下面，和上一個泡泡錯開） */
+      function say(w, text, ms, low) {
+        var b = document.createElement('div'); b.className = 'mk-say' + (low ? ' low' : ''); b.setAttribute('role', 'status');
+        b.innerHTML = (w.img ? '<img src="' + h(w.img) + '" alt="">' : '') + '<div><b>' + h(w.who) + '</b>' + h(text) + '</div>';
+        stage.appendChild(b);
+        setTimeout(function () { b.classList.add('bye'); setTimeout(function () { b.remove(); }, 400); }, A.reduceMotion ? Math.min(ms, 1500) : ms);
+      }
 
       /**
        * 共用拖放：拖曳到目標，或點一下、再點目標（家長 12-07：兩種都可以）
@@ -643,23 +660,28 @@
         var fx = -1;   // 狐獴的圖面向右；-1 = 翻過來面向左
         function face(d) { fx = d; g.style.setProperty('--fx', d); }
         function hold(id) { var e = g.querySelector('.held'); e.innerHTML = id ? pic(id) : ''; e.classList.toggle('look', !!id); }
+        // 2026-12-09 家長：狐獴沿著超市走道跑（不穿過貨架）；每一段照距離算時間，跑得比走路快
         function walk(x, y) {
-          if (parseFloat(g.style.left) !== x) face(x < parseFloat(g.style.left) ? -1 : 1);
-          g.classList.add('walk'); g.style.left = x + '%'; g.style.top = y + '%';
-          return wait(A.reduceMotion ? 100 : 900).then(function () { g.classList.remove('walk'); });
+          var x0 = parseFloat(g.style.left), y0 = parseFloat(g.style.top) || 70, ms = A.reduceMotion ? 100 : Math.max(260, Math.round(Math.hypot(x - x0, y - y0) * 13));
+          if (x0 !== x) face(x < x0 ? -1 : 1);
+          g.classList.add('walk'); g.style.transitionDuration = ms + 'ms'; g.style.left = x + '%'; g.style.top = y + '%';
+          return wait(ms).then(function () { g.classList.remove('walk'); });
         }
+        function run(pts) { return pts.reduce(function (pr, q) { return pr.then(function () { return walk(q[0], q[1]); }); }, Promise.resolve()); }
         function xy(e) { return [parseFloat(e.style.left), parseFloat(e.style.top)]; }
         // 走到某個位置旁邊：雙手（圖寬約 23% 處）剛好碰到那裡
         function walkBeside(p, dir) { face(dir); return walk(p[0] - dir * 7, p[1] + 1); }
-        function pickUp(id) {
+        // 走道上的轉角（狐獴圖的中心）：右邊入口、下面走道、中間（蔬菜箱和水果籃之間）、上面走道（冰箱和麵包架之間）
+        var AISLE = { door: [96, 66], low: [57, 79], mid: [51, 62], up: [49, 40] };
+        function pickUp(id, via) {
           var e = itemEl(id), p = xy(e);
-          return walkBeside(p, p[0] < parseFloat(g.style.left) ? -1 : 1).then(function () {
+          return run(via || []).then(function () { return walkBeside(p, p[0] < parseFloat(g.style.left) ? -1 : 1); }).then(function () {
             e.style.visibility = 'hidden'; hold(id); return wait(A.reduceMotion ? 100 : 700);
           });
         }
-        function putDown(id, wrongAt) {
+        function putDown(id, wrongAt, via) {
           var p = OVER[wrongAt.zone][wrongAt.slot];
-          return walkBeside(p, p[0] < parseFloat(g.style.left) ? -1 : 1).then(function () {
+          return run(via || []).then(function () { return walkBeside(p, p[0] < parseFloat(g.style.left) ? -1 : 1); }).then(function () {
             g.classList.add('bow'); return wait(A.reduceMotion ? 50 : 350);
           }).then(function () {
             hold(null);
@@ -670,17 +692,22 @@
           }).then(function () { g.classList.remove('bow'); });
         }
         face(-1);
-        return wait(50).then(function () { return walk(52, 72); }).then(function () {
+        g.style.top = '66%';
+        return wait(50).then(function () { return run([AISLE.door, AISLE.low]); }).then(function () {
           return talkSeq([L(MEER, '哇，好整齊的超市！我要買好多東西！')]);
-        }).then(function () { return pickUp('milk'); }).then(function () {
+        }).then(function () { return pickUp('milk', [AISLE.mid, AISLE.up]); }).then(function () {
           return talkSeq([L(NAR, '（狐獴小弟拿起牛奶看了看……）')]);
-        }).then(function () { return putDown('milk', WRONG.milk); }).then(function () {
-          return talkSeq([L(NAR, '（……又隨手放進了水果籃）')]);
-        }).then(function () { return pickUp('soap'); }).then(function () { return putDown('soap', WRONG.soap); }).then(function () {
-          return walk(112, 70);
+        }).then(function () {
+          // 2026-12-09 家長：萊莫提醒用擔心的表情；這兩句用泡泡自己跳出、自己消失，不用按「繼續」，狐獴照樣跑走
+          say(lemoS('surprised'), '小弟弟！在超市裡跑來跑去很危險喔！會撞到人、也可能滑倒！', 3600);
+          return wait(A.reduceMotion ? 100 : 1400).then(function () { say(MEER, '嘿嘿！', 1600, true); });
+        }).then(function () { return putDown('milk', WRONG.milk, [AISLE.up, AISLE.mid]); }).then(function () {
+          return talkSeq([L(NAR, '（……隨手把牛奶放進了水果籃）')]);
+        }).then(function () { return pickUp('soap', [AISLE.low]); }).then(function () { return putDown('soap', WRONG.soap, [AISLE.low, AISLE.mid, AISLE.up]); }).then(function () {
+          return run([AISLE.up, AISLE.mid, AISLE.low, AISLE.door, [112, 68]]);
         }).then(function () {
           g.remove();
-          return talkSeq([L(NAR, '（接著又把肥皂放到了麵包架上，就開開心心地走了）'), L(lemo('surprised'), '咦？好像有東西跑錯家了！'), L(lemo('list'), '你能找出來，把它們拖回原本的家嗎？')]);
+          return talkSeq([L(NAR, '（接著又把肥皂放到了麵包架上，就一溜煙跑走了）'), L(lemo('awkward'), '唉，他都沒聽……'), L(lemo('surprised'), '咦？好像有東西跑錯家了！'), L(lemo('list'), '你能找出來，把它們拖回原本的家嗎？')]);
         }).then(function () {
           return new Promise(function (resolve) {
             var left = 2;
@@ -883,6 +910,15 @@
         bottom.innerHTML = '<div class="mk-shop"><div class="mk-rows" aria-label="購物清單">' + rows + '</div>' +
           '<div class="mk-bk" aria-label="購物籃"><img src="' + h(M + 'basket.webp') + '" alt="購物籃">' + (bk || '<span>購物籃還是空的</span>') + '</div></div>';
       }
+      /** 2026-12-09 家長：拿到的商品從貨架飛進下面的購物籃 */
+      function fly(id, from) {
+        var to = bottom.querySelector('.mk-bk img'); if (!to || A.reduceMotion) return;
+        var t = to.getBoundingClientRect(), f = document.createElement('div'); f.className = 'mk-fly';
+        f.style.left = from.left + 'px'; f.style.top = from.top + 'px'; f.style.width = from.width + 'px'; f.innerHTML = pic(id);
+        el.appendChild(f); void f.offsetWidth;
+        f.style.left = (t.left + t.width * 0.25) + 'px'; f.style.top = (t.top + t.height * 0.1) + 'px'; f.style.width = (t.width * 0.5) + 'px'; f.style.opacity = '0';
+        setTimeout(function () { f.remove(); }, 700);
+      }
       /** 階段三～五：照清單採買（中間發生一次分心事件）→ 結帳前檢查 */
       function stageShop() {
         return new Promise(function (resolve) {
@@ -927,7 +963,8 @@
               if (id === 'close') { closeCu(); if (!$('[data-a=tip]').classList.contains('warn')) tip('再點一個貨架，看看清單上的東西在哪裡。'); return; }   // 「勾勾先拿掉」這類提醒留著
               var r = SL.take(st, id);
               if (!r.ok) { tip(itemOf(id).name + '已經拿很多了，不能再拿囉！', true); return; }
-              look = id; after(r, '拿了', id); zi.classList.add('got'); setTimeout(function () { zi.classList.remove('got'); }, 400);
+              var from = zi.getBoundingClientRect();
+              look = id; after(r, '拿了', id); drawCu(); fly(id, from);
               var b = bottom.querySelector('[data-back="' + id + '"]'); if (b) b.classList.add('pop');
               return;
             }
@@ -939,7 +976,7 @@
             var b = e.target.closest('[data-back]');
             if (b) {
               var id = b.getAttribute('data-back'), r = SL.put(st, id);
-              if (r.ok) { look = null; after(r, '放回了', id); finishCheck(); }
+              if (r.ok) { look = null; after(r, '放回了', id); if (cu) drawCu(); finishCheck(); }
               return;
             }
             var c = e.target.closest('[data-ck]'); if (!c) return;
