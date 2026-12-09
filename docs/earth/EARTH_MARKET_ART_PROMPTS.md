@@ -197,3 +197,19 @@ A refrigerated display fridge seen from the front, no doors, cool light-blue inn
   重生結果是 2 片層板（3 格），中、下兩格夠高，採用。生活用品架沒有淡紫色側板，家長決定先用。
 - ✅ 2026-12-08 `lemo_confused`（拿麵包、問號、抓頭）、`lemo_awkward`（摸頭、拉圍裙帶、臉紅、汗滴）：只去與外框相連的白底（門檻 226），縮成和其他萊莫一樣 640×640、身高 609px，存 `images/earth/npc/`（不放 SHELL）。`lemo_board` 還沒到。
 - ✅ 2026-12-08 `lemo_board`：家長改寫提示詞自己產圖（三格：蝴蝶分心→箭頭回到想做的事、商品放進有圖案標籤的籃子、貼圖案標籤的籃子），已透明，縮成 720×960 存 `images/earth/market/`；字由程式寫在右邊。`lemo_confused`、`lemo_awkward` 補去手臂和頭之間的白底。
+
+## 收銀台（家長 12-09 追加：第 65 格結尾陸龜奶奶結帳；之後「超市小店員」共用）
+場景共用風格：`Cute 3D game background, soft clay-toy style, rounded chunky shapes, warm natural colors, soft lighting, children's mobile game, no characters, no people, no text, no letters, no numbers, no logos, portrait 4:5`
+物品共用風格：同料理教室物品類，最後加 `no shadow`。
+
+| 檔名 | 參考圖 | 主體（英文） |
+|---|---|---|
+| `checkout_bg` | `zoom_home.webp`、`market_bg2.webp` | `front view close-up of a small cozy supermarket checkout counter, the counter runs across the lower half of the image, an empty flat area on the left side of the counter for placing a shopping basket, a built-in barcode scanner glass window with a soft red light in the middle of the counter top, a small blank display screen on a short stand facing the viewer, a wooden cash drawer at the front right of the counter (closed), an empty flat area on the right side for a paper bag, red earth adobe wall behind, simple and uncluttered` |
+| `cash_drawer` | `checkout_bg`（收銀機） | `one open wooden cash register drawer pulled out, seen from 45 degrees above, with three round empty coin compartments side by side, empty, no money, no paper bills, chunky rounded edges, same brown wood as a toy cash register` |
+| `coin_1`／`coin_5`／`coin_10` | 同一個對話連續生 | `one small round copper-colored coin`／`one medium round silver coin`／`one large round gold coin` ＋ `completely blank smooth face with a thin raised rim, no symbols`（數字由程式寫） |
+| `paper_bag` | — | `one cute brown kraft paper shopping bag with two paper handles, open top, empty, standing upright` |
+
+- ✅ 2026-12-09 `checkout_bg`（縮成 1080×1350）、`coin_1`、`coin_5`、`coin_10`、`paper_bag`（640×640 透明）存 `images/earth/market/`，不放 SHELL。
+  - 去白底：與外框相連的白底＋紙袋把手中間的白洞；銀幣太接近白色，改用較嚴格門檻（最小值 ≥252、飽和 ≤6），邊緣完整。
+  - 收銀機自帶按鍵只當裝飾，計算機由程式畫；三枚錢幣一樣大，程式依面額縮放。
+- ⏳ `cash_drawer` 請 Gemini 補生（家長 12-09 選）。
