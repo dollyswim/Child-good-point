@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.09-407';
+  var APP_VERSION = '2026.12.09-408';
   var store;
   try {
     store = new CGP.Store();
@@ -2052,7 +2052,7 @@
   // ---------- 土島第一章：火星前進基地在 js/earth-base.js（2026-12-06，先做試玩 #base-test）----------
   var EBASE = window.CGPEarthBase({ toast: toast, h: h, talkSeq: WATER.talkSeq, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
   // ---------- 土島萊莫的超市在 js/market.js（2026-12-07，先做試玩 #market-test；第 50、55、65 格共用）----------
-  var MARKET = window.CGPMarket({ SHOP_LIST: GAME.SHOP_LIST, toast: toast, h: h, talkSeq: WATER.talkSeq, reduceMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
+  var MARKET = window.CGPMarket({ SHOP_LIST: GAME.SHOP_LIST, toast: toast, h: h, soundOn: soundOn, talkSeq: WATER.talkSeq, reduceMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
   // ---------- 土島小莉的料理教室在 js/kitchen.js（2026-12-09 第 4 批，試玩 #kitchen-test＋第 78 格）----------
   var KITCHEN = window.CGPKitchen({ COOK: GAME.COOK, toast: toast, h: h, talkSeq: WATER.talkSeq, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
   // ---------- 土島劇情在 js/earth.js（2026-12-06 第 0 批骨架＋第一、二章）----------

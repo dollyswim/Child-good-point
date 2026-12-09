@@ -132,7 +132,7 @@
     /** 第 65 格購物清單：小莉、量詞、清單規則（規則在 game.js 的 SHOP_LIST，和單元測試同一套） */
     var SL = A.SHOP_LIST;
     var XIAOLI = { who: '小莉（電話）', img: 'images/earth/npc/xiaoli_talk.webp' };
-    var UNIT = { carrot: '根', potato: '顆', tomato: '顆', egg: '顆', milk: '盒', chicken: '盒', broccoli: '顆', apple: '顆' };
+    var UNIT = { carrot: '根', potato: '顆', tomato: '顆', egg: '顆', milk: '盒', chicken: '盒', broccoli: '顆', apple: '顆', toast: '條', soap: '塊', banana: '根' };
     var NUM = ['零', '一', '兩', '三', '四', '五', '六', '七', '八', '九'];
     function orderText() {
       var o = SL.ORDER.map(function (r) { return NUM[r.need] + UNIT[r.id] + itemOf(r.id).name; });
@@ -312,6 +312,42 @@
       '#market .mk-bk button{flex:none;display:flex;align-items:center;gap:1px;height:36px;border:none;border-radius:10px;background:#fff8ec;font:inherit;font-size:13px;padding:0 5px;color:#4a2d1c}',
       '#market .mk-bk button img{width:24px;height:24px;object-fit:contain}',
       '#market .mk-bk button.x{box-shadow:0 0 0 3px #e8862f}#market .mk-bk button.pop{animation:mkPop .35s ease-out}#market .mk-bk button.look{box-shadow:0 0 0 3px #ffd23f}',
+      // 2026-12-09 結帳櫃台（checkout_bg 1080×1350，跟超市場景差不多比例；位置都用 %）
+      '#market .mk-co{position:absolute;inset:0;z-index:10;background:#e9c9a0 url(images/earth/market/checkout_bg.webp) center/100% 100% no-repeat;animation:mkZoom .25s ease-out;touch-action:none}',
+      '#market .co-guest{position:absolute;left:-3%;top:27%;width:42%;pointer-events:none}',
+      '#market .co-wait{position:absolute;top:66%;width:10%;transform:translate(-50%,-100%);transition:opacity .3s,transform .3s;pointer-events:none}#market .co-wait img{width:100%;display:block;filter:drop-shadow(0 2px 2px #0004)}#market .co-wait.gone{opacity:0;transform:translate(-50%,-140%)}',
+      '#market .co-scr{position:absolute;left:62%;top:47%;width:17%;height:5%;display:flex;align-items:center;justify-content:center;gap:.3em;font-size:calc(var(--u) * 2.3);color:#1d4a3a;white-space:nowrap;overflow:hidden;line-height:1}#market .co-scr b{font-size:1.15em}',
+      '#market .co-bag{position:absolute;left:81%;top:47%;width:17%;pointer-events:none}',
+      '#market .co-item{position:absolute;left:47.5%;top:64%;width:26%;transform:translate(-50%,-100%);transition:left .5s,top .5s,transform .5s,opacity .5s}#market .co-item>img{width:100%;display:block;filter:drop-shadow(0 3px 4px #0005);pointer-events:none}',
+      '#market .co-item.in{animation:coIn .35s ease-out}#market .co-item.out{left:89%;top:60%;transform:translate(-50%,-100%) scale(.3);opacity:0}',
+      '@keyframes coIn{from{opacity:0;transform:translate(-80%,-60%) scale(.5)}}',
+      '#market .co-bar{position:absolute;width:46%;height:24%;transform:translate(-50%,-50%) rotate(-4deg);padding:3px 4px 1px;border:none;border-radius:4px;background:#fff;box-shadow:0 1px 3px #0006;display:flex;flex-direction:column;gap:1px}',
+      '#market .co-bar i{flex:1;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 3px,#111 3px 4px,#fff 4px 6px,#111 6px 9px,#fff 9px 10px,#111 10px 11px,#fff 11px 13px)}',
+      '#market .co-bar b{font:400 calc(var(--u) * 1.5)/1 monospace;color:#111;text-align:center}',
+      '#market .co-gun{position:absolute;left:63%;top:71%;width:27%;aspect-ratio:2/1.15;border:none;background:none;padding:0;touch-action:none;cursor:grab;z-index:3;transition:left .3s,top .3s}',
+      '#market .co-gun.drag{transition:none;cursor:grabbing}#market .co-gun.pick{filter:drop-shadow(0 0 5px #ffd23f) drop-shadow(0 0 3px #ffd23f)}#market .co-gun>img{width:100%;height:100%;object-fit:contain;pointer-events:none}',
+      '#market .co-gun .g-body{position:absolute;left:0;top:12%;width:100%;height:36%;border-radius:40% 18% 18% 40%/50% 30% 30% 50%;background:linear-gradient(#fffaf0,#e9dcc2);box-shadow:inset 0 -3px 0 #d4c3a3,0 2px 3px #0005}',
+      '#market .co-gun .g-body::before{content:"";position:absolute;left:0;top:18%;width:12%;height:64%;border-radius:40% 0 0 40%;background:#d8443a}',
+      '#market .co-gun .g-grip{position:absolute;left:58%;top:40%;width:22%;height:58%;border-radius:10px 10px 14px 14px;background:linear-gradient(90deg,#b5793f,#8d5a2b);transform:skewX(14deg)}',
+      '#market .co-gun .g-trig{position:absolute;left:47%;top:46%;width:8%;height:20%;border-radius:0 0 6px 6px;background:#d8443a}',
+      '#market .co-gun .g-beam{position:absolute;left:-30%;top:22%;width:32%;height:16%;opacity:0;background:linear-gradient(90deg,#ff2a2a00,#ff2a2acc);clip-path:polygon(0 0,100% 40%,100% 60%,0 100%);pointer-events:none}#market .co-gun.beep .g-beam{opacity:1}',
+      '#market .co-coin{--s:1;position:relative;display:inline-block;flex:none;width:calc(var(--cb,40px) * var(--s))}#market .co-coin.c1{--s:.72}#market .co-coin.c5{--s:.86}',
+      '#market .co-coin img{width:166%;max-width:none;margin:-33%;display:block;pointer-events:none}#market .co-coin b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cb,40px) * var(--s) * .4);color:#5a3a12;text-shadow:0 1px 0 #fff9;pointer-events:none}',
+      '#market .co-pay{--cb:calc(var(--u) * 11);position:absolute;left:12%;top:57%;display:flex;gap:4px;animation:coIn .35s ease-out}',
+      '#market .co-panel{position:absolute;left:4%;right:4%;top:4%;z-index:5;padding:10px;border-radius:18px;background:#fff8ec;box-shadow:0 6px 18px #0005;animation:mkZoom .25s ease-out}',
+      '#market .co-calc{display:flex;gap:8px;align-items:flex-start}',
+      '#market .co-rcpt{list-style:none;margin:0;padding:0;flex:1;font-size:calc(var(--u) * 3.6)}#market .co-rcpt li{display:flex;align-items:center;gap:4px;border-bottom:1px dashed #c9a77c;padding:2px 0}',
+      '#market .co-rcpt img{width:calc(var(--u) * 7);height:calc(var(--u) * 7);object-fit:contain}#market .co-rcpt b{margin-left:auto}#market .co-q{flex:1;margin:0;font-size:calc(var(--u) * 4.2);line-height:1.45}',
+      '#market .cc{flex:none;width:52%;padding:8px;border-radius:14px;background:#4d5a63;box-shadow:inset 0 -4px 0 #0003}',
+      '#market .cc-scr{height:calc(var(--u) * 11);border-radius:8px;background:#cfe3c4;color:#22331c;font-family:monospace;font-size:calc(var(--u) * 5.5);line-height:1;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;padding:4px 8px;overflow:hidden;white-space:nowrap}#market .cc-scr small{font-size:.5em;opacity:.75}',
+      '#market .cc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}',
+      '#market .cc-keys button{aspect-ratio:1.15;border:none;border-radius:8px;background:#eef1f3;font-family:inherit;font-weight:700;font-size:calc(var(--u) * 4.4);line-height:1;color:#2d3a42;box-shadow:0 2px 0 #0004;padding:0}',
+      '#market .cc-keys button.next{background:#ffd23f;box-shadow:0 0 0 3px #fff,0 0 10px 4px #ffd23f}',
+      '#market .co-drawer{text-align:center}#market .co-need{margin:0 0 4px;font-size:calc(var(--u) * 4.4)}#market .co-need b{color:#c0392b;font-size:1.3em}',
+      '#market .co-tray{--cb:calc(var(--u) * 10);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;min-height:calc(var(--u) * 13);padding:4px 10px;border-radius:999px;background:#e9d3ae;box-shadow:inset 0 2px 4px #0003;font-size:calc(var(--u) * 3.4)}',
+      '#market .co-tray>span{color:#8a6a48}#market .co-tray em{font-style:normal;margin-left:auto;padding-left:6px;color:#7a4a22;font-size:1.2em}#market .co-tray .co-coin{cursor:pointer}',
+      '#market .co-dbox{position:relative;width:100%;aspect-ratio:4/3;margin-top:4px;background:url(images/earth/market/cash_drawer.webp) 27.5% 51.4%/180% auto no-repeat}',
+      '#market .co-bowl{--cb:calc(var(--u) * 12);position:absolute;transform:translate(-50%,-62%);border:none;background:none;padding:0;display:flex}#market .co-bowl .co-coin+.co-coin{margin-left:calc(var(--cb) * var(--s) * -.8);margin-top:-6%}',
       '#market-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
       '#market-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;color:#4a2d1c}',
       '#market-menu h2{margin:0 0 4px}#market-menu p{margin:0 0 12px;font-size:14px}#market-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}'
@@ -1296,6 +1332,265 @@
           });
         });
       }
+      // ================= 2026-12-09 第 65 格結尾：陸龜奶奶來買東西（聽清楚、拿貨）→ 結帳（嗶條碼、計算機加總、收錢、算找零、打開抽屜找錢） =================
+      // checkout(客人, 商品, 付的錢) 之後「超市小店員」也要用：items＝[{id, n, p}]（p＝單價），pay＝客人給的硬幣 [10, 10]
+      var GRANNY = { who: '陸龜奶奶', ask: M + 'guest_tortoise_ask.webp', ok: M + 'guest_tortoise_thanks.webp' };
+      var GRANNY_BUY = [{ id: 'toast', n: 1, p: 5 }, { id: 'apple', n: 2, p: 3 }, { id: 'soap', n: 1, p: 4 }];
+      function sayOrder(items) { return items.map(function (r) { return NUM[r.n] + unit(r.id) + itemOf(r.id).name; }).join('、'); }
+      /** 客人用說的（沒有寫下來的清單）：孩子點貨架拿進客人的籃子；記不得就按「再說一次」；拿好了才比對（只提示，不給答案） */
+      function stageFetch(g, items) {
+        return new Promise(function (resolve) {
+          var bk = {}, busy = false, GW = { who: g.who, img: g.ask }, want = {};
+          items.forEach(function (r) { want[r.id] = r.n; });
+          zoneEls().forEach(function (z) { z.classList.add('pickme'); });
+          function draw(look) {
+            var b = Object.keys(bk).map(function (id) {
+              return '<button type="button" data-gb="' + id + '"' + (look === id ? ' class="pop"' : '') + ' aria-label="把一個' + itemOf(id).name + '放回去">' + pic(id) + '×' + bk[id] + '</button>';
+            }).join('');
+            bottom.innerHTML = '<div class="mk-shop"><div class="mk-bk" aria-label="' + g.who + '的籃子"><img src="' + h(M + 'basket.webp') + '" alt="籃子">' + (b || '<span>' + g.who + '的籃子還是空的</span>') + '</div>' +
+              '<div class="mk-acts" style="margin:0"><button type="button" class="btn" data-a="again">🔊 再說一次</button><button type="button" class="btn primary" data-a="done">✅ 拿好了</button></div></div>';
+          }
+          function onStage(e) {
+            if (busy) return;
+            var zi = e.target.closest('[data-zi]');
+            if (zi && cu) {
+              var id = zi.getAttribute('data-zi');
+              if (id === 'close') { closeCu(); tip('再點一個貨架，拿' + g.who + '要的東西。'); return; }
+              if ((bk[id] || 0) >= 5) { tip(itemOf(id).name + '已經拿很多了！', true); return; }
+              bk[id] = (bk[id] || 0) + 1; draw(id); fly(id, zi.getBoundingClientRect());
+              tip('拿了 1 ' + unit(id) + itemOf(id).name + '（籃子裡有 ' + bk[id] + ' ' + unit(id) + '）。拿錯了就點下面籃子裡的東西放回去。');
+              return;
+            }
+            var z = e.target.closest('.mk-zone');
+            if (z && !cu) { openCu(z.getAttribute('data-zone'), 'gm', {}); tip('要拿什麼？點商品，就會放進' + g.who + '的籃子。'); }
+          }
+          function onBottom(e) {
+            if (busy) return;
+            var b = e.target.closest('[data-gb]'), a = e.target.closest('[data-a]');
+            if (b) {
+              var id = b.getAttribute('data-gb');
+              if (--bk[id] <= 0) delete bk[id];
+              draw(); tip('放回了 1 ' + unit(id) + itemOf(id).name + '。'); return;
+            }
+            if (!a) return;
+            if (a.getAttribute('data-a') === 'again') {
+              busy = true; closeCu();
+              talkSeq([L(GW, '好喔，我再說一次：我要買' + sayOrder(items) + '。')]).then(function () { busy = false; });
+              return;
+            }
+            var ids = Object.keys(bk), extra = ids.filter(function (id) { return !want[id]; }),
+              qty = items.filter(function (r) { return bk[r.id] && bk[r.id] !== r.n; }), miss = items.filter(function (r) { return !bk[r.id]; });
+            if (!ids.length) tip('籃子還是空的！點貨架，拿' + g.who + '要的東西。', true);
+            else if (extra.length) tip('「' + itemOf(extra[0]).name + '」' + g.who + '有說要買嗎？按「再說一次」聽聽看！', true);
+            else if (qty.length) tip('「' + itemOf(qty[0].id).name + '」' + g.who + '要幾' + unit(qty[0].id) + '呢？按「再說一次」聽聽看！', true);
+            else if (miss.length) tip(g.who + '說的東西，好像還少一樣喔！按「再說一次」聽聽看？', true);
+            else {
+              busy = true; closeCu(); zoneEls().forEach(function (z) { z.classList.remove('pickme'); });
+              stage.removeEventListener('click', onStage); bottom.removeEventListener('click', onBottom);
+              tip('全部拿對了！'); setTimeout(function () { bottom.innerHTML = ''; resolve(); }, 700);
+              return;
+            }
+            shake(a);
+          }
+          stage.addEventListener('click', onStage); bottom.addEventListener('click', onBottom);
+          draw(); tip('點貨架，拿' + g.who + '要的東西。記不得就按「再說一次」！');
+        });
+      }
+      // 條碼貼在每樣商品的哪裡（商品圖的 %）
+      var BAR = { toast: [62, 64], apple: [38, 62], soap: [55, 52], banana: [50, 55], orange: [42, 60], milk: [50, 70], egg: [50, 72], tissue: [55, 70], toothpaste: [52, 58], rice: [50, 70] };
+      var GUN_ART = '';   // 家長的條碼槍圖（背對螢幕的視角：掃描窗朝畫面裡面）到了填進來；還沒到用程式畫的
+      var GUN_TIP = [0.04, 0.3];   // 對準點在條碼槍框的哪裡（比例）；程式畫的是左邊槍頭，換成背對視角的圖要改成槍頭正中央
+      var actx = null;
+      /** 嗶！（Web Audio 合成，跟著成就音效開關；失敗就安靜） */
+      function beep() {
+        if (A.soundOn && !A.soundOn()) return;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+          actx = actx || new AC(); if (actx.state === 'suspended') actx.resume();
+          var t0 = actx.currentTime, o = actx.createOscillator(), gn = actx.createGain();
+          o.type = 'square'; o.frequency.setValueAtTime(1800, t0);
+          gn.gain.setValueAtTime(0.07, t0); gn.gain.setValueAtTime(0.07, t0 + 0.1); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+          o.connect(gn); gn.connect(actx.destination); o.start(t0); o.stop(t0 + 0.13);
+        } catch (e) { /* 音效失敗不影響遊戲 */ }
+      }
+      function coinHtml(v, attr) { return '<span class="co-coin c' + v + '"' + (attr || '') + '><img src="' + h(M + 'coin_' + v + '.webp') + '" alt="" draggable="false"><b>' + v + '</b></span>'; }
+      function checkout(g, items, pay) {
+        var units = [];
+        items.forEach(function (r) { for (var i = 0; i < r.n; i++) units.push({ id: r.id, p: r.p }); });
+        var total = units.reduce(function (s, u) { return s + u.p; }, 0), paid = pay.reduce(function (s, v) { return s + v; }, 0), change = paid - total;
+        var co = document.createElement('div'); co.className = 'mk-co'; co.setAttribute('aria-label', '結帳櫃台');
+        co.innerHTML = '<img class="co-guest" data-co="guest" src="' + h(g.ask) + '" alt="' + h(g.who) + '">' +
+          units.map(function (u, i) { return '<span class="co-wait" data-wait="' + i + '" style="left:' + (12 + i * 22 / Math.max(1, units.length - 1)) + '%">' + pic(u.id) + '</span>'; }).join('') +
+          '<div class="co-scr" data-co="scr"></div>' +
+          '<img class="co-bag" src="' + h(M + 'paper_bag.webp') + '" alt="紙袋">' +
+          '<div class="co-item" data-co="item"></div><div class="co-pay" data-co="pay"></div>' +
+          '<button type="button" class="co-gun" data-co="gun" aria-label="條碼槍">' + (GUN_ART ? '<img src="' + h(GUN_ART) + '" alt="" draggable="false">' : '<i class="g-body"></i><i class="g-grip"></i><i class="g-trig"></i>') + '<i class="g-beam"></i></button>' +
+          '<div class="co-panel" data-co="panel" hidden></div>';
+        stage.appendChild(co);
+        var q = function (s) { return co.querySelector(s); };
+        var gun = q('[data-co=gun]'), itemBox = q('[data-co=item]'), scr = q('[data-co=scr]'), panel = q('[data-co=panel]');
+        function screen(t) { scr.innerHTML = t; }
+        screen('歡迎光臨');
+        // ---- 1. 嗶條碼：拖條碼槍，槍頭對準條碼；或點條碼槍、再點條碼 ----
+        function scanAll() {
+          return new Promise(function (resolve) {
+            var k = 0, busy = false, armed = false, drag = null, sum = 0;
+            function show() {
+              var u = units[k], w = q('[data-wait="' + k + '"]'); if (w) w.classList.add('gone');
+              var b = BAR[u.id] || [50, 60];
+              itemBox.innerHTML = pic(u.id) + '<button type="button" class="co-bar" data-co="bar" aria-label="' + itemOf(u.id).name + '的條碼" style="left:' + b[0] + '%;top:' + b[1] + '%"><i></i><b>' + (4710000 + k * 37 + u.p) + '</b></button>';
+              itemBox.style.transition = 'none'; itemBox.classList.remove('out', 'in'); void itemBox.offsetWidth; itemBox.style.transition = ''; itemBox.classList.add('in');
+              tip((k ? '下一個！' : '') + '拿條碼槍，槍頭對準' + itemOf(u.id).name + '上的條碼「嗶」一下！（也可以點條碼槍，再點條碼）');
+            }
+            function home() { gun.style.left = ''; gun.style.top = ''; gun.classList.remove('pick', 'drag'); }
+            function tipPt() { var r = gun.getBoundingClientRect(); return [r.left + r.width * GUN_TIP[0], r.top + r.height * GUN_TIP[1]]; }   // 對準點
+            function onBar(x, y) { var bar = q('[data-co=bar]'); if (!bar) return false; var r = bar.getBoundingClientRect(), m = 8; return x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m; }
+            function scan() {
+              busy = true; armed = false; beep(); gun.classList.add('beep');
+              var u = units[k]; sum += u.p;
+              screen('<b>' + itemOf(u.id).name + '</b> ' + u.p + ' 元');
+              tip('嗶！' + itemOf(u.id).name + ' ' + u.p + ' 元。');
+              setTimeout(function () {
+                gun.classList.remove('beep'); home();
+                itemBox.classList.remove('in'); itemBox.classList.add('out');   // 放進紙袋
+                setTimeout(function () {
+                  k++; busy = false;
+                  if (k < units.length) show();
+                  else { itemBox.innerHTML = ''; gun.removeEventListener('pointerdown', down); co.removeEventListener('click', onClick); resolve(); }
+                }, 550);
+              }, 650);
+            }
+            function stagePt(x, y) { var r = co.getBoundingClientRect(); return [(x - r.left) / r.width * 100, (y - r.top) / r.height * 100]; }
+            function down(e) {
+              if (busy) return;
+              e.preventDefault(); try { gun.setPointerCapture(e.pointerId); } catch (x) {}
+              var r = gun.getBoundingClientRect(); drag = { x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+            }
+            function move(e) {
+              if (!drag) return;
+              if (!drag.moved && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 8) return;
+              drag.moved = true; armed = false; gun.classList.add('drag'); gun.classList.remove('pick');
+              var p = stagePt(e.clientX - drag.dx, e.clientY - drag.dy); gun.style.left = p[0] + '%'; gun.style.top = p[1] + '%';
+              var t = tipPt(); if (onBar(t[0], t[1])) { drag = null; scan(); }
+            }
+            function up() {
+              if (!drag) return;
+              var d = drag; drag = null;
+              if (!d.moved) { armed = !armed; gun.classList.toggle('pick', armed); tip(armed ? '再點商品上的條碼！' : '拿條碼槍，槍頭對準條碼「嗶」一下！'); return; }
+              home(); tip('找找看條碼在哪裡？槍頭要對準黑白線的條碼喔！', true);
+            }
+            function onClick(e) {
+              if (busy || e.target.closest('[data-co=gun]')) return;
+              if (e.target.closest('[data-co=bar]')) {
+                if (!armed) { tip('先拿條碼槍：點條碼槍，或把它拖到條碼上。', true); shake(gun); return; }
+                var br = q('[data-co=bar]').getBoundingClientRect(), cr = co.getBoundingClientRect(), gr = gun.getBoundingClientRect();   // 槍頭移到條碼上
+                gun.style.left = ((br.left + br.width / 2 - gr.width * GUN_TIP[0] - cr.left) / cr.width * 100) + '%';
+                gun.style.top = ((br.top + br.height / 2 - gr.height * GUN_TIP[1] - cr.top) / cr.height * 100) + '%';
+                scan(); return;
+              }
+              if (e.target.closest('[data-co=item]')) tip('找找看條碼在哪裡？要對準黑白線的條碼喔！', true);
+            }
+            gun.addEventListener('pointerdown', down); gun.addEventListener('pointermove', move);
+            gun.addEventListener('pointerup', up); gun.addEventListener('pointercancel', function () { drag = null; home(); });
+            co.addEventListener('click', onClick);
+            show();
+          });
+        }
+        // ---- 計算機：照著亮起來的鍵按（按錯只提示） ----
+        function calc(keys, head, ans) {
+          return new Promise(function (resolve) {
+            var i = 0, shown = '';
+            var KEYS = ['7', '8', '9', 'C', '4', '5', '6', '−', '1', '2', '3', '+', '0', '00', '.', '='];
+            panel.hidden = false;
+            panel.innerHTML = '<div class="co-calc">' + head + '<div class="cc"><div class="cc-scr" data-cc="scr">0</div><div class="cc-keys">' +
+              KEYS.map(function (x) { return '<button type="button" data-k="' + x + '">' + x + '</button>'; }).join('') + '</div></div></div>';
+            var sc = panel.querySelector('[data-cc=scr]');
+            function lit() {
+              [].forEach.call(panel.querySelectorAll('[data-k]'), function (b) { b.classList.toggle('next', b.getAttribute('data-k') === keys[i]); });
+              if (i < keys.length) tip('按亮亮的「' + keys[i] + '」' + (i ? '' : '開始') + '！');
+            }
+            panel.querySelector('.cc-keys').onclick = function (e) {
+              var b = e.target.closest('[data-k]'); if (!b || i >= keys.length) return;
+              var key = b.getAttribute('data-k');
+              if (key !== keys[i]) { shake(b); tip('不是這個鍵喔！按亮亮的「' + keys[i] + '」。', true); return; }
+              i++;
+              if (key === '=') { sc.innerHTML = '<small>' + shown + '＝</small>' + ans; lit(); tip('答案是 ' + ans + '！'); setTimeout(function () { resolve(); }, 1100); return; }
+              shown += key === '+' ? '＋' : key === '−' ? '－' : key; sc.textContent = shown; lit();
+            };
+            lit();
+          });
+        }
+        function keysOf(nums, op) { var out = []; nums.forEach(function (n, j) { if (j) out.push(op[j - 1] || op[0]); out = out.concat(String(n).split('')); }); return out.concat('='); }
+        // ---- 找零：打開抽屜，點零錢放到上面的盤子；點盤子裡的拿回來 ----
+        function giveChange() {
+          return new Promise(function (resolve) {
+            var tray = [];
+            var BOWL = [[1, 28, 52], [5, 54, 60], [10, 82.4, 69.6]];   // 抽屜圖上三個木碗（放大後的位置）
+            panel.hidden = false;
+            panel.innerHTML = '<div class="co-drawer"><p class="co-need">要找 <b>' + change + '</b> 元</p><div class="co-tray" data-co="tray" aria-label="要找給客人的錢"></div>' +
+              '<div class="co-dbox" role="img" aria-label="收銀機的抽屜">' +
+              BOWL.map(function (b) { return '<button type="button" class="co-bowl" data-coin="' + b[0] + '" style="left:' + b[1] + '%;top:' + b[2] + '%" aria-label="拿一個 ' + b[0] + ' 元">' + coinHtml(b[0]) + coinHtml(b[0]) + '</button>'; }).join('') +
+              '</div><div class="mk-acts" style="margin:6px 0 0"><button type="button" class="btn primary" data-a="give">🪙 找好了</button></div></div>';
+            var trayEl = panel.querySelector('[data-co=tray]');
+            function draw() {
+              var s = tray.reduce(function (a, v) { return a + v; }, 0);
+              trayEl.innerHTML = (tray.length ? tray.map(function (v, j) { return coinHtml(v, ' data-back="' + j + '" role="button" aria-label="拿回 ' + v + ' 元"'); }).join('') : '<span>點抽屜裡的零錢，放到這裡</span>') + '<em>' + s + ' 元</em>';
+              return s;
+            }
+            draw();
+            tip('打開抽屜了！點零錢，找 ' + change + ' 元給' + g.who + '。');
+            panel.querySelector('.co-drawer').onclick = function (e) {
+              var c = e.target.closest('[data-coin]'), bk = e.target.closest('[data-back]'), give = e.target.closest('[data-a=give]');
+              if (c) { if (tray.length >= 12) return; tray.push(+c.getAttribute('data-coin')); tip('現在有 ' + draw() + ' 元。'); return; }
+              if (bk) { tray.splice(+bk.getAttribute('data-back'), 1); tip('拿回來了，現在有 ' + draw() + ' 元。'); return; }
+              if (!give) return;
+              var s = draw();
+              if (s === change) { panel.querySelector('.co-drawer').onclick = null; resolve(tray.slice()); return; }
+              shake(give);
+              tip(!s ? '盤子還是空的！點抽屜裡的零錢。' : s < change ? '現在是 ' + s + ' 元，還不夠喔！要找 ' + change + ' 元。' : '現在是 ' + s + ' 元，太多了！點盤子裡的零錢拿回來。', true);
+            };
+          });
+        }
+        var GW = { who: g.who, img: g.ask }, GOK = { who: g.who, img: g.ok };
+        var nums = units.map(function (u) { return u.p; });
+        return talkSeq([L(lemoS('wave'), '結帳要先用條碼槍「嗶」條碼。條碼就是黑白線那一小塊！'), L(lemoS('list'), '把條碼槍的槍頭對準條碼，收銀機就知道是什麼東西、多少錢。')])
+          .then(scanAll)
+          .then(function () {
+            screen('共 ' + units.length + ' 件');
+            return talkSeq([L(lemoS('list'), '全部嗶好了！我們用計算機加起來，看看總共多少錢。')]);
+          })
+          .then(function () {
+            return calc(keysOf(nums, ['+']), '<ul class="co-rcpt">' + units.map(function (u) { return '<li>' + pic(u.id) + itemOf(u.id).name + '<b>' + u.p + ' 元</b></li>'; }).join('') + '</ul>', total);
+          })
+          .then(function () {
+            panel.hidden = true; screen('合計 <b>' + total + '</b> 元');
+            return talkSeq([L(lemoS('wave'), '總共 ' + total + ' 元！'), L(GW, total + ' 元喔？給你 ' + paid + ' 元。')]);
+          })
+          .then(function () {
+            q('[data-co=pay]').innerHTML = pay.map(function (v) { return coinHtml(v); }).join('');
+            screen('收 <b>' + paid + '</b> 元');
+            return talkSeq([L(lemoS('list'), g.who + '給了 ' + paid + ' 元，東西是 ' + total + ' 元。'), L(lemoS('list'), '要找多少錢呢？用計算機算算看！')]);
+          })
+          .then(function () { return calc(keysOf([paid, total], ['−']), '<p class="co-q">收 ' + paid + ' 元，東西 ' + total + ' 元，要找多少？</p>', change); })
+          .then(function () {
+            panel.hidden = true; screen('找 <b>' + change + '</b> 元'); q('[data-co=pay]').innerHTML = '';
+            return change > 0 ? talkSeq([L(lemoS('surprised'), '要找 ' + change + ' 元！打開抽屜，拿零錢吧！')]).then(giveChange) : null;
+          })
+          .then(function () {
+            panel.hidden = true; q('[data-co=guest]').src = g.ok; screen('謝謝光臨');
+            return talkSeq([L(GOK, change > 0 ? '找我 ' + change + ' 元，剛剛好！算得好清楚，謝謝你喔。' : '剛剛好！謝謝你喔。'), L(lemo('wave'), '嗶條碼、加一加、算找零，結帳完成！')]);
+          })
+          .then(function () { co.remove(); });
+      }
+      /** 第 65 格結尾：陸龜奶奶來買東西（用說的，沒有清單）→ 結帳 */
+      function granny() {
+        step('第 65 格｜陸龜奶奶來買東西');
+        return talkSeq([L(TORT, '萊莫，我又來了！今天想買一點東西。'), L(TORT, '我要買' + sayOrder(GRANNY_BUY) + '。'),
+          L(lemo('awkward'), '好的！……咦？奶奶剛剛說要買什麼？'), L(M1, '我來幫忙拿！記不清楚的話，就請奶奶再說一次。')])
+          .then(function () { return stageFetch(GRANNY, GRANNY_BUY); })
+          .then(function () { return talkSeq([L(TORT_OK, '對對對，就是這些！'), L(lemoS('wave'), '我們到櫃台結帳吧！')]); })
+          .then(function () { step('第 65 格｜結帳'); return checkout(GRANNY, GRANNY_BUY, [10, 10]); });
+      }
       function tile65() {
         setup65();
         var saved = SL.clean(opt.list);
@@ -1313,8 +1608,10 @@
           })
           .then(function () { step('第 65 格｜照清單採買'); return stageShop(); })
           .then(function () {
-            return talkSeq([L(lemo('wave'), '每一樣都對了！'), L(lemo('list'), '我的腦袋還是常常忘記事情，但是現在的我，已經慢慢知道忘記的時候該怎麼辦了！'), L(lemo('box'), '走吧！我們把食材送去給小莉！')]);
+            return talkSeq([L(lemo('wave'), '每一樣都對了！'), L(lemo('list'), '我的腦袋還是常常忘記事情，但是現在的我，已經慢慢知道忘記的時候該怎麼辦了！')]);
           })
+          .then(granny)   // 2026-12-09 家長：結尾加陸龜奶奶買東西＋結帳（嗶條碼、計算機、找零）
+          .then(function () { return talkSeq([L(lemo('box'), '走吧！我們把食材送去給小莉！')]); })
           .then(board2)
           .then(function () { if (opt.test) toast('🛒 第 65 格完成：主線會得到 ⭐3 和「萊莫的小板板（二）」（試玩，不會存檔）', 'pos'); });
       }
@@ -1387,7 +1684,7 @@
       }
 
       // part 'board'：只玩小板板拼字卡（自動測試、家長檢查用；opt.board＝1 或 2）
-      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? tile65() : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
+      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? tile65() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
       // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');
@@ -1404,11 +1701,12 @@
       return new Promise(function (resolve) {
         var el = document.createElement('div');
         el.id = 'market-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '萊莫的超市試玩');
-        el.innerHTML = '<div class="card"><h2>🛒 萊莫的超市（試玩）</h2><p>不會存檔、不給星星。第 50 格：找東西、分類、標籤；第 55 格：貨箱上架、放錯了、再找一次；第 65 格：做清單、照清單採買、結帳前檢查。背景、商品、客人都是正式圖。</p>' +
+        el.innerHTML = '<div class="card"><h2>🛒 萊莫的超市（試玩）</h2><p>不會存檔、不給星星。第 50 格：找東西、分類、標籤；第 55 格：貨箱上架、放錯了、再找一次；第 65 格：做清單、照清單採買、結帳前檢查、陸龜奶奶買東西（嗶條碼、計算機、找零）。背景、商品、客人都是正式圖。</p>' +
           '<button type="button" class="btn" data-part="all">🛒 完整版：第 50＋55 格（6 個階段）</button>' +
           '<button type="button" class="btn" data-part="50">1️⃣ 只玩第 50 格</button>' +
           '<button type="button" class="btn" data-part="55">2️⃣ 只玩第 55 格（第 50 格已整理好）</button>' +
           '<button type="button" class="btn" data-part="65">3️⃣ 第 65 格：萊莫的購物清單</button>' +
+          '<button type="button" class="btn" data-part="granny">4️⃣ 只玩第 65 格結尾：陸龜奶奶結帳</button>' +
           '<button type="button" class="btn primary" data-part="exit" style="text-align:center">離開</button></div>';
         el.addEventListener('click', async function (e) {
           var b = e.target.closest('[data-part]'); if (!b) return;
@@ -1425,7 +1723,7 @@
 
     /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
-      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks', 'checkout_bg', 'paper_bag', 'cash_drawer', 'coin_1', 'coin_5', 'coin_10']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
         .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp']);
     }
