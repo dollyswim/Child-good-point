@@ -140,6 +140,29 @@ Cute 3D game asset, soft clay-toy style, warm natural colors, children's mobile 
 
 **整張不要有任何字**（字卡由程式放）。若畫出字：補 `IMPORTANT: the paper has absolutely no writing, only the three doodles and blank space.`
 
+## 八、小板板加長（2 張，直式 9:16）`lemo_board_long`、`lemo_board2_long`（家長 12-09）
+> 家長 12-09：程式另外接在板子下面的「我的提醒」虛線框有點突兀，改請 Gemini 把**木板往下延長**，多出第 4 格給孩子用：左邊畫畫（我的提醒）、右邊放孩子選的角色（遇過的角色才能選，選 1 位）。
+> - 檔名用新的（`*_long`），舊圖留著，程式等新圖到了再切換。
+> - **第 1 張**：上傳 `lemo_board.webp`；**第 2 張在同一個對話裡**接著上傳 `lemo_board2.webp`，讓兩塊延長的部分一樣。
+> - 比例選 **9:16**（原圖 3:4，往下多出大約 1/3 高）。上面 3 格如果位置有一點點跑掉沒關係，程式會重新對齊。
+
+### 第 1 張 `lemo_board_long`（附 `lemo_board.webp`）
+```
+Cute 3D game asset, soft clay-toy style, warm natural colors, children's mobile game. Edit the attached hanging memo board: make the SAME board TALLER by extending the wooden frame and the cream paper downward. Keep the top part exactly as in the attached image: the orange knitted string, the two colorful push pins, the three rows with the same crayon doodles on the left and empty blank paper on the right, and the soft dashed pencil lines between rows. Below the third row, add a soft dashed pencil line and a NEW FOURTH section that is about one and a half times as tall as one row. The fourth section is completely EMPTY blank cream paper: the left two-thirds is a clean area for a child to draw on, the right one-third is an empty space (nothing drawn there). Move the tiny cream star sticker to the bottom-right corner of the longer board. Same honey wood frame thickness, same rounded corners, same lighting. Vertical 9:16. No text, no letters, no numbers, no words anywhere, nothing drawn in the fourth section, plain white background, no shadow.
+```
+中文：把附的小板板**往下拉長**：上面原本的橘色毛線、兩顆圖釘、三格蠟筆圖和虛線都不變；第 3 格下面再一條虛線，多出**第 4 格**（大約 1.5 格高），整格都是空白米色紙（左邊三分之二給孩子畫，右邊三分之一空著放角色，都不要畫東西）；星星貼紙移到加長後的右下角；木框粗細、圓角、光線一樣。**整張不要有任何字**。
+
+### 第 2 張 `lemo_board2_long`（同一個對話，附 `lemo_board2.webp`）
+```
+Do exactly the same extension to this second board (attached): same new length, same fourth empty section with the same height and dashed line as the board you just made, star sticker at the bottom-right corner. Keep its three doodles and everything in the top part unchanged. Vertical 9:16. No text, no letters, no numbers, no words anywhere, nothing drawn in the fourth section, plain white background, no shadow.
+```
+中文：第二塊照第一塊一模一樣地加長（第 4 格高度、虛線、星星位置都一樣），上面三格的圖不變。
+
+> 若第 4 格被畫了東西（線條、圖案、字）：補 `IMPORTANT: the fourth section must be completely blank paper.`
+> 若上面三格的圖被改掉：補 `Do not redraw the top three rows, copy them from the attached image.`
+
+---
+
 ## 生圖順序建議
 1. 先生**背景**，傳給我確認 5 區位置清楚、全部是空的（這張決定程式怎麼擺商品）。
 2. 再生 **16 種商品**（同一個對話）。
