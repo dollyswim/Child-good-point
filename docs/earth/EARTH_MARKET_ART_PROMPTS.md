@@ -212,4 +212,27 @@ A refrigerated display fridge seen from the front, no doors, cool light-blue inn
 - ✅ 2026-12-09 `checkout_bg`（縮成 1080×1350）、`coin_1`、`coin_5`、`coin_10`、`paper_bag`（640×640 透明）存 `images/earth/market/`，不放 SHELL。
   - 去白底：與外框相連的白底＋紙袋把手中間的白洞；銀幣太接近白色，改用較嚴格門檻（最小值 ≥252、飽和 ≤6），邊緣完整。
   - 收銀機自帶按鍵只當裝飾，計算機由程式畫；三枚錢幣一樣大，程式依面額縮放。
-- ⏳ `cash_drawer` 請 Gemini 補生（家長 12-09 選）。
+- ✅ 2026-12-09 `cash_drawer`：木色和收銀機抽屜一致，3 個空圓格；只去與外框相連的白底，640×640 透明，存 `images/earth/market/`。
+
+## 超市小店員新客人（家長 12-09；共用風格同客人，改霧面：`soft matte finish`，最後加 `no shadow`；附 `guest_tortoise_ask` 當畫風參考）
+### 客人：土撥鼠爸爸 `guest_marmot_*`（中途改主意）
+角色描述：`a friendly chubby groundhog dad standing upright, warm brown fur with a cream belly, small round ears, big front teeth, wearing a green knitted vest and a small cap, holding a woven shopping basket`
+| 檔名 | 加在後面 |
+|---|---|
+| `guest_marmot_ask` | `asking politely, one paw raised, friendly smile` |
+| `guest_marmot_oops` | `scratching his head with one paw, embarrassed apologetic smile, a little sweat drop, just changed his mind` |
+| `guest_marmot_thanks` | `smiling happily with eyes curved, holding the basket up, saying thank you` |
+
+### 客人：犰狳阿姨 `guest_armadillo_*`（一起檢查購物籃；家長：不要駱駝或羊駝）
+角色描述：`a gentle armadillo auntie standing upright, rounded segmented sandy-beige shell on her back, soft pink-tan face and small round ears, a little flower hair clip, wearing a soft orange apron dress, holding a small paper shopping list in one hand and a woven shopping basket in the other`（清單是空白紙，字由程式寫）
+| 檔名 | 加在後面 |
+|---|---|
+| `guest_armadillo_ask` | `cheerfully showing her shopping list, proud smile` |
+| `guest_armadillo_forgot` | `looking at the list then at her basket, puzzled face, one finger on her cheek, a small question mark above her head` |
+| `guest_armadillo_thanks` | `smiling happily with eyes curved, hugging the shopping list, saying thank you` |
+
+### 狐獴小弟補 2 張（帶零用錢）：附 `guest_meerkat_ask`，加 `same character as the attached image`
+| 檔名 | 加在後面 |
+|---|---|
+| `guest_meerkat_coins` | `holding a few coins in both open paws, showing them proudly, happy smile` |
+| `guest_meerkat_think` | `looking at two snacks with a thinking face, one paw on his chin, choosing which one to keep` |
