@@ -1526,7 +1526,7 @@ async function main() {
           await q.waitForTimeout(400);
           const g2 = await q.locator('#market [data-co=gun]').boundingBox();
           await q.mouse.move(g2.x + g2.width / 2, g2.y + g2.height / 2); await q.mouse.down();
-          await q.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2 + g2.height * 0.35, { steps: 10 }); await q.mouse.up();
+          await q.mouse.move(bb.x + bb.width / 2 + g2.width * 0.55, bb.y + bb.height / 2 + g2.height * 0.34, { steps: 10 }); await q.mouse.up();
           assert.match(await tip(), /嗶！吐司 5 元/, '拖條碼槍對準條碼：嗶');
         } else { await q.click('#market [data-co=gun]'); await q.click('#market [data-co=bar]'); }
         assert.match(await q.textContent('#market [data-co=scr]'), /\d 元/, '收銀機顯示品名和價錢');

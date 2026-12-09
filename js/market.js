@@ -328,7 +328,7 @@
       '#market .co-gun.drag{transition:none;cursor:grabbing}#market .co-gun.pick,#market .co-gun.drag{filter:drop-shadow(0 0 5px #ffd23f) drop-shadow(0 0 3px #ffd23f)}',
       '#market .co-gun>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 3px #0005)}',
       '#market .co-gun .g-back{opacity:0}#market .co-gun:is(.pick,.drag,.beep) .g-back{opacity:1}#market .co-gun:is(.pick,.drag,.beep) .g-front{opacity:0}',
-      '#market .co-gun .g-beam{position:absolute;left:30%;top:9%;width:40%;height:12%;border-radius:50%;opacity:0;background:radial-gradient(#ff3030,#ff303000 70%);pointer-events:none}#market .co-gun.beep .g-beam{opacity:1}',
+      '#market .co-gun .g-beam{position:absolute;left:-5%;top:16%;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;opacity:0;background:radial-gradient(#fff 0 15%,#ff2020 35%,#ff202000 70%);pointer-events:none;transition:opacity .15s}#market .co-gun:is(.pick,.drag) .g-beam{opacity:.85}#market .co-gun.beep .g-beam{opacity:1;width:26%}',
       '#market .co-coin{--s:1;position:relative;display:inline-block;flex:none;width:calc(var(--cb,40px) * var(--s))}#market .co-coin.c1{--s:.72}#market .co-coin.c5{--s:.86}',
       '#market .co-coin img{width:166%;max-width:none;margin:-33%;display:block;pointer-events:none}#market .co-coin b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cb,40px) * var(--s) * .4);color:#5a3a12;text-shadow:0 1px 0 #fff9;pointer-events:none}',
       '#market .co-pay{--cb:calc(var(--u) * 11);position:absolute;left:12%;top:57%;display:flex;gap:4px;animation:coIn .35s ease-out}',
@@ -1398,7 +1398,7 @@
       var BAR = { toast: [62, 64], apple: [38, 62], soap: [55, 52], banana: [50, 55], orange: [42, 60], milk: [50, 70], egg: [50, 72], tissue: [55, 70], toothpaste: [52, 58], rice: [50, 70] };
       // 2026-12-09 家長的條碼槍圖：放在櫃台上是正面（看得到紅色掃描窗）；拿起來換成背對螢幕（掃描窗朝畫面裡面，實際拿的時候就是這樣）
       var GUN_ART = M + 'barcode_scanner.webp', GUN_BACK = M + 'barcode_scanner_back.webp';
-      var GUN_TIP = [0.5, 0.15];   // 對準點：背對視角的槍頭正中央（條碼槍框的比例）
+      var GUN_TIP = [-0.05, 0.16];   // 對準點＝雷射紅點：在槍頭左側（條碼槍框的比例；負的＝框外左邊）。家長 12-09：對準點以紅點為準
       var actx = null;
       /** 嗶！（Web Audio 合成，跟著成就音效開關；失敗就安靜） */
       function beep() {
