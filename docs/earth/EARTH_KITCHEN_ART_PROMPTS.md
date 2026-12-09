@@ -217,3 +217,11 @@ Cute 3D clay-toy style food illustration, same soft clay style and the same oran
 ```
 Same clay style and color as the attached tomato chunks, but cooked: about six small soft tomato pieces that are a little squished and rounded, slightly darker and glossy, edges softly melted, scattered loosely so the pieces do not touch. Small enough to float on the soup in the attached bowl. Viewed from 45 degrees above. Pure flat white background (#FFFFFF), no shadow at all, no text, square 1:1.
 ```
+
+### 2026-12-09 番茄 2 張（重生）＋小莉 `xiaoli_hope`：✅ 通過（料理教室美術全部完成）
+- `tomato_chunks`：黏土風、橘紅色，和超市 `item_tomato` 一致；籽變成簡單的小圓點、沒有綠蒂。
+- `tomato_cooked`：比較深、有光澤、邊緣微微塌軟、散開放，看得出和生的不同。
+- 已存 `images/earth/kitchen/tomato_chunks.webp`、`tomato_cooked.webp`（640×640 透明，不放 SHELL）。
+- `xiaoli_hope`：和 `xiaoli_smile`、`xiaoli_talk`、`xiaoli_cook` 同一隻（大耳朵＋耳內小毛、白廚師帽、綠圍裙紅蘿蔔貼布、尾巴）；雙手在胸前交握、眉毛微揚、眼睛睜開看玩家、期待的笑。和 `xiaoli_smile`（瞇眼笑）分得出來。
+  - 已存 `images/earth/npc/xiaoli_hope.webp`（去背、裁到外框、高 640，比照其他 NPC 圖；不放 SHELL）。
+- 料理教室圖：背景 4＋器具 11＋食材 6＋小莉 1＝22 張全部到齊，可以開始做第 78 格（`kitchen.js`）。
