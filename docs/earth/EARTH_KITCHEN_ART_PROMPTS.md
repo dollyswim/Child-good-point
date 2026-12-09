@@ -136,3 +136,41 @@ Cute chibi 3D character, soft clay-toy style, same character as the attached ima
 - `zoom_stove`：提示詞寫一個大爐口，圖是**兩個爐口**＋烤箱門——和總覽一致，採用。爐子不在窗下；左右都有檯面。上半部空牆留給蒸氣、進度條、食譜清單。
   - 給器具組：湯鍋放在爐子正中間、蓋住兩個爐口（約占畫面寬 35～40%），生 `soup_pot` 時可以附這張說 `the pot should sit centered on the stove top of the attached image`。
 
+
+### 2026-12-09 器具 11 張（第一版）：⚠️ 要修，交給 Gemini 改圖
+- 2048×2048 白底。三個碗的位置和大小完全一樣、三個鍋完全一樣、兩塊砧板完全一樣 ✅（換狀態時圖不會跳）。
+- 內容：髒砧板有紅蘿蔔丁和番茄漬、煮湯中的鍋看得到蔬菜、髒鍋有殘漬、三個碗（空碗／只有湯／整碗湯加香草）都正確 ✅。
+- 要改：
+  1. 全部都有灰色影子，程式去背會留一圈灰邊；影子夾住的白色（例如湯杓柄和影子中間）程式也去不掉。
+  2. 菜刀是尖頭，提示詞要的是**圓頭安全刀**。
+  3. 菜瓜布黃色加大圓洞，看起來像起司。
+  4. 鍋把手的洞、砧板把手的洞：要是純白（#FFFFFF），程式才能放心去掉。
+- 修改提示詞見下方〈給 Gemini 的修改提示詞〉。改好後由程式只去掉和外框相連的白底，把手洞另外處理（已經得到家長同意才去）。
+
+## 給 Gemini 的修改提示詞（器具第一版修正）
+**用法**：一次上傳**一張**原圖，貼「共用」＋那張的「個別」。同一組（碗 3 張、鍋 3 張、砧板 2 張）要在**同一個對話**裡連續改，第一張改好後，後面幾張多附上第一張改好的圖，說 `match the size and position of the previous edited image exactly`。
+
+### 共用（每張都貼）
+```
+Edit the attached image. Keep the object exactly the same: same shape, colors, clay texture, angle, size and position in the frame. Do not redraw or restyle it.
+Changes:
+1. Remove ALL shadows: no drop shadow, no cast shadow, no contact shadow, no gray haze around or under the object.
+2. Make the whole background pure flat white (#FFFFFF), edge to edge, with no gradient, no vignette, no floor.
+3. Any hole or gap you can see through (handle holes, gaps between parts) must show the same pure white background (#FFFFFF), not gray.
+Output: square 1:1, same resolution as the input.
+```
+
+### 個別
+| 檔名 | 共用之後再加 |
+|---|---|
+| `cutting_board`、`cutting_board_dirty` | `The hole in the handle must be pure white.`（髒的那張加：`Keep the carrot cubes and tomato stain exactly as they are.`） |
+| `knife` | `Also change the blade tip: make it a rounded, blunt tip like a child-safe kitchen knife (no sharp point). Keep the handle and blade length the same.` |
+| `soup_pot`、`soup_pot_cooking`、`soup_pot_dirty` | `The two holes in the side handles must be pure white.`（煮湯中那張加：`Keep the soup and vegetables exactly as they are.`；不要加蒸氣，蒸氣由程式畫） |
+| `ladle` | `Pay special attention to the area between the handle and the bowl of the ladle: it must be pure white with no shadow.` |
+| `sponge` | `Also make it look clearly like a kitchen sponge, not cheese: a flat rectangular block, light yellow, covered with many tiny irregular pores (no large round holes), with a thicker dark green scrubbing pad layer on the bottom.` |
+| `bowl_empty`、`bowl_broth`、`bowl_soup` | 只貼共用（整碗湯那張加：`Keep the soup, vegetables and herb exactly as they are.`） |
+
+### 改完自己先看
+- 背景放大看是不是全白、沒有灰影。
+- 同一組幾張疊起來位置一樣（不一樣也沒關係，程式會依外框對齊，但大小差太多要重改）。
+- 菜刀刀頭是圓的；菜瓜布一看就是菜瓜布。
