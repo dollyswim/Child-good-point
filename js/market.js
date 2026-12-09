@@ -344,6 +344,7 @@
       '.bd-chars button{flex:none;width:44px;height:44px;border:none;border-radius:50%;background:#fff8ec;padding:2px;font-size:18px}.bd-chars button.on{box-shadow:0 0 0 3px #ffd23f}.bd-chars img{width:100%;height:100%;object-fit:contain;pointer-events:none}',
       '.bd-st{position:absolute;width:' + ST_W + '%;aspect-ratio:1;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;filter:drop-shadow(0 2px 2px #0006)}',
       '.bd-st img{width:100%;height:100%;object-fit:contain;pointer-events:none}.bd-st i{font-style:normal;font-size:min(9vw,40px);line-height:1;pointer-events:none}',
+      '.bd-st.bad{border-radius:50%;background:#ff3b3040;box-shadow:0 0 0 3px #e53935;filter:sepia(1) saturate(5) hue-rotate(-45deg) drop-shadow(0 2px 2px #0006)}',
       '.bd-st.new{animation:mkPop .35s ease-out}.bd-ghost{position:fixed;z-index:2001;width:56px;height:56px;margin:-28px 0 0 -28px;pointer-events:none}',
       '.bd-tools,.bd-tray{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:420px}',
       '.bd-tools button{width:40px;height:40px;border-radius:50%;border:3px solid #fff8ec;background:var(--c,#fff8ec);font-size:18px;padding:0}',
@@ -416,22 +417,21 @@
         });
         // ---- 貼紙 ----
         function inCard(x, y) { var r = card.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? [(x - r.left) / r.width * 100, (y - r.top) / r.height * 100] : null; }
-        // 2026-12-09 家長：貼紙要避開文字和圖畫。擋住的範圍（卡片 %，左上右下）＝三格手繪圖、三句話（寬度照字數）、第 4 格畫畫區和角色；
-        // 放到擋住的地方就移到最近的空位（木框四邊、字比較短的那幾格右邊）。判斷用貼紙中間 60% 的範圍，邊緣稍微壓到木框上的圖釘沒關係。
-        var BLOCK = DOODLE.map(function (d) { return [d[0], d[1], d[0] + d[2], d[1] + d[3]]; })
-          .concat((n === 2 ? BOARD2 : BOARD).map(function (t, i) {
-            var ls = t.split('<br>'), len = Math.max.apply(null, ls.map(function (x) { return x.length; })), hh = ls.length * 1.4 * 5.6 * 0.5625 / 2 + 1;
-            return [37, BOARD_Y[i] - hh, 37.5 + len * 5.6 + 1, BOARD_Y[i] + hh];
-          }))
-          .concat([[NOTE[0], NOTE[1], NOTE[0] + NOTE[2], NOTE[1] + NOTE[3]], [CBOX[0], CBOX[1], CBOX[0] + CBOX[2], CBOX[1] + CBOX[3]]]);
+        // 拖到不能貼的地方貼紙變紅、放開也貼不上（新的就不貼、移動中的回到原來的位置）；舊存檔若在範圍外，打開時悄悄移到最近的空位。
+        // 2026-12-09 家長定案：貼紙只能貼在「我的提醒」框，和第 1～3 格字右邊的空白（ZONE＝可以貼的範圍，卡片 %：左上右下；字的寬度照字數算）。
+        // 角色那格（CBOX）不給貼。判斷用貼紙中間 60% 的範圍要整個在可以貼的範圍裡。
+        var ROW = [[19.9, 39.1], [39.1, 55.5], [55.5, 71.9]], PAPER_R = 90;
+        var ZONE = [[NOTE[0], NOTE[1], NOTE[0] + NOTE[2], NOTE[1] + NOTE[3]]].concat((n === 2 ? BOARD2 : BOARD).map(function (t, i) {
+          var len = Math.max.apply(null, t.split('<br>').map(function (x) { return x.length; }));
+          return [37.5 + len * 5.6 + 1, ROW[i][0], PAPER_R, ROW[i][1]];
+        }));
         var HW = ST_W / 2 * 0.6, HH = ST_W / 2 * 0.5625 * 0.6;
-        function hit(x, y) { return BLOCK.some(function (b) { return x + HW > b[0] && x - HW < b[2] && y + HH > b[1] && y - HH < b[3]; }); }
-        var CAND = [];
-        [20, 35, 50, 65, 80].forEach(function (x) { CAND.push([x, 17.5]); });
-        [1, 2].forEach(function (i) { CAND.push([80, BOARD_Y[i]]); });
-        [26, 34, 42, 50, 58, 66, 74, 82].forEach(function (y) { CAND.push([5, y]); CAND.push([95, y]); });
-        [16, 30, 44, 58].forEach(function (x) { CAND.push([x, 93]); });
-        CAND = CAND.filter(function (c) { return !hit(c[0], c[1]); });
+        function ok(x, y) { return ZONE.some(function (z) { return x - HW >= z[0] && x + HW <= z[2] && y - HH >= z[1] && y + HH <= z[3]; }); }
+        function hit(x, y) { return !ok(x, y); }   // 不能貼的地方
+        var CAND = [];   // 點一下貼紙的位置：先字右邊的空白，再「我的提醒」框
+        ZONE.slice(1).concat(ZONE.slice(0, 1)).forEach(function (z) {
+          for (var y = z[1] + HH + 1; y <= z[3] - HH; y += 8) for (var x = z[0] + HW + 1; x <= z[2] - HW; x += 12.5) CAND.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+        });
         function taken(c, self) { return sts.some(function (o) { return o !== self && Math.abs(o.x - c[0]) < 7 && Math.abs(o.y - c[1]) < 5; }); }
         function nearest(at, self) {   // 最近、沒被別張貼紙占走的空位（都占滿就用最近的）
           var best = null, bd = 1e9, any = null, ad = 1e9;
@@ -441,31 +441,31 @@
         function fit(at, self) { return hit(at[0], at[1]) ? nearest(at, self) : at; }
         function place(k, at, quiet) {
           if (sts.length >= ST_MAX) { say('最多貼 ' + ST_MAX + ' 張貼紙喔！點一下貼好的貼紙可以拿掉。'); return; }
-          var to = fit(at, null), moved = to !== at;
+          var to = quiet ? fit(at, null) : at;
           var el = document.createElement('span'); el.className = 'bd-st new'; el.setAttribute('data-placed', k); el.innerHTML = stHtml(k);
           var s = { k: k, x: to[0], y: to[1], el: el }; sts.push(s); move(s); card.appendChild(el); hook(s);
-          if (!quiet) say(moved ? '貼紙不能蓋到字和圖喔，幫你貼到旁邊了！' : '貼好了！拖著可以移動，點一下就拿掉。');
+          if (!quiet) say('貼好了！拖著可以移動，點一下就拿掉。');
         }
         function move(s) { s.x = Math.max(0, Math.min(100, s.x)); s.y = Math.max(0, Math.min(100, s.y)); s.el.style.left = s.x + '%'; s.el.style.top = s.y + '%'; }
         function drop(s) { s.el.remove(); sts.splice(sts.indexOf(s), 1); say('拿掉了。'); }
         function hook(s) {
           var st0 = null;
-          s.el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); try { s.el.setPointerCapture(e.pointerId); } catch (x) {} st0 = [e.clientX, e.clientY, false]; s.el.classList.remove('new'); });
+          s.el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); try { s.el.setPointerCapture(e.pointerId); } catch (x) {} st0 = [e.clientX, e.clientY, false, s.x, s.y]; s.el.classList.remove('new'); });
           s.el.addEventListener('pointermove', function (e) {
             if (!st0) return;
             if (!st0[2] && Math.abs(e.clientX - st0[0]) + Math.abs(e.clientY - st0[1]) < 8) return;
             st0[2] = true; var r = card.getBoundingClientRect(); s.x = (e.clientX - r.left) / r.width * 100; s.y = (e.clientY - r.top) / r.height * 100;
             s.el.style.left = s.x + '%'; s.el.style.top = s.y + '%';
+            s.el.classList.toggle('bad', hit(s.x, s.y));
           });
           function end(e) {
-            if (!st0) return; var moved = st0[2]; st0 = null;
+            if (!st0) return; var moved = st0[2], from = st0; st0 = null; s.el.classList.remove('bad');
             if (!moved) return drop(s);
             if (!inCard(e.clientX, e.clientY)) return drop(s);
-            var to = fit([s.x, s.y], s);
-            if (to[0] !== s.x || to[1] !== s.y) { s.x = to[0]; s.y = to[1]; say('貼紙不能蓋到字和圖喔，幫你移到旁邊了！'); }
+            if (hit(s.x, s.y)) { s.x = from[3]; s.y = from[4]; say('這裡有字或圖，不能貼喔！'); }   // 回到原來的位置
             move(s);
           }
-          s.el.addEventListener('pointerup', end); s.el.addEventListener('pointercancel', function () { st0 = null; move(s); });
+          s.el.addEventListener('pointerup', end); s.el.addEventListener('pointercancel', function () { if (st0) { s.x = st0[3]; s.y = st0[4]; } st0 = null; s.el.classList.remove('bad'); move(s); });
         }
         w.querySelector('.bd-tray').addEventListener('pointerdown', function (e) {
           var b = e.target.closest('[data-st]'); if (!b) return;
@@ -475,12 +475,14 @@
             if (!gh && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 8) return;
             if (!gh) { gh = document.createElement('span'); gh.className = 'bd-st bd-ghost'; gh.innerHTML = stHtml(k); gh.style.transform = 'none'; document.body.appendChild(gh); }
             gh.style.left = ev.clientX + 'px'; gh.style.top = ev.clientY + 'px';
+            var at = inCard(ev.clientX, ev.clientY); gh.classList.toggle('bad', !!at && hit(at[0], at[1]));
           }
           function fin(ev) {
             window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin);
             if (!gh) { var c = CAND.filter(function (x) { return !taken(x, null); })[0] || CAND[0]; place(k, c.slice()); return; }   // 點一下：照順序貼到下一個空位
             gh.remove(); var at = ev.type === 'pointerup' && inCard(ev.clientX, ev.clientY);
-            if (at) place(k, at); else say('把貼紙拖到板子上喔！');
+            if (at && hit(at[0], at[1])) say('這裡有字或圖，不能貼喔！');
+            else if (at) place(k, at); else say('把貼紙拖到板子上喔！');
           }
           window.addEventListener('pointermove', mv); window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin);
         });

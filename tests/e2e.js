@@ -1452,13 +1452,17 @@ async function main() {
     await q.click('.bd-card [data-placed="0"]');
     assert.equal(await q.locator('.bd-card [data-placed]').count(), 1, '點貼好的貼紙就拿掉');
     const cb = await q.locator('.bd-card').boundingBox(), sb = await q.locator('.bd-tray [data-st="1"]').boundingBox();
-    await q.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await q.mouse.down(); await q.mouse.move(cb.x + cb.width * .8, cb.y + cb.height * .2, { steps: 8 }); await q.mouse.up();
-    assert.equal(await q.locator('.bd-card [data-placed="1"]').count(), 1, '拖曳貼到板子上');
+    await q.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await q.mouse.down(); await q.mouse.move(cb.x + cb.width * .84, cb.y + cb.height * .47, { steps: 8 }); await q.mouse.up();
+    assert.equal(await q.locator('.bd-card [data-placed="1"]').count(), 1, '拖曳貼到字右邊的空白');
     const sb2 = await q.locator('.bd-tray [data-st="2"]').boundingBox();   // 2026-12-09 家長：貼紙要避開文字和圖畫
     await q.mouse.move(sb2.x + sb2.width / 2, sb2.y + sb2.height / 2); await q.mouse.down(); await q.mouse.move(cb.x + cb.width * .6, cb.y + cb.height * .3, { steps: 8 }); await q.mouse.up();
-    assert.match(await q.textContent('.bd-tip'), /不能蓋到字和圖/, '拖到字上：移到旁邊');
-    assert.notEqual(await q.getAttribute('.bd-card [data-placed="2"]', 'style'), null);
-    assert.ok(!/left: 60/.test(await q.getAttribute('.bd-card [data-placed="2"]', 'style')), '沒有停在字上');
+    assert.match(await q.textContent('.bd-tip'), /這裡有字或圖，不能貼/, '拖到字上：貼不上');
+    assert.equal(await q.locator('.bd-card [data-placed="2"]').count(), 0, '壓到字的貼紙沒有貼上');
+    const p1 = await q.getAttribute('.bd-card [data-placed="1"]', 'style'), pb = await q.locator('.bd-card [data-placed="1"]').boundingBox();
+    await q.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2); await q.mouse.down(); await q.mouse.move(cb.x + cb.width * .6, cb.y + cb.height * .3, { steps: 8 });
+    assert.equal(await q.locator('.bd-card [data-placed="1"].bad').count(), 1, '移到字上：貼紙變紅');
+    await q.mouse.up();
+    assert.equal(await q.getAttribute('.bd-card [data-placed="1"]', 'style'), p1, '放開：回到原來的位置');
     // 第 4 格右邊選角色（試玩：全部角色都能選，土島在前）
     assert.deepEqual((await q.$$eval('.bd-chars [data-ch]', (b) => b.map((x) => x.getAttribute('data-ch')))).slice(0, 5), ['lemo', 'lemo2', 'nini', 'axiang', 'xiaoli'], '土島角色在前');
     assert.ok(await q.$('.bd-char.empty'), '還沒選角色：顯示空格');
