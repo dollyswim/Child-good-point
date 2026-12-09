@@ -328,7 +328,7 @@
       '#market .co-gun.drag{transition:none;cursor:grabbing}#market .co-gun.pick,#market .co-gun.drag{filter:drop-shadow(0 0 5px #ffd23f) drop-shadow(0 0 3px #ffd23f)}',
       '#market .co-gun>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 3px #0005)}',
       '#market .co-gun .g-back{opacity:0}#market .co-gun:is(.pick,.drag,.beep) .g-back{opacity:1}#market .co-gun:is(.pick,.drag,.beep) .g-front{opacity:0}',
-      '#market .co-gun .g-beam{position:absolute;left:-5%;top:16%;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;opacity:0;background:radial-gradient(#fff 0 15%,#ff2020 35%,#ff202000 70%);pointer-events:none;transition:opacity .15s}#market .co-gun:is(.pick,.drag) .g-beam{opacity:.85}#market .co-gun.beep .g-beam{opacity:1;width:26%}',
+      '#market .co-gun .g-beam{position:absolute;left:-5%;top:16%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;opacity:0;background:radial-gradient(#fff 0 15%,#ff2020 35%,#ff202000 70%);pointer-events:none;transition:opacity .15s}#market .co-gun:is(.pick,.drag) .g-beam{opacity:.85}#market .co-gun.beep .g-beam{opacity:1;width:36%}',
       '#market .co-coin{--s:1;position:relative;display:inline-block;flex:none;width:calc(var(--cb,40px) * var(--s))}#market .co-coin.c1{--s:.72}#market .co-coin.c5{--s:.86}',
       '#market .co-coin img{width:166%;max-width:none;margin:-33%;display:block;pointer-events:none}#market .co-coin b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cb,40px) * var(--s) * .4);color:#5a3a12;text-shadow:0 1px 0 #fff9;pointer-events:none}',
       '#market .co-pay{--cb:calc(var(--u) * 11);position:absolute;left:12%;top:57%;display:flex;gap:4px;animation:coIn .35s ease-out}',
@@ -1445,7 +1445,7 @@
             }
             function home() { gun.style.left = ''; gun.style.top = ''; gun.classList.remove('pick', 'drag'); }
             function tipPt() { var r = gun.getBoundingClientRect(); return [r.left + r.width * GUN_TIP[0], r.top + r.height * GUN_TIP[1]]; }   // 對準點
-            function onBar(x, y) { var bar = q('[data-co=bar]'); if (!bar) return false; var r = bar.getBoundingClientRect(), m = 8; return x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m; }
+            function onBar(x, y) { var bar = q('[data-co=bar]'); if (!bar) return false; var r = bar.getBoundingClientRect(), m = Math.max(8, gun.getBoundingClientRect().width * 0.13); /* 紅點的圓圈碰到條碼就算（家長：紅點大一點比較好對） */ return x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m; }
             function scan() {
               busy = true; armed = false; beep(); gun.classList.add('beep');
               var u = units[k]; sum += u.p;
