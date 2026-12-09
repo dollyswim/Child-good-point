@@ -242,3 +242,4 @@ A refrigerated display fridge seen from the front, no doors, cool light-blue inn
 
 - ✅ 2026-12-09 `guest_meerkat_coins`（一手拿 1 枚金幣、一手攤開）、`guest_meerkat_think`（摸下巴想，頭上思考泡泡有甜甜圈和餅乾），和 `guest_meerkat_ask` 同一個角色；640×640 透明，存 `images/earth/market/`，不放 SHELL。
   - 去白底：只去與外框相連的白底（眼白很大，不去圍起來的白洞）；`think` 另外去掉腳底的灰色陰影和兩腿之間的白縫（只處理圖的下方 30%）；思考泡泡保留。
+  - 同日家長重做 `guest_meerkat_think`（沒有腳底陰影），同檔名換上（程式還沒用到，不用換檔名）。
