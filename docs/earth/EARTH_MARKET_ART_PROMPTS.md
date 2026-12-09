@@ -241,6 +241,19 @@ A refrigerated display fridge seen from the front, no doors, cool light-blue inn
   - 收銀機自帶按鍵只當裝飾，計算機由程式畫；三枚錢幣一樣大，程式依面額縮放。
 - ✅ 2026-12-09 `cash_drawer`：木色和收銀機抽屜一致，3 個空圓格；只去與外框相連的白底，640×640 透明，存 `images/earth/market/`。
 
+## 條碼槍 `barcode_scanner`（家長 12-09：結帳要有「用條碼機嗶條碼」的步驟）
+> 家長選：**手持條碼槍**，孩子拿著去對準商品上的條碼才「嗶」；條碼是程式畫的小貼紙（每樣商品位置不同），嗶聲也由程式發出。
+> 附 `checkout_bg.webp`，加 `same art style and wood colors as the attached image`，讓條碼槍和收銀機是一套。
+
+先貼「共用風格（物品類）」，再接：
+```
+One cute handheld barcode scanner gun for a toy supermarket checkout, side view with the scanning head pointing to the LEFT, chunky rounded cream-white plastic body with a warm wooden-brown grip handle, a small round red trigger button, the scanning window on the front end is a dark glass strip glowing with a soft thin red laser light, a short coiled cream cable hanging from the bottom of the handle (cut short, not connected to anything), same art style and wood colors as the attached image. No shadow.
+```
+中文：手持條碼槍、側面看、**槍頭朝左**（程式用槍頭的位置判斷有沒有對到條碼）；奶油白圓胖機身＋木頭色握把（和收銀機一套）、紅色小按鈕、槍頭是暗色玻璃加一條細細的紅色雷射光、握把下面一小段捲捲的線（剪短、不接東西）。**整張不要有任何字**。
+> 若槍頭朝右：補 `the scanning head must point to the LEFT side of the image.`；若畫出條碼或字：補 `no barcode, no text on the scanner.`
+
+---
+
 ## 超市小店員新客人（家長 12-09；共用風格同客人，改霧面：`soft matte finish`，最後加 `no shadow`；附 `guest_tortoise_ask` 當畫風參考）
 ### 客人：土撥鼠爸爸 `guest_marmot_*`（中途改主意）
 角色描述：`a friendly chubby groundhog dad standing upright, warm brown fur with a cream belly, small round ears, big front teeth, wearing a green knitted vest and a small cap, holding a woven shopping basket`
