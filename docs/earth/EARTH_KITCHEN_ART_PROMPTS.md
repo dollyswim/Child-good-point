@@ -198,3 +198,22 @@ Output: square 1:1, same resolution as the input.
 - 三張位置大小差 1 像素以內，換狀態不會跳；空碗／只有湯／整碗湯（紅蘿蔔、馬鈴薯、番茄＋香草）正確。
 - 已存 `images/earth/kitchen/bowl_empty.webp`、`bowl_broth.webp`、`bowl_soup.webp`（640×640 透明，不放 SHELL）。
 - 器具 11 張完成，接下來：食材狀態 6 張（第四節）、小莉新表情（可以不做）。
+
+### 2026-12-09 食材狀態 6 張：4 張 ✅ 通過；番茄 2 張要重生
+- 2048×2048 白底、沒有影子。
+- ✅ 已存 `images/earth/kitchen/`（640×640 透明，不放 SHELL）：`carrot_diced`、`potato_chunks`、`carrot_cooked`、`potato_cooked`。顏色和超市 `item_carrot`、`item_potato`（削皮後淡黃）對得上；煮熟的馬鈴薯比較黃、有光澤。煮熟紅蘿蔔中間被圍住的白色空隙一起去掉（和把手洞同規則）。
+  - 試疊在 `bowl_broth` 湯面上（縮小到碗寬約 1/3）效果自然。
+- ⚠️ `tomato_chunks`、`tomato_cooked`：寫實番茄瓣、看得到籽和綠蒂、偏粉紅，和超市黏土風、橘紅色的 `item_tomato` 不像；煮熟的和生的幾乎一樣。→ 重生（提示詞見下）。
+
+### 番茄重生提示詞（2 張）
+同一個對話，先生 `tomato_chunks` 再生 `tomato_cooked`。附 `item_tomato`（白底 PNG）；生煮熟那張時另外附 `bowl_broth` 和剛生好的 `tomato_chunks`。
+
+`tomato_chunks`：
+```
+Cute 3D clay-toy style food illustration, same soft clay style and the same orange-red color as the tomato in the attached image. A small neat pile of about six chunky tomato pieces cut from that tomato: smooth clay surfaces, the inside is a lighter orange-red with just a few tiny simple seed dots, no realistic seeds, no green stem. Centered, viewed from 45 degrees above. Pure flat white background (#FFFFFF), no shadow at all, no text, square 1:1.
+```
+
+`tomato_cooked`：
+```
+Same clay style and color as the attached tomato chunks, but cooked: about six small soft tomato pieces that are a little squished and rounded, slightly darker and glossy, edges softly melted, scattered loosely so the pieces do not touch. Small enough to float on the soup in the attached bowl. Viewed from 45 degrees above. Pure flat white background (#FFFFFF), no shadow at all, no text, square 1:1.
+```
