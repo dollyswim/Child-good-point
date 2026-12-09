@@ -151,7 +151,7 @@
     async function market(child, id) {
       if (store.waterTaskHere(child.id) !== id || !A.MARKET) return;
       var m = store.getPlayer(child.id).earth.market || {};
-      var r = await A.MARKET.play(child, { part: id === 'market50' ? '50' : '55', findLog: id === 'market55' ? (m.find1 || null) : null, exit: true });
+      var r = await A.MARKET.play(child, { part: id === 'market50' ? '50' : '55', findLog: id === 'market55' ? (m.find1 || null) : null, exit: true, boardArt: store.getPlayer(child.id).boardArt, onArt: function (n, art) { store.setBoardArt(child.id, n, art); } });
       if (!r || !r.done) { toast('下次走到這裡（或點萊莫）可以再試一次！'); return; }
       earthDone(child, id, { find: id === 'market50' ? r.findLog : r.findLog2 });
     }
@@ -161,7 +161,7 @@
      */
     async function shopList(child) {
       if (store.waterTaskHere(child.id) !== 'market65' || !A.MARKET) return;
-      var r = await A.MARKET.play(child, { part: '65', list: store.getPlayer(child.id).earth.list, onSave: function (st) { store.setEarthList(child.id, st); }, exit: true });
+      var r = await A.MARKET.play(child, { part: '65', list: store.getPlayer(child.id).earth.list, onSave: function (st) { store.setEarthList(child.id, st); }, exit: true, boardArt: store.getPlayer(child.id).boardArt, onArt: function (n, art) { store.setBoardArt(child.id, n, art); } });
       if (!r || !r.done) { toast('清單和購物籃都幫你記下來了，下次走到這裡（或點萊莫）接著做！'); return; }
       earthDone(child, 'market65');
     }

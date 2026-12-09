@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.09-403';
+  var APP_VERSION = '2026.12.09-404';
   var store;
   try {
     store = new CGP.Store();
@@ -5117,7 +5117,14 @@
             store.activateBonusPlay(childId); toast('🎮 今天多了 3 次擲骰和 3 次小遊戲！', 'pos');
           });
           break;
-        case 'item-info': showInfo('道具說明', ITEM_INFO[el.getAttribute('data-kind')] || ''); break;
+        case 'item-info': {
+          var ik = el.getAttribute('data-kind');
+          if ((ik === 'lemoDiary' || ik === 'lemoBoard2') && childId && MARKET.showBoard) {   // 2026-12-09 小板板：看自己做的那塊＋下載＋再裝飾
+            var bn = ik === 'lemoBoard2' ? 2 : 1;
+            MARKET.showBoard(bn, { art: store.getPlayer(childId).boardArt[bn] || null, info: ITEM_INFO[ik], onSave: function (art) { store.setBoardArt(childId, bn, art); } });
+          } else showInfo('道具說明', ITEM_INFO[ik] || '');
+          break;
+        }
         case 'open-shop': openShop(childId); coachNext(childId, 'shop'); break;
         case 'play-minigame': openMinigame(childId); break;
         case 'pick-character': openCharacterPicker(childId); break;

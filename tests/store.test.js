@@ -4405,6 +4405,29 @@ test('土島第 3 批（2026-12-08，預覽）：第 65 格萊莫的購物清單
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
 
+test('萊莫的小板板創作（2026-12-09）：「我的提醒」手繪＋貼紙存在 boardArt[1／2]；壞掉的清掉；舊存檔補 {}；重置任務不清', () => {
+  const C = G.BOARD_ART.clean, png = 'data:image/png;base64,AAAA';
+  assert.deepEqual([C(null), C('x'), C({}), C({ d: 'data:image/jpeg;base64,AA', s: [] })], [null, null, null, null], '沒畫也沒貼＝沒有');
+  assert.deepEqual(C({ d: png, s: [[1, 20.04, 130], [9, 1, 1], [2.5, 1, 1], ['x', 1, 1], [0, 'a', 1], [7, -5, 50]] }), { d: png, s: [[1, 20, 100], [7, 0, 50]] }, '貼紙編號 0～7、位置夾在 0～100');
+  assert.equal(C({ d: png + 'A'.repeat(G.BOARD_ART.DLEN), s: [[0, 1, 1]] }).d, '', '手繪圖太大就不存');
+  assert.equal(C({ s: Array.from({ length: 12 }, () => [0, 5, 5]) }).s.length, G.BOARD_ART.MAX, '最多 8 張');
+  const { store, a } = p3Store();
+  const p = store.getPlayer(a.id);
+  delete p.boardArt;
+  assert.deepEqual(store.getPlayer(a.id).boardArt, {}, '舊存檔補上 {}');
+  assert.equal(store.setBoardArt(a.id, 2, { d: png, s: [[3, 50, 50]] }), true);
+  assert.deepEqual(store.getPlayer(a.id).boardArt, { 2: { d: png, s: [[3, 50, 50]] } });
+  assert.throws(() => store.setBoardArt(a.id, 3, { d: png, s: [] }), /沒有這塊小板板/);
+  p.boardArt[1] = { d: '壞掉', s: 'x' };
+  assert.equal(store.getPlayer(a.id).boardArt[1], undefined, '壞掉的清掉');
+  store.setBoardArt(a.id, 2, null);
+  assert.deepEqual(store.getPlayer(a.id).boardArt, {}, '清空');
+  store.setBoardArt(a.id, 1, { s: [[0, 10, 10]] });
+  p.island = 'earth'; p.storyAsk = 'earth';
+  store.answerStoryReset(a.id, true);
+  assert.deepEqual(store.getPlayer(a.id).boardArt[1].s, [[0, 10, 10]], '重置任務不清（紀念品）');
+});
+
 test('土島第 4 批（2026-12-09，預覽）：第 78 格小莉的料理教室走到就停；做到第幾步可以存（中途離開接著做）；完成 ⭐3、清掉進度', () => {
   assert.deepEqual([G.STORIES.cookClass.island, G.STORIES.cookClass.tile, G.STORIES.cookClass.gate], ['earth', 78, true]);
   assert.deepEqual(G.COOK.STEPS, ['pick', 'wash', 'cut', 'pot', 'boil', 'serve', 'clean'], '蔬菜湯 7 步');
