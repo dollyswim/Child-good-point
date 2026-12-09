@@ -21,7 +21,7 @@
     var WHO = {
       igni: function () { return { who: '伊格尼', img: IGNI }; },
       nini: function (k) { return { who: '尼尼', img: NINI + (k || 'happy') + '.webp' }; },
-      lemo: function (k) { return { who: '萊莫', big: true, img: LEMO_IMG(k || 'wave') }; },   // box 抱貨物箱／wave 揮手／surprised 驚訝／list 看清單
+      lemo: function (k) { return { who: '萊莫', img: LEMO_IMG(k || 'wave') }; },   // box 抱貨物箱／wave 揮手／surprised 驚訝／list 看清單
       me: function (child) { return { who: child.name, img: A.kidImg(child), me: true }; },
       narr: function () { return { who: '', img: '' }; }
     };

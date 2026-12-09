@@ -34,15 +34,26 @@
     var ZN = { pantry: '食材櫃', fridge: '冰箱', sink: '水槽', prep: '備料檯', stove: '瓦斯爐' };
     /** 三張正面特寫（1080×1350，和場景同比例）上的位置：[中心 x, 中心 y, 寬]（%）；量過 zoom_*.webp 的水槽、檯面、掛勾、爐口 */
     var P = {
-      sinkT: [50, 64, 46, 15], sinkIn: [50, 61, 22], sinkTool: [50, 60, 32], sponge: [13, 61, 15],
+      sinkT: [50, 64, 46, 15], sinkIn: [54, 62, 22], sinkTool: [53, 61, 32], sponge: [13, 61, 15],
       board: [48, 57, 48], onBoard: [47, 55], peelPile: [31, 64, 13], knife: [82, 59, 24],
-      pot: [50, 50, 44], potIn: [[45, 42.5], [50, 41.5], [55, 42.5]], knob: [40, 67.5, 13, 6], bowl: [85, 57, 26],
+      // 家長 12-09：湯鍋只放在左邊爐口（背景圖爐口約 41%、58%）；potIn＝食材在鍋子裡的位置（鍋子圖的 %）
+      pot: [41.2, 53.8, 26], potIn: [[39, 41], [50, 39.5], [61, 41]], knob: [40, 67.5, 13, 6], bowl: [85, 57, 26],
       slot: { knife: [27, 25, 16], ladle: [43, 25, 18], board: [67, 25, 24] },
       table: [[16.5, 60.5], [26.5, 60], [18, 65.5], [28, 65]]
     };
-    /** 爐火（2026-12-10 家長：要像爐火）：沿爐架前半圈排 9 個火舌，從鍋底邊緣冒出來；兩側小、正前方大，晃動錯開 */
-    var FLAMES = (function () { var o = ''; for (var k = 0; k < 9; k++) { var t = Math.PI * (0.06 + 0.88 * k / 8), x = 50 - 11.5 * Math.cos(t), y = 59.6 + 1.6 * Math.sin(t), sc = 0.72 + 0.28 * Math.sin(t);
-      o += '<i class="kc-fl" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;--s:' + sc.toFixed(2) + ';animation-delay:-' + ((k * 0.37) % 0.44).toFixed(2) + 's"></i>'; } return o; })();
+    /** 爐火（2026-12-10 家長：要像爐火）：沿左邊爐口（湯鍋 12-09 移到左邊）前半圈排 9 個火舌，從鍋底邊緣冒出來；兩側小、正前方大，晃動錯開 */
+    var FLAMES = (function () {
+      // 2026-12-10 家長：火舌底部沿著鍋子底部的弧度排（量 soup_pot*.webp 的鍋底輪廓：圖寬比例 → 鍋底在圖高的比例；左右對稱）
+      var PB = [[0.2, 0.625], [0.25, 0.722], [0.3, 0.77], [0.35, 0.798], [0.4, 0.817], [0.45, 0.827], [0.5, 0.831]];
+      function by(f) { f = f > 0.5 ? 1 - f : f; for (var i = 1; i < PB.length; i++) if (f <= PB[i][0]) { var a = PB[i - 1], b = PB[i]; return a[1] + (b[1] - a[1]) * (f - a[0]) / (b[0] - a[0]); } return PB[PB.length - 1][1]; }
+      var W = P.pot[2], H = W * 0.8, top = P.pot[1] - H / 2, o = '';   // 場景 1080×1350：高度% ＝ 寬度% × 0.8
+      for (var k = 0; k < 9; k++) {
+        var f = 0.25 + 0.5 * k / 8, x = P.pot[0] + (f - 0.5) * W, y = top + by(f) * H + 0.5,
+          slope = (by(f + 0.01) - by(f - 0.01)) / 0.02 * 0.8, r = -Math.atan(slope) * 180 / Math.PI * 0.7, sc = 0.7 + 0.3 * (1 - Math.abs(f - 0.5) * 4);
+        o += '<i class="kc-fl" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;--s:' + sc.toFixed(2) + ';--r:' + r.toFixed(1) + 'deg;animation-delay:-' + ((k * 0.37) % 0.44).toFixed(2) + 's"></i>';
+      }
+      return o;
+    })();
     /**
      * 砧板上的處理順序（家長 12-09：照真實做法）。食材轉成橫躺（rot＝順時針轉幾度），座標是轉好後方框裡的比例（0～1）
      * trim：切掉不能吃的部分（紅蘿蔔葉子、番茄蒂頭，都在右邊）；peel：削皮刀沿虛線往旁邊滑（每條一下）；cut：沿虛線往下切
@@ -68,8 +79,8 @@
       [['potato', 4, 29, 47, 15], ['tomato', 2, 59, 52, -15], ['carrot', 1, 45, 36, 40], ['potato', 2, 71, 41, 30]],
       [['tomato', 3, 38, 54, -30], ['carrot', 5, 52, 44, 8], ['potato', 5, 67, 54, -10], ['tomato', 1, 33, 39, 50]]
     ];
-    var XL = function (k) { return { who: '小莉', big: true, img: NPC + 'xiaoli_' + k + '.webp' }; };
-    var XLs = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + k + '.webp' }; };   // 小頭像：要看廚房時用（大圖會擋住）
+    // 家長 12-09：對話頭像一律一般大小（不再用大頭像），XLs 保留給舊呼叫
+    var XL = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + k + '.webp' }; }, XLs = XL;
     var LEMO = function (k) { return { who: '萊莫', img: NPC + 'lemo_' + k + '.webp' }; };
     var NINI = { who: '尼尼', img: NPC + 'nini_happy.webp' }, NAR = { who: '', img: '' };
     function me(child) { return { who: child ? child.name : '我', img: child && A.kidImg ? A.kidImg(child) : '', me: true }; }
@@ -97,7 +108,8 @@
       '#kitchen .kc-t.want{animation:kcWant 1s ease-in-out infinite alternate}',
       '#kitchen .kc-ok{position:absolute;right:-4%;top:-6%;font-size:calc(var(--u) * 5);animation:kcPop .4s ease-out}',
       '#kitchen .kc-bub{position:absolute;z-index:6;width:calc(var(--u) * 4);height:calc(var(--u) * 4);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#d6f2ff 60%,#9fd8f5);opacity:.9;pointer-events:none;animation:kcBub .9s ease-out forwards}',
-      '#kitchen .kc-water{position:absolute;z-index:3;left:50.3%;top:49%;width:calc(var(--u) * 1.6);height:12%;transform:translateX(-50%);border-radius:4px;background:linear-gradient(#bfe9ffcc,#7fcaf0cc);animation:kcFlow .25s linear infinite alternate;pointer-events:none}',
+      // 家長 12-09：水柱從水龍頭出水口（背景圖約 56.5%、52%）往下流到食材上
+      '#kitchen .kc-water{position:absolute;z-index:3;left:56.4%;top:52.2%;width:calc(var(--u) * 1.6);height:9%;transform:translateX(-50%);border-radius:4px;background:linear-gradient(#bfe9ffcc,#7fcaf0cc);animation:kcFlow .25s linear infinite alternate;pointer-events:none}',
       '#kitchen .kc-sponge{position:absolute;z-index:6;transform:translate(-50%,-50%);width:15%;pointer-events:none;transition:left .15s,top .15s}',
       '#kitchen .kc-cut{position:absolute;z-index:5;transform:translateX(-50%);width:calc(var(--u) * 7);border:none;background:none;padding:0}',
       '#kitchen .kc-cut::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:calc(var(--u) * .9) dashed #fff;transform:translateX(-50%);filter:drop-shadow(0 0 2px #0008);animation:kcBlink .6s ease-in-out infinite alternate}',
@@ -117,9 +129,14 @@
       '#kitchen .kc-soup{position:absolute;inset:0;clip-path:ellipse(31% 17% at 50% 45%)}',
       '#kitchen .kc-bit{position:absolute;transform:translate(-50%,-50%);background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0004)}',
       '#kitchen .kc-bit.new{animation:kcDrop .35s ease-out}',
-      '#kitchen .kc-glow{position:absolute;left:50%;top:60%;width:34%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ffb23acc 0,#ff7a1a66 45%,#ff7a1a00 72%);filter:blur(3px);animation:kcGlow .5s ease-in-out infinite alternate;pointer-events:none}',   /* 2026-12-10 家長：爐火要像爐火 → 鍋底後面一圈暖光＋前面一排火舌 */
+      '#kitchen .kc-pot>img{position:relative;z-index:1}',
+      // 鍋口裁成橢圓：食材在鍋子裡面，下半截被前面的鍋緣擋住
+      '#kitchen .kc-potin{position:absolute;inset:0;z-index:2;clip-path:ellipse(21.5% 11.5% at 50% 35%)}',
+      '#kitchen .kc-pf{position:absolute;width:24%;transform:translate(-50%,-50%)}#kitchen .kc-pf img{display:block;width:100%;filter:drop-shadow(0 2px 2px #0005)}',
+      '#kitchen .kc-pf.new{animation:kcPop .4s ease-out}',
+      '#kitchen .kc-glow{position:absolute;left:41.2%;top:60%;width:22%;height:5%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ffb23acc 0,#ff7a1a66 45%,#ff7a1a00 72%);filter:blur(3px);animation:kcGlow .5s ease-in-out infinite alternate;pointer-events:none}',   /* 2026-12-10 家長：爐火要像爐火 → 鍋底後面一圈暖光＋前面一排火舌 */
       '#kitchen .kc-fire{position:absolute;inset:0;z-index:3;pointer-events:none}',
-      '#kitchen .kc-fl{position:absolute;width:calc(var(--u) * 3.4);height:calc(var(--u) * 6.8);transform:translate(-50%,-92%) scale(var(--s,1));transform-origin:50% 92%;background:url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 40\'><defs><linearGradient id=\'a\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%234a9bff\'/><stop offset=\'.22\' stop-color=\'%23ff7a1a\'/><stop offset=\'1\' stop-color=\'%23ff4a10\'/></linearGradient><linearGradient id=\'b\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%23bfe3ff\'/><stop offset=\'.3\' stop-color=\'%23fff3a0\'/><stop offset=\'1\' stop-color=\'%23ffc22e\'/></linearGradient></defs><path d=\'M10 1C12 9 19 15 19 27a9 9 0 0 1-18 0C1 19 6 15 7 9c1 3 2 5 3 5C10 10 9 5 10 1z\' fill=\'url(%23a)\'/><path d=\'M10 14c1.5 5 5 8 5 14a5 5 0 0 1-10 0c0-5 3.5-8 5-14z\' fill=\'url(%23b)\'/></svg>") no-repeat center/contain;filter:drop-shadow(0 0 3px #ff9a2e);animation:kcFl .24s ease-in-out infinite alternate;pointer-events:none}',   /* 火舌：外層橘紅、內層黃、底部一點藍（瓦斯爐） */
+      '#kitchen .kc-fl{position:absolute;width:calc(var(--u) * 2.3);height:calc(var(--u) * 4.6);transform:translate(-50%,-92%) rotate(var(--r,0deg)) scale(var(--s,1));transform-origin:50% 92%;background:url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 40\'><defs><linearGradient id=\'a\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%234a9bff\'/><stop offset=\'.22\' stop-color=\'%23ff7a1a\'/><stop offset=\'1\' stop-color=\'%23ff4a10\'/></linearGradient><linearGradient id=\'b\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%23bfe3ff\'/><stop offset=\'.3\' stop-color=\'%23fff3a0\'/><stop offset=\'1\' stop-color=\'%23ffc22e\'/></linearGradient></defs><path d=\'M10 1C12 9 19 15 19 27a9 9 0 0 1-18 0C1 19 6 15 7 9c1 3 2 5 3 5C10 10 9 5 10 1z\' fill=\'url(%23a)\'/><path d=\'M10 14c1.5 5 5 8 5 14a5 5 0 0 1-10 0c0-5 3.5-8 5-14z\' fill=\'url(%23b)\'/></svg>") no-repeat center/contain;filter:drop-shadow(0 0 3px #ff9a2e);animation:kcFl .24s ease-in-out infinite alternate;pointer-events:none}',   /* 火舌：外層橘紅、內層黃、底部一點藍（瓦斯爐） */
       '#kitchen .kc-steam{position:absolute;z-index:6;width:calc(var(--u) * 7);height:calc(var(--u) * 7);border-radius:50%;background:#ffffffaa;filter:blur(calc(var(--u) * 1.4));pointer-events:none;animation:kcSteam 2.2s ease-out infinite}',
       '#kitchen .kc-boil{position:absolute;z-index:3;width:calc(var(--u) * 2.4);height:calc(var(--u) * 2.4);border-radius:50%;border:2px solid #fff8;pointer-events:none;animation:kcBoil .8s ease-out infinite}',
       '#kitchen .kc-bar{position:absolute;z-index:7;left:20%;right:20%;top:12%;height:calc(var(--u) * 6);border-radius:99px;background:#fff8ec;box-shadow:0 2px 6px #0005;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u) * 3.6)}',
@@ -147,7 +164,22 @@
       '#kitchen .kc-ti.off{opacity:.55}',
       '#kitchen .kc-ti b{position:absolute;top:-2px;right:2px;font-size:16px}',
       '#kitchen .kc-recipe{margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:5px 6px;border-radius:16px;background:#fffdf6;box-shadow:0 2px 6px #0004}',
-      '#kitchen .kc-recipe>p{margin:0 0 3px;font-size:13px;color:#8a5a3a}',
+      '#kitchen .kc-recipe>p{margin:0 0 3px;font-size:13px;color:#8a5a3a;display:flex;align-items:center;gap:6px}',
+      '#kitchen .kc-recipe>p>span{flex:1;min-width:0}',
+      // 家長 12-09：「看食譜」按鈕＋完整食譜卡（食材＋步驟），隨時可以回頭看要用哪 3 樣
+      '#kitchen .kc-book{flex:none;border:none;border-radius:999px;background:#ff9f2e;color:#fff;font:inherit;font-size:13px;padding:4px 10px;box-shadow:0 2px 0 #c66d0e}',
+      '#kitchen .kc-book.want{animation:kcWant 1s ease-in-out infinite alternate}',
+      '#kitchen .kc-rb{position:absolute;inset:0;z-index:20;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;touch-action:auto}',
+      '#kitchen .kc-rb>div{width:100%;max-width:380px;max-height:100%;overflow:auto;background:#fffdf6;border-radius:20px;padding:14px 14px 12px;box-shadow:0 8px 24px #0008;animation:kcPanel .25s ease-out}',
+      '#kitchen .kc-rb h3{margin:0 0 8px;font-size:18px;text-align:center}',
+      '#kitchen .kc-rb h4{margin:8px 0 6px;font-size:15px;color:#8a5a3a}',
+      '#kitchen .kc-rb .kc-ing{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
+      '#kitchen .kc-rb .kc-ing span{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:14px;background:#fff3df;font-size:15px}',
+      '#kitchen .kc-rb .kc-ing img{width:64%;aspect-ratio:1;object-fit:contain}',
+      '#kitchen .kc-rb .kc-ing b{position:absolute;top:2px;right:6px;color:#2e7d32}',
+      '#kitchen .kc-rb ol{margin:0;padding-left:1.6em;font-size:15px;line-height:1.7}',
+      '#kitchen .kc-rb li.done{color:#5aa53a}#kitchen .kc-rb li.now{color:#c66d0e}',
+      '#kitchen .kc-rb .btn{display:block;width:100%;margin-top:10px}',
       '#kitchen .kc-steps{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}',
       '#kitchen .kc-ck{position:relative;border:2px solid #e3d3bb;border-radius:10px;background:#fff;font:inherit;font-size:11px;line-height:1.15;padding:3px 1px;color:#4a2d1c;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}',
       '#kitchen .kc-ck i{font-style:normal;font-size:17px}',
@@ -168,7 +200,7 @@
       '@keyframes kcDrop{from{margin-top:-6%;opacity:0}to{margin-top:0;opacity:1}}',
       '@keyframes kcChop{0%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-25%) rotate(8deg)}100%{transform:translate(-50%,-50%)}}',
       '@keyframes kcGlow{from{opacity:.7}to{opacity:1}}',
-      '@keyframes kcFl{from{transform:translate(-50%,-92%) scale(var(--s,1)) scaleY(.85) skewX(-5deg)}to{transform:translate(-50%,-92%) scale(var(--s,1)) scaleY(1.1) skewX(5deg)}}',
+      '@keyframes kcFl{from{transform:translate(-50%,-92%) rotate(var(--r,0deg)) scale(var(--s,1)) scaleY(.85) skewX(-5deg)}to{transform:translate(-50%,-92%) rotate(var(--r,0deg)) scale(var(--s,1)) scaleY(1.1) skewX(5deg)}}',
       '@keyframes kcSteam{0%{transform:translate(-50%,0) scale(.5);opacity:0}30%{opacity:.85}100%{transform:translate(-50%,-260%) scale(1.5);opacity:0}}',
       '@keyframes kcBoil{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.4);opacity:0}}',
       '#kitchen-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -201,7 +233,7 @@
         (opt.exit ? '<button type="button" class="btn kc-exit" data-a="exit">離開</button>' : '') + '</div>' +
         '<div class="kc-stage" data-a="stage"></div><p class="kc-tip" data-a="tip"></p>' +
         '<div class="kc-tray" data-a="tray" aria-label="檯面"></div>' +
-        '<div class="kc-recipe" aria-label="食譜"><p>📖 土島田園蔬菜湯：做完一步，就自己打一個勾</p><div class="kc-steps" data-a="recipe"></div></div>';
+        '<div class="kc-recipe" aria-label="食譜"><p><span>📖 土島田園蔬菜湯：做完一步，就自己打一個勾</span><button type="button" class="kc-book" data-a="book">📖 看食譜</button></p><div class="kc-steps" data-a="recipe"></div></div>';
       document.body.appendChild(el);
       var $ = function (s) { return el.querySelector(s); };
       var stage = $('[data-a=stage]'), tray = $('[data-a=tray]'), recipe = $('[data-a=recipe]');
@@ -216,7 +248,7 @@
 
       // ---------- 食譜（下方 7 格，隨時看得到；做完才能勾） ----------
       var NOT_READY = [
-        function () { return '還有食材沒拿出來，看看食譜要用哪 3 樣！'; },
+        function () { return '還有食材沒拿出來，點「📖 看食譜」看看要用哪 3 樣！'; },
         function () { return '還有食材沒洗乾淨，回到水槽洗一洗喔！'; },
         function () { return '還有食材沒切好，回到備料檯切一切！'; },
         function () { var m = NEED.filter(function (id) { return !S.inPot[id]; }).map(function (id) { return FOOD[id].name; }); return '鍋子裡還少了' + m.join('、') + '，確認一下補上！'; },
@@ -238,6 +270,21 @@
         if (!ready || !onCheck) { tip(NOT_READY[i](), true); shake(b); return; }
         var f = onCheck; onCheck = null; f();
       });
+      // 完整食譜卡：食材（拿到的打勾）＋ 7 個步驟（做到哪裡）
+      function openBook() {
+        if (el.querySelector('.kc-rb')) return;
+        $('[data-a=book]').classList.remove('want');
+        var d = document.createElement('div');
+        d.className = 'kc-rb'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', '食譜');
+        d.innerHTML = '<div><h3>📖 土島田園蔬菜湯</h3><h4>要用的食材（3 樣）</h4><div class="kc-ing">' +
+          NEED.map(function (id) { return '<span>' + im(raw(id)) + FOOD[id].name + (S.got[id] ? '<b>✔</b>' : '') + '</span>'; }).join('') +
+          '</div><h4>做法</h4><ol>' +
+          RECIPE.map(function (r, i) { return '<li class="' + (i < cur ? 'done' : i === cur ? 'now' : '') + '">' + r.icon + ' ' + r.name + (i < cur ? ' ✔' : i === cur ? '　← 現在' : '') + '</li>'; }).join('') +
+          '</ol><button type="button" class="btn primary" data-a="bookx">看好了</button></div>';
+        d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-a=bookx]')) d.remove(); });
+        el.appendChild(d);
+      }
+      $('[data-a=book]').addEventListener('click', openBook);
       function waitCheck() {
         ready = true; drawRecipe();
         tip('做好了！在食譜上替「' + RECIPE[cur].name + '」打一個勾！');
@@ -337,15 +384,16 @@
         } else if (sceneName === 'stove') {
           var potSrc = S.potDirty ? 'soup_pot_dirty' : S.cooked || S.fire === 'on' ? 'soup_pot_cooking' : 'soup_pot';
           if (S.fire === 'on') o += '<i class="kc-glow"></i>';
-          o += '<div class="kc-o" style="' + at(P.pot) + '">' + im(K + potSrc + '.webp') + '</div>';
+          var inPot = potSrc === 'soup_pot' ? NEED.filter(function (id) { return S.inPot[id]; }).map(function (id) { var k = NEED.indexOf(id); return '<div class="kc-pf' + (S.newPot === id ? ' new' : '') + '" style="left:' + P.potIn[k][0] + '%;top:' + P.potIn[k][1] + '%">' + im(K + FOOD[id].cut + '.webp') + '</div>'; }).join('') : '';
+          S.newPot = null;
+          o += '<div class="kc-o kc-pot" style="' + at(P.pot) + '">' + im(K + potSrc + '.webp') + (inPot ? '<div class="kc-potin">' + inPot + '</div>' : '') + '</div>';
           if (S.fire === 'on') o += '<div class="kc-fire">' + FLAMES + '</div>';
-          if (potSrc === 'soup_pot') o += NEED.filter(function (id) { return S.inPot[id]; }).map(function (id) { var k = NEED.indexOf(id); return '<div class="kc-o new" style="' + at([P.potIn[k][0], P.potIn[k][1], 10]) + '">' + im(K + FOOD[id].cut + '.webp') + '</div>'; }).join('');
-          o += '<button type="button" class="kc-t" data-t="pot" style="left:50%;top:44%;width:40%;height:24%" aria-label="湯鍋"></button>';
+          o += '<button type="button" class="kc-t" data-t="pot" style="left:' + P.pot[0] + '%;top:' + P.pot[1] + '%;width:30%;height:22%" aria-label="湯鍋"></button>';
           o += '<button type="button" class="kc-t' + (cur === 4 && (S.fire === 'off' && S.heat < 1 || S.fire === 'on' && S.heat >= 1) ? ' want' : '') + '" data-t="knob" style="left:' + P.knob[0] + '%;top:' + P.knob[1] + '%;width:' + P.knob[2] + '%;height:' + P.knob[3] + '%" aria-label="爐火旋鈕">' + '</button>';
           if (S.fire === 'on') {
             o += '<div class="kc-bar"><i style="width:' + Math.round(S.heat * 100) + '%"></i><span>' + (S.heat >= 1 ? '煮好了！' : '咕嘟咕嘟…') + '</span></div>';
-            o += [44, 50, 56].map(function (x, k) { return '<i class="kc-steam" style="left:' + x + '%;top:34%;animation-delay:' + (k * 0.7) + 's"></i>'; }).join('');
-            o += [46, 52, 49].map(function (x, k) { return '<i class="kc-boil" style="left:' + x + '%;top:' + (39 + k) + '%;animation-delay:' + (k * 0.25) + 's"></i>'; }).join('');
+            o += [36, 41, 46].map(function (x, k) { return '<i class="kc-steam" style="left:' + x + '%;top:42%;animation-delay:' + (k * 0.7) + 's"></i>'; }).join('');
+            o += [38, 44, 41].map(function (x, k) { return '<i class="kc-boil" style="left:' + x + '%;top:' + (49.5 + k * .6) + '%;animation-delay:' + (k * 0.25) + 's"></i>'; }).join('');
           }
           if (cur >= 5) { o += bowlHtml(P.bowl, S.scoops, S.newScoop); S.newScoop = false; }
           if (cur >= 5) o += '<button type="button" class="kc-t" data-t="bowl" style="left:' + P.bowl[0] + '%;top:' + P.bowl[1] + '%;width:' + (P.bowl[2] * 0.9) + '%;height:' + (P.bowl[2] * 0.6) + '%" aria-label="湯碗"></button>';
@@ -493,7 +541,7 @@
       }
       function stepPick() {
         scene('bg'); want(['fridge', 'pantry']);
-        tip('打開冰箱和食材櫃，把食譜上的 3 樣食材拿到檯面上。');
+        tip('打開冰箱和食材櫃，把食譜上的 3 樣食材拿到檯面上。（忘記了就點「📖 看食譜」）');
         return new Promise(function (resolve) {
           waitZone = function (z) {
             if (z !== 'fridge' && z !== 'pantry') { tip('這裡是' + ZN[z] + '。食材放在冰箱和食材櫃喔！', true); return; }
@@ -503,7 +551,7 @@
             var b = e.target.closest('[data-food]');
             if (b) {
               var id = b.getAttribute('data-food');
-              if (EXTRA[id]) { tip('小莉：蔬菜湯的食譜上沒有' + EXTRA[id] + '喔！看看食譜，要用哪 3 樣？', true); shake(b); return; }
+              if (EXTRA[id]) { tip('小莉：蔬菜湯的食譜上沒有' + EXTRA[id] + '喔！點下面的「📖 看食譜」，看看要用哪 3 樣？', true); shake(b); $('[data-a=book]').classList.add('want'); return; }
               if (S.got[id]) return;
               S.got[id] = true; draw(); drawTray();
               var n = NEED.filter(function (k) { return S.got[k]; }).length;
@@ -530,7 +578,7 @@
                   if (!t) return;
                   if (S.inSink) { tip('一次洗一樣喔！先把' + FOOD[S.inSink].name + '洗好。', true); return; }
                   S.inSink = id; draw(); drawTray();
-                  tip('在水槽裡左右滑，把' + FOOD[id].name + '洗乾淨！（也可以一直點水槽）');
+                  tip('用手在' + FOOD[id].name + '上左右搓洗！（在' + FOOD[id].name + '上左右滑，或一直點水槽）');
                   startScrub('[data-t=sink]', function () {
                     S.washed[id] = true; S.inSink = null; draw(); drawTray();
                     var n = NEED.filter(function (k) { return S.washed[k]; }).length;
@@ -555,7 +603,7 @@
         var id = S.onBoard; if (!id) return;
         var B = BOARD[id], a = B.acts[S.act];
         if (!a || S.marks[i] || (kind === 'peel') !== (a.k === 'peel')) return;
-        S.marks[i] = true; S.boardDirty = true;
+        S.marks[i] = true;   // 家長 12-09：切菜時砧板保持乾淨，3 樣都切完才變髒（第 7 步再洗）
         var n = S.marks.filter(Boolean).length, all = a.k === 'peel' ? a.n : a.x.length, kn = stage.querySelector('.kc-knife'), w = B.w;
         if (kn) {
           var cls = a.k === 'peel' ? 'swipe' : 'chop';
@@ -593,7 +641,7 @@
               cutDone = function () {
                 var n = NEED.filter(function (k) { return S.cut[k]; }).length;
                 if (n < 3) { tip('切好了！（' + n + '／3）再切下一樣。'); return; }
-                cutDone = null; kit.off(); resolve();
+                cutDone = null; kit.off(); S.boardDirty = true; draw(); resolve();
               };
             });
           });
@@ -609,7 +657,7 @@
                 targets: tg('[data-t=pot]'), pickTip: function () { return '好，現在點湯鍋。'; },
                 drop: function (id, t) {
                   if (!t) return;
-                  S.inPot[id] = true; draw(); drawTray();
+                  S.inPot[id] = true; S.newPot = id; draw(); drawTray();
                   var n = NEED.filter(function (k) { return S.inPot[k]; }).length;
                   if (n < 3) { tip(FOOD[id].name + '放進去了！（' + n + '／3）'); return; }
                   kit.off(); resolve();

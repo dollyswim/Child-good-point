@@ -115,7 +115,7 @@
       beluga: function () { return { who: '小白鯨', img: WATER_NPC.beluga }; },
       shark: function () { return { who: '大鯊魚', img: WATER_NPC.shark }; },
       lantern: function () { return { who: '燈籠魚', img: WATER_NPC.lantern }; },
-      monster: function (k) { return { who: '萊莫', big: true, img: k === 'surprised' ? WATER_NPC.monsterSurprised : k === 'blanket' ? WATER_NPC.monsterBlanket : WATER_NPC.monster }; },
+      monster: function (k) { return { who: '萊莫', img: k === 'surprised' ? WATER_NPC.monsterSurprised : k === 'blanket' ? WATER_NPC.monsterBlanket : WATER_NPC.monster }; },
       me: function (child) { return { who: child.name, img: kidImg(child), me: true }; }
     };
     function line(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }

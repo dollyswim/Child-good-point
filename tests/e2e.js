@@ -1806,6 +1806,12 @@ async function main() {
       await zone('fridge');
       await q.click('#kitchen [data-food=egg]');
       assert.match(await tip(), /食譜上沒有雞蛋/, '拿錯：提示看食譜');
+      assert.equal(await q.locator('#kitchen [data-a=book].want').count(), 1, '拿錯：「看食譜」按鈕發亮');
+      await q.click('#kitchen [data-a=book]');
+      assert.equal(await q.locator('#kitchen .kc-rb .kc-ing span').count(), 3, '食譜卡：3 樣食材');
+      assert.equal(await q.locator('#kitchen .kc-rb li').count(), 7, '食譜卡：7 個步驟');
+      await q.click('#kitchen [data-a=bookx]');
+      assert.equal(await q.locator('#kitchen .kc-rb').count(), 0, '食譜卡關掉了');
       await q.click('#kitchen [data-food=carrot]'); await q.click('#kitchen [data-food=tomato]');
       await q.click('#kitchen [data-a=shut]');
       await zone('pantry'); await q.click('#kitchen [data-food=potato]');
@@ -1841,9 +1847,12 @@ async function main() {
             await q.waitForFunction((s) => !document.querySelector(s), line);
           }
         }
-        if (k < 2) await tipIs(new RegExp('切好了！（' + (k + 1) + '／3）'));
+        if (k < 2) {
+          await tipIs(new RegExp('切好了！（' + (k + 1) + '／3）'));
+          assert.match(await q.getAttribute('#kitchen .kc-stage img[src*=cutting_board]', 'src'), /cutting_board\.webp/, '切菜時砧板保持乾淨');
+        }
       }
-      assert.match(await q.getAttribute('#kitchen .kc-stage img[src*=cutting_board]', 'src'), /cutting_board_dirty/, '砧板切完變髒');
+      await q.waitForSelector('#kitchen .kc-stage img[src*=cutting_board_dirty]', { timeout: 3000 });   // 3 樣都切完才變髒
       await check(2);
     };
     const doPot = async () => {
@@ -1938,7 +1947,7 @@ async function main() {
     const s3 = await st();
     assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.cook], [78, 3, null], '⭐3、清掉進度');
     await c.close();
-    console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、去錯地方提示、洗菜、沿虛線切 3 刀（滑或點）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做、⭐3');
+    console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、沿虛線切 3 刀（滑或點）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做、⭐3');
   }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {

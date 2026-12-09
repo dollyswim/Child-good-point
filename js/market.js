@@ -13,7 +13,7 @@
     // box 抱貨物箱／wave 揮手／surprised 驚訝／list 看清單／confused 困惑（拿著麵包）／awkward 尷尬（2026-12-08 補）
     var LEMO_HAS = { box: 1, wave: 1, surprised: 1, list: 1, confused: 1, awkward: 1 };
     function lemoImg(k) { return 'images/earth/npc/lemo_' + (LEMO_HAS[k] ? k : 'list') + '.webp'; }
-    function lemo(k) { return { who: '萊莫', big: true, img: lemoImg(k) }; }
+    function lemo(k) { return { who: '萊莫', img: lemoImg(k) }; }
     function lemoS(k) { return { who: '萊莫', img: lemoImg(k) }; }   // 小頭像：要看貨架時用（大圖會擋住場景）
     var TORT = { who: '陸龜奶奶', img: M + 'guest_tortoise_ask.webp' }, TORT_OK = { who: '陸龜奶奶', img: M + 'guest_tortoise_thanks.webp' };
     var MEER = { who: '狐獴小弟', img: M + 'guest_meerkat_ask.webp' }, MEER_OK = { who: '狐獴小弟', img: M + 'guest_meerkat_thanks.webp' };
