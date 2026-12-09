@@ -314,7 +314,7 @@
       '#market .mk-bk button.x{box-shadow:0 0 0 3px #e8862f}#market .mk-bk button.pop{animation:mkPop .35s ease-out}#market .mk-bk button.look{box-shadow:0 0 0 3px #ffd23f}',
       // 2026-12-09 結帳櫃台（checkout_bg 1080×1350，跟超市場景差不多比例；位置都用 %）
       '#market .mk-co{position:absolute;inset:0;z-index:10;background:#e9c9a0 url(images/earth/market/checkout_bg.webp) center/100% 100% no-repeat;animation:mkZoom .25s ease-out;touch-action:none}',
-      '#market .co-guest{position:absolute;left:-3%;top:27%;width:42%;pointer-events:none}',
+      '#market .co-gwrap{position:absolute;left:6%;top:0;width:52%;height:61.5%;overflow:hidden;pointer-events:none}#market .co-guest{position:absolute;left:0;width:100%}',
       '#market .co-wait{position:absolute;top:66%;width:10%;transform:translate(-50%,-100%);transition:opacity .3s,transform .3s;pointer-events:none}#market .co-wait img{width:100%;display:block;filter:drop-shadow(0 2px 2px #0004)}#market .co-wait.gone{opacity:0;transform:translate(-50%,-140%)}',
       '#market .co-scr{position:absolute;left:62%;top:47%;width:17%;height:5%;display:flex;align-items:center;justify-content:center;gap:.3em;font-size:calc(var(--u) * 2.3);color:#1d4a3a;white-space:nowrap;overflow:hidden;line-height:1}#market .co-scr b{font-size:1.15em}',
       '#market .co-bag{position:absolute;left:81%;top:47%;width:17%;pointer-events:none}',
@@ -324,13 +324,11 @@
       '#market .co-bar{position:absolute;width:46%;height:24%;transform:translate(-50%,-50%) rotate(-4deg);padding:3px 4px 1px;border:none;border-radius:4px;background:#fff;box-shadow:0 1px 3px #0006;display:flex;flex-direction:column;gap:1px}',
       '#market .co-bar i{flex:1;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 3px,#111 3px 4px,#fff 4px 6px,#111 6px 9px,#fff 9px 10px,#111 10px 11px,#fff 11px 13px)}',
       '#market .co-bar b{font:400 calc(var(--u) * 1.5)/1 monospace;color:#111;text-align:center}',
-      '#market .co-gun{position:absolute;left:63%;top:71%;width:27%;aspect-ratio:2/1.15;border:none;background:none;padding:0;touch-action:none;cursor:grab;z-index:3;transition:left .3s,top .3s}',
-      '#market .co-gun.drag{transition:none;cursor:grabbing}#market .co-gun.pick{filter:drop-shadow(0 0 5px #ffd23f) drop-shadow(0 0 3px #ffd23f)}#market .co-gun>img{width:100%;height:100%;object-fit:contain;pointer-events:none}',
-      '#market .co-gun .g-body{position:absolute;left:0;top:12%;width:100%;height:36%;border-radius:40% 18% 18% 40%/50% 30% 30% 50%;background:linear-gradient(#fffaf0,#e9dcc2);box-shadow:inset 0 -3px 0 #d4c3a3,0 2px 3px #0005}',
-      '#market .co-gun .g-body::before{content:"";position:absolute;left:0;top:18%;width:12%;height:64%;border-radius:40% 0 0 40%;background:#d8443a}',
-      '#market .co-gun .g-grip{position:absolute;left:58%;top:40%;width:22%;height:58%;border-radius:10px 10px 14px 14px;background:linear-gradient(90deg,#b5793f,#8d5a2b);transform:skewX(14deg)}',
-      '#market .co-gun .g-trig{position:absolute;left:47%;top:46%;width:8%;height:20%;border-radius:0 0 6px 6px;background:#d8443a}',
-      '#market .co-gun .g-beam{position:absolute;left:-30%;top:22%;width:32%;height:16%;opacity:0;background:linear-gradient(90deg,#ff2a2a00,#ff2a2acc);clip-path:polygon(0 0,100% 40%,100% 60%,0 100%);pointer-events:none}#market .co-gun.beep .g-beam{opacity:1}',
+      '#market .co-gun{position:absolute;left:68%;top:58%;width:17%;aspect-ratio:338/506;border:none;background:none;padding:0;touch-action:none;cursor:grab;z-index:3;transition:left .3s,top .3s}',
+      '#market .co-gun.drag{transition:none;cursor:grabbing}#market .co-gun.pick,#market .co-gun.drag{filter:drop-shadow(0 0 5px #ffd23f) drop-shadow(0 0 3px #ffd23f)}',
+      '#market .co-gun>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 3px #0005)}',
+      '#market .co-gun .g-back{opacity:0}#market .co-gun:is(.pick,.drag,.beep) .g-back{opacity:1}#market .co-gun:is(.pick,.drag,.beep) .g-front{opacity:0}',
+      '#market .co-gun .g-beam{position:absolute;left:30%;top:9%;width:40%;height:12%;border-radius:50%;opacity:0;background:radial-gradient(#ff3030,#ff303000 70%);pointer-events:none}#market .co-gun.beep .g-beam{opacity:1}',
       '#market .co-coin{--s:1;position:relative;display:inline-block;flex:none;width:calc(var(--cb,40px) * var(--s))}#market .co-coin.c1{--s:.72}#market .co-coin.c5{--s:.86}',
       '#market .co-coin img{width:166%;max-width:none;margin:-33%;display:block;pointer-events:none}#market .co-coin b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cb,40px) * var(--s) * .4);color:#5a3a12;text-shadow:0 1px 0 #fff9;pointer-events:none}',
       '#market .co-pay{--cb:calc(var(--u) * 11);position:absolute;left:12%;top:57%;display:flex;gap:4px;animation:coIn .35s ease-out}',
@@ -1398,8 +1396,9 @@
       }
       // 條碼貼在每樣商品的哪裡（商品圖的 %）
       var BAR = { toast: [62, 64], apple: [38, 62], soap: [55, 52], banana: [50, 55], orange: [42, 60], milk: [50, 70], egg: [50, 72], tissue: [55, 70], toothpaste: [52, 58], rice: [50, 70] };
-      var GUN_ART = '';   // 家長的條碼槍圖（背對螢幕的視角：掃描窗朝畫面裡面）到了填進來；還沒到用程式畫的
-      var GUN_TIP = [0.04, 0.3];   // 對準點在條碼槍框的哪裡（比例）；程式畫的是左邊槍頭，換成背對視角的圖要改成槍頭正中央
+      // 2026-12-09 家長的條碼槍圖：放在櫃台上是正面（看得到紅色掃描窗）；拿起來換成背對螢幕（掃描窗朝畫面裡面，實際拿的時候就是這樣）
+      var GUN_ART = M + 'barcode_scanner.webp', GUN_BACK = M + 'barcode_scanner_back.webp';
+      var GUN_TIP = [0.5, 0.15];   // 對準點：背對視角的槍頭正中央（條碼槍框的比例）
       var actx = null;
       /** 嗶！（Web Audio 合成，跟著成就音效開關；失敗就安靜） */
       function beep() {
@@ -1419,12 +1418,14 @@
         items.forEach(function (r) { for (var i = 0; i < r.n; i++) units.push({ id: r.id, p: r.p }); });
         var total = units.reduce(function (s, u) { return s + u.p; }, 0), paid = pay.reduce(function (s, v) { return s + v; }, 0), change = paid - total;
         var co = document.createElement('div'); co.className = 'mk-co'; co.setAttribute('aria-label', '結帳櫃台');
-        co.innerHTML = '<img class="co-guest" data-co="guest" src="' + h(g.ask) + '" alt="' + h(g.who) + '">' +
+        // 2026-12-09 家長：客人半身站在櫃台後面（櫃台後緣以下切掉；左右都在櫃台範圍內；商品蓋在客人前面）。g.cut＝圖的下面幾成藏在櫃台後
+        var GW_ = 52, cut = (g.cut || 0.36) * GW_ * 1080 / 1340 / 61.5 * 100;
+        co.innerHTML = '<div class="co-gwrap"><img class="co-guest" data-co="guest" src="' + h(g.ask) + '" alt="' + h(g.who) + '" style="bottom:-' + cut.toFixed(1) + '%"></div>' +
           units.map(function (u, i) { return '<span class="co-wait" data-wait="' + i + '" style="left:' + (12 + i * 22 / Math.max(1, units.length - 1)) + '%">' + pic(u.id) + '</span>'; }).join('') +
           '<div class="co-scr" data-co="scr"></div>' +
           '<img class="co-bag" src="' + h(M + 'paper_bag.webp') + '" alt="紙袋">' +
           '<div class="co-item" data-co="item"></div><div class="co-pay" data-co="pay"></div>' +
-          '<button type="button" class="co-gun" data-co="gun" aria-label="條碼槍">' + (GUN_ART ? '<img src="' + h(GUN_ART) + '" alt="" draggable="false">' : '<i class="g-body"></i><i class="g-grip"></i><i class="g-trig"></i>') + '<i class="g-beam"></i></button>' +
+          '<button type="button" class="co-gun" data-co="gun" aria-label="條碼槍">' + '<img class="g-front" src="' + h(GUN_ART) + '" alt="" draggable="false"><img class="g-back" src="' + h(GUN_BACK) + '" alt="" draggable="false"><i class="g-beam"></i></button>' +
           '<div class="co-panel" data-co="panel" hidden></div>';
         stage.appendChild(co);
         var q = function (s) { return co.querySelector(s); };
@@ -1723,7 +1724,7 @@
 
     /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
-      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks', 'checkout_bg', 'paper_bag', 'cash_drawer', 'coin_1', 'coin_5', 'coin_10']
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks', 'checkout_bg', 'barcode_scanner', 'barcode_scanner_back', 'paper_bag', 'cash_drawer', 'coin_1', 'coin_5', 'coin_10']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
         .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp']);
     }
