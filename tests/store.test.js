@@ -4411,10 +4411,16 @@ test('萊莫的小板板創作（2026-12-09）：「我的提醒」手繪＋貼�
   assert.deepEqual(C({ d: png, s: [[1, 20.04, 130], [9, 1, 1], [2.5, 1, 1], ['x', 1, 1], [0, 'a', 1], [7, -5, 50]] }), { d: png, s: [[1, 20, 100], [7, 0, 50]] }, '貼紙編號 0～7、位置夾在 0～100');
   assert.equal(C({ d: png + 'A'.repeat(G.BOARD_ART.DLEN), s: [[0, 1, 1]] }).d, '', '手繪圖太大就不存');
   assert.equal(C({ s: Array.from({ length: 12 }, () => [0, 5, 5]) }).s.length, G.BOARD_ART.MAX, '最多 8 張');
+  assert.deepEqual([C({ c: 'beluga' }), C({ c: '不存在', s: [] }), C({ d: png, s: [], c: 'lemo2' })], [{ d: '', s: [], c: 'beluga' }, null, { d: png, s: [], c: 'lemo2' }], '第 4 格角色：名單內的才存');
+  assert.deepEqual(G.BOARD_ART.CHARS.slice(0, 5), ['lemo', 'lemo2', 'nini', 'axiang', 'xiaoli'], '土島角色在前');
   const { store, a } = p3Store();
   const p = store.getPlayer(a.id);
   delete p.boardArt;
   assert.deepEqual(store.getPlayer(a.id).boardArt, {}, '舊存檔補上 {}');
+  assert.deepEqual(store.boardChars(a.id), ['lemo', 'lemo2'], '還沒遇過其他角色：只有萊莫兩張');
+  p.story.earthBase = p.story.feed = p.story.farm = '2026-11-01'; p.islandClears.fire = 1;
+  assert.deepEqual(store.boardChars(a.id), ['lemo', 'lemo2', 'nini', 'beluga', 'lolo', 'otis', 'mis', 'rumo', 'dongdong', 'igni'], '遇過的才出現；火島通關＝火島角色都遇過');
+  p.story = {}; p.islandClears = {};
   assert.equal(store.setBoardArt(a.id, 2, { d: png, s: [[3, 50, 50]] }), true);
   assert.deepEqual(store.getPlayer(a.id).boardArt, { 2: { d: png, s: [[3, 50, 50]] } });
   assert.throws(() => store.setBoardArt(a.id, 3, { d: png, s: [] }), /沒有這塊小板板/);

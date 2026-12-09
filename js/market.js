@@ -109,7 +109,7 @@
     function chip(it) { return '<span class="mk-chip" style="--c:' + zoneOf(it.zone).color + '">' + pic(it.id) + '<i>' + it.name + '</i></span>'; }
 
     // 萊莫的小板板（2026-12-08 家長提供正式圖 lemo_board：左邊手繪小圖、右邊空白，3 句話由程式寫在右邊）
-    var BOARD = ['發現自己分心時，<br>想想原本要做的事。', '東西都有<br>自己的家。', '使用圖案和<br>文字標籤。'], BOARD_Y = [33, 57, 80];   // <br> 讓斷行在詞中間不會怪怪的
+    var BOARD = ['發現自己分心時，<br>想想原本要做的事。', '東西都有<br>自己的家。', '使用圖案和<br>文字標籤。'], BOARD_Y = [30.1, 47.4, 63.8];   // <br> 讓斷行在詞中間不會怪怪的；2026-12-09 換加長板子後重新對齊
     // 2026-12-08 第 3 批：第 65 格給第二塊小板板（家長選：沿用同一張圖，寫原稿日記第 4～6 頁）
     var BOARD2 = ['製作<br>提醒清單。', '記錄已經<br>完成的進度。', '最後再<br>檢查一次。'];
     /**
@@ -117,13 +117,16 @@
      * DOODLE＝每格手繪圖在原圖上的範圍（左、上、寬、高，%）；SLOT＝字卡要放的空白處（上、下 %，左右同 .mk-board span）。
      * 小板板（二）用配合第 4～6 頁的新圖 lemo_board2（2026-12-09 到圖；木框、虛線、三格位置和第一塊疊起來一樣，DOODLE／SLOT 共用）。
      */
-    var DOODLE = [[7.5, 22, 28.5, 23], [7.5, 46, 28.5, 21], [7.5, 68, 28.5, 21]], SLOT = [[25, 42], [49, 65], [71, 88]];
+    // 2026-12-09 家長：換成往下加長的板子 lemo_board_long／lemo_board2_long（720×1280，兩塊版面一樣）：上面 3 格＋第 4 格（左邊「我的提醒」畫畫、右邊放孩子選的角色）
+    var DOODLE = [[10, 22, 25.5, 16], [10.5, 40.2, 25.5, 14.2], [10.5, 57, 24.5, 13.2]], SLOT = [[22, 38.4], [40.4, 54.6], [56.9, 71]];
+    var NOTE = [10, 73, 55, 16.5], CBOX = [66, 72, 24, 18];   // 第 4 格：畫畫區、角色區（左、上、寬、高 %）
+    function boardSrc(n) { return M + (n === 2 ? 'lemo_board2_long' : 'lemo_board_long') + '.webp'; }
     var BOARD_HINT = ['這格畫的是蝴蝶讓人分心，再想起原本要做的事喔！', '這格畫的是東西放回自己的家喔！', '這格畫的是貼了圖案的標籤喔！'];
     var BOARD2_HINT = ['這格畫的是想到要先寫一張清單喔！', '這格畫的是做好的打勾、還沒做的空著喔！', '這格畫的是用放大鏡，對著清單再看一次喔！'];
     var BOARD2_PUZZLE = true;   // 2026-12-09 lemo_board2 到圖，第 65 格也改成拼字卡
     function boardHtml(n) {
       var lines = n === 2 ? BOARD2 : BOARD, name = n === 2 ? '萊莫的小板板（二）' : '萊莫的小板板';
-      return '<div class="mk-board" role="img" aria-label="' + name + '：' + lines.join('').replace(/<br>/g, '') + '"><img src="' + h(M + (n === 2 ? 'lemo_board2' : 'lemo_board') + '.webp') + '" alt="" draggable="false">' +
+      return '<div class="mk-board" role="img" aria-label="' + name + '：' + lines.join('').replace(/<br>/g, '') + '"><img src="' + h(boardSrc(n)) + '" alt="" draggable="false">' +
         lines.map(function (t, i) { return '<span style="top:' + BOARD_Y[i] + '%">' + t + '</span>'; }).join('') + '</div>';
     }
     /** 第 65 格購物清單：小莉、量詞、清單規則（規則在 game.js 的 SHOP_LIST，和單元測試同一套） */
@@ -256,15 +259,15 @@
       '#market .mk-cmp .btn{display:block;width:100%;margin-top:8px}',
       '#market .mk-boardwrap{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#0007}#market .mk-boardwrap .mk-board{animation:mkPop .4s ease-out}',
       '#market .mk-boardt{margin:0;padding:2px 12px;border-radius:12px;background:#fffaf0;color:#a2551f;font-size:17px}',
-      '.mk-board{position:relative;width:70%;container-type:inline-size;color:#4a2d1c;font-weight:800}#market .mk-boardwrap .mk-board{width:min(70%,calc((100% - 40px) * .75))}',
+      '.mk-board{position:relative;width:70%;container-type:inline-size;color:#4a2d1c;font-weight:800}#market .mk-boardwrap .mk-board{width:min(62%,calc((100dvh - 210px) * .5625))}',
       '.mk-board img{display:block;width:100%;filter:drop-shadow(0 6px 14px #0008)}',
-      '.mk-board span{position:absolute;left:36%;right:8%;transform:translateY(-50%);font-size:6cqw;line-height:1.4;white-space:nowrap}',
+      '.mk-board span{position:absolute;left:37.5%;right:7%;transform:translateY(-50%);font-size:5.6cqw;line-height:1.4;white-space:nowrap}',
       '.mk-board .mk-mask{position:absolute;background:#faecd5;box-shadow:0 0 3px 2px #faecd5;border-radius:6px;transition:width .9s linear;pointer-events:none}',   /* 還沒畫出來的圖先用紙色蓋住，從左往右露出來 */
       '.mk-board .mk-pen{position:absolute;font-size:9cqw;transform:translate(-30%,-80%);transition:left .9s linear;pointer-events:none}',
-      '.mk-board .mk-bslot{position:absolute;left:36%;right:9%;border:3px dashed #d9a066;border-radius:3cqw;background:#fff8e780;display:flex;align-items:center;padding-left:2cqw}',
+      '.mk-board .mk-bslot{position:absolute;left:36.5%;right:9%;border:3px dashed #d9a066;border-radius:3cqw;background:#fff8e780;display:flex;align-items:center;padding-left:2cqw}',
       '.mk-board .mk-bslot.hot{background:#ffd23f66;border-color:#ffb000}',
       '.mk-board .mk-bslot.done{border-color:transparent;background:none}',
-      '.mk-board .mk-bslot b{font-size:6cqw;line-height:1.4;white-space:nowrap;animation:mkPop .35s ease-out}',
+      '.mk-board .mk-bslot b{font-size:5.6cqw;line-height:1.4;white-space:nowrap;animation:mkPop .35s ease-out}',
       '#market .mk-tray.words{grid-template-columns:1fr}',
       '#market .mk-tray .ti.word,.mk-float .word{height:auto;padding:8px 12px;font-size:17px;line-height:1.3;background:#fffaf0;border:2px solid #d9a066;border-radius:12px;color:#4a2d1c;font-weight:800;white-space:nowrap}',
       '.mk-float .word{display:inline-block;font:inherit;font-weight:800}',
@@ -320,15 +323,25 @@
     // 卡片＝板子（720×960）＋提醒格（720×240），貼紙位置是卡片的 %（中心點）；下載圖用同一套比例畫成 720×1200 的 PNG。
     var STICKERS = [{ e: '⭐' }, { e: '❤️' }, { e: '✅' }, { e: '🌸' }, { i: 'apple' }, { i: 'carrot' }, { i: 'milk' }, { i: 'egg' }];
     var PENS = [['#2b2b2b', '黑色'], ['#e0453a', '紅色'], ['#2f7fd8', '藍色'], ['#3a9b4a', '綠色']];
+    // 2026-12-09 家長：第 4 格右邊放一位角色（遇過的才能選；名單順序：土島在前，條件在 game.js 的 BOARD_ART.CHARS／store.boardChars）
+    var CHARS = { lemo: ['萊莫', 'images/earth/npc/lemo_wave.webp'], lemo2: ['萊莫', 'images/earth/npc/lemo_surprised.webp'], nini: ['尼尼', 'images/earth/npc/nini_happy.webp'],
+      axiang: ['阿翔', 'images/gold/pilot2.webp'], xiaoli: ['小莉', 'images/earth/npc/xiaoli_smile.webp'], beluga: ['小白鯨', 'images/water/npc/beluga.webp'],
+      lolo: ['洛洛', 'images/fire/npc/lolo_happy.webp'], otis: ['奧提斯', 'images/fire/npc/otis_smile.webp'], mis: ['米斯', 'images/fire/npc/mis_happy.webp'],
+      rumo: ['魯莫', 'images/fire/npc/rumo_unsure.webp'], dongdong: ['咚咚', 'images/fire/npc/dongdong_nod.webp'], igni: ['伊格尼', 'images/fire/npc/igni_calm2.webp'] };
     var ST_MAX = 8, ST_W = 15;   // 最多 8 張；貼紙寬＝卡片寬的 15%
     var BD_CSS = [
       '.bd-wrap{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(env(safe-area-inset-bottom,0px) + 8px);background:#3b2417f2;color:#4a2d1c;font-weight:700;user-select:none;-webkit-user-select:none}',
       '.bd-wrap h3{margin:0;color:#ffe9cf;font-size:18px}',
-      '.bd-card{position:relative;width:min(92vw,400px,calc((100dvh - 250px) * .6));flex:none}',
+      '.bd-card{position:relative;width:min(92vw,330px,calc((100dvh - 300px) * .5625));flex:none;container-type:inline-size}',
       '.bd-card .mk-board{width:100%}',
-      '.bd-note{position:relative;aspect-ratio:3/1;margin-top:-1px;border-radius:0 0 14px 14px;background:#fffdf5;border:3px dashed #c9a77a;box-sizing:border-box;touch-action:none}',
-      '.bd-note b{position:absolute;left:4%;top:5%;font-size:13px;color:#a0784d;pointer-events:none}',
-      '.bd-note canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}',
+      '.bd-note{position:absolute;left:' + NOTE[0] + '%;top:' + NOTE[1] + '%;width:' + NOTE[2] + '%;height:' + NOTE[3] + '%;touch-action:none}',
+      '.bd-note b{position:absolute;left:2%;top:0;font-size:4.6cqw;color:#a0784d;pointer-events:none}',
+      '.bd-note canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;border-radius:8px;box-shadow:inset 0 0 0 1px #d9b98a55}',
+      '.bd-char{position:absolute;left:' + CBOX[0] + '%;top:' + CBOX[1] + '%;width:' + CBOX[2] + '%;height:' + CBOX[3] + '%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}',
+      '.bd-char img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}',
+      '.bd-char.empty{border:2px dashed #d9a06699;border-radius:12px;align-items:center;color:#b08a5f;font-size:3.6cqw;text-align:center}',
+      '.bd-chars{display:flex;gap:5px;overflow-x:auto;max-width:min(96vw,420px);padding:2px}',
+      '.bd-chars button{flex:none;width:44px;height:44px;border:none;border-radius:50%;background:#fff8ec;padding:2px;font-size:18px}.bd-chars button.on{box-shadow:0 0 0 3px #ffd23f}.bd-chars img{width:100%;height:100%;object-fit:contain;pointer-events:none}',
       '.bd-st{position:absolute;width:' + ST_W + '%;aspect-ratio:1;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;filter:drop-shadow(0 2px 2px #0006)}',
       '.bd-st img{width:100%;height:100%;object-fit:contain;pointer-events:none}.bd-st i{font-style:normal;font-size:min(9vw,40px);line-height:1;pointer-events:none}',
       '.bd-st.new{animation:mkPop .35s ease-out}.bd-ghost{position:fixed;z-index:2001;width:56px;height:56px;margin:-28px 0 0 -28px;pointer-events:none}',
@@ -337,7 +350,7 @@
       '.bd-tools button.on{box-shadow:0 0 0 3px #ffd23f}.bd-tools .wide{width:auto;border-radius:20px;padding:0 10px;font:inherit;font-size:14px;color:#4a2d1c}',
       '.bd-tray button{width:40px;height:40px;border:none;border-radius:10px;background:#fff8ec;padding:3px;touch-action:none;font-size:24px}.bd-tray img{width:100%;height:100%;object-fit:contain;pointer-events:none}',
       '.bd-tip{margin:0;min-height:1.3em;color:#ffe9cf;font-size:14px;text-align:center}',
-      '.bd-view .bd-pic{display:block;width:min(86vw,360px,calc((100dvh - 290px) * .6));border-radius:12px;box-shadow:0 6px 16px #0008}',
+      '.bd-view .bd-pic{display:block;width:min(86vw,330px,calc((100dvh - 290px) * .5625));border-radius:12px;box-shadow:0 6px 16px #0008}',
       '.bd-view .bd-info{max-width:400px;margin:0;color:#ffe9cf;font-size:14px;line-height:1.5}',
       '.bd-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}'
     ].join('\n');
@@ -347,24 +360,41 @@
     function loadImg(src) { return new Promise(function (r) { var im = new Image(); im.onload = function () { r(im); }; im.onerror = function () { r(null); }; im.src = src; }); }
 
     /**
-     * 裝飾小板板：n＝1／2，art＝之前存的 {d, s}（可以是 null）。按「完成」回傳新的 {d, s}（什麼都沒做＝null）。
+     * 裝飾小板板：n＝1／2，art＝之前存的 {d, s, c}（可以是 null），chars＝可以選的角色（遇過的；沒給＝全部，試玩用）。按「完成」回傳新的 {d, s, c}（什麼都沒做＝null）。
      * 提醒格：選顏色畫、🧽 擦掉、「重畫」全部清掉。貼紙：從下面拖到板子上（或點一下貼到提醒格上方）；貼好的可以拖著移動，點一下或拖出板子就拿掉。
      */
-    function decorate(n, art) {
+    function decorate(n, art, chars) {
       bdStyle();
       return new Promise(function (resolve) {
+        var cl = (chars || Object.keys(CHARS)).filter(function (id) { return CHARS[id]; }), ch = art && art.c && CHARS[art.c] ? art.c : '';
         var w = document.createElement('div'); w.className = 'bd-wrap'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', '裝飾小板板');
-        w.innerHTML = '<h3>🎨 做一塊我自己的小板板</h3><div class="bd-card">' + boardHtml(n) + '<div class="bd-note"><b>我的提醒</b><canvas width="450" height="150" aria-label="我的提醒：在這裡畫畫"></canvas></div></div>' +
+        w.innerHTML = '<h3>🎨 做一塊我自己的小板板</h3><div class="bd-card">' + boardHtml(n) + '<div class="bd-note"><canvas width="420" height="224" aria-label="我的提醒：在這裡畫畫"></canvas><b>我的提醒</b></div><div class="bd-char"></div></div>' +
           '<div class="bd-tools">' + PENS.map(function (p, i) { return '<button type="button" data-pen="' + i + '" style="--c:' + p[0] + '" aria-label="' + p[1] + '筆"' + (i ? '' : ' class="on"') + '></button>'; }).join('') +
           '<button type="button" data-pen="x" aria-label="橡皮擦">🧽</button><button type="button" class="wide" data-clear>🔄 重畫</button></div>' +
           '<div class="bd-tray" aria-label="貼紙">' + STICKERS.map(function (t, k) { return '<button type="button" data-st="' + k + '" aria-label="貼紙">' + stHtml(k) + '</button>'; }).join('') + '</div>' +
+          '<div class="bd-chars" aria-label="選一位角色">' + cl.map(function (id) { return '<button type="button" data-ch="' + id + '" aria-label="' + CHARS[id][0] + '"><img src="' + h(CHARS[id][1]) + '" alt="" draggable="false"></button>'; }).join('') + '<button type="button" data-ch="" aria-label="不要角色">✖</button></div>' +
           '<p class="bd-tip" aria-live="polite">在「我的提醒」畫上你自己的提醒，再貼貼紙！</p>' +
           '<div class="bd-btns"><button type="button" class="btn primary" data-done>✅ 完成</button></div>';
         document.body.appendChild(w);
         var card = w.querySelector('.bd-card'), cv = w.querySelector('canvas'), ctx = cv.getContext('2d'), tipEl = w.querySelector('.bd-tip');
         var pen = 0, sts = [];
         function say(t) { tipEl.textContent = t; }
-        if (art && art.d) loadImg(art.d).then(function (im) { if (im) ctx.drawImage(im, 0, 0, cv.width, cv.height); });
+        if (art && art.d) loadImg(art.d).then(function (im) {   // 之前畫的等比例放進來（舊版畫布是 450×150）
+          if (!im) return; var k = Math.min(cv.width / im.width, cv.height / im.height); ctx.drawImage(im, (cv.width - im.width * k) / 2, (cv.height - im.height * k) / 2, im.width * k, im.height * k);
+        });
+        // ---- 角色（第 4 格右邊，選 1 位） ----
+        var cbox = w.querySelector('.bd-char');
+        function setChar(id) {
+          ch = id; cbox.classList.toggle('empty', !id);
+          cbox.innerHTML = id ? '<img src="' + h(CHARS[id][1]) + '" alt="' + CHARS[id][0] + '" draggable="false">' : '選一位<br>角色';
+          [].forEach.call(w.querySelectorAll('[data-ch]'), function (b) { b.classList.toggle('on', b.getAttribute('data-ch') === id); });
+        }
+        setChar(ch);
+        w.querySelector('.bd-chars').addEventListener('click', function (e) {
+          var b = e.target.closest('[data-ch]'); if (!b) return;
+          var id = b.getAttribute('data-ch'); setChar(id);
+          say(id ? CHARS[id][0] + '來陪你一起提醒！' : '不放角色也可以。');
+        });
         // ---- 畫畫 ----
         var last = null;
         function pt(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
@@ -386,11 +416,35 @@
         });
         // ---- 貼紙 ----
         function inCard(x, y) { var r = card.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? [(x - r.left) / r.width * 100, (y - r.top) / r.height * 100] : null; }
-        function place(k, at) {
+        // 2026-12-09 家長：貼紙要避開文字和圖畫。擋住的範圍（卡片 %，左上右下）＝三格手繪圖、三句話（寬度照字數）、第 4 格畫畫區和角色；
+        // 放到擋住的地方就移到最近的空位（木框四邊、字比較短的那幾格右邊）。判斷用貼紙中間 60% 的範圍，邊緣稍微壓到木框上的圖釘沒關係。
+        var BLOCK = DOODLE.map(function (d) { return [d[0], d[1], d[0] + d[2], d[1] + d[3]]; })
+          .concat((n === 2 ? BOARD2 : BOARD).map(function (t, i) {
+            var ls = t.split('<br>'), len = Math.max.apply(null, ls.map(function (x) { return x.length; })), hh = ls.length * 1.4 * 5.6 * 0.5625 / 2 + 1;
+            return [37, BOARD_Y[i] - hh, 37.5 + len * 5.6 + 1, BOARD_Y[i] + hh];
+          }))
+          .concat([[NOTE[0], NOTE[1], NOTE[0] + NOTE[2], NOTE[1] + NOTE[3]], [CBOX[0], CBOX[1], CBOX[0] + CBOX[2], CBOX[1] + CBOX[3]]]);
+        var HW = ST_W / 2 * 0.6, HH = ST_W / 2 * 0.5625 * 0.6;
+        function hit(x, y) { return BLOCK.some(function (b) { return x + HW > b[0] && x - HW < b[2] && y + HH > b[1] && y - HH < b[3]; }); }
+        var CAND = [];
+        [20, 35, 50, 65, 80].forEach(function (x) { CAND.push([x, 17.5]); });
+        [1, 2].forEach(function (i) { CAND.push([80, BOARD_Y[i]]); });
+        [26, 34, 42, 50, 58, 66, 74, 82].forEach(function (y) { CAND.push([5, y]); CAND.push([95, y]); });
+        [16, 30, 44, 58].forEach(function (x) { CAND.push([x, 93]); });
+        CAND = CAND.filter(function (c) { return !hit(c[0], c[1]); });
+        function taken(c, self) { return sts.some(function (o) { return o !== self && Math.abs(o.x - c[0]) < 7 && Math.abs(o.y - c[1]) < 5; }); }
+        function nearest(at, self) {   // 最近、沒被別張貼紙占走的空位（都占滿就用最近的）
+          var best = null, bd = 1e9, any = null, ad = 1e9;
+          CAND.forEach(function (c) { var d = Math.pow(c[0] - at[0], 2) + Math.pow((c[1] - at[1]) * 1.78, 2); if (d < ad) { ad = d; any = c; } if (d < bd && !taken(c, self)) { bd = d; best = c; } });
+          return (best || any).slice();
+        }
+        function fit(at, self) { return hit(at[0], at[1]) ? nearest(at, self) : at; }
+        function place(k, at, quiet) {
           if (sts.length >= ST_MAX) { say('最多貼 ' + ST_MAX + ' 張貼紙喔！點一下貼好的貼紙可以拿掉。'); return; }
+          var to = fit(at, null), moved = to !== at;
           var el = document.createElement('span'); el.className = 'bd-st new'; el.setAttribute('data-placed', k); el.innerHTML = stHtml(k);
-          var s = { k: k, x: at[0], y: at[1], el: el }; sts.push(s); move(s); card.appendChild(el); hook(s);
-          say('貼好了！拖著可以移動，點一下就拿掉。');
+          var s = { k: k, x: to[0], y: to[1], el: el }; sts.push(s); move(s); card.appendChild(el); hook(s);
+          if (!quiet) say(moved ? '貼紙不能蓋到字和圖喔，幫你貼到旁邊了！' : '貼好了！拖著可以移動，點一下就拿掉。');
         }
         function move(s) { s.x = Math.max(0, Math.min(100, s.x)); s.y = Math.max(0, Math.min(100, s.y)); s.el.style.left = s.x + '%'; s.el.style.top = s.y + '%'; }
         function drop(s) { s.el.remove(); sts.splice(sts.indexOf(s), 1); say('拿掉了。'); }
@@ -407,11 +461,12 @@
             if (!st0) return; var moved = st0[2]; st0 = null;
             if (!moved) return drop(s);
             if (!inCard(e.clientX, e.clientY)) return drop(s);
+            var to = fit([s.x, s.y], s);
+            if (to[0] !== s.x || to[1] !== s.y) { s.x = to[0]; s.y = to[1]; say('貼紙不能蓋到字和圖喔，幫你移到旁邊了！'); }
             move(s);
           }
           s.el.addEventListener('pointerup', end); s.el.addEventListener('pointercancel', function () { st0 = null; move(s); });
         }
-        var SPOT = [[14, 16], [86, 16], [10, 40], [90, 40], [10, 62], [90, 62], [30, 78], [70, 78]], spot = 0;   // 點一下：沿著木框四周排，不蓋到字
         w.querySelector('.bd-tray').addEventListener('pointerdown', function (e) {
           var b = e.target.closest('[data-st]'); if (!b) return;
           e.preventDefault();
@@ -423,49 +478,53 @@
           }
           function fin(ev) {
             window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', fin); window.removeEventListener('pointercancel', fin);
-            if (!gh) { place(k, SPOT[spot++ % SPOT.length].slice()); return; }
+            if (!gh) { var c = CAND.filter(function (x) { return !taken(x, null); })[0] || CAND[0]; place(k, c.slice()); return; }   // 點一下：照順序貼到下一個空位
             gh.remove(); var at = ev.type === 'pointerup' && inCard(ev.clientX, ev.clientY);
             if (at) place(k, at); else say('把貼紙拖到板子上喔！');
           }
           window.addEventListener('pointermove', mv); window.addEventListener('pointerup', fin); window.addEventListener('pointercancel', fin);
         });
-        if (art && art.s) art.s.forEach(function (a) { place(a[0], [a[1], a[2]]); });
+        if (art && art.s) art.s.forEach(function (a) { place(a[0], [a[1], a[2]], true); });
         say(art ? '可以繼續畫、繼續貼喔！' : '在「我的提醒」畫上你自己的提醒，再貼貼紙！');
         // ---- 完成 ----
         w.querySelector('[data-done]').addEventListener('click', function () {
           var px = ctx.getImageData(0, 0, cv.width, cv.height).data, ink = false;
           for (var i = 3; i < px.length; i += 4) if (px[i]) { ink = true; break; }
           var out = { d: ink ? cv.toDataURL('image/png') : '', s: sts.map(function (s) { return [s.k, Math.round(s.x * 10) / 10, Math.round(s.y * 10) / 10]; }) };
+          if (ch) out.c = ch;
           w.remove();
-          resolve(out.d || out.s.length ? out : null);
+          resolve(out.d || out.s.length || out.c ? out : null);
         });
       });
     }
 
     /** 小板板做成一張 720×1200 的 PNG（dataURL）：板子圖＋3 句話＋「我的提醒」格＋手繪＋貼紙 */
     function boardPng(n, art) {
-      var W = 720, BH = 960, H = 1200;
-      var srcs = [M + (n === 2 ? 'lemo_board2' : 'lemo_board') + '.webp', art && art.d ? art.d : ''].concat(STICKERS.map(function (t) { return t.i ? img(t.i) : ''; }));
+      var W = 720, H = 1280, cid = art && art.c && CHARS[art.c] ? art.c : '';
+      var srcs = [boardSrc(n), art && art.d ? art.d : '', cid ? CHARS[cid][1] : ''].concat(STICKERS.map(function (t) { return t.i ? img(t.i) : ''; }));
       var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
       return Promise.all([fonts].concat(srcs.map(function (s) { return s ? loadImg(s) : null; }))).then(function (ims) {
         ims.shift();
         var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
         var fam = getComputedStyle(document.body).fontFamily || 'sans-serif';
         g.fillStyle = '#f3e6cf'; g.fillRect(0, 0, W, H);
-        if (ims[0]) g.drawImage(ims[0], 0, 0, W, BH);
-        var fs = W * 0.06; g.fillStyle = '#4a2d1c'; g.font = '800 ' + fs + 'px ' + fam; g.textBaseline = 'middle'; g.textAlign = 'left';
+        if (ims[0]) g.drawImage(ims[0], 0, 0, W, H);
+        var fs = W * 0.056; g.fillStyle = '#4a2d1c'; g.font = '800 ' + fs + 'px ' + fam; g.textBaseline = 'middle'; g.textAlign = 'left';
         (n === 2 ? BOARD2 : BOARD).forEach(function (t, i) {
-          var ls = t.split('<br>'), top = BH * BOARD_Y[i] / 100 - ls.length * 1.4 * fs / 2;
-          ls.forEach(function (s, j) { g.fillText(s, W * 0.36, top + (j + 0.5) * 1.4 * fs); });
+          var ls = t.split('<br>'), top = H * BOARD_Y[i] / 100 - ls.length * 1.4 * fs / 2;
+          ls.forEach(function (s, j) { g.fillText(s, W * 0.375, top + (j + 0.5) * 1.4 * fs); });
         });
-        // 提醒格（和畫面上一樣：米白底、咖啡色虛線框）
-        g.fillStyle = '#fffdf5'; g.fillRect(4, BH + 2, W - 8, H - BH - 8);
-        g.setLineDash([16, 10]); g.lineWidth = 6; g.strokeStyle = '#c9a77a'; g.strokeRect(7, BH + 3, W - 14, H - BH - 10); g.setLineDash([]);
-        g.fillStyle = '#a0784d'; g.font = '700 30px ' + fam; g.textBaseline = 'top'; g.fillText('我的提醒', W * 0.04, BH + 14);
-        if (ims[1]) g.drawImage(ims[1], 0, BH, W, H - BH);
+        // 第 4 格：「我的提醒」＋手繪、右邊角色
+        var nx = W * NOTE[0] / 100, ny = H * NOTE[1] / 100, nw = W * NOTE[2] / 100, nh = H * NOTE[3] / 100;
+        if (ims[1]) { var q = Math.min(nw / ims[1].width, nh / ims[1].height); g.drawImage(ims[1], nx + (nw - ims[1].width * q) / 2, ny + (nh - ims[1].height * q) / 2, ims[1].width * q, ims[1].height * q); }
+        g.fillStyle = '#a0784d'; g.font = '700 ' + (W * 0.046) + 'px ' + fam; g.textBaseline = 'top'; g.fillText('我的提醒', nx + nw * 0.02, ny);
+        if (ims[2]) {
+          var bx = W * CBOX[0] / 100, by = H * CBOX[1] / 100, bw = W * CBOX[2] / 100, bh = H * CBOX[3] / 100, r = Math.min(bw / ims[2].width, bh / ims[2].height);
+          g.drawImage(ims[2], bx + (bw - ims[2].width * r) / 2, by + bh - ims[2].height * r, ims[2].width * r, ims[2].height * r);
+        }
         var sw = W * ST_W / 100;
         ((art && art.s) || []).forEach(function (a) {
-          var t = STICKERS[a[0]], x = W * a[1] / 100, y = H * a[2] / 100, im = ims[2 + a[0]];
+          var t = STICKERS[a[0]], x = W * a[1] / 100, y = H * a[2] / 100, im = ims[3 + a[0]];
           if (!t) return;
           if (t.i && im) { var k = Math.min(sw / im.width, sw / im.height); g.drawImage(im, x - im.width * k / 2, y - im.height * k / 2, im.width * k, im.height * k); }
           else if (t.e) { g.font = (sw * 0.8) + 'px ' + fam; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.e, x, y); g.textAlign = 'left'; }
@@ -494,7 +553,7 @@
 
     /**
      * 背包點小板板：看自己做的那塊（合成圖）＋說明＋「⬇️ 下載圖片」「🎨 再裝飾」。
-     * o.art＝存檔的 {d, s}；o.info＝道具說明；o.onSave(art)＝再裝飾完存檔。
+     * o.art＝存檔的 {d, s, c}；o.info＝道具說明；o.chars＝可以選的角色；o.onSave(art)＝再裝飾完存檔。
      */
     function showBoard(n, o) {
       bdStyle();
@@ -513,7 +572,7 @@
         else if (a === 'dl') { (pic.src ? Promise.resolve() : paint()).then(function () { return saveImage(pic.src, 'lemo-board-' + n); }); }   // 檔名用英文：有些瀏覽器不接受中文檔名（會變成 download）
         else if (a === 'deco') {
           w.style.display = 'none';
-          decorate(n, art).then(function (x) { art = x; if (o.onSave) o.onSave(x); w.style.display = ''; pic.removeAttribute('src'); paint(); });
+          decorate(n, art, o.chars).then(function (x) { art = x; if (o.onSave) o.onSave(x); w.style.display = ''; pic.removeAttribute('src'); paint(); });
         }
       });
     }
@@ -973,7 +1032,7 @@
       function boardPuzzle(n) {
         var lines = (n === 2 ? BOARD2 : BOARD).map(function (t) { return t.replace(/<br>/g, ''); }), name = n === 2 ? '萊莫的小板板（二）' : '萊莫的小板板';
         var w = document.createElement('div'); w.className = 'mk-boardwrap';
-        w.innerHTML = '<h3 class="mk-boardt">📌 ' + name + '</h3><div class="mk-board" role="img" aria-label="' + name + '"><img src="' + h(M + (n === 2 ? 'lemo_board2' : 'lemo_board') + '.webp') + '" alt="" draggable="false">' +
+        w.innerHTML = '<h3 class="mk-boardt">📌 ' + name + '</h3><div class="mk-board" role="img" aria-label="' + name + '"><img src="' + h(boardSrc(n)) + '" alt="" draggable="false">' +
           DOODLE.map(function (d, i) { return '<span class="mk-mask" data-mask="' + i + '" style="left:' + d[0] + '%;top:' + d[1] + '%;width:' + d[2] + '%;height:' + d[3] + '%;right:auto;transform:none"></span>'; }).join('') +
           '<span class="mk-pen" style="display:none;right:auto">✏️</span>' +
           SLOT.map(function (y, i) { return '<div class="mk-bslot" data-bslot="' + i + '" style="top:' + y[0] + '%;height:' + (y[1] - y[0]) + '%" aria-label="第 ' + (i + 1) + ' 格的空白處"></div>'; }).join('') + '</div>';
@@ -1016,7 +1075,7 @@
           })
           .then(function () { return talkSeq([L(lemoS('surprised'), '我們一起完成了！'), L(lemoS('wave'), '也印一份給你！' + (n === 2 ? '以後要做事，就可以照著做喔！' : '以後要整理東西，就可以照著做喔！')),
             L(lemoS('list'), '你那份下面還有一格「我的提醒」，畫上你自己的提醒，再貼貼紙吧！')]); })
-          .then(function () { return decorate(n, opt.boardArt ? opt.boardArt[n] : null); })   // 2026-12-09 孩子自己畫、貼貼紙（主線存檔；試玩不存）
+          .then(function () { return decorate(n, opt.boardArt ? opt.boardArt[n] : null, opt.boardChars); })   // 2026-12-09 孩子自己畫、貼貼紙（主線存檔；試玩不存）
           .then(function (art) { if (opt.onArt) opt.onArt(n, art); })
           .then(function () {
             return new Promise(function (resolve) {
@@ -1364,11 +1423,11 @@
 
     /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
-      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board', 'lemo_board2', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
         .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp']);
     }
 
-    return { boardHtml: boardHtml, decorate: decorate, boardPng: boardPng, showBoard: showBoard, STICKERS: STICKERS, play: play, testMenu: testMenu, assets: assets, ZONES: ZONES, ITEMS: ITEMS };
+    return { boardHtml: boardHtml, decorate: decorate, boardPng: boardPng, showBoard: showBoard, STICKERS: STICKERS, CHARS: CHARS, play: play, testMenu: testMenu, assets: assets, ZONES: ZONES, ITEMS: ITEMS };
   };
 })();

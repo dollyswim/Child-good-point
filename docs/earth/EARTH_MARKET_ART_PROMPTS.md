@@ -147,6 +147,9 @@ Cute 3D game asset, soft clay-toy style, warm natural colors, children's mobile 
 > - **第 1 張**：上傳 `lemo_board.webp`；**第 2 張在同一個對話裡**接著上傳 `lemo_board2.webp`，讓兩塊延長的部分一樣。
 > - 比例選 **9:16**（原圖 3:4，往下多出大約 1/3 高）。上面 3 格如果位置有一點點跑掉沒關係，程式會重新對齊。
 
+- ✅ 2026-12-09 兩張都到了：上面三格和原圖一樣、第 4 格空白、星星在右下角，兩塊版面完全一致。去白底（與外框相連＋繩子和木框圍起來的白色三角形），縮成 720×1280 存 `images/earth/market/`，不放 SHELL。
+  - 角色：萊莫用 `lemo_wave`、`lemo_surprised`（捧臉）2 張，魯莫 `rumo_unsure`、咚咚 `dongdong_nod` 各 1 張（家長 12-09）。
+
 ### 第 1 張 `lemo_board_long`（附 `lemo_board.webp`）
 ```
 Cute 3D game asset, soft clay-toy style, warm natural colors, children's mobile game. Edit the attached hanging memo board: make the SAME board TALLER by extending the wooden frame and the cream paper downward. Keep the top part exactly as in the attached image: the orange knitted string, the two colorful push pins, the three rows with the same crayon doodles on the left and empty blank paper on the right, and the soft dashed pencil lines between rows. Below the third row, add a soft dashed pencil line and a NEW FOURTH section that is about one and a half times as tall as one row. The fourth section is completely EMPTY blank cream paper: the left two-thirds is a clean area for a child to draw on, the right one-third is an empty space (nothing drawn there). Move the tiny cream star sticker to the bottom-right corner of the longer board. Same honey wood frame thickness, same rounded corners, same lighting. Vertical 9:16. No text, no letters, no numbers, no words anywhere, nothing drawn in the fourth section, plain white background, no shadow.

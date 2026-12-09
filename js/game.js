@@ -1873,7 +1873,13 @@
    * 存在 p.boardArt[1]（第 55 格的小板板）、p.boardArt[2]（第 65 格的小板板（二））：{d: 手繪 PNG（dataURL，沒畫＝''）, s: [[貼紙編號, x%, y%], …]}。
    * 紀念品性質：重置任務不清掉。貼紙 8 種（編號 0～7，畫面在 js/market.js 的 STICKERS），最多貼 BOARD_ART.MAX 張；手繪圖太大（壞掉）就不存。
    */
-  var BOARD_ART = { KINDS: 8, MAX: 8, DLEN: 150000, clean: boardArtClean };
+  /**
+   * 2026-12-09 家長：板子加長，第 4 格右邊放一位角色（c）。遇過的角色才能選，順序土島在前（畫面、圖片在 js/market.js 的 CHARS）。
+   * [代號, 什麼時候算遇過]：null＝一定有（萊莫：拿到小板板時一定見過）；劇情代號＝那段劇情完成過，或那座島通關過；'fire'＝到過火島（洛洛在第 0 格迎接）。
+   */
+  var BOARD_CHARS = [['lemo', null], ['lemo2', null], ['nini', 'earthBase'], ['axiang', 'flight1'], ['xiaoli', 'market65'], ['beluga', 'feed'],
+    ['lolo', 'fire'], ['otis', 'otis'], ['mis', 'farm'], ['rumo', 'farm'], ['dongdong', 'dongdong'], ['igni', 'igniDay1']];
+  var BOARD_ART = { KINDS: 8, MAX: 8, DLEN: 150000, CHARS: BOARD_CHARS.map(function (c) { return c[0]; }), clean: boardArtClean };
   function boardArtClean(v) {
     if (!v || typeof v !== 'object') return null;
     var d = typeof v.d === 'string' && v.d.indexOf('data:image/png;base64,') === 0 && v.d.length <= BOARD_ART.DLEN ? v.d : '';
@@ -1883,8 +1889,9 @@
       function pc(x) { return Math.round(Math.max(0, Math.min(100, Number(x))) * 10) / 10; }
       return [Number(a[0]), pc(a[1]), pc(a[2])];
     }).slice(0, BOARD_ART.MAX);
-    if (!d && !s.length) return null;
-    return { d: d, s: s };
+    var c = typeof v.c === 'string' && BOARD_ART.CHARS.indexOf(v.c) >= 0 ? v.c : '';
+    if (!d && !s.length && !c) return null;
+    return c ? { d: d, s: s, c: c } : { d: d, s: s };
   }
   var SHOPLIST = { ORDER: SHOP_ORDER, CHOICES: SHOP_CHOICES, MAX: SHOP_MAX, create: shopNew, row: shopRow, take: shopTake, put: shopPut, check: shopCheck, progress: shopProgress, compare: shopCompare, clean: shopClean };
   /** 某座島的劇情代號（依 STORIES 的順序） */
@@ -2237,6 +2244,17 @@
     this.getPlayer(childId).earth.list = st ? SHOPLIST.clean(st) : null;
     this.save();
     return true;
+  };
+  /** 2026-12-09 小板板第 4 格可以選的角色（遇過的，照 BOARD_CHARS 的順序） @returns {string[]} */
+  Store.prototype.boardChars = function (childId) {
+    var p = this.getPlayer(childId);
+    function cleared(isl) { return isl === 'gold' ? p.goldClears > 0 : (p.islandClears[isl] || 0) > 0; }
+    return BOARD_CHARS.filter(function (c) {
+      var k = c[1];
+      if (!k) return true;
+      if (k === 'fire') return !!(p.fire && p.fire.intro) || p.island === 'fire' || cleared('fire') || !!p.story.otis;
+      return !!p.story[k] || cleared(STORIES[k].island);
+    }).map(function (c) { return c[0]; });
   };
   /** 2026-12-09 存萊莫的小板板創作（n＝1 第一塊、2 第二塊）；空的就清掉 @returns {boolean} */
   Store.prototype.setBoardArt = function (childId, n, art) {

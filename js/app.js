@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.09-405';
+  var APP_VERSION = '2026.12.09-406';
   var store;
   try {
     store = new CGP.Store();
@@ -5121,7 +5121,7 @@
           var ik = el.getAttribute('data-kind');
           if ((ik === 'lemoDiary' || ik === 'lemoBoard2') && childId && MARKET.showBoard) {   // 2026-12-09 小板板：看自己做的那塊＋下載＋再裝飾
             var bn = ik === 'lemoBoard2' ? 2 : 1;
-            MARKET.showBoard(bn, { art: store.getPlayer(childId).boardArt[bn] || null, info: ITEM_INFO[ik], onSave: function (art) { store.setBoardArt(childId, bn, art); } });
+            MARKET.showBoard(bn, { art: store.getPlayer(childId).boardArt[bn] || null, chars: store.boardChars(childId), info: ITEM_INFO[ik], onSave: function (art) { store.setBoardArt(childId, bn, art); } });
           } else showInfo('道具說明', ITEM_INFO[ik] || '');
           break;
         }

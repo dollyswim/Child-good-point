@@ -1454,10 +1454,20 @@ async function main() {
     const cb = await q.locator('.bd-card').boundingBox(), sb = await q.locator('.bd-tray [data-st="1"]').boundingBox();
     await q.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await q.mouse.down(); await q.mouse.move(cb.x + cb.width * .8, cb.y + cb.height * .2, { steps: 8 }); await q.mouse.up();
     assert.equal(await q.locator('.bd-card [data-placed="1"]').count(), 1, '拖曳貼到板子上');
+    const sb2 = await q.locator('.bd-tray [data-st="2"]').boundingBox();   // 2026-12-09 家長：貼紙要避開文字和圖畫
+    await q.mouse.move(sb2.x + sb2.width / 2, sb2.y + sb2.height / 2); await q.mouse.down(); await q.mouse.move(cb.x + cb.width * .6, cb.y + cb.height * .3, { steps: 8 }); await q.mouse.up();
+    assert.match(await q.textContent('.bd-tip'), /不能蓋到字和圖/, '拖到字上：移到旁邊');
+    assert.notEqual(await q.getAttribute('.bd-card [data-placed="2"]', 'style'), null);
+    assert.ok(!/left: 60/.test(await q.getAttribute('.bd-card [data-placed="2"]', 'style')), '沒有停在字上');
+    // 第 4 格右邊選角色（試玩：全部角色都能選，土島在前）
+    assert.deepEqual((await q.$$eval('.bd-chars [data-ch]', (b) => b.map((x) => x.getAttribute('data-ch')))).slice(0, 5), ['lemo', 'lemo2', 'nini', 'axiang', 'xiaoli'], '土島角色在前');
+    assert.ok(await q.$('.bd-char.empty'), '還沒選角色：顯示空格');
+    await q.click('.bd-chars [data-ch=beluga]');
+    assert.match(await q.getAttribute('.bd-char img', 'src'), /beluga\.webp/, '選了小白鯨');
     await q.click('.bd-wrap [data-done]');
     await q.waitForSelector('#market [data-a=ok]');
     assert.match(await q.textContent('#market .mk-boardwrap'), /萊莫的小板板[\s\S]*東西都有自己的家/);
-    assert.match(await q.getAttribute('#market .mk-board img', 'src'), /lemo_board\.webp/, '小板板正式圖');
+    assert.match(await q.getAttribute('#market .mk-board img', 'src'), /lemo_board_long\.webp/, '小板板正式圖（2026-12-09 加長版）');
     await q.click('#market [data-a=ok]');
     await q.waitForSelector('#market-menu:not([hidden])');
     await q.click('#market-menu [data-part=exit]');
@@ -1476,7 +1486,7 @@ async function main() {
     const tip = () => q.textContent('#market [data-a=tip]');
     const talkUntil = async (sel) => { for (let i = 0; i < 200 && !(await q.$(sel)); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } assert.ok(await q.$(sel), '等到 ' + sel); };
     const talkDone = async () => { for (let i = 0; i < 200 && await q.$('#water-talk'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } assert.ok(!(await q.$('#water-talk')), '對話講完'); };
-    const board3 = async (st) => { for (const i of [0, 1, 2]) { await q.click(`#market [data-drag=w${i}]`); await q.click(`#market [data-bslot="${i}"]`); } await talkUntil('.bd-wrap'); for (const k of st || []) await q.click(`.bd-tray [data-st="${k}"]`); await q.click('.bd-wrap [data-done]'); await q.waitForSelector('#market [data-a=ok]'); };   // 小板板拼字卡：3 張都貼對 → 裝飾（st＝要點的貼紙）
+    const board3 = async (st, ch) => { for (const i of [0, 1, 2]) { await q.click(`#market [data-drag=w${i}]`); await q.click(`#market [data-bslot="${i}"]`); } await talkUntil('.bd-wrap'); for (const k of st || []) await q.click(`.bd-tray [data-st="${k}"]`); if (ch) await ch(); await q.click('.bd-wrap [data-done]'); await q.waitForSelector('#market [data-a=ok]'); };   // 小板板拼字卡：3 張都貼對 → 裝飾（st＝要點的貼紙）
     const ZONE = { carrot: 'veg', potato: 'veg', tomato: 'veg', egg: 'cold', milk: 'cold', apple: 'fruit' };
     const buy = async (id, n) => { await q.click(`#market [data-zone=${ZONE[id]}]`, { force: true }); await q.waitForSelector('#market .mk-cu'); for (let i = 0; i < n; i++) await q.click(`#market [data-zi=${id}]`); await q.click('#market [data-zi=close]'); };
     const writeList = async () => { for (const [id, n] of [['carrot', 2], ['potato', 3], ['tomato', 2], ['egg', 4], ['milk', 1]]) { await q.click(`#market [data-mk=pick][data-id=${id}]`); for (let i = 1; i < n; i++) await q.click(`#market [data-mk=plus][data-id=${id}]`); } };
@@ -1547,7 +1557,7 @@ async function main() {
     await q.click('#market [data-back=apple]');
     // 2026-12-09 小板板（二）新圖 lemo_board2：也改成拼字卡
     await talkUntil('#market .mk-tray.words');
-    assert.match(await q.getAttribute('#market .mk-board img', 'src'), /lemo_board2\.webp/, '小板板（二）新圖');
+    assert.match(await q.getAttribute('#market .mk-board img', 'src'), /lemo_board2_long\.webp/, '小板板（二）新圖（加長版）');
     await q.click('#market [data-drag=w2]'); await q.click('#market [data-bslot="0"]');
     assert.match(await tip(), /萊莫：這格畫的是想到要先寫一張清單/, '放錯：萊莫提示第二塊的格子');
     await board3();
@@ -1590,10 +1600,15 @@ async function main() {
     const s2 = await st();
     for (const id of ['carrot', 'potato', 'tomato', 'egg', 'milk']) await q.click(`#market [data-ck=${id}]`);
     await talkUntil('#market .mk-tray.words');
-    await board3([2, 6]);
+    await board3([2, 6], async () => {
+      const ids = await q.$$eval('.bd-chars [data-ch]', (b) => b.map((x) => x.getAttribute('data-ch')).filter(Boolean));
+      assert.deepEqual(ids, ['lemo', 'lemo2', 'nini', 'axiang'], '主線：只有遇過的角色（還沒到第 65 格完成，沒有小莉）');
+      await q.click('.bd-chars [data-ch=lemo2]');
+    });
     await q.click('#market [data-a=ok]');
     await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.market65, kid, { timeout: 10000 });
     assert.deepEqual(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).boardArt[2].s.map((a) => a[0]), kid), [2, 6], '主線存下孩子貼的貼紙');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).boardArt[2].c, kid), 'lemo2', '主線存下選的角色');
     const s3 = await st();
     assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.list, s3.b2], [65, 3, null, 1], '⭐3、清掉進度、小板板（二）');
     await q.waitForSelector('[data-kind=lemoBoard2]');
