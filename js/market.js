@@ -390,7 +390,7 @@
       '.bd-note b{position:absolute;left:2%;top:0;font-size:4.6cqw;color:#a0784d;pointer-events:none}',
       '.bd-note canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;border-radius:8px;box-shadow:inset 0 0 0 1px #d9b98a55}',
       '.bd-char{position:absolute;left:' + CBOX[0] + '%;top:' + CBOX[1] + '%;width:' + CBOX[2] + '%;height:' + CBOX[3] + '%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}',
-      '.bd-char img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 2px 2px #0005)}',
+      '.bd-char img{width:100%;height:100%;object-fit:contain;object-position:50% 50%;filter:drop-shadow(0 2px 2px #0005)}',
       '.bd-char.empty{border:2px dashed #d9a06699;border-radius:12px;align-items:center;color:#b08a5f;font-size:3.6cqw;text-align:center}',
       '.bd-chars{display:flex;gap:5px;overflow-x:auto;max-width:min(96vw,420px);padding:2px}',
       '.bd-chars button{flex:none;width:44px;height:44px;border:none;border-radius:50%;background:#fff8ec;padding:2px;font-size:18px}.bd-chars button.on{box-shadow:0 0 0 3px #ffd23f}.bd-chars img{width:100%;height:100%;object-fit:contain;pointer-events:none}',
@@ -576,7 +576,7 @@
         g.fillStyle = '#a0784d'; g.font = '700 ' + (W * 0.046) + 'px ' + fam; g.textBaseline = 'top'; g.fillText('我的提醒', nx + nw * 0.02, ny);
         if (ims[2]) {
           var bx = W * CBOX[0] / 100, by = H * CBOX[1] / 100, bw = W * CBOX[2] / 100, bh = H * CBOX[3] / 100, cr = tc.r, r = Math.min(bw / cr[2], bh / cr[3]);
-          g.drawImage(ims[2], cr[0], cr[1], cr[2], cr[3], bx + (bw - cr[2] * r) / 2, by + bh - cr[3] * r, cr[2] * r, cr[3] * r);
+          g.drawImage(ims[2], cr[0], cr[1], cr[2], cr[3], bx + (bw - cr[2] * r) / 2, by + (bh - cr[3] * r) / 2, cr[2] * r, cr[3] * r);   // 置中（高度不夠的角色上下置中）
         }
         var sw = W * ST_W / 100;
         ((art && art.s) || []).forEach(function (a) {
