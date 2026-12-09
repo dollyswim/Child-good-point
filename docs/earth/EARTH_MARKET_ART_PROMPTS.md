@@ -231,6 +231,9 @@ A refrigerated display fridge seen from the front, no doors, cool light-blue inn
 | `guest_armadillo_forgot` | `looking at the list then at her basket, puzzled face, one finger on her cheek, a small question mark above her head` |
 | `guest_armadillo_thanks` | `smiling happily with eyes curved, hugging the shopping list, saying thank you` |
 
+- ✅ 2026-12-09 土撥鼠爸爸、犰狳阿姨各 3 張到圖（壓縮檔，同批的收銀台素材和已存的相同），640×640 透明，存 `images/earth/market/`，不放 SHELL。
+  - 去白底：與外框相連的白底＋土撥鼠提籃把手圍起來的白洞（家長 12-09 指出手和籃子之間還有白色，已去掉）；犰狳阿姨手上的清單紙不是純白，完整保留。
+
 ### 狐獴小弟補 2 張（帶零用錢）：附 `guest_meerkat_ask`，加 `same character as the attached image`
 | 檔名 | 加在後面 |
 |---|---|
