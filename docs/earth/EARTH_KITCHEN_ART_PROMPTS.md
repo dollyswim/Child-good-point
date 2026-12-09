@@ -174,3 +174,21 @@ Output: square 1:1, same resolution as the input.
 - 背景放大看是不是全白、沒有灰影。
 - 同一組幾張疊起來位置一樣（不一樣也沒關係，程式會依外框對齊，但大小差太多要重改）。
 - 菜刀刀頭是圓的；菜瓜布一看就是菜瓜布。
+
+### 2026-12-09 器具第二版（Gemini 改圖）：8 張 ✅ 通過；碗 3 張要再改
+- Gemini 沒有只去影子，而是**整組重畫**：鍋子變成圓肚米白陶鍋＋橘色圓環把手、砧板多了吊孔把手、菜刀變圓頭（像奶油刀）、菜瓜布變細孔海綿＋綠色菜瓜布層、碗多了兩個小耳朵。以第二版為準，第一版不用。
+- 影子全沒了、背景純白；同一組位置大小完全一樣（碗 3、鍋 3、砧板 2）。
+- ✅ 已存 `images/earth/kitchen/`（640×640 透明 webp，不放 SHELL）：`cutting_board`、`cutting_board_dirty`、`knife`、`ladle`、`soup_pot`、`soup_pot_cooking`、`soup_pot_dirty`、`sponge`。
+  - 去背：和外框相連的白底＋家長同意的**被圍住的純白洞**（鍋把手洞、砧板和湯杓吊孔，各至少 200 像素、純白）；邊緣內縮 2 像素去白邊。器具本身的米白釉色沒動。
+  - 畫布保留原本的方形和位置，換狀態（乾淨↔髒、空↔煮湯）時直接疊圖不會跳。
+- ⚠️ 碗 3 張（`bowl_empty`、`bowl_broth`、`bowl_soup`）多了兩個小耳朵，像小鍋子 → 請 Gemini 拿掉耳朵（提示詞見下）。
+
+### 給 Gemini：碗去掉耳朵（第二版碗 3 張）
+同一個對話依序改 `bowl_empty` → `bowl_broth` → `bowl_soup`；第二、三張多附上改好的 `bowl_empty`。
+```
+Edit the attached image. Remove the two small side handles (ears) from the bowl, so it becomes a simple round soup bowl with a smooth rim all the way around. Fill in the bowl wall where the handles were, matching the same terracotta clay color and texture.
+Keep everything else exactly the same: bowl shape, size, angle, colors, position in the frame, and the contents inside the bowl.
+No shadows at all, pure flat white background (#FFFFFF) edge to edge.
+Output: square 1:1, same resolution as the input.
+```
+第二、三張再加：`Match the bowl shape, size and position of the attached edited empty bowl exactly; only the contents inside differ.`
