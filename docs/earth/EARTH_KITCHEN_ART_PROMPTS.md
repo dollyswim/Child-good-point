@@ -192,3 +192,9 @@ No shadows at all, pure flat white background (#FFFFFF) edge to edge.
 Output: square 1:1, same resolution as the input.
 ```
 第二、三張再加：`Match the bowl shape, size and position of the attached edited empty bowl exactly; only the contents inside differ.`
+
+### 2026-12-09 碗 3 張（去掉耳朵）：✅ 通過（器具 11 張全部完成）
+- 第一次請 Gemini 改圖沒改到（耳朵還在），第二次改好：沒耳朵的圓碗，外橘內米白，和鍋子（米白身＋橘把手）一眼分得出來。
+- 三張位置大小差 1 像素以內，換狀態不會跳；空碗／只有湯／整碗湯（紅蘿蔔、馬鈴薯、番茄＋香草）正確。
+- 已存 `images/earth/kitchen/bowl_empty.webp`、`bowl_broth.webp`、`bowl_soup.webp`（640×640 透明，不放 SHELL）。
+- 器具 11 張完成，接下來：食材狀態 6 張（第四節）、小莉新表情（可以不做）。
