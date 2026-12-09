@@ -1461,6 +1461,7 @@ async function main() {
     const tip = () => q.textContent('#market [data-a=tip]');
     const talkUntil = async (sel) => { for (let i = 0; i < 200 && !(await q.$(sel)); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } assert.ok(await q.$(sel), '等到 ' + sel); };
     const talkDone = async () => { for (let i = 0; i < 200 && await q.$('#water-talk'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } assert.ok(!(await q.$('#water-talk')), '對話講完'); };
+    const board3 = async () => { for (const i of [0, 1, 2]) { await q.click(`#market [data-drag=w${i}]`); await q.click(`#market [data-bslot="${i}"]`); } await talkUntil('#market [data-a=ok]'); };   // 小板板拼字卡：3 張都貼對
     const ZONE = { carrot: 'veg', potato: 'veg', tomato: 'veg', egg: 'cold', milk: 'cold', apple: 'fruit' };
     const buy = async (id, n) => { await q.click(`#market [data-zone=${ZONE[id]}]`, { force: true }); await q.waitForSelector('#market .mk-cu'); for (let i = 0; i < n; i++) await q.click(`#market [data-zi=${id}]`); await q.click('#market [data-zi=close]'); };
     const writeList = async () => { for (const [id, n] of [['carrot', 2], ['potato', 3], ['tomato', 2], ['egg', 4], ['milk', 1]]) { await q.click(`#market [data-mk=pick][data-id=${id}]`); for (let i = 1; i < n; i++) await q.click(`#market [data-mk=plus][data-id=${id}]`); } };
@@ -1522,8 +1523,13 @@ async function main() {
     assert.match(await tip(), /蘋果.*清單上沒有/, '結帳前檢查：多拿的要放回');
     assert.ok(await q.$('#market [data-back=apple].x'), '多拿的標出來');
     await q.click('#market [data-back=apple]');
-    await talkUntil('#market .mk-boardwrap');
-    assert.match(await q.getAttribute('#market .mk-board', 'aria-label'), /萊莫的小板板（二）：製作提醒清單。記錄已經完成的進度。最後再檢查一次。/);
+    // 2026-12-09 小板板（二）新圖 lemo_board2：也改成拼字卡
+    await talkUntil('#market .mk-tray.words');
+    assert.match(await q.getAttribute('#market .mk-board img', 'src'), /lemo_board2\.webp/, '小板板（二）新圖');
+    await q.click('#market [data-drag=w2]'); await q.click('#market [data-bslot="0"]');
+    assert.match(await tip(), /萊莫：這格畫的是想到要先寫一張清單/, '放錯：萊莫提示第二塊的格子');
+    await board3();
+    assert.match(await q.textContent('#market .mk-boardwrap'), /萊莫的小板板（二）[\s\S]*記錄已經完成的進度/);
     await q.click('#market [data-a=ok]');
     await q.waitForSelector('#market-menu:not([hidden])');
     await q.click('#market-menu [data-part=exit]');
@@ -1561,7 +1567,8 @@ async function main() {
     await talkDone();
     const s2 = await st();
     for (const id of ['carrot', 'potato', 'tomato', 'egg', 'milk']) await q.click(`#market [data-ck=${id}]`);
-    await talkUntil('#market .mk-boardwrap');
+    await talkUntil('#market .mk-tray.words');
+    await board3();
     await q.click('#market [data-a=ok]');
     await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.market65, kid, { timeout: 10000 });
     const s3 = await st();
@@ -1570,7 +1577,7 @@ async function main() {
     await q.click('[data-kind=lemoBoard2]');
     await q.waitForFunction(() => /最後再檢查一次/.test(document.body.innerText));
     await c.close();
-    console.log('✔ 土島第 3 批：第 65 格萊莫的購物清單（試玩＋主線）：選錯回到選項、自己做清單（比對只提示）、數量對才能勾、數量改了勾勾取消、分心事件照實際進度、結帳前檢查多拿的要放回、小板板（二）；主線中途離開存進度、接著做、⭐3、背包看得到');
+    console.log('✔ 土島第 3 批：第 65 格萊莫的購物清單（試玩＋主線）：選錯回到選項、自己做清單（比對只提示）、數量對才能勾、數量改了勾勾取消、分心事件照實際進度、結帳前檢查多拿的要放回、小板板（二）拼字卡（新圖、放錯提示）；主線中途離開存進度、接著做、⭐3、背包看得到');
   }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.08-399';
+  var APP_VERSION = '2026.12.09-400';
   var store;
   try {
     store = new CGP.Store();
@@ -3862,7 +3862,7 @@
     droneRide: { name: '無人機載我', img: 'images/fire/items/drone_body.webp', note: '只能在火島用' },
     stoneShard: { name: '古老石門碎片', img: 'images/fire/items/stone_shard.webp', note: '紀念品' },   // 2026-12-04 火島第 6 批
     flightPass: { name: '飛行學員證', icon: '🪪', note: '紀念品' },   // 2026-12-07 土島第 1 批（還沒有圖，先用圖示）
-    lemoBoard2: { name: '萊莫的小板板（二）', icon: '📋', img: 'images/earth/market/lemo_board.webp', note: '紀念品' },   // 2026-12-08 土島第 3 批（同一張圖，寫第 4～6 頁）
+    lemoBoard2: { name: '萊莫的小板板（二）', icon: '📋', img: 'images/earth/market/lemo_board2.webp', note: '紀念品' },   // 2026-12-08 土島第 3 批；2026-12-09 換成配合第 4～6 頁的新圖 lemo_board2
     lemoDiary: { name: '萊莫的小板板', icon: '📋', img: 'images/earth/market/lemo_board.webp', note: '紀念品' }   // 2026-12-08 土島第 2 批；家長 12-08 日記改成「萊莫的小板板」（存檔欄位名不變；正式圖 lemo_board 到了再加 img，圖不在 SHELL）
   };
 

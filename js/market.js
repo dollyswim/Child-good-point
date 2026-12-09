@@ -115,15 +115,15 @@
     /**
      * 2026-12-08 家長：小板板改成「萊莫和玩家一起完成」——萊莫一格一格把圖畫出來，玩家把字卡拼到對應的格子（用原圖 lemo_board 改）。
      * DOODLE＝每格手繪圖在原圖上的範圍（左、上、寬、高，%）；SLOT＝字卡要放的空白處（上、下 %，左右同 .mk-board span）。
-     * 小板板（二）要等配合第 4～6 頁的新圖 lemo_board2（家長 12-08 選；提示詞在 EARTH_MARKET_ART_PROMPTS.md 第七節），到之前第 65 格維持直接給（BOARD2_PUZZLE＝false）；
-     * 新圖來了：BOARD2_PUZZLE 改 true、量 DOODLE 位置是否一樣、boardHtml 和 app.js 背包圖換成 lemo_board2、加進 assets()。
+     * 小板板（二）用配合第 4～6 頁的新圖 lemo_board2（2026-12-09 到圖；木框、虛線、三格位置和第一塊疊起來一樣，DOODLE／SLOT 共用）。
      */
     var DOODLE = [[7.5, 22, 28.5, 23], [7.5, 46, 28.5, 21], [7.5, 68, 28.5, 21]], SLOT = [[25, 42], [49, 65], [71, 88]];
     var BOARD_HINT = ['這格畫的是蝴蝶讓人分心，再想起原本要做的事喔！', '這格畫的是東西放回自己的家喔！', '這格畫的是貼了圖案的標籤喔！'];
-    var BOARD2_PUZZLE = false;
+    var BOARD2_HINT = ['這格畫的是想到要先寫一張清單喔！', '這格畫的是做好的打勾、還沒做的空著喔！', '這格畫的是用放大鏡，對著清單再看一次喔！'];
+    var BOARD2_PUZZLE = true;   // 2026-12-09 lemo_board2 到圖，第 65 格也改成拼字卡
     function boardHtml(n) {
       var lines = n === 2 ? BOARD2 : BOARD, name = n === 2 ? '萊莫的小板板（二）' : '萊莫的小板板';
-      return '<div class="mk-board" role="img" aria-label="' + name + '：' + lines.join('').replace(/<br>/g, '') + '"><img src="' + h(M + 'lemo_board.webp') + '" alt="" draggable="false">' +
+      return '<div class="mk-board" role="img" aria-label="' + name + '：' + lines.join('').replace(/<br>/g, '') + '"><img src="' + h(M + (n === 2 ? 'lemo_board2' : 'lemo_board') + '.webp') + '" alt="" draggable="false">' +
         lines.map(function (t, i) { return '<span style="top:' + BOARD_Y[i] + '%">' + t + '</span>'; }).join('') + '</div>';
     }
     /** 第 65 格購物清單：小莉、量詞、清單規則（規則在 game.js 的 SHOP_LIST，和單元測試同一套） */
@@ -774,7 +774,7 @@
                 drop: function (id, t) {
                   if (!t) return;
                   var i = +id.slice(1), at = +t.getAttribute('data-bslot');
-                  if (i !== at) { tip('萊莫：' + BOARD_HINT[at], true); shake(t); return; }
+                  if (i !== at) { tip('萊莫：' + (n === 2 ? BOARD2_HINT : BOARD_HINT)[at], true); shake(t); return; }
                   t.classList.add('done'); t.innerHTML = '<b>' + (n === 2 ? BOARD2 : BOARD)[i] + '</b>';
                   var b = bottom.querySelector('[data-drag="' + id + '"]'); if (b) b.classList.add('used');
                   left--;
@@ -1121,7 +1121,7 @@
 
     /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
-      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board', 'lemo_board2', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
         .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp']);
     }
