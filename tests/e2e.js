@@ -1614,17 +1614,26 @@ async function main() {
     };
     const doCut = async (swipe) => {
       await intro(); await zone('prep');
+      // 砧板上的順序（照真實做法）：紅蘿蔔 切葉子→削皮 4 條→切 2 刀；馬鈴薯 削皮 4 條→切 3 刀；番茄 切蒂頭→切 2 刀
+      const PLAN = { carrot: [['cut', 1, /先把紅蘿蔔的葉子切掉/], ['peel', 4, /削皮/], ['cut', 2, /切 2 刀/]], potato: [['peel', 4, /削皮/], ['cut', 3, /切 3 刀/]], tomato: [['cut', 1, /先把番茄的蒂頭切掉/], ['cut', 2, /切 2 刀/]] };
+      let swiped = { cut: !swipe, peel: !swipe };
       for (const [k, id] of FOODS.entries()) {
         await give(id, '[data-t=board]');
-        for (const i of [0, 1, 2]) {
-          const line = `#kitchen [data-cut="${i}"]`;
-          await q.waitForSelector(line);
-          if (swipe && i === 0) {   // 沿虛線往下滑一刀
-            const b = await q.locator(line).boundingBox();
-            await q.mouse.move(b.x + b.width / 2, b.y + 4); await q.mouse.down();
-            await q.mouse.move(b.x + b.width / 2, b.y + b.height * 0.5, { steps: 4 }); await q.mouse.move(b.x + b.width / 2, b.y + b.height - 4, { steps: 4 }); await q.mouse.up();
-          } else await q.click(line, { force: true });
-          await q.waitForFunction((s) => !document.querySelector(s), line);
+        for (const [act, [kind, n, re]] of PLAN[id].entries()) {
+          await tipIs(re);
+          const attr = kind === 'peel' ? 'data-peel' : 'data-cut';
+          assert.equal(await q.locator(`#kitchen [${attr}]`).count(), n, id + '：' + kind + ' 有 ' + n + ' 條虛線');
+          for (let i = 0; i < n; i++) {
+            const line = `#kitchen [${attr}="${i}"][data-act="${act}"]`;
+            if (!swiped[kind]) {   // 切：沿虛線往下滑；削皮：沿虛線往旁邊滑
+              swiped[kind] = true;
+              const b = await q.locator(line).boundingBox();
+              if (kind === 'cut') { await q.mouse.move(b.x + b.width / 2, b.y + 4); await q.mouse.down(); await q.mouse.move(b.x + b.width / 2, b.y + b.height * 0.5, { steps: 4 }); await q.mouse.move(b.x + b.width / 2, b.y + b.height - 4, { steps: 4 }); }
+              else { await q.mouse.move(b.x + 4, b.y + b.height / 2); await q.mouse.down(); await q.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2, { steps: 4 }); await q.mouse.move(b.x + b.width - 4, b.y + b.height / 2, { steps: 4 }); }
+              await q.mouse.up();
+            } else await q.click(line, { force: true });
+            await q.waitForFunction((s) => !document.querySelector(s), line);
+          }
         }
         if (k < 2) await tipIs(new RegExp('切好了！（' + (k + 1) + '／3）'));
       }
@@ -1653,7 +1662,8 @@ async function main() {
       await intro();
       await give('ladle', '[data-t=bowl]'); assert.match(await tip(), /湯杓是空的/, '空湯杓：先舀湯');
       for (let i = 0; i < 3; i++) { await give('ladle', '[data-t=pot]'); await give('ladle', '[data-t=bowl]'); }
-      assert.equal(await q.locator('#kitchen .kc-bowl img[src*=_cooked]').count(), 3, '湯碗：湯底＋3 種煮熟的食材');
+      assert.equal(await q.locator('#kitchen .kc-bowl .kc-bit').count(), 12, '湯碗：湯底＋一塊一塊的料（每杓 4 塊）');
+      for (const f of FOODS) assert.ok(await q.locator(`#kitchen .kc-bowl .kc-bit[data-bit=${f}]`).count() >= 3, '湯裡有' + f);
       await check(5);
     };
     const doClean = async () => {
@@ -1677,7 +1687,8 @@ async function main() {
     await q.click('#kitchen [data-ck="3"]'); assert.match(await tip(), /先做第 1 步「確認食材」/, '不能跳到後面');
     await doPick(); await doWash(); await doCut(true); await doPot(); await doBoil(); await doServe(); await doClean();
     await q.waitForSelector('#water-talk');
-    assert.equal(await q.locator('#kitchen .kc-stage img[src*=bowl_soup]').count(), 4, '結尾：圓桌上 4 碗蔬菜湯');
+    assert.equal(await q.locator('#kitchen .kc-stage .kc-bowl').count(), 4, '結尾：圓桌上 4 碗蔬菜湯');
+    assert.equal(await q.locator('#kitchen .kc-stage .kc-bowl .kc-bit').count(), 48, '每碗都有一塊一塊的料');
     await talkUntil('#kitchen-menu:not([hidden])');
     // 從中間開始（像中途離開再回來）：前面的步驟已經打勾
     await q.click('#kitchen-menu [data-from="4"]');

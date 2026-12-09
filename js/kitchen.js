@@ -35,11 +35,36 @@
     /** 三張正面特寫（1080×1350，和場景同比例）上的位置：[中心 x, 中心 y, 寬]（%）；量過 zoom_*.webp 的水槽、檯面、掛勾、爐口 */
     var P = {
       sinkT: [50, 64, 46, 15], sinkIn: [50, 61, 22], sinkTool: [50, 60, 32], sponge: [13, 61, 15],
-      board: [48, 57, 48], onBoard: [47, 55, 21], cuts: [40, 47, 54], cutY: [47, 63], knife: [82, 59, 24],
+      board: [48, 57, 48], onBoard: [47, 55], peelPile: [31, 64, 13], knife: [82, 59, 24],
       pot: [50, 50, 44], potIn: [[45, 42.5], [50, 41.5], [55, 42.5]], knob: [40, 67.5, 13, 6], bowl: [85, 57, 26],
       slot: { knife: [27, 25, 16], ladle: [43, 25, 18], board: [67, 25, 24] },
       table: [[16.5, 60.5], [26.5, 60], [18, 65.5], [28, 65]]
     };
+    /**
+     * 砧板上的處理順序（家長 12-09：照真實做法）。食材轉成橫躺（rot＝順時針轉幾度），座標是轉好後方框裡的比例（0～1）
+     * trim：切掉不能吃的部分（紅蘿蔔葉子、番茄蒂頭，都在右邊）；peel：削皮刀沿虛線往旁邊滑（每條一下）；cut：沿虛線往下切
+     * y：食材上下範圍（虛線長度）；w：方框寬（場景寬 %）
+     */
+    var BOARD = {
+      carrot: { rot: 57, w: 30, y: [.25, .69], peeled: 'carrot_peeled', peel: 'carrot_peel', acts: [
+        { k: 'trim', x: [.625], say: '先把紅蘿蔔的葉子切掉' }, { k: 'peel', n: 4, x: [-.02, .6] }, { k: 'cut', x: [.18, .4] }] },
+      potato: { rot: 57, w: 24, y: [.14, .9], peeled: 'potato_peeled', peel: 'potato_peel', acts: [
+        { k: 'peel', n: 4, x: [.06, .94] }, { k: 'cut', x: [.3, .5, .7] }] },
+      tomato: { rot: 90, w: 24, y: [.04, .96], acts: [
+        { k: 'trim', x: [.56], say: '先把番茄的蒂頭切掉' }, { k: 'cut', x: [.2, .38] }] }
+    };
+    /** 煮熟的食材拆成一塊一塊（*_bits.webp 橫條：[x, 寬, 高]，由 *_cooked.webp 自動切出來，不是新美術） */
+    var BITS = {
+      carrot: { w: 649, h: 114, r: [[0, 103, 106], [107, 100, 105], [211, 104, 109], [319, 105, 109], [428, 108, 113], [540, 109, 114]], s: 68 },
+      potato: { w: 846, h: 124, r: [[0, 112, 99], [116, 119, 110], [239, 121, 124], [364, 103, 114], [471, 118, 118], [593, 121, 122], [718, 128, 111]], s: 58 },
+      tomato: { w: 675, h: 152, r: [[0, 160, 130], [164, 168, 144], [336, 172, 138], [512, 163, 152]], s: 54 }
+    };
+    /** 每盛一杓多 4 塊（紅蘿蔔、馬鈴薯、番茄混在一起）：[食材, 第幾塊, x, y（碗的 %）, 轉幾度] */
+    var SOUP = [
+      [['carrot', 0, 36, 40, 12], ['potato', 1, 56, 38, -20], ['tomato', 0, 47, 49, 25], ['carrot', 3, 65, 47, -35]],
+      [['potato', 4, 29, 47, 15], ['tomato', 2, 59, 52, -15], ['carrot', 1, 45, 36, 40], ['potato', 2, 71, 41, 30]],
+      [['tomato', 3, 38, 54, -30], ['carrot', 5, 52, 44, 8], ['potato', 5, 67, 54, -10], ['tomato', 1, 33, 39, 50]]
+    ];
     var XL = function (k) { return { who: '小莉', big: true, img: NPC + 'xiaoli_' + k + '.webp' }; };
     var XLs = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + k + '.webp' }; };   // 小頭像：要看廚房時用（大圖會擋住）
     var LEMO = function (k) { return { who: '萊莫', img: NPC + 'lemo_' + k + '.webp' }; };
@@ -75,6 +100,20 @@
       '#kitchen .kc-cut::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:calc(var(--u) * .9) dashed #fff;transform:translateX(-50%);filter:drop-shadow(0 0 2px #0008);animation:kcBlink .6s ease-in-out infinite alternate}',
       '#kitchen .kc-knife{position:absolute;z-index:6;transform:translate(-50%,-50%) rotate(0deg);width:24%;pointer-events:none;transition:left .2s,top .2s}',
       '#kitchen .kc-knife.chop{animation:kcChop .3s ease-in-out}',
+      '#kitchen .kc-knife.swipe{animation:kcSwipe .45s ease-in-out}',
+      // 砧板上的食材：方框不轉，裡面的圖轉成橫躺；切開的每一段用 clip-path 裁出來再往旁邊挪一點
+      '#kitchen .kc-veg{position:absolute;z-index:3;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}',
+      '#kitchen .kc-veg>div,#kitchen .kc-veg .kc-band{position:absolute;inset:0}',
+      '#kitchen .kc-veg .kc-rot{position:absolute;inset:0}#kitchen .kc-veg .kc-rot img{display:block;width:100%}',
+      '#kitchen .kc-veg>.kc-seg{transition:transform .25s;filter:drop-shadow(0 3px 3px #0005)}',
+      '#kitchen .kc-veg>.kc-seg.fall{animation:kcFall .9s ease-in forwards}',
+      '#kitchen .kc-peel{position:absolute;z-index:5;transform:translateY(-50%);border:none;background:none;padding:0}',
+      '#kitchen .kc-peel::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:calc(var(--u) * .9) dashed #fff3a6;transform:translateY(-50%);filter:drop-shadow(0 0 2px #0008);animation:kcBlink .6s ease-in-out infinite alternate}',
+      '#kitchen .kc-pile{position:absolute;z-index:2;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .3s}#kitchen .kc-pile img{display:block;width:100%}',
+      // 湯碗：湯面裁成橢圓，一塊一塊的料半浮在湯裡
+      '#kitchen .kc-soup{position:absolute;inset:0;clip-path:ellipse(31% 17% at 50% 45%)}',
+      '#kitchen .kc-bit{position:absolute;transform:translate(-50%,-50%);background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0004)}',
+      '#kitchen .kc-bit.new{animation:kcDrop .35s ease-out}',
       '#kitchen .kc-fire{position:absolute;z-index:1;left:50%;top:58.5%;width:30%;height:5%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ffd23f 0,#ff7a1a 45%,#ff3d0000 72%);filter:blur(2px);animation:kcFire .3s ease-in-out infinite alternate;pointer-events:none}',
       '#kitchen .kc-steam{position:absolute;z-index:6;width:calc(var(--u) * 7);height:calc(var(--u) * 7);border-radius:50%;background:#ffffffaa;filter:blur(calc(var(--u) * 1.4));pointer-events:none;animation:kcSteam 2.2s ease-out infinite}',
       '#kitchen .kc-boil{position:absolute;z-index:3;width:calc(var(--u) * 2.4);height:calc(var(--u) * 2.4);border-radius:50%;border:2px solid #fff8;pointer-events:none;animation:kcBoil .8s ease-out infinite}',
@@ -119,6 +158,9 @@
       '@keyframes kcBub{from{transform:translate(-50%,-50%) scale(.4);opacity:.95}to{transform:translate(-50%,-260%) scale(1.2);opacity:0}}',
       '@keyframes kcFlow{from{opacity:.75}to{opacity:1}}',
       '@keyframes kcBlink{from{opacity:.55}to{opacity:1}}',
+      '@keyframes kcSwipe{0%{transform:translate(-80%,-50%) rotate(-10deg)}100%{transform:translate(-20%,-50%) rotate(-10deg)}}',
+      '@keyframes kcFall{0%{opacity:1}100%{transform:translate(18%,22%) rotate(25deg);opacity:0}}',
+      '@keyframes kcDrop{from{margin-top:-6%;opacity:0}to{margin-top:0;opacity:1}}',
       '@keyframes kcChop{0%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-25%) rotate(8deg)}100%{transform:translate(-50%,-50%)}}',
       '@keyframes kcFire{from{transform:translate(-50%,-50%) scaleY(.85);opacity:.8}to{transform:translate(-50%,-50%) scaleY(1.15);opacity:1}}',
       '@keyframes kcSteam{0%{transform:translate(-50%,0) scale(.5);opacity:0}30%{opacity:.85}100%{transform:translate(-50%,-260%) scale(1.5);opacity:0}}',
@@ -135,7 +177,7 @@
       return {
         got: d >= 1 ? all(true) : {}, washed: d >= 2 ? all(true) : {}, cut: d >= 3 ? all(true) : {}, inPot: d >= 4 ? all(true) : {},
         boardDirty: d >= 3, fire: 'off', heat: d >= 5 ? 1 : 0, cooked: d >= 5, scoops: d >= 6 ? 3 : 0, full: false, potDirty: d >= 6,
-        clean: {}, toolsOut: false, hung: {}, inSink: null, onBoard: null, lines: [], bowls: false
+        clean: {}, toolsOut: false, hung: {}, inSink: null, onBoard: null, act: 0, marks: [], fell: false, bowls: false
       };
     }
 
@@ -209,15 +251,61 @@
         stage.setAttribute('aria-label', n === 'bg' ? '廚房' : ZN[n]);
         draw();
       }
-      function bowlHtml(p, n) {
-        return '<div class="kc-bowl" data-t-bowl style="' + at(p) + '">' + im(K + (n ? 'bowl_broth' : 'bowl_empty') + '.webp') +
-          NEED.slice(0, n).map(function (id, k) { return im(K + FOOD[id].cooked + '.webp', '', 'left:' + (16 + k * 18) + '%;top:' + (8 + (k % 2) * 6) + '%;width:34%'); }).join('') + '</div>';
+      function bowlHtml(p, n, fresh) {
+        if (!n) return '<div class="kc-bowl" data-t-bowl style="' + at(p) + '">' + im(K + 'bowl_empty.webp') + '</div>';
+        var bits = [];
+        SOUP.slice(0, n).forEach(function (g, k) { g.forEach(function (b) { bits.push({ b: b, fresh: k === n - 1 && fresh }); }); });
+        bits.sort(function (a, b) { return a.b[3] - b.b[3]; });   // 後面的先畫，前面的疊在上面
+        return '<div class="kc-bowl" data-t-bowl style="' + at(p) + '">' + im(K + 'bowl_broth.webp') + '<div class="kc-soup">' +
+          bits.map(function (o) { return bitHtml(o.b, o.fresh); }).join('') + '</div></div>';
       }
+      function bitHtml(b, fresh) {
+        var m = BITS[b[0]], r = m.r[b[1] % m.r.length], wPct = m.s * r[1] / 640;
+        return '<i class="kc-bit' + (fresh ? ' new' : '') + '" data-bit="' + b[0] + '" style="left:' + b[2] + '%;top:' + b[3] + '%;width:' + wPct + '%;aspect-ratio:' + r[1] + '/' + r[2] +
+          ';background-image:url(' + K + b[0] + '_bits.webp);background-size:' + (m.w / r[1] * 100) + '% ' + (m.h / r[2] * 100) + '%;background-position:' + (m.w > r[1] ? r[0] / (m.w - r[1]) * 100 : 0) + '% 0;rotate:' + b[4] + 'deg"></i>';
+      }
+      /** 砧板上的食材：照 BOARD 的順序，畫出切掉的部分、削好皮的條紋、切開的段落和目前要做的虛線 */
+      function boardHtml(id) {
+        var B = BOARD[id], acts = B.acts, cx = P.onBoard[0], cy = P.onBoard[1], w = B.w, hk = w * 1080 / 1350;   // hk：方框高（場景高 %）
+        if (S.act >= acts.length) return '<div class="kc-o new" style="' + at([cx, cy, 21]) + '">' + im(K + FOOD[id].cut + '.webp') + '</div>' + pileHtml(B, 1);
+        var a = acts[S.act], idx = function (k) { for (var i = 0; i < acts.length; i++) if (acts[i].k === k) return i; return -1; };
+        var ti = idx('trim'), pi = idx('peel'), ci = idx('cut');
+        var trimmed = ti >= 0 && S.act > ti, trimX = ti >= 0 ? acts[ti].x[0] : 1.5;
+        var bands = []; if (pi >= 0) for (var b = 0; b < acts[pi].n; b++) bands.push(S.act > pi || (S.act === pi && S.marks[b]));
+        var cutsDone = ci >= 0 && S.act === ci ? acts[ci].x.filter(function (x, i) { return S.marks[i]; }) : [];
+        var rot = function (src) { return '<div class="kc-rot" style="transform:rotate(' + B.rot + 'deg)">' + im(src) + '</div>'; };
+        var poly = function (l, r, t, b) { return 'clip-path:polygon(' + l + '% ' + t + '%,' + r + '% ' + t + '%,' + r + '% ' + b + '%,' + l + '% ' + b + '%)'; };
+        var body = rot(raw(id)) + bands.map(function (on, k) {
+          if (!on) return '';
+          var n = bands.length, y0 = B.y[0] + (B.y[1] - B.y[0]) * k / n, y1 = B.y[0] + (B.y[1] - B.y[0]) * (k + 1) / n;
+          return '<div class="kc-band" style="' + poly(-50, 150, k ? y0 * 100 : -50, k === n - 1 ? 150 : y1 * 100) + '">' + rot(K + B.peeled + '.webp') + '</div>';
+        }).join('');
+        var edges = [-.5].concat(cutsDone.slice().sort(function (p, q) { return p - q; }), [trimmed ? trimX : 1.5]), segs = edges.length - 1, o = '';
+        for (var i = 0; i < segs; i++) o += '<div class="kc-seg" style="' + poly(edges[i] * 100, edges[i + 1] * 100, -50, 150) + ';transform:translateX(' + ((i - (segs - 1) / 2) * 4) + '%)">' + body + '</div>';
+        if (trimmed && S.fell) o += '<div class="kc-seg fall" style="' + poly(trimX * 100, 150, -50, 150) + '">' + rot(raw(id)) + '</div>';
+        S.fell = false;
+        o = '<div class="kc-veg" data-veg="' + id + '" style="left:' + cx + '%;top:' + cy + '%;width:' + w + '%">' + o + '</div>';
+        var X = function (x) { return cx + (x - .5) * w; }, Y = function (y) { return cy + (y - .5) * hk; };
+        if (a.k === 'peel') {
+          var n = a.n;
+          for (var k = 0; k < n; k++) if (!S.marks[k]) {
+            var yc = B.y[0] + (B.y[1] - B.y[0]) * (k + .5) / n;
+            o += '<button type="button" class="kc-peel" data-peel="' + k + '" data-act="' + S.act + '" style="left:' + X(a.x[0]) + '%;width:' + (a.x[1] - a.x[0]) * w + '%;top:' + Y(yc) + '%;height:' + (B.y[1] - B.y[0]) / n * hk + '%" aria-label="削皮第 ' + (k + 1) + ' 條虛線"></button>';
+          }
+        } else {
+          a.x.forEach(function (x, k) {
+            if (S.marks[k]) return;
+            o += '<button type="button" class="kc-cut" data-cut="' + k + '" data-act="' + S.act + '" style="left:' + X(x) + '%;top:' + Y(B.y[0] - .04) + '%;height:' + (B.y[1] - B.y[0] + .08) * hk + '%" aria-label="' + (a.k === 'trim' ? '切掉' : '第 ' + (k + 1) + ' 刀') + '的虛線"></button>';
+          });
+        }
+        return o + pileHtml(B, pi >= 0 ? bands.filter(Boolean).length / bands.length : 0);
+      }
+      function pileHtml(B, f) { return B.peel && f ? '<div class="kc-pile" style="' + at(P.peelPile) + ';opacity:' + Math.max(.35, f) + '">' + im(K + B.peel + '.webp') + '</div>' : ''; }
       function draw() {
         var o = '';
         if (sceneName === 'bg') {
           o += ZONES.map(function (z) { var b = z.box; return '<button type="button" class="kc-zone" data-zone="' + z.id + '" style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%" aria-label="' + z.name + '"></button>'; }).join('');
-          if (S.bowls) o += P.table.map(function (p) { return '<div class="kc-o new" style="' + at([p[0], p[1], 9]) + '">' + im(K + 'bowl_soup.webp') + '</div>'; }).join('');
+          if (S.bowls) o += P.table.map(function (p) { return bowlHtml([p[0], p[1], 9], 3).replace('class="kc-bowl"', 'class="kc-bowl kc-o new"'); }).join('');
         } else if (sceneName === 'sink') {
           o += '<button type="button" class="kc-t" data-t="sink" style="left:' + P.sinkT[0] + '%;top:' + P.sinkT[1] + '%;width:' + P.sinkT[2] + '%;height:' + P.sinkT[3] + '%" aria-label="水槽"></button>';
           o += im(K + 'sponge.webp', 'kc-sponge', 'left:' + P.sponge[0] + '%;top:' + P.sponge[1] + '%');
@@ -230,12 +318,9 @@
           if (!S.toolsOut) {
             o += '<div class="kc-o" style="' + at(P.board) + '">' + im(K + (S.boardDirty ? 'cutting_board_dirty' : 'cutting_board') + '.webp') + '</div>';
             o += '<button type="button" class="kc-t" data-t="board" style="left:' + P.board[0] + '%;top:' + P.board[1] + '%;width:' + (P.board[2] * 0.8) + '%;height:' + (P.board[2] * 0.5) + '%" aria-label="砧板"></button>';
-            if (S.onBoard) {
-              var done = S.lines.filter(Boolean).length === 3;
-              o += '<div class="kc-o' + (done ? ' new' : '') + '" style="' + at(P.onBoard) + '">' + im(done ? K + FOOD[S.onBoard].cut + '.webp' : raw(S.onBoard)) + '</div>';
-              if (!done) o += P.cuts.map(function (x, i) { return S.lines[i] ? '' : '<button type="button" class="kc-cut" data-cut="' + i + '" style="left:' + x + '%;top:' + P.cutY[0] + '%;height:' + (P.cutY[1] - P.cutY[0]) + '%" aria-label="第 ' + (i + 1) + ' 刀的虛線"></button>'; }).join('');
-            }
-            o += im(K + 'knife.webp', 'kc-knife', 'left:' + P.knife[0] + '%;top:' + P.knife[1] + '%');
+            if (S.onBoard) o += boardHtml(S.onBoard);
+            var nowAct = S.onBoard && BOARD[S.onBoard].acts[S.act];
+            o += im(K + (nowAct && nowAct.k === 'peel' ? 'peeler' : 'knife') + '.webp', 'kc-knife', 'left:' + P.knife[0] + '%;top:' + P.knife[1] + '%');
           } else {
             Object.keys(P.slot).forEach(function (id) {   // 工具的家：影子（呼應工具影子板），放回去就變成真的
               var p = P.slot[id], src = K + (id === 'board' ? 'cutting_board' : id) + '.webp';
@@ -255,7 +340,7 @@
             o += [44, 50, 56].map(function (x, k) { return '<i class="kc-steam" style="left:' + x + '%;top:34%;animation-delay:' + (k * 0.7) + 's"></i>'; }).join('');
             o += [46, 52, 49].map(function (x, k) { return '<i class="kc-boil" style="left:' + x + '%;top:' + (39 + k) + '%;animation-delay:' + (k * 0.25) + 's"></i>'; }).join('');
           }
-          if (cur >= 5) o += bowlHtml(P.bowl, S.scoops);
+          if (cur >= 5) { o += bowlHtml(P.bowl, S.scoops, S.newScoop); S.newScoop = false; }
           if (cur >= 5) o += '<button type="button" class="kc-t" data-t="bowl" style="left:' + P.bowl[0] + '%;top:' + P.bowl[1] + '%;width:' + (P.bowl[2] * 0.9) + '%;height:' + (P.bowl[2] * 0.6) + '%" aria-label="湯碗"></button>';
         }
         stage.innerHTML = o + (panel ? panelHtml() : '');
@@ -372,6 +457,8 @@
         if (scrub && !picked && inScrub(e)) { scrub.down = { x: e.clientX }; scrub.moved = false; }
         var c = e.target.closest('[data-cut]');
         if (c) cutDrag = { i: +c.getAttribute('data-cut'), y: e.clientY, h: c.getBoundingClientRect().height };
+        var pl = e.target.closest('[data-peel]');
+        if (pl) cutDrag = { peel: true, i: +pl.getAttribute('data-peel'), x: e.clientX, w: pl.getBoundingClientRect().width };
       });
       stage.addEventListener('pointermove', function (e) {
         if (scrub && scrub.down) {
@@ -379,12 +466,14 @@
           var t = stage.querySelector(scrub.sel), w = t ? t.getBoundingClientRect().width * 0.45 : 80;
           if (scrub.acc > w) { scrub.acc = 0; scrub.moved = true; scrubAdd(e.clientX, e.clientY); }
         }
-        if (cutDrag && Math.abs(e.clientY - cutDrag.y) > cutDrag.h * 0.55) { var i = cutDrag.i; cutDrag = null; chop(i); }
+        if (cutDrag && cutDrag.peel && Math.abs(e.clientX - cutDrag.x) > cutDrag.w * 0.55) { var j = cutDrag.i; cutDrag = null; boardAct('peel', j); }
+        else if (cutDrag && !cutDrag.peel && Math.abs(e.clientY - cutDrag.y) > cutDrag.h * 0.55) { var i = cutDrag.i; cutDrag = null; chop(i); }
       });
       stage.addEventListener('pointerup', function () { if (scrub) scrub.down = null; cutDrag = null; });
       stage.addEventListener('click', function (e) {
         if (scrub && !picked && inScrub(e)) { if (scrub.moved) { scrub.moved = false; return; } scrubAdd(e.clientX, e.clientY); return; }
         var c = e.target.closest('[data-cut]'); if (c) chop(+c.getAttribute('data-cut'));
+        var pl = e.target.closest('[data-peel]'); if (pl) boardAct('peel', +pl.getAttribute('data-peel'));
       });
 
       // ================= 7 步 =================
@@ -447,22 +536,40 @@
           });
       }
       // 3 切菜：放上砧板，沿虛線往下滑 3 刀（或點虛線），換成切好的圖
-      function chop(i) {
-        if (!S.onBoard || S.lines[i]) return;
-        S.lines[i] = true; S.boardDirty = true;
-        var n = S.lines.filter(Boolean).length, kn = stage.querySelector('.kc-knife');
-        if (kn) { kn.style.left = P.cuts[i] + '%'; kn.style.top = '52%'; kn.classList.remove('chop'); void kn.offsetWidth; kn.classList.add('chop'); }
+      /** 現在這個動作要說的話 */
+      function actTip(id) {
+        var a = BOARD[id].acts[S.act];
+        if (a.k === 'trim') return a.say + '！沿虛線往下滑（也可以點虛線）。';
+        if (a.k === 'peel') return '用削皮刀削皮：沿著黃色虛線往旁邊滑，' + a.n + ' 條都要削（也可以點虛線）。';
+        return '沿著虛線往下滑，切 ' + a.x.length + ' 刀！（也可以點虛線）';
+      }
+      // 砧板上的一刀（kind：cut＝切／trim＝切掉葉子蒂頭；peel＝削一條皮）；做完一個動作換下一個，全部做完換成切好的圖
+      function boardAct(kind, i) {
+        var id = S.onBoard; if (!id) return;
+        var B = BOARD[id], a = B.acts[S.act];
+        if (!a || S.marks[i] || (kind === 'peel') !== (a.k === 'peel')) return;
+        S.marks[i] = true; S.boardDirty = true;
+        var n = S.marks.filter(Boolean).length, all = a.k === 'peel' ? a.n : a.x.length, kn = stage.querySelector('.kc-knife'), w = B.w;
+        if (kn) {
+          var cls = a.k === 'peel' ? 'swipe' : 'chop';
+          kn.style.left = (a.k === 'peel' ? P.onBoard[0] : P.onBoard[0] + (a.x[i] - .5) * w) + '%';
+          kn.style.top = (P.onBoard[1] + (a.k === 'peel' ? (B.y[0] + (B.y[1] - B.y[0]) * (i + .5) / a.n - .5) * w * .8 : -2)) + '%';
+          kn.classList.remove('chop', 'swipe'); void kn.offsetWidth; kn.classList.add(cls);
+        }
         later(function () {
-          var id = S.onBoard; if (!id) return;
-          draw();
-          if (n < 3) { tip('切！（' + n + '／3）'); return; }
+          if (S.onBoard !== id) return;
+          if (n < all) { draw(); tip(a.k === 'peel' ? '削皮中……（' + n + '／' + all + '）' : '切！（' + n + '／' + all + '）'); return; }
+          if (a.k === 'trim') S.fell = true;
+          S.act++; S.marks = []; draw();
+          if (S.act < B.acts.length) { tip((a.k === 'trim' ? (id === 'carrot' ? '葉子切掉了！' : '蒂頭切掉了！') : a.k === 'peel' ? '皮削好了！' : '') + actTip(id)); return; }
           tip(FOOD[id].name + '切好了！');
-          later(function () { S.cut[id] = true; S.onBoard = null; S.lines = []; draw(); drawTray(); if (cutDone) cutDone(); }, 700);
+          later(function () { S.cut[id] = true; S.onBoard = null; S.act = 0; S.marks = []; draw(); drawTray(); if (cutDone) cutDone(); }, 700);
         }, 250);
       }
+      function chop(i) { boardAct('cut', i); }
       var cutDone = null;
       function stepCut() {
-        return talkSeq([L(XLs('talk'), '洗好了！接下來去備料檯切菜。'), L(XLs('cook'), '切的時候，另一隻手要離刀子遠一點喔！')])
+        return talkSeq([L(XLs('talk'), '洗好了！接下來去備料檯切菜。'), L(XLs('cook'), '紅蘿蔔的葉子、番茄的蒂頭不能吃，要先切掉；紅蘿蔔和馬鈴薯還要先削皮喔！'), L(XLs('cook'), '切的時候，另一隻手要離刀子遠一點喔！')])
           .then(function () { return goTo('prep', '點一下備料檯。'); })
           .then(function () {
             tip('把洗好的食材放到砧板上（拖過去，或點食材、再點砧板）。'); drawTray();
@@ -472,8 +579,8 @@
                 drop: function (id, t) {
                   if (!t) return;
                   if (S.onBoard) { tip('先把' + FOOD[S.onBoard].name + '切完喔！', true); return; }
-                  S.onBoard = id; S.lines = []; draw(); drawTray();
-                  tip('沿著虛線，用手指往下滑，切 3 刀！（也可以點虛線）');
+                  S.onBoard = id; S.act = 0; S.marks = []; draw(); drawTray();
+                  tip(actTip(id));
                 }
               });
               cutDone = function () {
@@ -551,7 +658,7 @@
                   var w = t.getAttribute('data-t');
                   if (w === 'pot') { if (S.full) { tip('湯杓已經裝滿了，倒進湯碗吧！', true); return; } S.full = true; drawTray(); tip('舀到湯了！倒進湯碗。'); return; }
                   if (!S.full) { tip('湯杓是空的，先到鍋子裡舀湯喔！', true); return; }
-                  S.full = false; S.scoops++;
+                  S.full = false; S.scoops++; S.newScoop = true;
                   if (S.scoops >= 3) S.potDirty = true;
                   draw(); drawTray();
                   if (S.scoops < 3) { tip('再盛一杓！（' + S.scoops + '／3）'); return; }
@@ -682,7 +789,7 @@
     /** 第 78 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
       return ['kitchen_bg', 'zoom_sink', 'zoom_prep', 'zoom_stove', 'cutting_board', 'cutting_board_dirty', 'knife', 'ladle', 'sponge', 'soup_pot', 'soup_pot_cooking', 'soup_pot_dirty',
-        'bowl_empty', 'bowl_broth', 'bowl_soup', 'carrot_diced', 'potato_chunks', 'tomato_chunks', 'carrot_cooked', 'potato_cooked', 'tomato_cooked'].map(function (n) { return K + n + '.webp'; })
+        'bowl_empty', 'bowl_broth', 'carrot_diced', 'potato_chunks', 'tomato_chunks', 'peeler', 'carrot_peeled', 'potato_peeled', 'carrot_peel', 'potato_peel', 'carrot_bits', 'potato_bits', 'tomato_bits'].map(function (n) { return K + n + '.webp'; })
         .concat(['carrot', 'potato', 'tomato', 'egg', 'milk'].map(raw))
         .concat(['talk', 'smile', 'cook', 'hope'].map(function (k) { return NPC + 'xiaoli_' + k + '.webp'; }));
     }

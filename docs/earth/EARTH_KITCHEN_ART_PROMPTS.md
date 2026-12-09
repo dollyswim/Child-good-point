@@ -225,3 +225,19 @@ Same clay style and color as the attached tomato chunks, but cooked: about six s
 - `xiaoli_hope`：和 `xiaoli_smile`、`xiaoli_talk`、`xiaoli_cook` 同一隻（大耳朵＋耳內小毛、白廚師帽、綠圍裙紅蘿蔔貼布、尾巴）；雙手在胸前交握、眉毛微揚、眼睛睜開看玩家、期待的笑。和 `xiaoli_smile`（瞇眼笑）分得出來。
   - 已存 `images/earth/npc/xiaoli_hope.webp`（去背、裁到外框、高 640，比照其他 NPC 圖；不放 SHELL）。
 - 料理教室圖：背景 4＋器具 11＋食材 6＋小莉 1＝22 張全部到齊，可以開始做第 78 格（`kitchen.js`）。
+
+## 六、削皮（家長 12-09 追加，5 張，1:1）
+共用風格同上（最後加 `no shadow`）。
+
+| 檔名 | 參考圖 | 主體（英文） |
+|---|---|---|
+| `peeler` | `knife.webp`（`same style and same orange wooden handle as the attached knife`） | `one cute Y-shaped vegetable peeler with a chunky orange wooden handle and a short rounded silver blade bar, lying flat, friendly and safe looking` |
+| `potato_peeled` | 超市 `item_potato.webp` | `the SAME potato as the attached image, same shape, same size, same angle, same position in the frame, but fully peeled: smooth pale creamy yellow flesh, no brown skin left` |
+| `carrot_peeled` | 超市 `item_carrot.webp` | `the SAME carrot as the attached image, same shape, same size, same angle, same position in the frame, but the green leaves are cut off leaving a flat top, and it is peeled: smooth, slightly brighter orange surface, no green` |
+| `potato_peel` | — | `a small loose pile of curly thin brown potato peel strips, cute not gross` |
+| `carrot_peel` | — | `a small loose pile of curly thin orange carrot peel strips, cute not gross` |
+
+### 2026-12-09 削皮 5 張：✅ 通過（已存 `images/earth/kitchen/`，640×640 透明，不放 SHELL）
+- `carrot_peeled`、`potato_peeled` 和超市原圖疊起來比對，輪廓完全對齊（削皮一條一條疊上去才對得齊）。
+- 去白底：與外框相連的白底＋被包住的純白小洞（削皮刀的洞、果皮圈圈中間），和把手洞同類。
+- 另外從 `*_cooked.webp` 自動切出單塊存成 `carrot_bits`、`potato_bits`、`tomato_bits`（橫條，位置寫在 `kitchen.js` 的 `BITS`），湯裡的料一塊一塊散開用。
