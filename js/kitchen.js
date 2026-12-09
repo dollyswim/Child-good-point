@@ -1,0 +1,692 @@
+/* 親子集點 — 土島小莉的料理教室（第 78 格；2026-12-09 土島第 4 批，家長選：試玩 #kitchen-test＋主線一起做）
+ * 土島田園蔬菜湯 7 步（原稿十三、（四））：確認食材 → 清洗 → 切菜 → 下鍋 → 煮湯 → 盛湯 → 清潔歸位。
+ * 下方的食譜隨時看得到；每一步真的做完，才能自己打勾（沒做完不能勾、也不能跳到後面）。
+ * 做錯只給提示（原稿十三、（五））：不扣星、不重來、不會燒焦。
+ * 家長 12-09 選：冰箱多放 2 樣用不到的（雞蛋、牛奶）；切菜沿虛線往下滑 3 刀（也可以點虛線）；中途離開記住做到第幾步（存檔 earth.cook）。
+ * 拖曳或「點東西、再點位置」都可以（和超市一樣）；洗東西可以左右滑或一直點。
+ * 圖都是家長 12-09 交件的正式圖（images/earth/kitchen/，不放 SHELL）；生的食材沿用超市商品圖。
+ * app.js 呼叫 CGPKitchen(A) 時把共用工具傳進來（A）。 */
+(function () {
+  'use strict';
+
+  window.CGPKitchen = function (A) {
+    var toast = A.toast, h = A.h, talkSeq = A.talkSeq;
+    var K = 'images/earth/kitchen/', MK = 'images/earth/market/', NPC = 'images/earth/npc/';
+    var STEPS = A.COOK.STEPS;   // 7 步的代號（規則在 game.js 的 COOK，和單元測試同一套）
+    var RECIPE = [
+      { icon: '🥕', name: '確認食材' }, { icon: '💧', name: '清洗' }, { icon: '🔪', name: '切菜' }, { icon: '🍲', name: '下鍋' },
+      { icon: '🔥', name: '煮湯' }, { icon: '🥣', name: '盛湯' }, { icon: '🧽', name: '清潔歸位' }
+    ];
+    var FOOD = { carrot: { name: '紅蘿蔔', cut: 'carrot_diced', cooked: 'carrot_cooked' }, potato: { name: '馬鈴薯', cut: 'potato_chunks', cooked: 'potato_cooked' }, tomato: { name: '番茄', cut: 'tomato_chunks', cooked: 'tomato_cooked' } };
+    var NEED = ['carrot', 'potato', 'tomato'];
+    var EXTRA = { egg: '雞蛋', milk: '牛奶' };   // 冰箱裡用不到的 2 樣（家長 12-09 選）
+    var SHELF = { fridge: ['carrot', 'egg', 'tomato', 'milk'], pantry: ['potato'] };
+    var TOOL = { pot: '湯鍋', board: '砧板', knife: '菜刀', ladle: '湯杓' };
+    /** 總覽 kitchen_bg（1080×1350）上可以點的地方：box＝[左, 上, 寬, 高]（%）；備料檯連上面的工具掛架一起算 */
+    var ZONES = [
+      { id: 'pantry', name: '食材櫃', box: [0, 33, 16.5, 22] },
+      { id: 'fridge', name: '冰箱', box: [16.5, 24, 13.5, 29] },
+      { id: 'sink', name: '水槽', box: [29, 21, 15.5, 19] },
+      { id: 'prep', name: '備料檯', box: [44, 17, 16, 20] },
+      { id: 'prep', name: '備料檯', box: [58, 8, 20, 17] },
+      { id: 'stove', name: '瓦斯爐', box: [66, 26, 20, 20] }
+    ];
+    var ZN = { pantry: '食材櫃', fridge: '冰箱', sink: '水槽', prep: '備料檯', stove: '瓦斯爐' };
+    /** 三張正面特寫（1080×1350，和場景同比例）上的位置：[中心 x, 中心 y, 寬]（%）；量過 zoom_*.webp 的水槽、檯面、掛勾、爐口 */
+    var P = {
+      sinkT: [50, 64, 46, 15], sinkIn: [50, 61, 22], sinkTool: [50, 60, 32], sponge: [13, 61, 15],
+      board: [48, 57, 48], onBoard: [47, 55, 21], cuts: [40, 47, 54], cutY: [47, 63], knife: [82, 59, 24],
+      pot: [50, 50, 44], potIn: [[45, 42.5], [50, 41.5], [55, 42.5]], knob: [40, 67.5, 13, 6], bowl: [85, 57, 26],
+      slot: { knife: [27, 25, 16], ladle: [43, 25, 18], board: [67, 25, 24] },
+      table: [[16.5, 60.5], [26.5, 60], [18, 65.5], [28, 65]]
+    };
+    var XL = function (k) { return { who: '小莉', big: true, img: NPC + 'xiaoli_' + k + '.webp' }; };
+    var XLs = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + k + '.webp' }; };   // 小頭像：要看廚房時用（大圖會擋住）
+    var LEMO = function (k) { return { who: '萊莫', img: NPC + 'lemo_' + k + '.webp' }; };
+    var NINI = { who: '尼尼', img: NPC + 'nini_happy.webp' }, NAR = { who: '', img: '' };
+    function me(child) { return { who: child ? child.name : '我', img: child && A.kidImg ? A.kidImg(child) : '', me: true }; }
+    function L(w, text) { return Object.assign({}, w, { text: text }); }
+    function raw(id) { return MK + 'item_' + id + '.webp'; }
+    function im(src, cls, st) { return '<img src="' + h(src) + '" alt=""' + (cls ? ' class="' + cls + '"' : '') + (st ? ' style="' + st + '"' : '') + ' draggable="false">'; }
+    function at(p) { return 'left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + '%'; }
+
+    var CSS = [
+      '#kitchen{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#6a3a26;color:#4a2d1c;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}',
+      '#kitchen .kc-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 6px;color:#ffe9cf}',
+      '#kitchen .kc-top h2{flex:1;margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '#kitchen .kc-step{flex:none;font-size:13px;padding:3px 10px;border-radius:12px;background:#ffffff22;white-space:nowrap}',
+      '#kitchen .kc-exit{padding:4px 12px;font-size:14px}',
+      // 背景 1080×1350：場景固定這個比例，百分比座標才會對準
+      '#kitchen .kc-stage{position:relative;flex:none;align-self:center;aspect-ratio:1080/1350;width:min(calc(100% - 16px),calc((100dvh - 318px) * .8));border-radius:18px;overflow:hidden;background:#d98a5c center/100% 100% no-repeat}',
+      '#kitchen .kc-zone{position:absolute;z-index:2;border:none;background:none;padding:0;border-radius:12px;font:inherit}',
+      '#kitchen .kc-zone.pickme{animation:kcWant 1s ease-in-out infinite alternate}',
+      '#kitchen .kc-o{position:absolute;transform:translate(-50%,-50%);pointer-events:none}',
+      '#kitchen .kc-o>img,#kitchen .kc-o img.f{display:block;width:100%;filter:drop-shadow(0 3px 3px #0005)}',
+      '#kitchen .kc-o.new{animation:kcPop .4s ease-out}',
+      '#kitchen .kc-t{position:absolute;z-index:4;transform:translate(-50%,-50%);border:3px dashed transparent;border-radius:14px;background:none;padding:0;font:inherit}',
+      '#kitchen .kc-t.can{border-color:#fff;background:#ffffff30}',
+      '#kitchen .kc-t.hot{border-color:#ffd23f;background:#ffd23f44}',
+      '#kitchen .kc-t.want{animation:kcWant 1s ease-in-out infinite alternate}',
+      '#kitchen .kc-ok{position:absolute;right:-4%;top:-6%;font-size:calc(var(--u) * 5);animation:kcPop .4s ease-out}',
+      '#kitchen .kc-bub{position:absolute;z-index:6;width:calc(var(--u) * 4);height:calc(var(--u) * 4);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#d6f2ff 60%,#9fd8f5);opacity:.9;pointer-events:none;animation:kcBub .9s ease-out forwards}',
+      '#kitchen .kc-water{position:absolute;z-index:3;left:50.3%;top:49%;width:calc(var(--u) * 1.6);height:12%;transform:translateX(-50%);border-radius:4px;background:linear-gradient(#bfe9ffcc,#7fcaf0cc);animation:kcFlow .25s linear infinite alternate;pointer-events:none}',
+      '#kitchen .kc-sponge{position:absolute;z-index:6;transform:translate(-50%,-50%);width:15%;pointer-events:none;transition:left .15s,top .15s}',
+      '#kitchen .kc-cut{position:absolute;z-index:5;transform:translateX(-50%);width:calc(var(--u) * 7);border:none;background:none;padding:0}',
+      '#kitchen .kc-cut::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:calc(var(--u) * .9) dashed #fff;transform:translateX(-50%);filter:drop-shadow(0 0 2px #0008);animation:kcBlink .6s ease-in-out infinite alternate}',
+      '#kitchen .kc-knife{position:absolute;z-index:6;transform:translate(-50%,-50%) rotate(0deg);width:24%;pointer-events:none;transition:left .2s,top .2s}',
+      '#kitchen .kc-knife.chop{animation:kcChop .3s ease-in-out}',
+      '#kitchen .kc-fire{position:absolute;z-index:1;left:50%;top:58.5%;width:30%;height:5%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ffd23f 0,#ff7a1a 45%,#ff3d0000 72%);filter:blur(2px);animation:kcFire .3s ease-in-out infinite alternate;pointer-events:none}',
+      '#kitchen .kc-steam{position:absolute;z-index:6;width:calc(var(--u) * 7);height:calc(var(--u) * 7);border-radius:50%;background:#ffffffaa;filter:blur(calc(var(--u) * 1.4));pointer-events:none;animation:kcSteam 2.2s ease-out infinite}',
+      '#kitchen .kc-boil{position:absolute;z-index:3;width:calc(var(--u) * 2.4);height:calc(var(--u) * 2.4);border-radius:50%;border:2px solid #fff8;pointer-events:none;animation:kcBoil .8s ease-out infinite}',
+      '#kitchen .kc-bar{position:absolute;z-index:7;left:20%;right:20%;top:12%;height:calc(var(--u) * 6);border-radius:99px;background:#fff8ec;box-shadow:0 2px 6px #0005;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u) * 3.6)}',
+      '#kitchen .kc-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffb347,#ff7a1a);transition:width .2s linear}',
+      '#kitchen .kc-bar span{position:relative}',
+      '#kitchen .kc-shadow{filter:brightness(0) opacity(.28) !important}',
+      '#kitchen .kc-bowl{position:absolute;transform:translate(-50%,-50%);pointer-events:none}',
+      '#kitchen .kc-bowl img{position:absolute;filter:none}#kitchen .kc-bowl>img:first-child{position:relative;display:block;width:100%;filter:drop-shadow(0 3px 3px #0005)}',
+      '#kitchen .kc-panel{position:absolute;z-index:8;left:8%;right:8%;top:18%;padding:3%;border-radius:calc(var(--u) * 4);background:#f6fbff;border:calc(var(--u) * 1.4) solid #fff;box-shadow:0 6px 18px #0007;animation:kcPop .3s ease-out}',
+      '#kitchen .kc-panel.pantry{background:#e8c08a;border-color:#a8713f}',
+      '#kitchen .kc-panel h3{margin:0 0 2%;font-size:calc(var(--u) * 5);text-align:center}',
+      '#kitchen .kc-shelf{display:grid;grid-template-columns:repeat(2,1fr);gap:calc(var(--u) * 2.5);padding:calc(var(--u) * 2);border-radius:calc(var(--u) * 2);background:linear-gradient(#e9fbff,#c9eef9)}',
+      '#kitchen .kc-panel.pantry .kc-shelf{background:#c98d55}',
+      '#kitchen .kc-shelf button{border:none;border-radius:calc(var(--u) * 3);background:#ffffffaa;padding:calc(var(--u) * 1.5);font:inherit;font-size:calc(var(--u) * 4);color:#4a2d1c;display:flex;flex-direction:column;align-items:center}',
+      '#kitchen .kc-shelf button img{width:70%;aspect-ratio:1;object-fit:contain}',
+      '#kitchen .kc-shelf .gone{visibility:hidden}',
+      '#kitchen .kc-panel .btn{display:block;width:100%;margin-top:3%;min-height:0;padding:8px}',
+      '#kitchen .kc-tip{margin:6px 10px 0;padding:8px 12px;border-radius:14px;background:#fff8ec;min-height:42px;font-size:16px;line-height:1.35}',
+      '#kitchen .kc-tip.warn{background:#ffe2d6;color:#9a3a22}',
+      '#kitchen .kc-tray{display:flex;align-items:center;gap:6px;min-height:70px;margin:6px 10px 0;padding:6px 8px;border-radius:16px;background:#8a5a3a;box-shadow:inset 0 3px 0 #ffffff33;overflow-x:auto}',
+      '#kitchen .kc-tray>span{color:#fff3df;font-size:13px;flex:none}',
+      '#kitchen .kc-ti{position:relative;flex:none;width:64px;height:62px;border:none;border-radius:12px;background:#fff8ec;font:inherit;font-size:11px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4a2d1c;touch-action:none}',
+      '#kitchen .kc-ti img{width:42px;height:42px;object-fit:contain;pointer-events:none}',
+      '#kitchen .kc-ti.pick{outline:4px solid #ffd23f}',
+      '#kitchen .kc-ti.off{opacity:.55}',
+      '#kitchen .kc-ti b{position:absolute;top:-2px;right:2px;font-size:16px}',
+      '#kitchen .kc-recipe{margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:5px 6px;border-radius:16px;background:#fffdf6;box-shadow:0 2px 6px #0004}',
+      '#kitchen .kc-recipe>p{margin:0 0 3px;font-size:13px;color:#8a5a3a}',
+      '#kitchen .kc-steps{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}',
+      '#kitchen .kc-ck{position:relative;border:2px solid #e3d3bb;border-radius:10px;background:#fff;font:inherit;font-size:11px;line-height:1.15;padding:3px 1px;color:#4a2d1c;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}',
+      '#kitchen .kc-ck i{font-style:normal;font-size:17px}',
+      '#kitchen .kc-ck u{text-decoration:none;width:18px;height:18px;border:2px solid #b98d5e;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#2e7d32}',
+      '#kitchen .kc-ck.now{border-color:#ffb000;background:#fff6d6}',
+      '#kitchen .kc-ck.ready{animation:kcWant 1s ease-in-out infinite alternate}',
+      '#kitchen .kc-ck.done{background:#e5f6d8;border-color:#7bb35a}#kitchen .kc-ck.done u{border-color:#5aa53a;background:#fff}',
+      '.kc-float{position:fixed;z-index:61;pointer-events:none;width:70px;height:70px;transform:translate(-50%,-80%);filter:drop-shadow(0 4px 4px #0006)}',
+      '.kc-float img{width:100%;height:100%;object-fit:contain}',
+      '@keyframes kcPop{0%{transform:translate(-50%,-50%) scale(.3)}70%{transform:translate(-50%,-50%) scale(1.12)}100%{transform:translate(-50%,-50%) scale(1)}}',
+      '#kitchen .kc-panel{transform:none}@keyframes kcPanel{from{opacity:0}to{opacity:1}}#kitchen .kc-panel{animation:kcPanel .25s ease-out}',
+      '@keyframes kcWant{from{box-shadow:0 0 0 2px #ffd23f88}to{box-shadow:0 0 0 5px #ffd23f,0 0 16px 6px #ffe46baa}}',
+      '@keyframes kcBub{from{transform:translate(-50%,-50%) scale(.4);opacity:.95}to{transform:translate(-50%,-260%) scale(1.2);opacity:0}}',
+      '@keyframes kcFlow{from{opacity:.75}to{opacity:1}}',
+      '@keyframes kcBlink{from{opacity:.55}to{opacity:1}}',
+      '@keyframes kcChop{0%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-25%) rotate(8deg)}100%{transform:translate(-50%,-50%)}}',
+      '@keyframes kcFire{from{transform:translate(-50%,-50%) scaleY(.85);opacity:.8}to{transform:translate(-50%,-50%) scaleY(1.15);opacity:1}}',
+      '@keyframes kcSteam{0%{transform:translate(-50%,0) scale(.5);opacity:0}30%{opacity:.85}100%{transform:translate(-50%,-260%) scale(1.5);opacity:0}}',
+      '@keyframes kcBoil{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.4);opacity:0}}',
+      '#kitchen-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
+      '#kitchen-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;color:#4a2d1c}',
+      '#kitchen-menu h2{margin:0 0 4px}#kitchen-menu p{margin:0 0 12px;font-size:14px}#kitchen-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}'
+    ].join('\n');
+    function style() { if (document.getElementById('kitchen-css')) return; var s = document.createElement('style'); s.id = 'kitchen-css'; s.textContent = CSS; document.head.appendChild(s); }
+
+    /** 做到第 d 步（d 步已打勾）時，廚房的樣子（中途離開再回來用） */
+    function base(d) {
+      var all = function (v) { var o = {}; NEED.forEach(function (id) { o[id] = v; }); return o; };
+      return {
+        got: d >= 1 ? all(true) : {}, washed: d >= 2 ? all(true) : {}, cut: d >= 3 ? all(true) : {}, inPot: d >= 4 ? all(true) : {},
+        boardDirty: d >= 3, fire: 'off', heat: d >= 5 ? 1 : 0, cooked: d >= 5, scoops: d >= 6 ? 3 : 0, full: false, potDirty: d >= 6,
+        clean: {}, toolsOut: false, hung: {}, inSink: null, onBoard: null, lines: [], bowls: false
+      };
+    }
+
+    /**
+     * 主程式：回傳 Promise<{done:true}>；中途按「離開」回傳 {done:false}
+     * opt.cook：存檔裡的進度 {done: 已打勾幾步}；opt.onSave(st)：每打一個勾就存；opt.test：試玩；opt.exit：右上角有「離開」
+     */
+    function play(child, opt) {
+      opt = opt || {};
+      style();
+      var saved = A.COOK.clean(opt.cook), cur = saved ? saved.done : 0, ready = false, S = base(cur);
+      var el = document.createElement('div');
+      el.id = 'kitchen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '小莉的料理教室');
+      el.innerHTML = '<div class="kc-top"><h2>🍲 料理教室</h2><span class="kc-step" data-a="step"></span>' +
+        (opt.exit ? '<button type="button" class="btn kc-exit" data-a="exit">離開</button>' : '') + '</div>' +
+        '<div class="kc-stage" data-a="stage"></div><p class="kc-tip" data-a="tip"></p>' +
+        '<div class="kc-tray" data-a="tray" aria-label="檯面"></div>' +
+        '<div class="kc-recipe" aria-label="食譜"><p>📖 土島田園蔬菜湯：做完一步，就自己打一個勾</p><div class="kc-steps" data-a="recipe"></div></div>';
+      document.body.appendChild(el);
+      var $ = function (s) { return el.querySelector(s); };
+      var stage = $('[data-a=stage]'), tray = $('[data-a=tray]'), recipe = $('[data-a=recipe]');
+      var sceneName = '', timers = [], waitZone = null, onCheck = null, scrub = null, cutDrag = null, kit = null, panel = null;
+      function setU() { el.style.setProperty('--u', (stage.clientWidth / 100) + 'px'); }
+      setU(); window.addEventListener('resize', setU);
+      ['zoom_sink', 'zoom_prep', 'zoom_stove'].forEach(function (n) { new Image().src = K + n + '.webp'; });   // 不在 SHELL：先下載，切過去才不會空白一下
+      function tip(t, warn) { var p = $('[data-a=tip]'); p.textContent = t; p.classList.toggle('warn', !!warn); }
+      function step(t) { $('[data-a=step]').textContent = t; }
+      function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+      function shake(t) { if (t && t.animate) t.animate([{ marginLeft: '-6px' }, { marginLeft: '6px' }, { marginLeft: '0' }], { duration: 300 }); }
+
+      // ---------- 食譜（下方 7 格，隨時看得到；做完才能勾） ----------
+      var NOT_READY = [
+        function () { return '還有食材沒拿出來，看看食譜要用哪 3 樣！'; },
+        function () { return '還有食材沒洗乾淨，回到水槽洗一洗喔！'; },
+        function () { return '還有食材沒切好，回到備料檯切一切！'; },
+        function () { var m = NEED.filter(function (id) { return !S.inPot[id]; }).map(function (id) { return FOOD[id].name; }); return '鍋子裡還少了' + m.join('、') + '，確認一下補上！'; },
+        function () { return S.heat >= 1 ? '湯煮好了，記得先把爐火關掉，再打勾喔！' : '湯還沒煮好，耐心等一下下！'; },
+        function () { return '湯碗還沒盛好喔！'; },
+        function () { return '還有工具沒洗好、沒放回原本的位置喔！'; }
+      ];
+      function drawRecipe() {
+        recipe.innerHTML = RECIPE.map(function (r, i) {
+          var c = i < cur ? ' done' : i === cur ? ' now' + (ready ? ' ready' : '') : '';
+          return '<button type="button" class="kc-ck' + c + '" data-ck="' + i + '" aria-label="第 ' + (i + 1) + ' 步 ' + r.name + (i < cur ? '（已打勾）' : '') + '"><i>' + r.icon + '</i>' + r.name + '<u>' + (i < cur ? '✔' : '') + '</u></button>';
+        }).join('');
+      }
+      recipe.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ck]'); if (!b) return;
+        var i = +b.getAttribute('data-ck');
+        if (i < cur) { tip('「' + RECIPE[i].name + '」已經打勾了。'); return; }
+        if (i > cur) { tip('先做第 ' + (cur + 1) + ' 步「' + RECIPE[cur].name + '」，做完再打勾喔！', true); shake(b); return; }
+        if (!ready || !onCheck) { tip(NOT_READY[i](), true); shake(b); return; }
+        var f = onCheck; onCheck = null; f();
+      });
+      function waitCheck() {
+        ready = true; drawRecipe();
+        tip('做好了！在食譜上替「' + RECIPE[cur].name + '」打一個勾！');
+        return new Promise(function (r) {
+          onCheck = function () {
+            ready = false; cur++; drawRecipe();
+            if (opt.onSave && cur < STEPS.length) opt.onSave({ done: cur });
+            tip('打勾了！（' + cur + '／7）'); r();
+          };
+        });
+      }
+
+      // ---------- 場景：總覽 bg 或三張特寫（sink／prep／stove） ----------
+      function scene(n) {
+        sceneName = n;
+        stage.style.backgroundImage = 'url(' + K + (n === 'bg' ? 'kitchen_bg' : 'zoom_' + n) + '.webp)';
+        stage.setAttribute('aria-label', n === 'bg' ? '廚房' : ZN[n]);
+        draw();
+      }
+      function bowlHtml(p, n) {
+        return '<div class="kc-bowl" data-t-bowl style="' + at(p) + '">' + im(K + (n ? 'bowl_broth' : 'bowl_empty') + '.webp') +
+          NEED.slice(0, n).map(function (id, k) { return im(K + FOOD[id].cooked + '.webp', '', 'left:' + (16 + k * 18) + '%;top:' + (8 + (k % 2) * 6) + '%;width:34%'); }).join('') + '</div>';
+      }
+      function draw() {
+        var o = '';
+        if (sceneName === 'bg') {
+          o += ZONES.map(function (z) { var b = z.box; return '<button type="button" class="kc-zone" data-zone="' + z.id + '" style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%" aria-label="' + z.name + '"></button>'; }).join('');
+          if (S.bowls) o += P.table.map(function (p) { return '<div class="kc-o new" style="' + at([p[0], p[1], 9]) + '">' + im(K + 'bowl_soup.webp') + '</div>'; }).join('');
+        } else if (sceneName === 'sink') {
+          o += '<button type="button" class="kc-t" data-t="sink" style="left:' + P.sinkT[0] + '%;top:' + P.sinkT[1] + '%;width:' + P.sinkT[2] + '%;height:' + P.sinkT[3] + '%" aria-label="水槽"></button>';
+          o += im(K + 'sponge.webp', 'kc-sponge', 'left:' + P.sponge[0] + '%;top:' + P.sponge[1] + '%');
+          if (S.inSink) {
+            var tool = S.inSink === 'pot' || S.inSink === 'board';
+            var src = S.inSink === 'pot' ? K + 'soup_pot_dirty.webp' : S.inSink === 'board' ? K + 'cutting_board_dirty.webp' : raw(S.inSink);
+            o += '<div class="kc-o new" data-in="sink" style="' + at(tool ? P.sinkTool : P.sinkIn) + '">' + im(src) + '</div><i class="kc-water"></i>';
+          }
+        } else if (sceneName === 'prep') {
+          if (!S.toolsOut) {
+            o += '<div class="kc-o" style="' + at(P.board) + '">' + im(K + (S.boardDirty ? 'cutting_board_dirty' : 'cutting_board') + '.webp') + '</div>';
+            o += '<button type="button" class="kc-t" data-t="board" style="left:' + P.board[0] + '%;top:' + P.board[1] + '%;width:' + (P.board[2] * 0.8) + '%;height:' + (P.board[2] * 0.5) + '%" aria-label="砧板"></button>';
+            if (S.onBoard) {
+              var done = S.lines.filter(Boolean).length === 3;
+              o += '<div class="kc-o' + (done ? ' new' : '') + '" style="' + at(P.onBoard) + '">' + im(done ? K + FOOD[S.onBoard].cut + '.webp' : raw(S.onBoard)) + '</div>';
+              if (!done) o += P.cuts.map(function (x, i) { return S.lines[i] ? '' : '<button type="button" class="kc-cut" data-cut="' + i + '" style="left:' + x + '%;top:' + P.cutY[0] + '%;height:' + (P.cutY[1] - P.cutY[0]) + '%" aria-label="第 ' + (i + 1) + ' 刀的虛線"></button>'; }).join('');
+            }
+            o += im(K + 'knife.webp', 'kc-knife', 'left:' + P.knife[0] + '%;top:' + P.knife[1] + '%');
+          } else {
+            Object.keys(P.slot).forEach(function (id) {   // 工具的家：影子（呼應工具影子板），放回去就變成真的
+              var p = P.slot[id], src = K + (id === 'board' ? 'cutting_board' : id) + '.webp';
+              o += '<div class="kc-o' + (S.hung[id] ? ' new' : '') + '" style="' + at(p) + '">' + im(src, S.hung[id] ? '' : 'kc-shadow') + '</div>';
+              if (!S.hung[id]) o += '<button type="button" class="kc-t" data-t="slot" data-slot="' + id + '" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + (p[2] * 1.1) + '%;height:' + (p[2] * 0.85) + '%" aria-label="' + TOOL[id] + '的影子"></button>';
+            });
+          }
+        } else if (sceneName === 'stove') {
+          var potSrc = S.potDirty ? 'soup_pot_dirty' : S.cooked || S.fire === 'on' ? 'soup_pot_cooking' : 'soup_pot';
+          if (S.fire === 'on') o += '<i class="kc-fire"></i>';
+          o += '<div class="kc-o" style="' + at(P.pot) + '">' + im(K + potSrc + '.webp') + '</div>';
+          if (potSrc === 'soup_pot') o += NEED.filter(function (id) { return S.inPot[id]; }).map(function (id) { var k = NEED.indexOf(id); return '<div class="kc-o new" style="' + at([P.potIn[k][0], P.potIn[k][1], 10]) + '">' + im(K + FOOD[id].cut + '.webp') + '</div>'; }).join('');
+          o += '<button type="button" class="kc-t" data-t="pot" style="left:50%;top:44%;width:40%;height:24%" aria-label="湯鍋"></button>';
+          o += '<button type="button" class="kc-t' + (cur === 4 && (S.fire === 'off' && S.heat < 1 || S.fire === 'on' && S.heat >= 1) ? ' want' : '') + '" data-t="knob" style="left:' + P.knob[0] + '%;top:' + P.knob[1] + '%;width:' + P.knob[2] + '%;height:' + P.knob[3] + '%" aria-label="爐火旋鈕">' + '</button>';
+          if (S.fire === 'on') {
+            o += '<div class="kc-bar"><i style="width:' + Math.round(S.heat * 100) + '%"></i><span>' + (S.heat >= 1 ? '煮好了！' : '咕嘟咕嘟…') + '</span></div>';
+            o += [44, 50, 56].map(function (x, k) { return '<i class="kc-steam" style="left:' + x + '%;top:34%;animation-delay:' + (k * 0.7) + 's"></i>'; }).join('');
+            o += [46, 52, 49].map(function (x, k) { return '<i class="kc-boil" style="left:' + x + '%;top:' + (39 + k) + '%;animation-delay:' + (k * 0.25) + 's"></i>'; }).join('');
+          }
+          if (cur >= 5) o += bowlHtml(P.bowl, S.scoops);
+          if (cur >= 5) o += '<button type="button" class="kc-t" data-t="bowl" style="left:' + P.bowl[0] + '%;top:' + P.bowl[1] + '%;width:' + (P.bowl[2] * 0.9) + '%;height:' + (P.bowl[2] * 0.6) + '%" aria-label="湯碗"></button>';
+        }
+        stage.innerHTML = o + (panel ? panelHtml() : '');
+      }
+      function want(ids) { stage.querySelectorAll('.kc-zone').forEach(function (z) { z.classList.toggle('pickme', !!ids && ids.indexOf(z.getAttribute('data-zone')) >= 0); }); }
+      /** 先回到總覽，讓孩子自己點那個地方（學會東西在廚房的哪裡）；已經在那裡就不用 */
+      function goTo(z, say) {
+        if (sceneName === z) return Promise.resolve();
+        scene('bg'); want([z]); tip(say);
+        return new Promise(function (r) {
+          waitZone = function (id) {
+            if (id !== z) { tip('這裡是' + ZN[id] + '。現在要去' + ZN[z] + '喔！', true); return; }
+            waitZone = null; scene(z); r();
+          };
+        });
+      }
+      stage.addEventListener('click', function (e) {
+        var z = e.target.closest('.kc-zone');
+        if (z && waitZone) waitZone(z.getAttribute('data-zone'));
+      });
+
+      // ---------- 檯面（下方托盤）：現在拿得到的食材、工具 ----------
+      function ti(id, src, label, can, mark) {
+        return '<button type="button" class="kc-ti' + (can ? '' : ' off') + '"' + (can ? ' data-drag="' + id + '"' : '') + ' aria-label="' + label + '">' + im(src) + label + (mark ? '<b>' + mark + '</b>' : '') + '</button>';
+      }
+      function drawTray() {
+        var o = '';
+        if (cur === 0) o = NEED.filter(function (id) { return S.got[id]; }).map(function (id) { return ti(id, raw(id), FOOD[id].name, false); }).join('') || '<span>拿出來的食材會放在檯面上</span>';
+        else if (cur === 1) o = NEED.filter(function (id) { return S.inSink !== id; }).map(function (id) { return ti(id, raw(id), FOOD[id].name, !S.washed[id], S.washed[id] ? '✨' : ''); }).join('');
+        else if (cur === 2) o = NEED.filter(function (id) { return S.onBoard !== id; }).map(function (id) { return S.cut[id] ? ti(id, K + FOOD[id].cut + '.webp', FOOD[id].name, false, '✔') : ti(id, raw(id), FOOD[id].name, true, '✨'); }).join('');
+        else if (cur === 3) o = NEED.filter(function (id) { return !S.inPot[id]; }).map(function (id) { return ti(id, K + FOOD[id].cut + '.webp', FOOD[id].name, true); }).join('') || '<span>都放進鍋子了！</span>';
+        else if (cur === 4) o = '<span>' + (S.fire === 'on' ? (S.heat >= 1 ? '🍲 湯煮好了！' : '🔥 爐火煮湯中，等一下下…') : S.heat >= 1 ? '🍲 湯煮好了，爐火關好了。' : '鍋子裡有紅蘿蔔、馬鈴薯、番茄') + '</span>';
+        else if (cur === 5) o = S.scoops < 3 ? ti('ladle', K + 'ladle.webp', S.full ? '湯杓（滿）' : '湯杓', true, S.full ? '🍲' : '') : '<span>湯盛好了！</span>';
+        else if (cur === 6 && !S.toolsOut) o = ['pot', 'board'].filter(function (id) { return S.inSink !== id; }).map(function (id) { return ti(id, K + (id === 'pot' ? (S.clean.pot ? 'soup_pot' : 'soup_pot_dirty') : (S.clean.board ? 'cutting_board' : 'cutting_board_dirty')) + '.webp', TOOL[id], !S.clean[id], S.clean[id] ? '✨' : ''); }).join('');
+        else if (cur === 6) o = ['board', 'knife', 'ladle'].filter(function (id) { return !S.hung[id]; }).map(function (id) { return ti(id, K + (id === 'board' ? 'cutting_board' : id) + '.webp', TOOL[id], true); }).join('') || '<span>工具都回家了！</span>';
+        else o = '<span>🍲 蔬菜湯完成了！</span>';
+        tray.innerHTML = o;
+      }
+
+      /**
+       * 共用拖放：從檯面拖到場景上的目標，或點一下、再點目標（和超市一樣）
+       * o.targets()：目標元素；o.drop(id, 目標)；o.pickTip(id)：點選後的提示
+       */
+      var picked = null;
+      function dnd(o) {
+        var drag = null;
+        function can(on) { o.targets().forEach(function (t) { t.classList.toggle('can', on); }); }
+        function setPick(id) { picked = id; tray.querySelectorAll('[data-drag]').forEach(function (b) { b.classList.toggle('pick', b.getAttribute('data-drag') === id); }); can(!!id); }
+        function hit(x, y) {
+          var best = null, bd = Infinity;
+          o.targets().forEach(function (t) {
+            var r = t.getBoundingClientRect(), mx = Math.max(r.width * 0.2, 14), my = Math.max(r.height * 0.2, 14);
+            if (x < r.left - mx || x > r.right + mx || y < r.top - my || y > r.bottom + my) return;
+            var d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+            if (d < bd) { bd = d; best = t; }
+          });
+          return best;
+        }
+        function hot(t) { o.targets().forEach(function (s) { s.classList.toggle('hot', s === t); }); }
+        function down(e) {
+          var b = e.target.closest('[data-drag]'); if (!b) return;
+          drag = { id: b.getAttribute('data-drag'), x: e.clientX, y: e.clientY, moved: false, float: null, src: b.querySelector('img').getAttribute('src') };
+          try { b.setPointerCapture(e.pointerId); } catch (err) { /* 不支援就算了 */ }
+        }
+        function move(e) {
+          if (!drag) return;
+          if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+          if (!drag.moved) { drag.moved = true; setPick(null); can(true); drag.float = document.createElement('div'); drag.float.className = 'kc-float'; drag.float.innerHTML = im(drag.src); el.appendChild(drag.float); }
+          drag.float.style.left = e.clientX + 'px'; drag.float.style.top = e.clientY + 'px';
+          hot(hit(e.clientX, e.clientY));
+        }
+        function up(e) {
+          if (!drag) return;
+          var d = drag; drag = null; hot(null); can(false);
+          if (d.float) d.float.remove();
+          if (!d.moved) { setPick(picked === d.id ? null : d.id); if (picked && o.pickTip) tip(o.pickTip(d.id)); return; }
+          if (e.type === 'pointercancel') return;
+          o.drop(d.id, hit(e.clientX, e.clientY));
+        }
+        function click(e) {
+          if (!picked || e.target.closest('[data-drag]')) return;
+          var t = null, list = o.targets();
+          for (var n = e.target; n && n !== el; n = n.parentNode) if (list.indexOf(n) >= 0) { t = n; break; }
+          if (!t) return;
+          var id = picked; setPick(null); o.drop(id, t);
+        }
+        tray.addEventListener('pointerdown', down); tray.addEventListener('pointermove', move);
+        tray.addEventListener('pointerup', up); tray.addEventListener('pointercancel', up);
+        el.addEventListener('click', click);
+        return { off: function () { tray.removeEventListener('pointerdown', down); tray.removeEventListener('pointermove', move); tray.removeEventListener('pointerup', up); tray.removeEventListener('pointercancel', up); el.removeEventListener('click', click); setPick(null); } };
+      }
+      function tg(sel) { return function () { return [].slice.call(stage.querySelectorAll(sel)); }; }
+
+      /** 搓洗：在目標上左右滑（滑過約半個水槽算一下）或點一下算一下，n 下就洗好；冒泡泡 */
+      var SCRUB = 5;
+      function bubble(x, y) {
+        var r = stage.getBoundingClientRect(), b = document.createElement('i'); b.className = 'kc-bub';
+        b.style.left = ((x - r.left) / r.width * 100) + '%'; b.style.top = ((y - r.top) / r.height * 100) + '%';
+        stage.appendChild(b); later(function () { b.remove(); }, 950);
+      }
+      function startScrub(sel, done) {
+        scrub = { sel: sel, n: 0, acc: 0, down: null, done: done };
+      }
+      function scrubAdd(x, y) {
+        if (!scrub) return;
+        scrub.n++; bubble(x, y); bubble(x + 12, y - 6);
+        var sp = stage.querySelector('.kc-sponge');
+        if (sp && (S.inSink === 'pot' || S.inSink === 'board')) { var r = stage.getBoundingClientRect(); sp.style.left = ((x - r.left) / r.width * 100) + '%'; sp.style.top = ((y - r.top) / r.height * 100) + '%'; }
+        if (scrub.n < SCRUB) { tip('洗洗洗……（' + scrub.n + '／' + SCRUB + '）'); return; }
+        var f = scrub.done; scrub = null; f();
+      }
+      function inScrub(e) { var t = scrub && stage.querySelector(scrub.sel); if (!t) return false; var r = t.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - r.height * 0.6 && e.clientY <= r.bottom; }
+      stage.addEventListener('pointerdown', function (e) {
+        if (scrub && !picked && inScrub(e)) { scrub.down = { x: e.clientX }; scrub.moved = false; }
+        var c = e.target.closest('[data-cut]');
+        if (c) cutDrag = { i: +c.getAttribute('data-cut'), y: e.clientY, h: c.getBoundingClientRect().height };
+      });
+      stage.addEventListener('pointermove', function (e) {
+        if (scrub && scrub.down) {
+          var dx = Math.abs(e.clientX - scrub.down.x); scrub.down.x = e.clientX; scrub.acc += dx;
+          var t = stage.querySelector(scrub.sel), w = t ? t.getBoundingClientRect().width * 0.45 : 80;
+          if (scrub.acc > w) { scrub.acc = 0; scrub.moved = true; scrubAdd(e.clientX, e.clientY); }
+        }
+        if (cutDrag && Math.abs(e.clientY - cutDrag.y) > cutDrag.h * 0.55) { var i = cutDrag.i; cutDrag = null; chop(i); }
+      });
+      stage.addEventListener('pointerup', function () { if (scrub) scrub.down = null; cutDrag = null; });
+      stage.addEventListener('click', function (e) {
+        if (scrub && !picked && inScrub(e)) { if (scrub.moved) { scrub.moved = false; return; } scrubAdd(e.clientX, e.clientY); return; }
+        var c = e.target.closest('[data-cut]'); if (c) chop(+c.getAttribute('data-cut'));
+      });
+
+      // ================= 7 步 =================
+      // 1 確認食材：打開冰箱、食材櫃，點食材拿到檯面；拿到用不到的（雞蛋、牛奶）→ 提示看食譜
+      function panelHtml() {
+        var ids = SHELF[panel];
+        return '<div class="kc-panel ' + panel + '" role="dialog" aria-label="' + ZN[panel] + '"><h3>' + (panel === 'fridge' ? '🧊 冰箱' : '🧺 食材櫃') + '</h3><div class="kc-shelf">' +
+          ids.map(function (id) { var nm = FOOD[id] ? FOOD[id].name : EXTRA[id]; return '<button type="button" data-food="' + id + '"' + (S.got[id] ? ' class="gone"' : '') + ' aria-label="' + nm + '">' + im(raw(id)) + nm + '</button>'; }).join('') +
+          '</div><button type="button" class="btn" data-a="shut">關上' + ZN[panel] + '</button></div>';
+      }
+      function stepPick() {
+        scene('bg'); want(['fridge', 'pantry']);
+        tip('打開冰箱和食材櫃，把食譜上的 3 樣食材拿到檯面上。');
+        return new Promise(function (resolve) {
+          waitZone = function (z) {
+            if (z !== 'fridge' && z !== 'pantry') { tip('這裡是' + ZN[z] + '。食材放在冰箱和食材櫃喔！', true); return; }
+            panel = z; draw(); want(['fridge', 'pantry']); tip('點食材，把它拿到檯面上。');
+          };
+          function onPanel(e) {
+            var b = e.target.closest('[data-food]');
+            if (b) {
+              var id = b.getAttribute('data-food');
+              if (EXTRA[id]) { tip('小莉：蔬菜湯的食譜上沒有' + EXTRA[id] + '喔！看看食譜，要用哪 3 樣？', true); shake(b); return; }
+              if (S.got[id]) return;
+              S.got[id] = true; draw(); drawTray();
+              var n = NEED.filter(function (k) { return S.got[k]; }).length;
+              if (n < 3) { tip('拿出' + FOOD[id].name + '了！（' + n + '／3）'); return; }
+              stage.removeEventListener('click', onPanel); waitZone = null;
+              later(function () { panel = null; draw(); want(null); resolve(); }, 600);
+              return;
+            }
+            if (e.target.closest('[data-a=shut]')) { panel = null; draw(); want(['fridge', 'pantry']); tip('還有食材在' + (S.got.potato ? '冰箱' : '食材櫃') + '裡喔！'); }
+          }
+          stage.addEventListener('click', onPanel);
+        });
+      }
+      // 2 清洗：拖到水槽，左右滑（或一直點）冒泡泡，洗好出現 ✨
+      function stepWash() {
+        return talkSeq([L(XLs('cook'), '食材要先洗乾淨。去水槽吧！')])
+          .then(function () { return goTo('sink', '點一下水槽。'); })
+          .then(function () {
+            tip('把食材拖進水槽（或點食材、再點水槽）。'); drawTray();
+            return new Promise(function (resolve) {
+              kit = dnd({
+                targets: tg('[data-t=sink]'), pickTip: function (id) { return '好，現在點水槽。'; },
+                drop: function (id, t) {
+                  if (!t) return;
+                  if (S.inSink) { tip('一次洗一樣喔！先把' + FOOD[S.inSink].name + '洗好。', true); return; }
+                  S.inSink = id; draw(); drawTray();
+                  tip('在水槽裡左右滑，把' + FOOD[id].name + '洗乾淨！（也可以一直點水槽）');
+                  startScrub('[data-t=sink]', function () {
+                    S.washed[id] = true; S.inSink = null; draw(); drawTray();
+                    var n = NEED.filter(function (k) { return S.washed[k]; }).length;
+                    if (n < 3) { tip(FOOD[id].name + '洗乾淨了！✨（' + n + '／3）再洗下一樣。'); return; }
+                    kit.off(); resolve();
+                  });
+                }
+              });
+            });
+          });
+      }
+      // 3 切菜：放上砧板，沿虛線往下滑 3 刀（或點虛線），換成切好的圖
+      function chop(i) {
+        if (!S.onBoard || S.lines[i]) return;
+        S.lines[i] = true; S.boardDirty = true;
+        var n = S.lines.filter(Boolean).length, kn = stage.querySelector('.kc-knife');
+        if (kn) { kn.style.left = P.cuts[i] + '%'; kn.style.top = '52%'; kn.classList.remove('chop'); void kn.offsetWidth; kn.classList.add('chop'); }
+        later(function () {
+          var id = S.onBoard; if (!id) return;
+          draw();
+          if (n < 3) { tip('切！（' + n + '／3）'); return; }
+          tip(FOOD[id].name + '切好了！');
+          later(function () { S.cut[id] = true; S.onBoard = null; S.lines = []; draw(); drawTray(); if (cutDone) cutDone(); }, 700);
+        }, 250);
+      }
+      var cutDone = null;
+      function stepCut() {
+        return talkSeq([L(XLs('talk'), '洗好了！接下來去備料檯切菜。'), L(XLs('cook'), '切的時候，另一隻手要離刀子遠一點喔！')])
+          .then(function () { return goTo('prep', '點一下備料檯。'); })
+          .then(function () {
+            tip('把洗好的食材放到砧板上（拖過去，或點食材、再點砧板）。'); drawTray();
+            return new Promise(function (resolve) {
+              kit = dnd({
+                targets: tg('[data-t=board]'), pickTip: function () { return '好，現在點砧板。'; },
+                drop: function (id, t) {
+                  if (!t) return;
+                  if (S.onBoard) { tip('先把' + FOOD[S.onBoard].name + '切完喔！', true); return; }
+                  S.onBoard = id; S.lines = []; draw(); drawTray();
+                  tip('沿著虛線，用手指往下滑，切 3 刀！（也可以點虛線）');
+                }
+              });
+              cutDone = function () {
+                var n = NEED.filter(function (k) { return S.cut[k]; }).length;
+                if (n < 3) { tip('切好了！（' + n + '／3）再切下一樣。'); return; }
+                cutDone = null; kit.off(); resolve();
+              };
+            });
+          });
+      }
+      // 4 下鍋：切好的食材拖進湯鍋
+      function stepPot() {
+        return talkSeq([L(XLs('talk'), '切好的蔬菜，全部放進瓦斯爐上的湯鍋裡！')])
+          .then(function () { return goTo('stove', '點一下瓦斯爐。'); })
+          .then(function () {
+            tip('把切好的食材拖進湯鍋（或點食材、再點湯鍋）。'); drawTray();
+            return new Promise(function (resolve) {
+              kit = dnd({
+                targets: tg('[data-t=pot]'), pickTip: function () { return '好，現在點湯鍋。'; },
+                drop: function (id, t) {
+                  if (!t) return;
+                  S.inPot[id] = true; draw(); drawTray();
+                  var n = NEED.filter(function (k) { return S.inPot[k]; }).length;
+                  if (n < 3) { tip(FOOD[id].name + '放進去了！（' + n + '／3）'); return; }
+                  kit.off(); resolve();
+                }
+              });
+            });
+          });
+      }
+      // 5 煮湯：轉開爐火 → 冒泡、蒸氣、進度條；還沒煮好提醒「再等一下下」；煮好要自己關火（不會燒焦）
+      var COOK_MS = function () { return window.__cgpCookMs || 8000; };
+      function stepBoil() {
+        return talkSeq([L(XLs('cook'), '開火煮湯囉！煮湯要有耐心，等它咕嘟咕嘟煮熟。')])
+          .then(function () { return goTo('stove', '點一下瓦斯爐。'); })
+          .then(function () {
+            draw(); drawTray();
+            if (S.heat >= 1) return null;
+            tip('轉開爐火！點瓦斯爐的旋鈕。');
+            return new Promise(function (resolve) {
+              function onKnob(e) {
+                var t = e.target.closest('[data-t]'); if (!t) return;
+                var w = t.getAttribute('data-t');
+                if (w === 'knob' && S.fire === 'off' && S.heat < 1) {
+                  S.fire = 'on'; draw(); drawTray(); tip('爐火開了！湯在咕嘟咕嘟煮……');
+                  var t0 = Date.now(), ms = COOK_MS();
+                  var iv = setInterval(function () {
+                    S.heat = Math.min(1, (Date.now() - t0) / ms);
+                    var bar = stage.querySelector('.kc-bar i'); if (bar) bar.style.width = Math.round(S.heat * 100) + '%';
+                    if (S.heat >= 1) { clearInterval(iv); draw(); drawTray(); tip('湯煮好了！點旋鈕，把爐火關掉。'); }
+                  }, 100);
+                  timers.push(iv);
+                  return;
+                }
+                if (S.fire === 'on' && S.heat < 1 && (w === 'knob' || w === 'pot')) { tip('還沒煮好，再等一下下喔！蔬菜要煮軟才好吃。', true); return; }
+                if (w === 'knob' && S.fire === 'on' && S.heat >= 1) {
+                  S.fire = 'off'; draw(); drawTray(); stage.removeEventListener('click', onKnob); resolve();
+                }
+              }
+              stage.addEventListener('click', onKnob);
+            });
+          });
+      }
+      // 6 盛湯：湯杓到鍋子舀湯 → 倒進湯碗，盛 3 杓（湯底＋紅蘿蔔、馬鈴薯、番茄疊上去）
+      function stepServe() {
+        return talkSeq([L(XLs('smile'), '好香喔！用湯杓把湯盛進湯碗吧！')])
+          .then(function () { return goTo('stove', '點一下瓦斯爐。'); })
+          .then(function () {
+            draw(); drawTray(); tip('把湯杓拖到鍋子裡舀湯，再拖到湯碗（也可以點湯杓、再點鍋子或湯碗）。');
+            return new Promise(function (resolve) {
+              kit = dnd({
+                targets: tg('[data-t=pot],[data-t=bowl]'), pickTip: function () { return S.full ? '好，現在點湯碗。' : '好，現在點鍋子舀湯。'; },
+                drop: function (id, t) {
+                  if (!t) return;
+                  var w = t.getAttribute('data-t');
+                  if (w === 'pot') { if (S.full) { tip('湯杓已經裝滿了，倒進湯碗吧！', true); return; } S.full = true; drawTray(); tip('舀到湯了！倒進湯碗。'); return; }
+                  if (!S.full) { tip('湯杓是空的，先到鍋子裡舀湯喔！', true); return; }
+                  S.full = false; S.scoops++;
+                  if (S.scoops >= 3) S.potDirty = true;
+                  draw(); drawTray();
+                  if (S.scoops < 3) { tip('再盛一杓！（' + S.scoops + '／3）'); return; }
+                  kit.off(); resolve();
+                }
+              });
+            });
+          });
+      }
+      // 7 清潔歸位：髒鍋子、砧板拿到水槽用菜瓜布洗 → 到備料檯，菜刀、湯杓、砧板放回影子的位置
+      function stepClean() {
+        return talkSeq([L(XLs('talk'), '吃飯前，先把用過的工具洗乾淨、放回原本的位置。'), L(XLs('smile'), '下次要用，一下子就找到了！')])
+          .then(function () {
+            if (S.clean.pot && S.clean.board) return null;
+            return goTo('sink', '把髒鍋子和砧板拿去洗。點一下水槽。').then(function () {
+              tip('把髒鍋子、砧板拖進水槽（或點它、再點水槽）。'); drawTray();
+              return new Promise(function (resolve) {
+                kit = dnd({
+                  targets: tg('[data-t=sink]'), pickTip: function () { return '好，現在點水槽。'; },
+                  drop: function (id, t) {
+                    if (!t) return;
+                    if (S.inSink) { tip('一次洗一樣喔！', true); return; }
+                    S.inSink = id; draw(); drawTray();
+                    tip('用菜瓜布左右刷，把' + TOOL[id] + '洗乾淨！（也可以一直點水槽）');
+                    startScrub('[data-t=sink]', function () {
+                      S.clean[id] = true; S.inSink = null; draw(); drawTray();
+                      if (!(S.clean.pot && S.clean.board)) { tip(TOOL[id] + '洗乾淨了！✨ 再洗另一樣。'); return; }
+                      kit.off(); resolve();
+                    });
+                  }
+                });
+              });
+            });
+          })
+          .then(function () {
+            S.toolsOut = true; S.potDirty = false; drawTray();
+            return goTo('prep', '洗好了！鍋子放回瓦斯爐。再去備料檯，把工具放回原本的位置。');
+          })
+          .then(function () {
+            draw(); drawTray(); tip('看影子的形狀，把菜刀、湯杓、砧板放回它們的家！');
+            return new Promise(function (resolve) {
+              kit = dnd({
+                targets: tg('[data-t=slot]'), pickTip: function (id) { return '好，現在點' + TOOL[id] + '的影子。'; },
+                drop: function (id, t) {
+                  if (!t) return;
+                  if (t.getAttribute('data-slot') !== id) { tip('這裡不是放' + TOOL[id] + '的地方，看看影子的形狀！', true); shake(t); return; }
+                  S.hung[id] = true; draw(); drawTray();
+                  var n = Object.keys(S.hung).length;
+                  if (n < 3) { tip(TOOL[id] + '回家了！（' + n + '／3）'); return; }
+                  kit.off(); resolve();
+                }
+              });
+            });
+          });
+      }
+      var RUN = [stepPick, stepWash, stepCut, stepPot, stepBoil, stepServe, stepClean];
+
+      function opening() {
+        var M1 = me(child);
+        if (cur > 0) return talkSeq([L(XL('talk'), '蔬菜湯做到「' + RECIPE[cur - 1].name + '」了！我們接著做吧！')]);
+        return talkSeq([
+          L(LEMO('list'), '小莉！食材都買來了。我照購物清單再確認一次：紅蘿蔔、馬鈴薯、番茄……都有！'),
+          L(XL('smile'), '哇，萊莫會用購物清單了！好厲害！'),
+          L(XL('talk'), '做料理和使用購物清單很像喔！只要準備好材料，再按照食譜一步一步完成就可以了！'),
+          L(XL('cook'), '今天我們來做「土島田園蔬菜湯」。食譜在下面，每做完一步，就自己打一個勾！'),
+          L(M1, '好！我們開始吧！')
+        ]);
+      }
+      function loop() {
+        if (cur >= RUN.length) return Promise.resolve();
+        var i = cur;
+        step((i + 1) + '／7 ' + RECIPE[i].name);
+        drawTray(); drawRecipe();
+        return RUN[i]().then(function () { drawTray(); return waitCheck(); }).then(loop);
+      }
+      function ending() {
+        var M1 = me(child);
+        S.bowls = true; panel = null; scene('bg'); want(null); drawTray(); step('完成！');
+        tip('🍲 土島田園蔬菜湯完成了！');
+        return talkSeq([
+          L(NAR, '（小莉、萊莫、尼尼和我，一起喝熱熱的蔬菜湯）'),
+          L(NINI, '好好喝！這是我喝過最好喝的湯！'),
+          L(XL('talk'), '其實……我一直想開一間自己的餐廳。'),
+          L(XL('talk'), '可是要做的事情好多，我一個人做不完。'),
+          L(XL('hope'), '冒險者，你願意和我一起開餐廳嗎？'),
+          L(M1, '好啊！我們一起來！')
+        ]).then(function () { if (opt.test) toast('🍲 第 78 格完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
+      }
+
+      scene('bg'); drawRecipe(); drawTray();
+      var flow = opening().then(loop).then(ending);
+      var quit = new Promise(function (r) {
+        var b = $('[data-a=exit]');
+        if (b) b.addEventListener('click', function () { var t = document.getElementById('water-talk'); if (t) t.remove(); r({ done: false }); });
+      });
+      return Promise.race([flow.then(function () { return { done: true }; }), quit])
+        .then(function (r) {
+          timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+          if (kit) kit.off();
+          window.removeEventListener('resize', setU); el.remove(); return r;
+        });
+    }
+
+    // ---------------- 試玩選單 #kitchen-test（不寫存檔） ----------------
+    function testMenu() {
+      style();
+      return new Promise(function (resolve) {
+        var el = document.createElement('div');
+        el.id = 'kitchen-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '小莉的料理教室試玩');
+        el.innerHTML = '<div class="card"><h2>🍲 小莉的料理教室（試玩）</h2><p>不會存檔、不給星星。土島田園蔬菜湯 7 步：確認食材、清洗、切菜、下鍋、煮湯、盛湯、清潔歸位。也可以從中間開始（像中途離開再回來）。</p>' +
+          '<button type="button" class="btn" data-from="0">🍲 第 78 格：完整版（7 步）</button>' +
+          '<button type="button" class="btn" data-from="2">🔪 從第 3 步「切菜」開始</button>' +
+          '<button type="button" class="btn" data-from="4">🔥 從第 5 步「煮湯」開始</button>' +
+          '<button type="button" class="btn" data-from="6">🧽 從第 7 步「清潔歸位」開始</button>' +
+          '<button type="button" class="btn primary" data-from="exit" style="text-align:center">離開</button></div>';
+        el.addEventListener('click', async function (e) {
+          var b = e.target.closest('[data-from]'); if (!b) return;
+          var f = b.getAttribute('data-from');
+          if (f === 'exit') { el.remove(); resolve(); return; }
+          el.hidden = true;
+          await play(null, { cook: +f ? { done: +f } : null, test: true, exit: true });
+          el.hidden = false;
+        });
+        document.body.appendChild(el);
+      });
+    }
+
+    /** 第 78 格要用的圖（不在 SHELL；走近時先下載） */
+    function assets() {
+      return ['kitchen_bg', 'zoom_sink', 'zoom_prep', 'zoom_stove', 'cutting_board', 'cutting_board_dirty', 'knife', 'ladle', 'sponge', 'soup_pot', 'soup_pot_cooking', 'soup_pot_dirty',
+        'bowl_empty', 'bowl_broth', 'bowl_soup', 'carrot_diced', 'potato_chunks', 'tomato_chunks', 'carrot_cooked', 'potato_cooked', 'tomato_cooked'].map(function (n) { return K + n + '.webp'; })
+        .concat(['carrot', 'potato', 'tomato', 'egg', 'milk'].map(raw))
+        .concat(['talk', 'smile', 'cook', 'hope'].map(function (k) { return NPC + 'xiaoli_' + k + '.webp'; }));
+    }
+
+    return { play: play, testMenu: testMenu, assets: assets };
+  };
+})();

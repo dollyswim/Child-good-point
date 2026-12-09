@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.09-400';
+  var APP_VERSION = '2026.12.09-401';
   var store;
   try {
     store = new CGP.Store();
@@ -97,6 +97,7 @@
     if (hs === 'academy-test') return { name: 'academy-test', arg: null };   // 家長試玩土島第 6 批「飛行學院」三項訓練＋學員證（2026-12-05，不存檔）     // 家長試玩土島「飛行學院」土島版（2026-12-05，不存檔、不開放）
     if (hs === 'base-test') return { name: 'base-test', arg: null };         // 家長試玩土島第一章「火星前進基地」精簡版（2026-12-06，不存檔）
     if (hs === 'market-test') return { name: 'market-test', arg: null };     // 家長試玩土島萊莫的超市（第 50、55 格；2026-12-07，不存檔）
+    if (hs === 'kitchen-test') return { name: 'kitchen-test', arg: null };   // 家長試玩土島小莉的料理教室（第 78 格；2026-12-09，不存檔）
     if (hs === 'tunnel-test') return { name: 'tunnel-test', arg: null };     // 家長試玩火島「火山隧道快車」灰盒原型（2026-12-02）
     if (hs === 'lava-test') return { name: 'lava-test', arg: null };         // 家長試玩火島「熔岩跳跳路」（2026-11-22）         // 家長試玩金島「齒輪小屋：吃飯好行為大挑戰」
     var m = hs.match(/^(child|rules|challenge|shop|adventure|map)(?:-(.+))?$/);
@@ -302,6 +303,7 @@
     if (r.name === 'academy-test' && !document.getElementById('academy-menu')) ACADEMY.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'base-test' && !document.getElementById('base-menu')) EBASE.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'market-test' && !document.getElementById('market-menu')) MARKET.testMenu().then(function () { location.replace('#home'); render(); });
+    if (r.name === 'kitchen-test' && !document.getElementById('kitchen-menu')) KITCHEN.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'tunnel-test' && !document.getElementById('tunnel-game') && window.CGPTunnel) {
       window.CGPTunnel.testMenu().then(function (mode) {
         if (!mode) { location.replace('#home'); render(); return; }
@@ -1277,7 +1279,9 @@
         // 2026-12-08 第 2 批：萊莫的超市（走到就停；中途離開不算完成）
         market50: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 150 }, hint: '萊莫的超市到了！走到第 50 格幫萊莫找東西！' },
         market55: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 150 }, hint: '倉庫裡還有一箱貨等著上架，走到第 55 格幫萊莫！' },
-        market65: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 150 }, hint: '小莉請萊莫準備晚餐的食材，走到第 65 格幫萊莫做購物清單！' }
+        market65: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 150 }, hint: '小莉請萊莫準備晚餐的食材，走到第 65 格幫萊莫做購物清單！' },
+        // 2026-12-09 第 4 批：小莉的料理教室（走到就停；中途離開記住做到第幾步）
+        cookClass: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_talk.webp', iw: 433, ih: 640, w: 110 }, hint: '小莉在料理教室等我們送食材！走到第 78 格一起做蔬菜湯！' }
       }
     }
   };
@@ -2049,9 +2053,11 @@
   var EBASE = window.CGPEarthBase({ toast: toast, h: h, talkSeq: WATER.talkSeq, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
   // ---------- 土島萊莫的超市在 js/market.js（2026-12-07，先做試玩 #market-test；第 50、55、65 格共用）----------
   var MARKET = window.CGPMarket({ SHOP_LIST: GAME.SHOP_LIST, toast: toast, h: h, talkSeq: WATER.talkSeq, reduceMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
+  // ---------- 土島小莉的料理教室在 js/kitchen.js（2026-12-09 第 4 批，試玩 #kitchen-test＋第 78 格）----------
+  var KITCHEN = window.CGPKitchen({ COOK: GAME.COOK, toast: toast, h: h, talkSeq: WATER.talkSeq, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
   // ---------- 土島劇情在 js/earth.js（2026-12-06 第 0 批骨架＋第一、二章）----------
   var EARTH = window.CGPEarth({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE, ACADEMY: ACADEMY, MARKET: MARKET,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE, ACADEMY: ACADEMY, MARKET: MARKET, KITCHEN: KITCHEN,
     kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; },
     get reduceMotion() { return reduceMotion; }
   });
@@ -4091,7 +4097,7 @@
     var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
       '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、第 50／55 格萊莫的超市、沿路短句；第 65 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
       // 2026-12-08 家長：試玩入口放進設定（不存檔、不給星星）
-      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a></div>' +
+      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a></div>' +
       '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
       (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +
@@ -5254,6 +5260,7 @@
 
   // 測試與除錯用
   window.__cgpStore = store;
+  window.__cgpKitchen = KITCHEN;   // 2026-12-09 自動測試用
   window.__cgpMarket = MARKET;   // 2026-12-08 自動測試：主線第 50、55 格可以換成假的超市（玩法另有 #market-test 測試）
 
   render();

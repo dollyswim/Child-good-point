@@ -1579,6 +1579,150 @@ async function main() {
     await c.close();
     console.log('✔ 土島第 3 批：第 65 格萊莫的購物清單（試玩＋主線）：選錯回到選項、自己做清單（比對只提示）、數量對才能勾、數量改了勾勾取消、分心事件照實際進度、結帳前檢查多拿的要放回、小板板（二）拼字卡（新圖、放錯提示）；主線中途離開存進度、接著做、⭐3、背包看得到');
   }
+  // ---------- 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（試玩 #kitchen-test 與主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、到錯的地方提示、左右滑洗菜、沿虛線切 3 刀、下鍋、煮（還沒好提醒再等一下）、自己關火、盛 3 杓（空湯杓提示）、清潔歸位（影子放錯提示）；主線中途離開記住第幾步 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; window.__cgpCookMs = 2500; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const tip = () => q.textContent('#kitchen [data-a=tip]');
+    const talkUntil = async (sel) => { for (let i = 0; i < 200 && !(await q.$(sel)); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } assert.ok(await q.$(sel), '等到 ' + sel); };
+    const talkDone = async () => { for (let i = 0; i < 200 && await q.$('#water-talk'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } assert.ok(!(await q.$('#water-talk')), '對話講完'); };
+    const zone = (z) => q.click(`#kitchen [data-zone=${z}] >> nth=0`, { force: true });
+    const give = async (id, t) => { await q.click(`#kitchen [data-drag=${id}]`); await q.click(`#kitchen ${t}`, { force: true }); };
+    const scrub5 = async () => { for (let i = 0; i < 5; i++) await q.click('#kitchen [data-t=sink]', { force: true }); };
+    const tipIs = (re) => q.waitForFunction((s) => new RegExp(s).test(document.querySelector('#kitchen [data-a=tip]')?.textContent || ''), re.source, { timeout: 8000 });
+    const check = async (i) => { await q.waitForSelector(`#kitchen [data-ck="${i}"].ready`); await q.click(`#kitchen [data-ck="${i}"]`); await q.waitForSelector(`#kitchen [data-ck="${i}"].done`); };
+    const intro = async () => { await q.waitForSelector('#water-talk', { timeout: 2000 }).catch(() => {}); await talkDone(); };   // 每一步開頭小莉說一句
+    const FOODS = ['carrot', 'potato', 'tomato'];
+    const doPick = async () => {
+      await zone('fridge');
+      await q.click('#kitchen [data-food=egg]');
+      assert.match(await tip(), /食譜上沒有雞蛋/, '拿錯：提示看食譜');
+      await q.click('#kitchen [data-food=carrot]'); await q.click('#kitchen [data-food=tomato]');
+      await q.click('#kitchen [data-a=shut]');
+      await zone('pantry'); await q.click('#kitchen [data-food=potato]');
+      await check(0);
+    };
+    const doWash = async () => {
+      await intro();
+      await zone('stove'); assert.match(await tip(), /現在要去水槽/, '去錯地方：提示要去哪裡');
+      await zone('sink');
+      for (const id of FOODS) { await give(id, '[data-t=sink]'); await scrub5(); }
+      await check(1);
+    };
+    const doCut = async (swipe) => {
+      await intro(); await zone('prep');
+      for (const [k, id] of FOODS.entries()) {
+        await give(id, '[data-t=board]');
+        for (const i of [0, 1, 2]) {
+          const line = `#kitchen [data-cut="${i}"]`;
+          await q.waitForSelector(line);
+          if (swipe && i === 0) {   // 沿虛線往下滑一刀
+            const b = await q.locator(line).boundingBox();
+            await q.mouse.move(b.x + b.width / 2, b.y + 4); await q.mouse.down();
+            await q.mouse.move(b.x + b.width / 2, b.y + b.height * 0.5, { steps: 4 }); await q.mouse.move(b.x + b.width / 2, b.y + b.height - 4, { steps: 4 }); await q.mouse.up();
+          } else await q.click(line, { force: true });
+          await q.waitForFunction((s) => !document.querySelector(s), line);
+        }
+        if (k < 2) await tipIs(new RegExp('切好了！（' + (k + 1) + '／3）'));
+      }
+      assert.match(await q.getAttribute('#kitchen .kc-stage img[src*=cutting_board]', 'src'), /cutting_board_dirty/, '砧板切完變髒');
+      await check(2);
+    };
+    const doPot = async () => {
+      await intro(); await zone('stove');
+      await q.click('#kitchen [data-ck="3"]'); assert.match(await tip(), /鍋子裡還少了紅蘿蔔、馬鈴薯、番茄/, '漏掉食材：提示補上');
+      for (const id of FOODS) await give(id, '[data-t=pot]');
+      await check(3);
+    };
+    const doBoil = async () => {
+      await intro();
+      await q.click('#kitchen [data-t=knob]', { force: true });
+      await q.waitForSelector('#kitchen .kc-fire');
+      await q.click('#kitchen [data-t=pot]', { force: true }); assert.match(await tip(), /再等一下下/, '還沒煮好：提醒再等一下');
+      await q.click('#kitchen [data-ck="4"]'); assert.match(await tip(), /耐心等一下下/, '還沒煮好不能勾');
+      await tipIs(/把爐火關掉/);
+      await q.click('#kitchen [data-ck="4"]'); assert.match(await tip(), /記得先把爐火關掉/, '煮好要自己關火');
+      await q.click('#kitchen [data-t=knob]', { force: true });
+      assert.equal(await q.locator('#kitchen .kc-fire').count(), 0, '關火了');
+      await check(4);
+    };
+    const doServe = async () => {
+      await intro();
+      await give('ladle', '[data-t=bowl]'); assert.match(await tip(), /湯杓是空的/, '空湯杓：先舀湯');
+      for (let i = 0; i < 3; i++) { await give('ladle', '[data-t=pot]'); await give('ladle', '[data-t=bowl]'); }
+      assert.equal(await q.locator('#kitchen .kc-bowl img[src*=_cooked]').count(), 3, '湯碗：湯底＋3 種煮熟的食材');
+      await check(5);
+    };
+    const doClean = async () => {
+      await intro(); await zone('sink');
+      await give('pot', '[data-t=sink]'); await scrub5();
+      await give('board', '[data-t=sink]'); await scrub5();
+      await zone('prep');
+      assert.equal(await q.locator('#kitchen img.kc-shadow').count(), 3, '工具的家：3 個影子');
+      await give('knife', '[data-slot=ladle]'); assert.match(await tip(), /不是放菜刀的地方，看看影子的形狀/, '放錯影子：提示');
+      for (const id of ['knife', 'ladle', 'board']) await give(id, `[data-slot=${id}]`);
+      assert.equal(await q.locator('#kitchen img.kc-shadow').count(), 0, '3 樣都回家了');
+      await check(6);
+    };
+    // 試玩：不寫存檔
+    const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
+    await q.goto(url + '#kitchen-test');
+    await q.click('#kitchen-menu [data-from="0"]');
+    await talkDone();
+    assert.equal(await q.locator('#kitchen [data-ck]').count(), 7, '食譜 7 步隨時看得到');
+    await q.click('#kitchen [data-ck="0"]'); assert.match(await tip(), /還有食材沒拿出來/, '沒做完不能勾');
+    await q.click('#kitchen [data-ck="3"]'); assert.match(await tip(), /先做第 1 步「確認食材」/, '不能跳到後面');
+    await doPick(); await doWash(); await doCut(true); await doPot(); await doBoil(); await doServe(); await doClean();
+    await q.waitForSelector('#water-talk');
+    assert.equal(await q.locator('#kitchen .kc-stage img[src*=bowl_soup]').count(), 4, '結尾：圓桌上 4 碗蔬菜湯');
+    await talkUntil('#kitchen-menu:not([hidden])');
+    // 從中間開始（像中途離開再回來）：前面的步驟已經打勾
+    await q.click('#kitchen-menu [data-from="4"]');
+    await talkDone();
+    assert.match(await q.textContent('#kitchen [data-a=step]'), /5／7 煮湯/);
+    assert.equal(await q.locator('#kitchen [data-ck].done').count(), 4, '前 4 步已打勾');
+    await q.click('#kitchen [data-a=exit]');
+    await q.waitForSelector('#kitchen-menu:not([hidden])');
+    await q.click('#kitchen-menu [data-from=exit]');
+    await q.waitForFunction(() => !document.getElementById('kitchen-menu'));
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
+    // 主線：第 78 格走到就停；中途離開記住做到第幾步，下次接著做；完成 ⭐3
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小廚' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'market65'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {}, list: null };
+      for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 75); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, done: !!p.story.cookClass, cook: p.earth.cook, stars: s.getStarBalance(cid) }; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal((await st()).cook, null, '舊存檔補上料理進度');
+    await q.evaluate(() => { const seq = [5.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#kitchen [data-a=exit]', { timeout: 15000 });
+    assert.equal((await st()).pos, 78, '走到就停');
+    await talkDone();
+    await doPick(); await doWash();
+    await intro();   // 第 3 步小莉的話說完再離開
+    await q.click('#kitchen [data-a=exit]');
+    await q.waitForFunction(() => !document.getElementById('kitchen'));
+    const s1 = await st();
+    assert.deepEqual([s1.done, s1.cook], [false, { done: 2 }], '中途離開不算完成、記住做到第 2 步');
+    await q.click('.dice-btn.d6');   // 停在還沒完成的關卡：點骰子先開任務
+    await q.waitForSelector('#kitchen [data-a=exit]', { timeout: 15000 });
+    await q.waitForFunction(() => /接著做/.test(document.querySelector('#water-talk .we-line')?.textContent || ''), null, { timeout: 5000 });
+    await talkDone();
+    assert.match(await q.textContent('#kitchen [data-a=step]'), /3／7 切菜/, '從第 3 步接著做');
+    const s2 = await st();
+    await doCut(false); await doPot(); await doBoil(); await doServe(); await doClean();
+    await intro();
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.cookClass, kid, { timeout: 10000 });
+    const s3 = await st();
+    assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.cook], [78, 3, null], '⭐3、清掉進度');
+    await c.close();
+    console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、去錯地方提示、洗菜、沿虛線切 3 刀（滑或點）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做、⭐3');
+  }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });

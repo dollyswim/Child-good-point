@@ -29,13 +29,14 @@
 
     /** 土島的圖提前下載：第 0 格附近先下載降落過場、前進基地、尼尼（每張都很小） */
     var preloaded = false;
-    var caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false;
+    var caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false, kitchenLoaded = false;
     function earthPreload(board, player) {
       if (!board || board.id !== 'earth') return;
       if (!lemoLoaded && player.pos >= 30) { lemoLoaded = true; A.preloadImages(['box', 'wave', 'surprised', 'list', 'confused', 'awkward'].map(LEMO_IMG), 20000); }   // 第 45 格萊莫（不放 SHELL）
       if (!preloaded && player.pos <= 15) { preloaded = true; A.preloadImages(LAND.concat(BASE_ART), 20000); }
       if (!academyLoaded && player.pos >= 5 && player.pos <= 22 && A.ACADEMY && A.ACADEMY.assets) { academyLoaded = true; A.preloadImages(A.ACADEMY.assets(), 20000); }   // 2026-12-08 第 20 格訓練一正式圖（不放 SHELL）
       if (!marketLoaded && player.pos >= 40 && player.pos <= 66 && A.MARKET) { marketLoaded = true; A.preloadImages(A.MARKET.assets(), 20000); }   // 2026-12-08 第 50、55 格超市（不放 SHELL）
+      if (!kitchenLoaded && player.pos >= 66 && player.pos <= 79 && A.KITCHEN) { kitchenLoaded = true; A.preloadImages(A.KITCHEN.assets(), 20000); }   // 2026-12-09 第 78 格料理教室（不放 SHELL）
       if (!caravanLoaded) { caravanLoaded = true; A.preloadImages(['images/earth/caravan.webp'], 20000); }   // 2026-12-07 機會卡駱駝商隊（不放 SHELL）
     }
     /** 火島 → 土島前先下載降落過場（火島第 94 格以後、土島開放時呼叫） */
@@ -119,6 +120,7 @@
       if (/^flight[123]$/.test(id)) return academy(child, id);
       if (id === 'market50' || id === 'market55') return market(child, id);
       if (id === 'market65') return shopList(child);
+      if (id === 'cookClass') return cookClass(child);
     }
 
     /** 完成一關：⭐3、學員證、成就（中途離開不算，下次走到或點 NPC 再來） */
@@ -164,6 +166,16 @@
       earthDone(child, 'market65');
     }
     /** 第 45 格：學院外遇見萊莫（原稿八（一）；家長 12-07：走到就停）。一定要保留尼尼用學院教的方法提醒萊莫。 */
+    /**
+     * 第 78 格：小莉的料理教室（2026-12-09 第 4 批，玩法在 js/kitchen.js，和 #kitchen-test 同一套）。
+     * 走到就停；每打一個勾就存做到第幾步（earth.cook），中途離開下次接著做；完成 ⭐3。
+     */
+    async function cookClass(child) {
+      if (store.waterTaskHere(child.id) !== 'cookClass' || !A.KITCHEN) return;
+      var r = await A.KITCHEN.play(child, { cook: store.getPlayer(child.id).earth.cook, onSave: function (st) { store.setEarthCook(child.id, st); }, exit: true });
+      if (!r || !r.done) { toast('做到哪一步都幫你記下來了，下次走到這裡（或點小莉）接著做！'); return; }
+      earthDone(child, 'cookClass');
+    }
     async function lemoMeet(child) {
       if (store.waterTaskHere(child.id) !== 'lemoMeet') return;
       var me = WHO.me(child), box = WHO.lemo('box'), wave = WHO.lemo('wave'), oops = WHO.lemo('surprised'), list = WHO.lemo('list'), ni = WHO.nini('happy'), narr = WHO.narr();
