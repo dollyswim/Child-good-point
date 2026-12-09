@@ -362,6 +362,24 @@
       axiang: ['阿翔', 'images/gold/pilot2.webp'], xiaoli: ['小莉', 'images/earth/npc/xiaoli_smile.webp'], beluga: ['小白鯨', 'images/water/npc/beluga.webp'],
       lolo: ['洛洛', 'images/fire/npc/lolo_happy.webp'], otis: ['奧提斯', 'images/fire/npc/otis_smile.webp'], mis: ['米斯', 'images/fire/npc/mis_happy.webp'],
       rumo: ['魯莫', 'images/fire/npc/rumo_unsure.webp'], dongdong: ['咚咚', 'images/fire/npc/dongdong_nod.webp'], igni: ['伊格尼', 'images/fire/npc/igni_calm2.webp'] };
+    /** 2026-12-09 家長：角色盡量塞滿第 4 格（等比例放到最大、超出就不再放大）→ 先裁掉角色圖四周的透明邊（每張只算一次） */
+    var TRIM = {};
+    function trimChar(src) {
+      if (!TRIM[src]) TRIM[src] = loadImg(src).then(function (im) {
+        if (!im) return null;
+        var whole = { im: im, r: [0, 0, im.width, im.height], url: src };
+        try {
+          var c = document.createElement('canvas'); c.width = im.width; c.height = im.height; var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+          var d = g.getImageData(0, 0, c.width, c.height).data, x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+          for (var y = 0; y < c.height; y++) for (var x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          if (x1 < 0) return whole;
+          var r = [x0, y0, x1 - x0 + 1, y1 - y0 + 1], o = document.createElement('canvas'); o.width = r[2]; o.height = r[3];
+          o.getContext('2d').drawImage(im, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
+          return { im: im, r: r, url: o.toDataURL('image/png') };
+        } catch (e) { return whole; }
+      });
+      return TRIM[src];
+    }
     var ST_MAX = 8, ST_W = 15;   // 最多 8 張；貼紙寬＝卡片寬的 15%
     var BD_CSS = [
       '.bd-wrap{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(env(safe-area-inset-bottom,0px) + 8px);background:#3b2417f2;color:#4a2d1c;font-weight:700;user-select:none;-webkit-user-select:none}',
@@ -372,7 +390,7 @@
       '.bd-note b{position:absolute;left:2%;top:0;font-size:4.6cqw;color:#a0784d;pointer-events:none}',
       '.bd-note canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;border-radius:8px;box-shadow:inset 0 0 0 1px #d9b98a55}',
       '.bd-char{position:absolute;left:' + CBOX[0] + '%;top:' + CBOX[1] + '%;width:' + CBOX[2] + '%;height:' + CBOX[3] + '%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}',
-      '.bd-char img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}',
+      '.bd-char img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 2px 2px #0005)}',
       '.bd-char.empty{border:2px dashed #d9a06699;border-radius:12px;align-items:center;color:#b08a5f;font-size:3.6cqw;text-align:center}',
       '.bd-chars{display:flex;gap:5px;overflow-x:auto;max-width:min(96vw,420px);padding:2px}',
       '.bd-chars button{flex:none;width:44px;height:44px;border:none;border-radius:50%;background:#fff8ec;padding:2px;font-size:18px}.bd-chars button.on{box-shadow:0 0 0 3px #ffd23f}.bd-chars img{width:100%;height:100%;object-fit:contain;pointer-events:none}',
@@ -423,6 +441,7 @@
           ch = id; cbox.classList.toggle('empty', !id);
           cbox.innerHTML = id ? '<img src="' + h(CHARS[id][1]) + '" alt="' + CHARS[id][0] + '" draggable="false">' : '選一位<br>角色';
           [].forEach.call(w.querySelectorAll('[data-ch]'), function (b) { b.classList.toggle('on', b.getAttribute('data-ch') === id); });
+          if (id) trimChar(CHARS[id][1]).then(function (t) { var im = cbox.querySelector('img'); if (t && im && ch === id) im.src = t.url; });   // 裁掉透明邊，塞滿格子
         }
         setChar(ch);
         w.querySelector('.bd-chars').addEventListener('click', function (e) {
@@ -539,8 +558,9 @@
       var W = 720, H = 1280, cid = art && art.c && CHARS[art.c] ? art.c : '';
       var srcs = [boardSrc(n), art && art.d ? art.d : '', cid ? CHARS[cid][1] : ''].concat(STICKERS.map(function (t) { return t.i ? img(t.i) : ''; }));
       var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-      return Promise.all([fonts].concat(srcs.map(function (s) { return s ? loadImg(s) : null; }))).then(function (ims) {
+      return Promise.all([fonts].concat(srcs.map(function (s, i) { return !s ? null : i === 2 ? trimChar(s) : loadImg(s); }))).then(function (ims) {
         ims.shift();
+        var tc = ims[2]; ims[2] = tc && tc.im;   // 角色：只畫裁掉透明邊的那一塊
         var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
         var fam = getComputedStyle(document.body).fontFamily || 'sans-serif';
         g.fillStyle = '#f3e6cf'; g.fillRect(0, 0, W, H);
@@ -555,8 +575,8 @@
         if (ims[1]) { var q = Math.min(nw / ims[1].width, nh / ims[1].height); g.drawImage(ims[1], nx + (nw - ims[1].width * q) / 2, ny + (nh - ims[1].height * q) / 2, ims[1].width * q, ims[1].height * q); }
         g.fillStyle = '#a0784d'; g.font = '700 ' + (W * 0.046) + 'px ' + fam; g.textBaseline = 'top'; g.fillText('我的提醒', nx + nw * 0.02, ny);
         if (ims[2]) {
-          var bx = W * CBOX[0] / 100, by = H * CBOX[1] / 100, bw = W * CBOX[2] / 100, bh = H * CBOX[3] / 100, r = Math.min(bw / ims[2].width, bh / ims[2].height);
-          g.drawImage(ims[2], bx + (bw - ims[2].width * r) / 2, by + bh - ims[2].height * r, ims[2].width * r, ims[2].height * r);
+          var bx = W * CBOX[0] / 100, by = H * CBOX[1] / 100, bw = W * CBOX[2] / 100, bh = H * CBOX[3] / 100, cr = tc.r, r = Math.min(bw / cr[2], bh / cr[3]);
+          g.drawImage(ims[2], cr[0], cr[1], cr[2], cr[3], bx + (bw - cr[2] * r) / 2, by + bh - cr[3] * r, cr[2] * r, cr[3] * r);
         }
         var sw = W * ST_W / 100;
         ((art && art.s) || []).forEach(function (a) {

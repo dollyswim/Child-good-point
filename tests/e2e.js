@@ -1676,6 +1676,7 @@ async function main() {
     const s3 = await st();
     assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.list, s3.b2], [65, 3, null, 1], '⭐3、清掉進度、小板板（二）');
     await q.waitForSelector('[data-kind=lemoBoard2]');
+    await q.waitForFunction(() => /^data:image\/png/.test(document.querySelector('[data-kind=lemoBoard2] img')?.src || ''), null, { timeout: 10000 });   // 2026-12-09 背包圖示＝孩子設計完的那塊
     await q.click('[data-kind=lemoBoard2]');
     await q.waitForFunction(() => /最後再檢查一次/.test(document.body.innerText));
     // 背包：看自己做的那塊（合成圖）、可以下載、可以再裝飾

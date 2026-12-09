@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.09-411';
+  var APP_VERSION = '2026.12.09-412';
   var store;
   try {
     store = new CGP.Store();
@@ -3753,6 +3753,30 @@
     eventPopup(note || '', entries.map(function (e) { return { theme: 'reward', img: e.img, title: e.name + ' ×' + e.qty, lines: [e.desc] }; }), { title: title });
   }
 
+  /**
+   * 2026-12-09 家長：背包裡的小板板顯示孩子設計完的那塊（玩不只一次、背包再裝飾，都以最新存的為準）。
+   * 合成圖（market.js boardPng）縮成 180×320 放在記憶體；還沒做好先用原本的圖，做好再換上。
+   */
+  var boardThumbs = {};
+  function boardIcon(childId, n) {
+    if (!MARKET.boardPng) return '';
+    var art = ((store.getPlayer(childId) || {}).boardArt || {})[n] || null, k = childId + '-' + n,
+      sig = art ? (art.d || '').length + ':' + (art.d || '').slice(-48) + '|' + JSON.stringify(art.s || []) + '|' + (art.c || '') : 'none', t = boardThumbs[k];
+    if (t && t.sig === sig) return t.url;
+    boardThumbs[k] = { sig: sig, url: '' };
+    MARKET.boardPng(n, art).then(function (u) {
+      var im = new Image();
+      im.onload = function () {
+        var c = document.createElement('canvas'); c.width = 180; c.height = 320; c.getContext('2d').drawImage(im, 0, 0, 180, 320);
+        var small = c.toDataURL('image/png');
+        if (!boardThumbs[k] || boardThumbs[k].sig !== sig) return;   // 這段時間又改了：等新的
+        boardThumbs[k].url = small;
+        [].forEach.call(document.querySelectorAll('img[data-board="' + k + '"]'), function (x) { x.src = small; });
+      };
+      im.src = u;
+    }).catch(function () {});
+    return '';
+  }
   /** 地圖上的特殊道具列（只顯示持有的道具） */
   function itemBar(child, player, st) {
     var list = [];
@@ -3768,8 +3792,9 @@
     });
     var magicUsed = store.magicUsedToday(child.id);
     function btn(id, action, label, note, disabled) {
-      var b = BAG_INFO[id];
-      var art = b.img ? '<img src="' + b.img + '" alt="" aria-hidden="true" width="256" height="256" decoding="async">' : '<span class="bag-emoji">' + b.icon + '</span>';
+      var b = BAG_INFO[id], bn = id === 'lemoDiary' ? 1 : id === 'lemoBoard2' ? 2 : 0;
+      var art = bn ? '<img src="' + (boardIcon(child.id, bn) || b.img) + '" data-board="' + child.id + '-' + bn + '" alt="" aria-hidden="true" width="256" height="256" decoding="async">' :   // 2026-12-09 小板板：顯示孩子設計完的那塊
+        b.img ? '<img src="' + b.img + '" alt="" aria-hidden="true" width="256" height="256" decoding="async">' : '<span class="bag-emoji">' + b.icon + '</span>';
       list.push('<button type="button" class="item-btn" data-action="' + action + '" data-kind="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
         '<span class="item-art item-btn-art">' + art + '</span><b>' + label + '</b><small>' + note + '</small></button>');
     }
