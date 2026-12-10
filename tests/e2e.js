@@ -1824,32 +1824,35 @@ async function main() {
       for (const id of FOODS) { await give(id, '[data-t=sink]'); await scrub5(); }
       await check(1);
     };
-    const doCut = async (swipe) => {
+    const doCut = async (warn) => {
       await intro(); await zone('prep');
       // 砧板上的順序（照真實做法）：紅蘿蔔 切葉子→削皮 4 條→切 2 刀；馬鈴薯 削皮 4 條→切 3 刀；番茄 切蒂頭→切 2 刀
+      // 家長 12-10：菜刀、削皮刀點一下拿著（跟著手指），刀口沿虛線移動才算一刀
       const PLAN = { carrot: [['cut', 1, /先把紅蘿蔔的葉子切掉/], ['peel', 4, /削皮/], ['cut', 2, /切 2 刀/]], potato: [['peel', 4, /削皮/], ['cut', 3, /切 3 刀/]], tomato: [['cut', 1, /先把番茄的蒂頭切掉/], ['cut', 2, /切 2 刀/]] };
-      let swiped = { cut: !swipe, peel: !swipe };
       for (const [k, id] of FOODS.entries()) {
         await give(id, '[data-t=board]');
         for (const [act, [kind, n, re]] of PLAN[id].entries()) {
           await tipIs(re);
-          const attr = kind === 'peel' ? 'data-peel' : 'data-cut';
+          const attr = kind === 'peel' ? 'data-peel' : 'data-cut', tool = kind === 'peel' ? 'peeler' : 'knife';
           assert.equal(await q.locator(`#kitchen [${attr}]`).count(), n, id + '：' + kind + ' 有 ' + n + ' 條虛線');
+          if (!(await q.locator(`#kitchen [data-hold=${tool}]`).count())) {
+            if (warn) { warn = false; await q.click(`#kitchen [${attr}="0"]`, { force: true }); assert.match(await tip(), /先點菜刀，拿起來再沿虛線切/, '沒拿刀：提醒'); assert.equal(await q.locator('#kitchen [data-cut="0"]').count(), 1, '沒拿刀點虛線不算'); }
+            await q.click('#kitchen [data-t=knife]', { force: true });
+            assert.equal(await q.locator(`#kitchen [data-hold=${tool}]`).count(), 1, tool + ' 拿在手上');
+          }
           for (let i = 0; i < n; i++) {
             const line = `#kitchen [${attr}="${i}"][data-act="${act}"]`;
-            if (!swiped[kind]) {   // 切：沿虛線往下滑；削皮：沿虛線往旁邊滑
-              swiped[kind] = true;
-              const b = await q.locator(line).boundingBox();
-              if (kind === 'cut') { await q.mouse.move(b.x + b.width / 2, b.y + 4); await q.mouse.down(); await q.mouse.move(b.x + b.width / 2, b.y + b.height * 0.5, { steps: 4 }); await q.mouse.move(b.x + b.width / 2, b.y + b.height - 4, { steps: 4 }); }
-              else { await q.mouse.move(b.x + 4, b.y + b.height / 2); await q.mouse.down(); await q.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2, { steps: 4 }); await q.mouse.move(b.x + b.width - 4, b.y + b.height / 2, { steps: 4 }); }
-              await q.mouse.up();
-            } else await q.click(line, { force: true });
+            const b = await q.locator(line).boundingBox();
+            if (kind === 'cut') { await q.mouse.move(b.x + b.width / 2, b.y + 4); await q.mouse.down(); await q.mouse.move(b.x + b.width / 2, b.y + b.height * 0.5, { steps: 4 }); await q.mouse.move(b.x + b.width / 2, b.y + b.height - 4, { steps: 4 }); }
+            else { await q.mouse.move(b.x + 4, b.y + b.height / 2); await q.mouse.down(); await q.mouse.move(b.x + b.width * 0.5, b.y + b.height / 2, { steps: 4 }); await q.mouse.move(b.x + b.width - 4, b.y + b.height / 2, { steps: 4 }); }
+            await q.mouse.up();
             await q.waitForFunction((s) => !document.querySelector(s), line);
           }
         }
         if (k < 2) {
           await tipIs(new RegExp('切好了！（' + (k + 1) + '／3）'));
           assert.match(await q.getAttribute('#kitchen .kc-stage img[src*=cutting_board]', 'src'), /cutting_board\.webp/, '切菜時砧板保持乾淨');
+          assert.equal(await q.locator('#kitchen [data-hold]').count(), 0, '切好把刀放回去');
         }
       }
       await q.waitForSelector('#kitchen .kc-stage img[src*=cutting_board_dirty]', { timeout: 3000 });   // 3 樣都切完才變髒
@@ -1973,7 +1976,7 @@ async function main() {
     const s3 = await st();
     assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.cook], [78, 3, null], '⭐3、清掉進度');
     await c.close();
-    console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、沿虛線切 3 刀（滑或點）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做、⭐3');
+    console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做、⭐3');
   }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {

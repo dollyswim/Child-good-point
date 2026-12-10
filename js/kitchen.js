@@ -134,6 +134,8 @@
       '#kitchen .kc-knife{position:absolute;z-index:6;transform:translate(-50%,-50%) rotate(0deg);width:24%;pointer-events:none;transition:left .2s,top .2s}',
       '#kitchen .kc-knife.chop{animation:kcChop .3s ease-in-out}',
       '#kitchen .kc-knife.swipe{animation:kcSwipe .45s ease-in-out}',
+      '#kitchen .kc-hold.chop>img{animation:kcCutDn .3s ease-in-out}#kitchen .kc-hold.swipe>img{animation:kcCutDn .3s ease-in-out}',
+      '@keyframes kcCutDn{50%{transform:translateY(6%) rotate(5deg)}}',
       // 砧板上的食材：方框不轉，裡面的圖轉成橫躺；切開的每一段用 clip-path 裁出來再往旁邊挪一點
       '#kitchen .kc-veg{position:absolute;z-index:3;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}',
       '#kitchen .kc-veg>div,#kitchen .kc-veg .kc-band{position:absolute;inset:0}',
@@ -269,7 +271,7 @@
       var stage = $('[data-a=stage]'), tray = $('[data-a=tray]'), recipe = $('[data-a=recipe]');
       stage.innerHTML = '<div class="kc-cam"></div><div class="kc-ui"></div>';
       var cam = stage.firstChild, ui = stage.lastChild;
-      var sceneName = '', timers = [], waitZone = null, onCheck = null, scrub = null, cutDrag = null, kit = null, panel = null;
+      var sceneName = '', timers = [], waitZone = null, onCheck = null, scrub = null, kit = null, panel = null;
       function setU() { el.style.setProperty('--u', (stage.clientWidth / 100) + 'px'); }
       setU(); window.addEventListener('resize', setU);
       ['zoom_sink', 'zoom_prep', 'zoom_stove'].forEach(function (n) { new Image().src = K + n + '.webp'; });   // 不在 SHELL：先下載，切過去才不會空白一下
@@ -424,7 +426,11 @@
             o += '<button type="button" class="kc-t" data-t="board" style="left:' + P.board[0] + '%;top:' + P.board[1] + '%;width:' + (P.board[2] * 0.8) + '%;height:' + (P.board[2] * 0.5) + '%" aria-label="砧板"></button>';
             if (S.onBoard) o += boardHtml(S.onBoard);
             var nowAct = S.onBoard && BOARD[S.onBoard].acts[S.act];
-            o += im(K + (nowAct && nowAct.k === 'peel' ? 'peeler' : 'knife') + '.webp', 'kc-knife', 'left:' + P.knife[0] + '%;top:' + P.knife[1] + '%');
+            var tool = nowAct && nowAct.k === 'peel' ? 'peeler' : 'knife';
+            if (!(hold && hold.kind === tool)) {
+              o += im(K + tool + '.webp', 'kc-knife', 'left:' + P.knife[0] + '%;top:' + P.knife[1] + '%');
+              if (nowAct) o += '<button type="button" class="kc-t sponge want" data-t="knife" style="left:' + P.knife[0] + '%;top:' + P.knife[1] + '%;width:20%;height:13%" aria-label="' + KT[tool] + '"></button>';
+            }
           } else {
             Object.keys(P.slot).forEach(function (id) {   // 工具的家：影子（呼應工具影子板），放回去就變成真的
               var p = P.slot[id], src = K + (id === 'board' ? 'cutting_board' : id) + '.webp';
@@ -614,10 +620,8 @@
           if (!hold && e.target.closest('[data-t=sponge]')) { holdStart('sponge', { w: 15, ax: 0.5, ay: 0.5, hx: 0.5, hy: 0.5, x0: P.sponge[0], y0: P.sponge[1], at: spongeAt }); draw(); tip('拿起菜瓜布了！在' + TOOL[S.inSink] + '上刷一刷！'); }
           else if (!hold && inScrub(e)) tip('先點菜瓜布，拿起來刷！', true);
         } else if (scrub && !picked && inScrub(e)) { scrub.down = { x: e.clientX }; scrub.moved = false; }
-        var c = e.target.closest('[data-cut]');
-        if (c) cutDrag = { i: +c.getAttribute('data-cut'), y: e.clientY, h: c.getBoundingClientRect().height };
-        var pl = e.target.closest('[data-peel]');
-        if (pl) cutDrag = { peel: true, i: +pl.getAttribute('data-peel'), x: e.clientX, w: pl.getBoundingClientRect().width };
+        if (!hold && e.target.closest('[data-t=knife]')) { pickKnife(); return; }
+        if (!hold && e.target.closest('[data-cut],[data-peel]')) { var t0 = toolFor(); if (t0) tip('先點' + KT[t0] + '，拿起來再沿虛線' + (t0 === 'peeler' ? '削' : '切') + '！', true); }
       });
       stage.addEventListener('pointermove', function (e) {
         if (scrub && scrub.down) {
@@ -625,15 +629,11 @@
           var t = stage.querySelector(scrub.sel), w = t ? t.getBoundingClientRect().width * 0.45 : 80;
           if (scrub.acc > w) { scrub.acc = 0; scrub.moved = true; scrubAdd(e.clientX, e.clientY); }
         }
-        if (cutDrag && cutDrag.peel && Math.abs(e.clientX - cutDrag.x) > cutDrag.w * 0.55) { var j = cutDrag.i; cutDrag = null; boardAct('peel', j); }
-        else if (cutDrag && !cutDrag.peel && Math.abs(e.clientY - cutDrag.y) > cutDrag.h * 0.55) { var i = cutDrag.i; cutDrag = null; chop(i); }
       });
-      stage.addEventListener('pointerup', function () { if (scrub) scrub.down = null; cutDrag = null; });
+      stage.addEventListener('pointerup', function () { if (scrub) scrub.down = null; cutRun = null; });
       stage.addEventListener('click', function (e) {
         if (scrub && scrub.tool) return;
         if (scrub && !picked && inScrub(e)) { if (scrub.moved) { scrub.moved = false; return; } scrubAdd(e.clientX, e.clientY); return; }
-        var c = e.target.closest('[data-cut]'); if (c) chop(+c.getAttribute('data-cut'));
-        var pl = e.target.closest('[data-peel]'); if (pl) boardAct('peel', +pl.getAttribute('data-peel'));
       });
 
       // ================= 7 步 =================
@@ -699,9 +699,10 @@
       /** 現在這個動作要說的話 */
       function actTip(id) {
         var a = BOARD[id].acts[S.act];
-        if (a.k === 'trim') return a.say + '！沿虛線往下滑。';
-        if (a.k === 'peel') return '沿黃色虛線往旁邊滑，削皮 ' + a.n + ' 條！';
-        return '沿虛線往下滑，切 ' + a.x.length + ' 刀！';
+        var has = hold && hold.kind === (a.k === 'peel' ? 'peeler' : 'knife');
+        if (a.k === 'trim') return a.say + (has ? '！刀子沿虛線往下切。' : '！點菜刀拿起來。');
+        if (a.k === 'peel') return has ? '削皮刀沿黃色虛線往旁邊滑，削 ' + a.n + ' 條！' : '要削皮了！點削皮刀拿起來。';
+        return has ? '刀子沿虛線往下切，切 ' + a.x.length + ' 刀！' : '點菜刀拿起來，切 ' + a.x.length + ' 刀！';
       }
       // 砧板上的一刀（kind：cut＝切／trim＝切掉葉子蒂頭；peel＝削一條皮）；做完一個動作換下一個，全部做完換成切好的圖
       function boardAct(kind, i) {
@@ -720,13 +721,46 @@
           if (S.onBoard !== id) return;
           if (n < all) { draw(); tip(a.k === 'peel' ? '削皮中……（' + n + '／' + all + '）' : '切！（' + n + '／' + all + '）'); return; }
           if (a.k === 'trim') S.fell = true;
-          S.act++; S.marks = []; draw();
+          S.act++; S.marks = [];
+          if (hold && hold.kind !== toolFor()) holdDrop();   // 下一個動作換另一把刀：先放回去
+          draw();
           if (S.act < B.acts.length) { tip((a.k === 'trim' ? (id === 'carrot' ? '葉子切掉了！' : '蒂頭切掉了！') : a.k === 'peel' ? '皮削好了！' : '') + actTip(id)); return; }
+          holdDrop();
           tip(FOOD[id].name + '切好了！');
           later(function () { S.cut[id] = true; S.onBoard = null; S.act = 0; S.marks = []; draw(); drawTray(); if (cutDone) cutDone(); }, 700);
         }, 250);
       }
       function chop(i) { boardAct('cut', i); }
+      /**
+       * 家長 12-10：菜刀、削皮刀也是點一下拿著（跟著手指），刀口沿虛線移動才算切／削一下
+       * 刀口（hx、hy）：菜刀＝刀刃中間，削皮刀＝刀片中間（量 knife.webp、peeler.webp）
+       */
+      var KT = { knife: '菜刀', peeler: '削皮刀' }, cutRun = null;
+      function toolFor() { var a = S.onBoard && BOARD[S.onBoard].acts[S.act]; return a ? (a.k === 'peel' ? 'peeler' : 'knife') : null; }
+      function pickKnife() {
+        var t = toolFor(); if (!t) return;
+        var pt = t === 'knife' ? [.68, .51] : [.7, .35];
+        holdStart(t, { w: 24, ax: pt[0], ay: pt[1], hx: pt[0], hy: pt[1], x0: P.knife[0], y0: P.knife[1], at: knifeAt });
+        cutRun = null; draw(); tip('拿起' + KT[t] + '了！' + actTip(S.onBoard));
+      }
+      function knifeAt(x, y, hx, hy, first) {
+        var a = S.onBoard && BOARD[S.onBoard].acts[S.act]; if (!a) return;
+        var peel = a.k === 'peel', hit = null, best = 1e9;
+        stage.querySelectorAll(peel ? '[data-peel]' : '[data-cut]').forEach(function (b) {   // 刀口附近最近的那條虛線（馬鈴薯的虛線靠得近）
+          var r = b.getBoundingClientRect(), pad = peel ? r.height * .15 : r.width * .4;
+          if (!(hx >= r.left - (peel ? r.width * .2 : pad) && hx <= r.right + (peel ? r.width * .2 : pad) && hy >= r.top - (peel ? pad : r.height * .1) && hy <= r.bottom + (peel ? pad : r.height * .1))) return;
+          var dist = peel ? Math.abs(hy - (r.top + r.height / 2)) : Math.abs(hx - (r.left + r.width / 2));
+          if (dist < best) { best = dist; hit = { b: b, r: r }; }
+        });
+        if (!hit) { cutRun = null; return; }
+        var i = +hit.b.getAttribute(peel ? 'data-peel' : 'data-cut');
+        if (first || !cutRun || cutRun.i !== i) { cutRun = { i: i, v: peel ? hx : hy }; return; }
+        var d = Math.abs((peel ? hx : hy) - cutRun.v), need = (peel ? hit.r.width : hit.r.height) * 0.55;
+        if (d > need) {
+          cutRun = null; hold.el.classList.remove('chop', 'swipe'); void hold.el.offsetWidth; hold.el.classList.add(peel ? 'swipe' : 'chop');
+          boardAct(peel ? 'peel' : 'cut', i);
+        }
+      }
       var cutDone = null;
       function stepCut() {
         return talkSeq([L(XLs('talk'), '洗好了！接下來去備料檯切菜。'), L(XLs('cook'), '紅蘿蔔的葉子、番茄的蒂頭不能吃，要先切掉；紅蘿蔔和馬鈴薯還要先削皮喔！'), L(XLs('cook'), '切的時候，另一隻手要離刀子遠一點喔！')])
