@@ -4208,7 +4208,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', eb);
   try {
     const p = store.getPlayer(a.id);
-    assert.deepEqual(p.earth, { seen: {}, list: null, cook: null, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄；12-09 加料理進度）');
+    assert.deepEqual(p.earth, { seen: {}, list: null, cook: null, clerk: { n: 0, day: '' }, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄；12-09 加料理進度；12-10 加超市小店員）');
     p.island = 'fire'; G.storiesOf('fire').forEach(k => { p.story[k] = '2026-11-01'; }); store.setPlayerTile(a.id, 100); p.bag.d6 = 5; p.bag.shield = 0;
     push(face(4));
     let r = store.rollDice(a.id, 'd6');
@@ -4246,7 +4246,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
     store.answerStoryReset(a.id, false);
     p.storyAsk = 'earth';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {}, list: null, cook: null });
+    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {}, list: null, cook: null, clerk: { n: 0, day: '' } });   // 超市小店員接過幾位：重置任務不清
     assert.ok(!p.story.earthBase);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
@@ -4462,4 +4462,29 @@ test('土島第 4 批（2026-12-09，預覽）：第 78 格小莉的料理教室
     push(face(1)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 79, '完成後可以往前');
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});
+
+test('超市小店員（2026-12-10）：第 65 格完成後、只有在土島能玩；一次 2 位客人，每天第 1 次完成 ⭐5；接過幾位記在 earth.clerk；舊存檔補預設；重置任務不清', () => {
+  const { store, a, big, setDate } = p3Store();
+  const p = store.getPlayer(a.id);
+  delete p.earth.clerk;
+  assert.deepEqual(store.getPlayer(a.id).earth.clerk, { n: 0, day: '' }, '舊存檔補上預設');
+  p.island = 'earth';
+  assert.equal(store.clerkState(a.id).open, false, '第 65 格還沒完成：不開放');
+  assert.throws(() => store.finishClerk(a.id), /完成第 65 格/);
+  p.story.market65 = '2026-11-01';
+  p.island = 'fire';
+  assert.throws(() => store.finishClerk(a.id), /只能在土島/);
+  p.island = 'earth';
+  const s0 = store.getStarBalance(a.id);
+  assert.deepEqual(store.finishClerk(a.id), { stars: 5, n: 2 }, '今天第 1 次：⭐5，接過 2 位');
+  assert.deepEqual(store.finishClerk(a.id), { stars: 0, n: 4 }, '今天第 2 次：不給星，可以繼續玩');
+  assert.equal(store.getStarBalance(a.id) - s0, 5);
+  assert.equal(store.clerkState(a.id).starToday, true);
+  setDate('2026-11-07T10:00:00');
+  store.recordItem(a.id, big.id); store.settleToday(a.id);
+  assert.equal(store.clerkState(a.id).starToday, false, '隔天又可以領');
+  assert.equal(store.finishClerk(a.id).stars, 5);
+  p.earth.clerk = { n: 'x', day: 3 };
+  assert.deepEqual(store.getPlayer(a.id).earth.clerk, { n: 0, day: '' }, '壞掉的值清掉');
 });

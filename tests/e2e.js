@@ -1694,6 +1694,97 @@ async function main() {
     await c.close();
     console.log('✔ 土島第 3 批：第 65 格萊莫的購物清單（試玩＋主線）：選錯回到選項、自己做清單（比對只提示）、數量對才能勾、數量改了勾勾取消、分心事件照實際進度、結帳前檢查多拿的要放回、陸龜奶奶買東西（再說一次、拿錯提示）與結帳（拖條碼槍嗶條碼、計算機加總和找零、抽屜找錢）、小板板（二）拼字卡（新圖、放錯提示）；主線中途離開存進度、接著做、⭐3、背包看得到');
   }
+  // ---------- 2026-12-10 超市小店員（試玩 #market-test 與主線）：前 4 位客人固定內容——陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉）、犰狳阿姨籃子有數量錯／多拿／少拿、狐獴小弟 10 元超過要放回一樣；主線第 65 格完成後在土島地圖道具列，每天第 1 次 ⭐5 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const tip = () => q.textContent('#market [data-a=tip]');
+    const line = () => q.textContent('#water-talk .we-line').catch(() => '');
+    const talkUntil = async (sel) => { for (let i = 0; i < 300 && !(await q.$(sel)); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); } assert.ok(await q.$(sel), '等到 ' + sel); };
+    const Z = { apple: 'fruit', banana: 'fruit', orange: 'fruit', milk: 'cold', egg: 'cold', tissue: 'home', soap: 'home', carrot: 'veg', rice: 'grain', toast: 'grain' };
+    const take = async (id, n, keep) => { await q.click(`#market [data-zone=${Z[id]}]`, { force: true }); await q.waitForSelector('#market .mk-cu'); for (let i = 0; i < n; i++) await q.click(`#market [data-zi=${id}]`); if (!keep) await q.click('#market [data-zi=close]'); };
+    const keys = async (ks) => { for (const k of ks) await q.click(`#market [data-k="${k}"]`); };
+    const pay = async (sum, sub, coins, drop) => {   // 結帳：點槍再點條碼 → 加總 →（狐獴放回一樣）→ 找零計算 → 抽屜
+      await talkUntil('#market .co-item.in [data-co=bar]');
+      while (!(await q.$('#water-talk'))) { await q.waitForSelector('#market .co-item.in [data-co=bar]'); await q.click('#market [data-co=gun]'); await q.click('#market [data-co=bar]'); await q.waitForTimeout(1300); }
+      await talkUntil('#market .cc-keys'); await keys(sum);
+      if (drop) await drop();
+      await talkUntil('#market .co-q:has-text("收 ")'); await keys(sub);
+      await talkUntil('#market .co-drawer'); for (const v of coins) await q.click(`#market [data-coin="${v}"]`); await q.click('#market [data-a=give]');
+    };
+    const pair1 = async () => {   // 陸龜奶奶＋土撥鼠爸爸（固定內容）
+      await talkUntil('#market .mk-shop [data-a=again]');
+      await take('banana', 1); await take('milk', 2); await take('tissue', 1); await q.click('#market [data-a=done]');
+      await pay(['4', '+', '3', '+', '3', '+', '6', '='], ['2', '0', '−', '1', '6', '='], [1, 1, 1, 1]);
+      await talkUntil('#market .gm-list');
+      assert.match(await q.textContent('#market .gm-list'), /蘋果 2 顆雞蛋 1 顆/, '土撥鼠爸爸的清單');
+      assert.equal(await q.locator('#market .mk-shop [data-a=again]').count(), 0, '有清單：沒有「再說一次」');
+      await take('egg', 1); await take('apple', 1, true);
+      await q.waitForFunction(() => /改變主意.*蘋果不要了，改成兩根香蕉/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+      assert.match(await q.getAttribute('#water-talk img', 'src'), /guest_marmot_oops\.webp/);
+      await talkUntil('#market .gm-list s');
+      assert.match(await q.textContent('#market .gm-list s'), /蘋果 2 顆/, '清單劃掉蘋果');
+      assert.match(await q.textContent('#market .gm-list'), /香蕉 2 根/, '加上香蕉');
+      await q.click('#market [data-a=done]'); assert.match(await tip(), /蘋果.*清單上沒有/, '拿了的蘋果要放回');
+      await q.click('#market [data-gb=apple]'); await take('banana', 2); await q.click('#market [data-a=done]');
+      await pay(['4', '+', '4', '+', '6', '='], ['2', '0', '−', '1', '4', '='], [5, 1]);
+    };
+    // 試玩：不寫存檔
+    const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
+    await q.goto(url + '#market-test');
+    await q.click('#market-menu [data-g="tortoise,marmot"]');
+    await pair1();
+    await talkUntil('#market-menu:not([hidden])');
+    await q.click('#market-menu [data-g="armadillo,meerkat"]');
+    await talkUntil('#market .gm-list');
+    assert.match(await q.getAttribute('#market .mk-shop [data-a=done]', 'class'), /primary/);
+    assert.match(await q.textContent('#market .mk-shop [data-a=done]'), /檢查好了/);
+    await q.click('#market [data-a=done]'); assert.match(await tip(), /橘子.*清單上沒有/, '多拿');
+    await q.click('#market [data-gb=orange]'); await q.click('#market [data-a=done]'); assert.match(await tip(), /紅蘿蔔.*要 2 根.*有 1 根/, '數量錯');
+    await take('carrot', 1); await q.click('#market [data-a=done]'); assert.match(await tip(), /肥皂.*還沒拿/, '少拿');
+    await take('soap', 1); await q.click('#market [data-a=done]');
+    await pay(['2', '+', '2', '+', '7', '+', '4', '='], ['2', '0', '−', '1', '5', '='], [5]);
+    for (let i = 0; i < 100 && !/10 元零用錢/.test(await line()); i++) { if (await q.$('#water-talk [data-talk]') && !/10 元零用錢/.test(await line())) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
+    assert.match(await line(), /10 元零用錢/, '狐獴小弟帶零用錢');
+    await pay(['4', '+', '5', '+', '3', '='], ['1', '0', '−', '8', '='], [1, 1], async () => {
+      await talkUntil('#market .co-picks');
+      assert.match(await q.textContent('#market .co-drop'), /只有 10 元，總共 12 元/, '超過零用錢');
+      await q.click('#market [data-drop="0"]');   // 放回橘子 4 元
+      await q.waitForSelector('#market .co-q:has-text("放回橘子")'); await keys(['1', '2', '−', '4', '=']);
+      await q.waitForFunction(() => /橘子下次再買.*8 元/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+    });
+    await talkUntil('#market-menu:not([hidden])');
+    await q.click('#market-menu [data-part=exit]');
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
+    // 主線：第 65 格完成後，土島地圖道具列有「超市小店員」；每天第 1 次 ⭐5
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小店' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55'].forEach((k) => { p.story[k] = s.today(); });
+      p.earth = { intro: true, base: true, seen: {}, market: {} }; for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      s.setPlayerTile(a.id, 70); s.save(); return a.id; });
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal(await q.locator('[data-kind=clerk]').count(), 0, '第 65 格還沒完成：沒有入口');
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).story.market65 = s.today(); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('[data-kind=clerk]');
+    assert.match(await q.textContent('[data-kind=clerk]'), /接 2 位客人・⭐5/);
+    const stars0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    await q.click('[data-kind=clerk]');
+    await q.waitForSelector('#market [data-a=exit]', { timeout: 15000 });
+    await pair1();
+    for (let i = 0; i < 200 && await q.$('#market'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).earth.clerk.n === 2, kid, { timeout: 10000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid) - stars0, 5, '每天第 1 次 ⭐5');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).earth.clerk.n, kid), 2, '接過 2 位');
+    assert.match(await q.textContent('[data-kind=clerk]'), /今天的星星領過了/);
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).island = 'fire'; s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    assert.equal(await q.locator('[data-kind=clerk]').count(), 0, '只有在土島');
+    await c.close();
+    console.log('✔ 超市小店員（試玩＋主線）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算；主線第 65 格完成才有入口、只有土島、每天第 1 次 ⭐5');
+  }
   // ---------- 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（試玩 #kitchen-test 與主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、到錯的地方提示、左右滑洗菜、沿虛線切 3 刀、下鍋、煮（還沒好提醒再等一下）、自己關火、盛 3 杓（空湯杓提示）、清潔歸位（影子放錯提示）；主線中途離開記住第幾步 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });

@@ -176,6 +176,22 @@
       if (!r || !r.done) { toast('做到哪一步都幫你記下來了，下次走到這裡（或點小莉）接著做！'); return; }
       earthDone(child, 'cookClass');
     }
+    /**
+     * 2026-12-10 超市小店員：第 65 格完成後，在土島地圖下方道具列玩（只有土島）；一次 2 位客人，
+     * 兩位都完成才算一次，每天第 1 次 ⭐5（store.finishClerk）；中途離開不算。
+     */
+    async function clerkGame(child) {
+      var st = store.clerkState(child.id);
+      if (!A.MARKET || !st.open || !st.onEarth) return;
+      await Promise.race([A.preloadImages(A.MARKET.assets(), 6000), sleep(6000)]);
+      var r = await A.MARKET.play(child, { part: 'clerk', clerkN: st.n, exit: true });
+      if (!r || !r.done) { toast('下次再來當小店員！'); return; }
+      try {
+        var f = store.finishClerk(child.id);
+        toast(f.stars ? '🧑‍💼 超市小店員完成：+' + f.stars + ' 能量星星' : '🧑‍💼 超市小店員完成！今天的星星已經領過了，明天再來拿 ⭐' + st.stars, 'pos');
+      } catch (e) { toast(e.message, 'neg'); }
+      render();
+    }
     async function lemoMeet(child) {
       if (store.waterTaskHere(child.id) !== 'lemoMeet') return;
       var me = WHO.me(child), box = WHO.lemo('box'), wave = WHO.lemo('wave'), oops = WHO.lemo('surprised'), list = WHO.lemo('list'), ni = WHO.nini('happy'), narr = WHO.narr();
@@ -270,6 +286,6 @@
     }
 
     style();
-    return { earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES };
+    return { clerkGame: clerkGame, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES };
   };
 })();

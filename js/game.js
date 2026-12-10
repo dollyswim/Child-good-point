@@ -429,6 +429,8 @@
     if (p.earth.cook !== null) p.earth.cook = COOK.clean(p.earth.cook);   // 2026-12-09 第 78 格料理教室做到第幾步 {done}（中途離開接著做；沒有＝null）
     var ba = p.boardArt && typeof p.boardArt === 'object' ? p.boardArt : {};   // 2026-12-09 萊莫的小板板創作 {1: {d, s}, 2: {d, s}}（紀念品，重置任務不清）
     p.boardArt = {}; [1, 2].forEach(function (n) { var c = boardArtClean(ba[n]); if (c) p.boardArt[n] = c; });
+    var ck = p.earth.clerk && typeof p.earth.clerk === 'object' ? p.earth.clerk : {};   // 2026-12-10 超市小店員：n＝接過幾位客人（前 4 位依序）、day＝最近一次領星的日期
+    p.earth.clerk = { n: Math.max(0, Math.floor(Number(ck.n) || 0)), day: typeof ck.day === 'string' ? ck.day : '' };
     if (!p.earth.market || typeof p.earth.market !== 'object') p.earth.market = {};   // 2026-12-08 萊莫的超市找東西紀錄：find1（第 50 格整理前）、find2（第 55 格整理後），各是 {sec, opens}
     if (!p.belugaFeed || typeof p.belugaFeed !== 'object') p.belugaFeed = { stock: 0, count: 0 };   // 2026-12-02 餵小白鯨（魚桶存魚）
     if (!p.water || typeof p.water !== 'object') p.water = {};   // 水島故事進度：seen（沿路對話）、bucket（魚桶）、bottle（牛奶瓶）、welcomed、bossStage、folkMet（看過結尾昏倒的火島居民；重置任務會清掉）
@@ -1933,7 +1935,7 @@
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
       if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
       if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;
-      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null };   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, clerk: p.earth.clerk || { n: 0, day: '' } };   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -2124,6 +2126,27 @@
     p.fire.d3 = 0; p.fire.done80 = true;
     this.save();
     return first;
+  };
+  /**
+   * 超市小店員（2026-12-10，家長 12-09／12-10）：第 65 格完成後開放、只有在土島能玩；一次 2 位客人，兩位都完成才算一次；
+   * 每天第 1 次完成 ⭐5，之後可以一直玩（不給星）。客人前 4 位依序（陸龜奶奶、土撥鼠爸爸、犰狳阿姨、狐獴小弟），之後隨機（玩法在 js/market.js）。
+   */
+  var CLERK = { stars: 5, per: 2 };
+  Store.prototype.clerkState = function (childId) {
+    var p = this.getPlayer(childId), c = (p.earth && p.earth.clerk) || { n: 0, day: '' };
+    return { open: !!p.story.market65, onEarth: p.island === 'earth', n: c.n, starToday: c.day === this.today(), stars: CLERK.stars, per: CLERK.per };
+  };
+  /** 接完 2 位客人：記下接過幾位；今天第 1 次給 ⭐5 @returns {{stars, n}} */
+  Store.prototype.finishClerk = function (childId) {
+    this._requirePlay(childId);
+    var p = this.getPlayer(childId), st = this.clerkState(childId);
+    if (!st.open) throw new Error('完成第 65 格「萊莫的購物清單」才能當超市小店員喔！');
+    if (!st.onEarth) throw new Error('超市小店員只能在土島玩喔！');
+    var c = p.earth.clerk, stars = 0;
+    c.n += CLERK.per;
+    if (c.day !== this.today()) { c.day = this.today(); stars = CLERK.stars; this._ledger(childId, stars, '超市小店員（每天第 1 次）'); }
+    this.save();
+    return { stars: stars, n: c.n };
   };
   /**
    * 無人機遙控器（2026-12-03 第 5 批，docs/fire/DRONE_GAME_PLAN.md）：只能在火島用、每天 limits.remote 次；和地圖小遊戲格分開算；劇情日照常可以玩。

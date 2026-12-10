@@ -132,7 +132,7 @@
     /** 第 65 格購物清單：小莉、量詞、清單規則（規則在 game.js 的 SHOP_LIST，和單元測試同一套） */
     var SL = A.SHOP_LIST;
     var XIAOLI = { who: '小莉（電話）', img: 'images/earth/npc/xiaoli_talk.webp' };
-    var UNIT = { carrot: '根', potato: '顆', tomato: '顆', egg: '顆', milk: '盒', chicken: '盒', broccoli: '顆', apple: '顆', toast: '條', soap: '塊', banana: '根' };
+    var UNIT = { carrot: '根', potato: '顆', tomato: '顆', egg: '顆', milk: '盒', chicken: '盒', broccoli: '顆', apple: '顆', toast: '條', soap: '塊', banana: '根', orange: '顆', mushroom: '朵', rice: '包', tissue: '包', toothpaste: '條' };
     var NUM = ['零', '一', '兩', '三', '四', '五', '六', '七', '八', '九'];
     function orderText() {
       var o = SL.ORDER.map(function (r) { return NUM[r.need] + UNIT[r.id] + itemOf(r.id).name; });
@@ -346,6 +346,12 @@
       '#market .co-tray>span{color:#8a6a48}#market .co-tray em{font-style:normal;margin-left:auto;padding-left:6px;color:#7a4a22;font-size:1.2em}#market .co-tray .co-coin{cursor:pointer}',
       '#market .co-dbox{position:relative;width:100%;aspect-ratio:4/3;margin-top:4px;background:url(images/earth/market/cash_drawer.webp) 27.5% 51.4%/180% auto no-repeat}',
       '#market .co-bowl{--cb:calc(var(--u) * 12);position:absolute;transform:translate(-50%,-62%);border:none;background:none;padding:0;display:flex}#market .co-bowl .co-coin+.co-coin{margin-left:calc(var(--cb) * var(--s) * -.8);margin-top:-6%}',
+      // 2026-12-10 超市小店員：客人的清單（劃掉的刪除線）、狐獴小弟選一樣放回
+      '#market .gm-list{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;padding:5px 10px;border-radius:12px;background:#fffdf3;box-shadow:inset 0 0 0 2px #e0c79a;font-size:14px}',
+      '#market .gm-list b{display:inline-flex;align-items:center;gap:2px}#market .gm-list img{width:22px;height:22px;object-fit:contain}#market .gm-list s{color:#b5453a;opacity:.8}',
+      '#market .co-q b{color:#c0392b}#market .co-picks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}',
+      '#market .co-picks button{display:flex;flex-direction:column;align-items:center;gap:2px;width:29%;padding:6px 4px;border:none;border-radius:14px;background:#fff;box-shadow:0 2px 6px #0003;font:inherit;font-size:calc(var(--u) * 3.6);color:#4a2d1c}',
+      '#market .co-picks img{width:70%;aspect-ratio:1;object-fit:contain}',
       '#market-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
       '#market-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;color:#4a2d1c}',
       '#market-menu h2{margin:0 0 4px}#market-menu p{margin:0 0 12px;font-size:14px}#market-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}'
@@ -1356,17 +1362,26 @@
       var GRANNY_BUY = [{ id: 'toast', n: 1, p: 5 }, { id: 'apple', n: 2, p: 3 }, { id: 'soap', n: 1, p: 4 }];
       function sayOrder(items) { return items.map(function (r) { return NUM[r.n] + unit(r.id) + itemOf(r.id).name; }).join('、'); }
       /** 客人用說的（沒有寫下來的清單）：孩子點貨架拿進客人的籃子；記不得就按「再說一次」；拿好了才比對（只提示，不給答案） */
-      function stageFetch(g, items) {
+      /**
+       * 客人要的東西拿進客人的籃子（點貨架特寫拿、點籃子放回）；「拿好了」才比對，拿錯只提示，不給答案。
+       * o.list：客人有寫清單（下面顯示，劃掉的用刪除線；沒有＝用說的，有「再說一次」）；o.pre：籃子裡本來就有的；
+       * o.onTake(id)：拿了一樣之後（土撥鼠爸爸改主意用；回傳 Promise 時先演完）；o.done：完成按鈕的字
+       */
+      function stageFetch(g, items, o) {
+        o = o || {};
         return new Promise(function (resolve) {
-          var bk = {}, busy = false, GW = { who: g.who, img: g.ask }, want = {};
-          items.forEach(function (r) { want[r.id] = r.n; });
+          var bk = Object.assign({}, o.pre || {}), busy = false, GW = { who: g.who, img: g.ask };
           zoneEls().forEach(function (z) { z.classList.add('pickme'); });
+          function listHtml() {
+            return '<div class="gm-list" aria-label="' + g.who + '的清單">📝 ' + (o.crossed || []).map(function (r) { return '<s>' + itemOf(r.id).name + ' ' + r.n + ' ' + unit(r.id) + '</s>'; })
+              .concat(items.map(function (r) { return '<b>' + pic(r.id) + itemOf(r.id).name + ' ' + r.n + ' ' + unit(r.id) + '</b>'; })).join('') + '</div>';
+          }
           function draw(look) {
             var b = Object.keys(bk).map(function (id) {
               return '<button type="button" data-gb="' + id + '"' + (look === id ? ' class="pop"' : '') + ' aria-label="把一個' + itemOf(id).name + '放回去">' + pic(id) + '×' + bk[id] + '</button>';
             }).join('');
-            bottom.innerHTML = '<div class="mk-shop"><div class="mk-bk" aria-label="' + g.who + '的籃子"><img src="' + h(M + 'basket.webp') + '" alt="籃子">' + (b || '<span>' + g.who + '的籃子還是空的</span>') + '</div>' +
-              '<div class="mk-acts" style="margin:0"><button type="button" class="btn" data-a="again">🔊 再說一次</button><button type="button" class="btn primary" data-a="done">✅ 拿好了</button></div></div>';
+            bottom.innerHTML = '<div class="mk-shop">' + (o.list ? listHtml() : '') + '<div class="mk-bk" aria-label="' + g.who + '的籃子"><img src="' + h(M + 'basket.webp') + '" alt="籃子">' + (b || '<span>' + g.who + '的籃子還是空的</span>') + '</div>' +
+              '<div class="mk-acts" style="margin:0">' + (o.list ? '' : '<button type="button" class="btn" data-a="again">🔊 再說一次</button>') + '<button type="button" class="btn primary" data-a="done">✅ ' + (o.done || '拿好了') + '</button></div></div>';
           }
           function onStage(e) {
             if (busy) return;
@@ -1377,6 +1392,8 @@
               if ((bk[id] || 0) >= 5) { tip(itemOf(id).name + '已經拿很多了！', true); return; }
               bk[id] = (bk[id] || 0) + 1; draw(id); fly(id, zi.getBoundingClientRect());
               tip('拿了 1 ' + unit(id) + itemOf(id).name + '（籃子裡有 ' + bk[id] + ' ' + unit(id) + '）。拿錯了就點下面籃子裡的東西放回去。');
+              var w = o.onTake && o.onTake(id, bk);
+              if (w && w.then) { busy = true; closeCu(); w.then(function () { busy = false; draw(); }); }
               return;
             }
             var z = e.target.closest('.mk-zone');
@@ -1396,22 +1413,28 @@
               talkSeq([L(GW, '好喔，我再說一次：我要買' + sayOrder(items) + '。')]).then(function () { busy = false; });
               return;
             }
+            var want = {}; items.forEach(function (r) { want[r.id] = r.n; });
             var ids = Object.keys(bk), extra = ids.filter(function (id) { return !want[id]; }),
               qty = items.filter(function (r) { return bk[r.id] && bk[r.id] !== r.n; }), miss = items.filter(function (r) { return !bk[r.id]; });
             if (!ids.length) tip('籃子還是空的！點貨架，拿' + g.who + '要的東西。', true);
+            else if (o.list) {   // 有清單：照清單對一對
+              if (extra.length) tip('「' + itemOf(extra[0]).name + '」清單上沒有喔！點籃子裡的' + itemOf(extra[0]).name + '放回去。', true);
+              else if (qty.length) tip('「' + itemOf(qty[0].id).name + '」清單上要 ' + qty[0].n + ' ' + unit(qty[0].id) + '，籃子裡有 ' + bk[qty[0].id] + ' ' + unit(qty[0].id) + '。', true);
+              else if (miss.length) tip('清單上的「' + itemOf(miss[0].id).name + '」還沒拿喔！', true);
+            }
             else if (extra.length) tip('「' + itemOf(extra[0]).name + '」' + g.who + '有說要買嗎？按「再說一次」聽聽看！', true);
             else if (qty.length) tip('「' + itemOf(qty[0].id).name + '」' + g.who + '要幾' + unit(qty[0].id) + '呢？按「再說一次」聽聽看！', true);
             else if (miss.length) tip(g.who + '說的東西，好像還少一樣喔！按「再說一次」聽聽看？', true);
-            else {
+            if (ids.length && !extra.length && !qty.length && !miss.length) {
               busy = true; closeCu(); zoneEls().forEach(function (z) { z.classList.remove('pickme'); });
               stage.removeEventListener('click', onStage); bottom.removeEventListener('click', onBottom);
-              tip('全部拿對了！'); setTimeout(function () { bottom.innerHTML = ''; resolve(); }, 700);
+              tip('全部對了！'); setTimeout(function () { bottom.innerHTML = ''; resolve(); }, 700);
               return;
             }
             shake(a);
           }
           stage.addEventListener('click', onStage); bottom.addEventListener('click', onBottom);
-          draw(); tip('點貨架，拿' + g.who + '要的東西。記不得就按「再說一次」！');
+          draw(); tip(o.tip || '點貨架，拿' + g.who + '要的東西。記不得就按「再說一次」！');
         });
       }
       // 條碼貼在每樣商品的哪裡（商品圖的 %）
@@ -1433,10 +1456,13 @@
         } catch (e) { /* 音效失敗不影響遊戲 */ }
       }
       function coinHtml(v, attr) { return '<span class="co-coin c' + v + '"' + (attr || '') + '><img src="' + h(M + 'coin_' + v + '.webp') + '" alt="" draggable="false"><b>' + v + '</b></span>'; }
-      function checkout(g, items, pay) {
+      /** o.brief：小店員第 2 次以後不再講條碼怎麼嗶；o.budget：狐獴小弟只有這麼多錢（超過要放回一樣）；pay 可以是 function(總價) → 硬幣 */
+      function checkout(g, items, pay, o) {
+        o = o || {};
         var units = [];
         items.forEach(function (r) { for (var i = 0; i < r.n; i++) units.push({ id: r.id, p: r.p }); });
-        var total = units.reduce(function (s, u) { return s + u.p; }, 0), paid = pay.reduce(function (s, v) { return s + v; }, 0), change = paid - total;
+        var total = units.reduce(function (s, u) { return s + u.p; }, 0), paid = 0, change = 0;
+        function setPay() { if (typeof pay === 'function') pay = pay(total); paid = pay.reduce(function (s, v) { return s + v; }, 0); change = paid - total; }
         var co = document.createElement('div'); co.className = 'mk-co'; co.setAttribute('aria-label', '結帳櫃台');
         // 2026-12-09 家長：客人半身站在櫃台後面（櫃台後緣以下切掉；左右都在櫃台範圍內；商品蓋在客人前面）。g.cut＝圖的下面幾成藏在櫃台後
         var GW_ = 52, cut = (g.cut || 0.36) * GW_ * 1080 / 1340 / 61.5 * 100;
@@ -1461,7 +1487,7 @@
               var b = BAR[u.id] || [50, 60];
               itemBox.innerHTML = pic(u.id) + '<button type="button" class="co-bar" data-co="bar" aria-label="' + itemOf(u.id).name + '的條碼" style="left:' + b[0] + '%;top:' + b[1] + '%"><i></i><b>' + (4710000 + k * 37 + u.p) + '</b></button>';
               itemBox.style.transition = 'none'; itemBox.classList.remove('out', 'in'); void itemBox.offsetWidth; itemBox.style.transition = ''; itemBox.classList.add('in');
-              tip((k ? '下一個！' : '') + '拿條碼槍，槍頭對準' + itemOf(u.id).name + '上的條碼「嗶」一下！（也可以點條碼槍，再點條碼）');
+              tip((k ? '下一個！' : '') + '拿起條碼槍，紅點對準' + itemOf(u.id).name + '上的條碼「嗶」一下！（也可以點條碼槍，再點條碼）');
             }
             function home() { gun.style.left = ''; gun.style.top = ''; gun.classList.remove('pick', 'drag'); }
             function tipPt() { var r = gun.getBoundingClientRect(); return [r.left + r.width * GUN_TIP[0], r.top + r.height * GUN_TIP[1]]; }   // 對準點
@@ -1497,8 +1523,8 @@
             function up() {
               if (!drag) return;
               var d = drag; drag = null;
-              if (!d.moved) { armed = !armed; gun.classList.toggle('pick', armed); tip(armed ? '再點商品上的條碼！' : '拿條碼槍，槍頭對準條碼「嗶」一下！'); return; }
-              home(); tip('找找看條碼在哪裡？槍頭要對準黑白線的條碼喔！', true);
+              if (!d.moved) { armed = !armed; gun.classList.toggle('pick', armed); tip(armed ? '再點商品上的條碼！' : '拿起條碼槍，紅點對準條碼「嗶」一下！'); return; }
+              home(); tip('找找看條碼在哪裡？紅點要對準黑白線的條碼喔！', true);
             }
             function onClick(e) {
               if (busy || e.target.closest('[data-co=gun]')) return;
@@ -1572,9 +1598,40 @@
             };
           });
         }
+        // ---- 狐獴小弟：錢不夠，選一樣放回去（放回後不超過預算都對） ----
+        function dropOne() {
+          return new Promise(function (resolve) {
+            panel.hidden = false;
+            panel.innerHTML = '<div class="co-drop"><p class="co-q">' + g.who + '只有 <b>' + o.budget + '</b> 元，總共 <b>' + total + '</b> 元。要放回哪一樣？</p><div class="co-picks">' +
+              units.map(function (u, i) { return '<button type="button" data-drop="' + i + '">' + pic(u.id) + itemOf(u.id).name + '<b>' + u.p + ' 元</b></button>'; }).join('') + '</div></div>';
+            tip('選一樣放回去，剩下的不能超過 ' + o.budget + ' 元。');
+            panel.querySelector('.co-picks').onclick = function (e) {
+              var b = e.target.closest('[data-drop]'); if (!b) return;
+              var u = units[+b.getAttribute('data-drop')];
+              if (total - u.p > o.budget) { shake(b); tip('放回' + itemOf(u.id).name + '，還要 ' + (total - u.p) + ' 元，還是超過 ' + o.budget + ' 元喔！換一樣試試。', true); return; }
+              panel.querySelector('.co-picks').onclick = null; resolve(+b.getAttribute('data-drop'));
+            };
+          });
+        }
+        function budgetStep() {
+          if (!o.budget || total <= o.budget) return null;
+          q('[data-co=guest]').src = g.think || g.ask;
+          var out = null;
+          return talkSeq([L({ who: g.who, img: g.think || g.ask }, '咦？' + total + ' 元？我只有 ' + o.budget + ' 元……'), L(lemoS('list'), '錢不夠的時候，就選一樣放回去吧！')])
+            .then(dropOne)
+            .then(function (i) {
+              out = units.splice(i, 1)[0];
+              return calc(keysOf([total, out.p], ['−']), '<p class="co-q">' + total + ' 元，放回' + itemOf(out.id).name + '（' + out.p + ' 元），還要多少？</p>', total - out.p);
+            })
+            .then(function () {
+              total -= out.p; panel.hidden = true; q('[data-co=guest]').src = g.ask; screen('合計 <b>' + total + '</b> 元');
+              return talkSeq([L({ who: g.who, img: g.hold || g.ask }, itemOf(out.id).name + '下次再買！這樣 ' + total + ' 元，我的錢夠了！')]);
+            });
+        }
         var GW = { who: g.who, img: g.ask }, GOK = { who: g.who, img: g.ok };
         var nums = units.map(function (u) { return u.p; });
-        return talkSeq([L(lemoS('wave'), '結帳要先用條碼槍「嗶」條碼。條碼就是黑白線那一小塊！'), L(lemoS('list'), '把條碼槍的槍頭對準條碼，收銀機就知道是什麼東西、多少錢。')])
+        return (o.brief ? talkSeq([L(lemoS('wave'), '來結帳吧！用條碼槍的紅點對準條碼「嗶」！')]) :
+          talkSeq([L(lemoS('wave'), '結帳要先用條碼槍「嗶」條碼。條碼就是黑白線那一小塊！'), L(lemoS('list'), '拿起條碼槍，讓紅點對準條碼，收銀機就知道是什麼東西、多少錢。')]))
           .then(scanAll)
           .then(function () {
             screen('共 ' + units.length + ' 件');
@@ -1583,9 +1640,10 @@
           .then(function () {
             return calc(keysOf(nums, ['+']), '<ul class="co-rcpt">' + units.map(function (u) { return '<li>' + pic(u.id) + itemOf(u.id).name + '<b>' + u.p + ' 元</b></li>'; }).join('') + '</ul>', total);
           })
+          .then(function () { panel.hidden = true; screen('合計 <b>' + total + '</b> 元'); return budgetStep(); })
           .then(function () {
-            panel.hidden = true; screen('合計 <b>' + total + '</b> 元');
-            return talkSeq([L(lemoS('wave'), '總共 ' + total + ' 元！'), L(GW, total + ' 元喔？給你 ' + paid + ' 元。')]);
+            setPay();
+            return talkSeq([L(lemoS('wave'), '總共 ' + total + ' 元！'), L({ who: g.who, img: g.coins || g.ask }, total + ' 元喔？給你 ' + paid + ' 元。')]);
           })
           .then(function () {
             q('[data-co=pay]').innerHTML = pay.map(function (v) { return coinHtml(v); }).join('');
@@ -1599,7 +1657,7 @@
           })
           .then(function () {
             panel.hidden = true; q('[data-co=guest]').src = g.ok; screen('謝謝光臨');
-            return talkSeq([L(GOK, change > 0 ? '找我 ' + change + ' 元，剛剛好！算得好清楚，謝謝你喔。' : '剛剛好！謝謝你喔。'), L(lemo('wave'), '嗶條碼、加一加、算找零，結帳完成！')]);
+            return talkSeq([L(GOK, change > 0 ? '找我 ' + change + ' 元，剛剛好！算得好清楚，謝謝你喔。' : '剛剛好！謝謝你喔。'), o.brief ? L(lemoS('wave'), '結帳完成！') : L(lemo('wave'), '嗶條碼、加一加、算找零，結帳完成！')]);
           })
           .then(function () { co.remove(); });
       }
@@ -1611,6 +1669,112 @@
           .then(function () { return stageFetch(GRANNY, GRANNY_BUY); })
           .then(function () { return talkSeq([L(TORT_OK, '對對對，就是這些！'), L(lemoS('wave'), '我們到櫃台結帳吧！')]); })
           .then(function () { step('第 65 格｜結帳'); return checkout(GRANNY, GRANNY_BUY, [10, 10]); });
+      }
+      // ================= 2026-12-10 超市小店員（家長 12-09 規格、12-10：一次 2 位客人、每天第 1 次 ⭐5） =================
+      // 前 4 位客人依序、內容固定（第一次好教）；之後隨機客人、隨機商品和價格（20 元以內）。
+      var GUESTS = {
+        tortoise: { who: '陸龜奶奶', ask: M + 'guest_tortoise_ask.webp', ok: M + 'guest_tortoise_thanks.webp' },
+        marmot: { who: '土撥鼠爸爸', ask: M + 'guest_marmot_ask.webp', ok: M + 'guest_marmot_thanks.webp', oops: M + 'guest_marmot_oops.webp' },
+        armadillo: { who: '犰狳阿姨', ask: M + 'guest_armadillo_ask.webp', ok: M + 'guest_armadillo_thanks.webp', forgot: M + 'guest_armadillo_forgot.webp' },
+        meerkat: { who: '狐獴小弟', ask: M + 'guest_meerkat_ask.webp', ok: M + 'guest_meerkat_thanks.webp', coins: M + 'guest_meerkat_coins.webp', think: M + 'guest_meerkat_think.webp', hold: M + 'guest_meerkat_hold.webp' }
+      };
+      var CLERK_ORDER = ['tortoise', 'marmot', 'armadillo', 'meerkat'];
+      var FIXED = {   // 第一次來的固定內容
+        tortoise: [{ id: 'banana', n: 1, p: 4 }, { id: 'milk', n: 2, p: 3 }, { id: 'tissue', n: 1, p: 6 }],
+        marmot: { list: [{ id: 'apple', n: 2, p: 3 }, { id: 'egg', n: 1, p: 6 }], from: 'apple', to: { id: 'banana', n: 2, p: 4 } },   // 家長：籃子有蘋果後才說換成香蕉
+        armadillo: { list: [{ id: 'carrot', n: 2, p: 2 }, { id: 'rice', n: 1, p: 7 }, { id: 'soap', n: 1, p: 4 }], pre: { carrot: 1, rice: 1, orange: 1 } },   // 數量錯、多拿、少拿
+        meerkat: [{ id: 'orange', n: 1, p: 4 }, { id: 'toast', n: 1, p: 5 }, { id: 'milk', n: 1, p: 3 }]   // 12 元 > 10 元，放回哪一樣都夠
+      };
+      function rnd(n) { return Math.floor(Math.random() * n); }
+      function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+      function sum(rows) { return rows.reduce(function (s, r) { return s + r.n * r.p; }, 0); }
+      function clone(rows) { return rows.map(function (r) { return { id: r.id, n: r.n, p: r.p }; }); }
+      /** 隨機：kinds 樣、每樣最多 maxN 個、單價 2～7 元；總價 6～19 元（不要剛好 10 元） */
+      function genRows(kinds, maxN, not) {
+        for (var t = 0; t < 200; t++) {
+          var rows = shuffle(ITEMS.map(function (it) { return it.id; }).filter(function (id) { return (not || []).indexOf(id) < 0; })).slice(0, kinds)
+            .map(function (id) { return { id: id, n: 1 + rnd(maxN), p: 2 + rnd(6) }; });
+          var T = sum(rows);
+          if (T >= 6 && T <= 19 && T !== 10) return rows;
+        }
+        return clone(FIXED.tortoise);
+      }
+      function payFor(total) { return total <= 9 ? [10] : [10, 10]; }
+      function scenario(kind, fixed) {
+        if (kind === 'tortoise') return { rows: fixed ? clone(FIXED.tortoise) : genRows(2 + rnd(2), 2) };
+        if (kind === 'marmot') {
+          if (fixed) return { rows: clone(FIXED.marmot.list), from: FIXED.marmot.from, to: Object.assign({}, FIXED.marmot.to) };
+          for (var t = 0; t < 200; t++) {
+            var rows = genRows(2, 2), x = rows[rnd(rows.length)], y = genRows(1, 1, rows.map(function (r) { return r.id; }))[0];
+            y = { id: y.id, n: x.n, p: y.p };
+            var T = sum(rows) - x.n * x.p + y.n * y.p;
+            if (T >= 6 && T <= 19 && T !== 10) return { rows: rows, from: x.id, to: y };
+          }
+          return { rows: clone(FIXED.marmot.list), from: FIXED.marmot.from, to: Object.assign({}, FIXED.marmot.to) };
+        }
+        if (kind === 'armadillo') {
+          if (fixed) return { rows: clone(FIXED.armadillo.list), pre: Object.assign({}, FIXED.armadillo.pre) };
+          var L3 = genRows(3, 2), pre = {}; L3.forEach(function (r) { pre[r.id] = r.n; });
+          shuffle(['miss', 'extra', 'qty']).slice(0, 1 + rnd(2)).forEach(function (k, i) {   // 1～2 個錯
+            var r = L3[i];
+            if (k === 'miss') delete pre[r.id];
+            if (k === 'qty') pre[r.id] = r.n === 1 ? 2 : r.n - 1;
+            if (k === 'extra') { var x = genRows(1, 1, L3.map(function (q) { return q.id; }))[0]; pre[x.id] = 1; }
+          });
+          return { rows: L3, pre: pre };
+        }
+        // 狐獴小弟：3 樣各 1 個，總共 11～15 元（超過 10 元）
+        if (fixed) return { rows: clone(FIXED.meerkat) };
+        for (var u = 0; u < 200; u++) {
+          var m = shuffle(ITEMS.map(function (it) { return it.id; })).slice(0, 3).map(function (id) { return { id: id, n: 1, p: 3 + rnd(4) }; }), S = sum(m);
+          if (S >= 11 && S <= 15) return { rows: m };
+        }
+        return { rows: clone(FIXED.meerkat) };
+      }
+      function oneGuest(kind, i, fixed) {
+        var g = GUESTS[kind], sc = scenario(kind, fixed), rows = sc.rows, GA = { who: g.who, img: g.ask };
+        step('小店員｜' + (i + 1) + '／2 ' + g.who);
+        var go;
+        if (kind === 'tortoise') {
+          go = talkSeq([L(GA, '你好！我要買' + sayOrder(rows) + '。'), L(lemoS('list'), '奶奶用說的，要仔細聽喔！記不得就請奶奶再說一次。')])
+            .then(function () { return stageFetch(g, rows); });
+        } else if (kind === 'marmot') {
+          var changed = false, crossed = [];
+          go = talkSeq([L(GA, '你好！這是我的購物清單，可以幫我拿嗎？'), L(lemoS('list'), '照著清單拿就對了！')])
+            .then(function () {
+              return stageFetch(g, rows, { list: true, crossed: crossed, tip: '照著下面的清單，到貨架拿東西。',
+                onTake: function (id) {
+                  if (changed || id !== sc.from) return null;
+                  changed = true;
+                  var x = rows.filter(function (r) { return r.id === sc.from; })[0];
+                  return talkSeq([L({ who: g.who, img: g.oops }, '啊！不好意思……我改變主意了！' + itemOf(x.id).name + '不要了，改成' + NUM[sc.to.n] + unit(sc.to.id) + itemOf(sc.to.id).name + '！'),
+                    L(lemoS('list'), '沒關係！清單上把' + itemOf(x.id).name + '劃掉，加上' + itemOf(sc.to.id).name + '。'), L(lemoS('wave'), '已經拿的' + itemOf(x.id).name + '，要放回去喔！')])
+                    .then(function () { crossed.push(x); rows.splice(rows.indexOf(x), 1, sc.to); setTimeout(function () { tip('清單改了！把' + itemOf(x.id).name + '放回去，再去拿' + NUM[sc.to.n] + unit(sc.to.id) + itemOf(sc.to.id).name + '。'); }, 0); });
+                } });
+            });
+        } else if (kind === 'armadillo') {
+          go = talkSeq([L(GA, '我照著清單，自己拿好了！'), L({ who: g.who, img: g.forgot }, '可是……好像怪怪的？可以幫我對一對嗎？'),
+            L(lemoS('list'), '我們一樣一樣對：清單上有沒有、數量對不對！多的放回去，少的去貨架拿。')])
+            .then(function () { return stageFetch(g, rows, { list: true, pre: sc.pre, done: '檢查好了', tip: '一樣一樣對清單和籃子：多的點它放回去，少的去貨架拿。' }); });
+        } else {
+          go = talkSeq([L({ who: g.who, img: g.coins }, '我有 10 元零用錢！'), L({ who: g.who, img: g.hold }, '我要買' + sayOrder(rows) + '！'), L(lemoS('list'), '好！我們去櫃台結帳。')]);
+        }
+        return go
+          .then(function () { if (kind !== 'meerkat') return talkSeq([L({ who: g.who, img: g.ok }, '對，就是這些！'), L(lemoS('wave'), '我們到櫃台結帳吧！')]); })
+          .then(function () { return checkout(g, rows, kind === 'meerkat' ? [10] : payFor, { brief: true, budget: kind === 'meerkat' ? 10 : 0 }); });
+      }
+      /** 一次 2 位客人；opt.clerkN＝之前接過幾位（前 4 位依序、內容固定），opt.guests 可以指定（試玩用） */
+      function clerk() {
+        setup65();
+        var n0 = opt.clerkN || 0, ks = opt.guests || [0, 1].map(function (i) { return n0 + i < 4 ? CLERK_ORDER[n0 + i] : null; });
+        if (!ks[0]) ks[0] = CLERK_ORDER[rnd(4)];
+        if (!ks[1]) { var rest = CLERK_ORDER.filter(function (k) { return k !== ks[0]; }); ks[1] = rest[rnd(rest.length)]; }
+        var fx = function (i) { return opt.guests ? true : n0 + i < 4; };
+        return talkSeq([L(lemo('wave'), '今天你來當超市小店員！'), L(lemo('list'), '客人要買東西，我們幫忙拿、幫忙結帳！')])
+          .then(function () { return oneGuest(ks[0], 0, fx(0)); })
+          .then(function () { return oneGuest(ks[1], 1, fx(1)); })
+          .then(function () { return talkSeq([L(lemo('wave'), '兩位客人都買到東西了！謝謝你，小店員！')]); })
+          .then(function () { if (opt.test) toast('🧑‍💼 超市小店員完成：主線每天第 1 次 ⭐5（試玩，不會存檔）', 'pos'); });
       }
       function tile65() {
         setup65();
@@ -1705,7 +1869,7 @@
       }
 
       // part 'board'：只玩小板板拼字卡（自動測試、家長檢查用；opt.board＝1 或 2）
-      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? tile65() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
+      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? tile65() : part === 'clerk' ? clerk() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
       // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');
@@ -1728,13 +1892,17 @@
           '<button type="button" class="btn" data-part="55">2️⃣ 只玩第 55 格（第 50 格已整理好）</button>' +
           '<button type="button" class="btn" data-part="65">3️⃣ 第 65 格：萊莫的購物清單</button>' +
           '<button type="button" class="btn" data-part="granny">4️⃣ 只玩第 65 格結尾：陸龜奶奶結帳</button>' +
+          '<button type="button" class="btn" data-part="clerk" data-g="tortoise,marmot">🧑‍💼 超市小店員：陸龜奶奶＋土撥鼠爸爸</button>' +
+          '<button type="button" class="btn" data-part="clerk" data-g="armadillo,meerkat">🧑‍💼 超市小店員：犰狳阿姨＋狐獴小弟</button>' +
+          '<button type="button" class="btn" data-part="clerk">🎲 超市小店員：隨機 2 位客人</button>' +
           '<button type="button" class="btn primary" data-part="exit" style="text-align:center">離開</button></div>';
         el.addEventListener('click', async function (e) {
           var b = e.target.closest('[data-part]'); if (!b) return;
           var part = b.getAttribute('data-part');
           if (part === 'exit') { el.remove(); resolve(); return; }
           el.hidden = true;
-          var r = await play(null, { part: part, findLog: last, test: true });
+          var gs = b.getAttribute('data-g');
+          var r = await play(null, { part: part, findLog: last, test: true, guests: gs ? gs.split(',') : null, clerkN: gs ? 0 : 4 });
           if (r && r.findLog) last = r.findLog;
           el.hidden = false;
         });
@@ -1744,7 +1912,7 @@
 
     /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
-      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks', 'checkout_bg', 'barcode_scanner', 'barcode_scanner_back', 'paper_bag', 'cash_drawer', 'coin_1', 'coin_5', 'coin_10']
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks', 'guest_meerkat_coins', 'guest_meerkat_think', 'guest_marmot_ask', 'guest_marmot_oops', 'guest_marmot_thanks', 'guest_armadillo_ask', 'guest_armadillo_forgot', 'guest_armadillo_thanks', 'checkout_bg', 'barcode_scanner', 'barcode_scanner_back', 'paper_bag', 'cash_drawer', 'coin_1', 'coin_5', 'coin_10']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
         .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp']);
     }
