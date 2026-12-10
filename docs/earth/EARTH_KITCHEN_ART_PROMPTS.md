@@ -241,3 +241,16 @@ Same clay style and color as the attached tomato chunks, but cooked: about six s
 - `carrot_peeled`、`potato_peeled` 和超市原圖疊起來比對，輪廓完全對齊（削皮一條一條疊上去才對得齊）。
 - 去白底：與外框相連的白底＋被包住的純白小洞（削皮刀的洞、果皮圈圈中間），和把手洞同類。
 - 另外從 `*_cooked.webp` 自動切出單塊存成 `carrot_bits`、`potato_bits`、`tomato_bits`（橫條，位置寫在 `kitchen.js` 的 `BITS`），湯裡的料一塊一塊散開用。
+
+## 七、高湯和調味料（家長 12-10 追加，4 張，1:1）
+用在：第 4 步「下鍋」放完蔬菜後加高湯；第 5 步「煮湯」煮好後加鹽和胡椒（糖是干擾選項）。目前遊戲裡用程式畫的替代圖，這 4 張到了就換。
+共用風格同上（最後加 `no shadow`）。參考圖都附 `soup_pot.webp`（`same clay style and same size scale as the attached pot`）。
+
+| 檔名 | 主體（英文） |
+|---|---|
+| `broth` | `one cute small carton of soup broth, cream-colored box with a light brown top and a simple bowl-of-soup picture on the front, no letters` |
+| `salt` | `one cute small salt shaker, white rounded body, silver cap with a few holes, a tiny pile of white salt grains next to it, no letters` |
+| `pepper` | `one cute small pepper shaker, dark brown rounded body, silver cap with a few holes, a few tiny black pepper grains next to it, no letters` |
+| `sugar` | `one cute small sugar jar, white jar with a pink round lid, a few sparkly white sugar cubes next to it, no letters` |
+
+說明：鹽和胡椒的罐子顏色要分得很開（白 vs 深咖啡），孩子不識字也能分；遊戲裡會在圖下方寫「鹽」「胡椒」「糖」。

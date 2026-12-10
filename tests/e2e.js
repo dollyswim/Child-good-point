@@ -1859,6 +1859,8 @@ async function main() {
       await intro(); await zone('stove');
       await q.click('#kitchen [data-ck="3"]'); assert.match(await tip(), /鍋子裡還少了紅蘿蔔、馬鈴薯、番茄/, '漏掉食材：提示補上');
       for (const id of FOODS) await give(id, '[data-t=pot]');
+      await q.click('#kitchen [data-ck="3"]'); assert.match(await tip(), /還沒加高湯/, '蔬菜放好還要加高湯');
+      await give('broth', '[data-t=pot]'); assert.equal(await q.locator('#kitchen .kc-brothin').count(), 1, '鍋子裡有高湯');
       await check(3);
     };
     const doBoil = async () => {
@@ -1867,7 +1869,11 @@ async function main() {
       await q.waitForSelector('#kitchen .kc-fire');
       await q.click('#kitchen [data-t=pot]', { force: true }); assert.match(await tip(), /再等一下下/, '還沒煮好：提醒再等一下');
       await q.click('#kitchen [data-ck="4"]'); assert.match(await tip(), /耐心等一下下/, '還沒煮好不能勾');
-      await tipIs(/把爐火關掉/);
+      await tipIs(/加鹽和胡椒調味/);
+      await q.click('#kitchen [data-ck="4"]'); assert.match(await tip(), /還沒加鹽和胡椒/, '還沒調味不能勾');
+      await q.click('#kitchen [data-t=knob]', { force: true }); assert.match(await tip(), /先加鹽和胡椒調味，再關火/, '還沒調味不能關火');
+      await give('sugar', '[data-t=pot]'); assert.match(await tip(), /食譜上沒有糖/, '加糖：提示食譜上沒有');
+      await give('salt', '[data-t=pot]'); await give('pepper', '[data-t=pot]'); await tipIs(/把爐火關掉/);
       await q.click('#kitchen [data-ck="4"]'); assert.match(await tip(), /記得先把爐火關掉/, '煮好要自己關火');
       await q.click('#kitchen [data-t=knob]', { force: true });
       assert.equal(await q.locator('#kitchen .kc-fire').count(), 0, '關火了');
@@ -1876,15 +1882,28 @@ async function main() {
     const doServe = async () => {
       await intro();
       await give('ladle', '[data-t=bowl]'); assert.match(await tip(), /湯杓是空的/, '空湯杓：先舀湯');
-      for (let i = 0; i < 3; i++) { await give('ladle', '[data-t=pot]'); await give('ladle', '[data-t=bowl]'); }
+      assert.equal(await q.locator('#kitchen [data-hold=ladle]').count(), 1, '湯杓拿在手上（跟著手指）');
+      await q.waitForTimeout(3200); assert.equal(await q.locator('#kitchen .kc-tip.pop').count(), 0, '泡泡會自己消失');
+      await q.click('#kitchen [data-a=hint]'); assert.equal(await q.locator('#kitchen .kc-bench.has .kc-tip.pop').count(), 1, '💡 提示：再跳一次說明泡泡');
+      {   // 按住移動：從鍋子拖到湯碗（湯杓跟著手指，杓子碰到鍋子舀滿、碰到湯碗倒進去）
+        await q.waitForTimeout(600);   // 等鏡頭移好
+        const c = async (sel) => { const r = await q.locator(sel).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+        const [px, py] = await c('#kitchen [data-t=pot]'), [bx, by] = await c('#kitchen [data-t=bowl]');
+        await q.mouse.move(px, py); await q.mouse.down(); await q.mouse.move(px + 5, py + 5, { steps: 3 }); assert.match(await tip(), /舀到湯了/, '拖到鍋子：舀滿');
+        await q.mouse.move(bx, by, { steps: 12 }); await q.mouse.up(); assert.match(await tip(), /再盛一杓！（1／3）/, '拖到湯碗：倒進去');
+      }
+      for (let i = 0; i < 2; i++) { await give('ladle', '[data-t=pot]'); await give('ladle', '[data-t=bowl]'); }
       assert.equal(await q.locator('#kitchen .kc-bowl .kc-bit').count(), 12, '湯碗：湯底＋一塊一塊的料（每杓 4 塊）');
       for (const f of FOODS) assert.ok(await q.locator(`#kitchen .kc-bowl .kc-bit[data-bit=${f}]`).count() >= 3, '湯裡有' + f);
       await check(5);
     };
     const doClean = async () => {
       await intro(); await zone('sink');
-      await give('pot', '[data-t=sink]'); await scrub5();
-      await give('board', '[data-t=sink]'); await scrub5();
+      // 2026-12-10：洗鍋子、砧板要先點菜瓜布拿起來（沒拿就點水槽 → 提醒）；菜瓜布跟著手指，按在東西上刷
+      await give('pot', '[data-t=sink]'); await q.click('#kitchen [data-t=sink]', { force: true }); assert.match(await tip(), /先點菜瓜布/, '沒拿菜瓜布：提醒');
+      await q.click('#kitchen [data-t=sponge]', { force: true }); assert.equal(await q.locator('#kitchen [data-hold=sponge]').count(), 1, '菜瓜布拿在手上'); await scrub5();
+      assert.equal(await q.locator('#kitchen [data-hold]').count(), 0, '洗好放下菜瓜布');
+      await give('board', '[data-t=sink]'); await q.click('#kitchen [data-t=sponge]', { force: true }); await scrub5();
       await zone('prep');
       assert.equal(await q.locator('#kitchen img.kc-shadow').count(), 3, '工具的家：3 個影子');
       await give('knife', '[data-slot=ladle]'); assert.match(await tip(), /不是放菜刀的地方，看看影子的形狀/, '放錯影子：提示');
