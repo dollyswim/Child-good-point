@@ -401,15 +401,15 @@
       rainbow: { say: '尼尼：這裡的彩虹好多，真是美呆了！', fixed: '尼尼：我發現自己分心了，回來！' }   // 2026-12-08 家長：小火車像在天上飛，改成在彩虹隧道中間看彩虹（不另外放東西）
     };
     var CHEER = ['阿翔：再試一次！每次都會比上一次更穩。', '尼尼：沒關係，我們從這個圈圈重新開始！', '阿翔：慢慢來，看著前面的圈圈。'];
-    function introLines(kind) {
+    function introLines(kind, child) {   // 家長 12-10：台詞的「冒險者」改成孩子的名字
       return kind === 'focus'
-        ? [L(AX, '今天由尼尼坐前座開飛機，冒險者坐後座幫忙。'), L(AX, '如果尼尼分心、飛機偏掉了，就換你用搖桿把飛機修回航線！'), L(NI_N, '我……我會努力不分心的！')]
+        ? [L(AX, '今天由尼尼坐前座開飛機，' + (child ? child.name : '你') + '坐後座幫忙。'), L(AX, '如果尼尼分心、飛機偏掉了，就換你用搖桿把飛機修回航線！'), L(NI_N, '我……我會努力不分心的！')]
         : [L(AX, '最後一項：綜合飛行！'), L(AX, '從高原出發，穿過峽谷、瀑布，再飛過彩虹隧道。'), L(NI, '我們一起加油！')];
     }
     /** 飛一次：回傳 'completed'｜'exited'｜'nogl'（不支援 3D：直接演結尾） */
     async function fly(kind, child) {
       var mods;
-      try { mods = await loadFlight(); } catch (e) { await talkSeq(introLines(kind)); return 'nogl'; }   // 不支援 3D：開頭對話照樣講
+      try { mods = await loadFlight(); } catch (e) { await talkSeq(introLines(kind, child)); return 'nogl'; }   // 不支援 3D：開頭對話照樣講
       var game = mods[0], F = mods[1];
       var lesson = kind === 'focus'
         // 2026-12-08 家長：尼尼駕駛（自動），分心偏掉才換孩子用搖桿修回航線；偏太多阿翔遙控拉回
@@ -420,14 +420,14 @@
           intro: '綜合飛行：從高原出發，穿過峽谷和瀑布，最後飛過彩虹隧道！阿翔教官會在旁邊遠端幫忙。' };
       // 2026-12-08 家長：開頭對話等 3D 飛行畫面出來再講（疊在飛行畫面上面）
       lesson.before = function () {
-        var p = talkSeq(introLines(kind));
+        var p = talkSeq(introLines(kind, child));
         var t = document.getElementById('water-talk'); if (t) t.style.zIndex = '9500';   // 飛行畫面是 9000
         return p;
       };
       lesson.cancelTalk = function () { var t = document.getElementById('water-talk'); if (t) t.remove(); };
       var res = await game.open({ lesson: lesson, kidImg: child && A.kidImg ? A.kidImg(child) : '', title: kind === 'focus' ? '🛩️ 訓練二：專注飛行' : '🛩️ 訓練三：綜合飛行', sound: A.soundOn ? A.soundOn() : false });
       if (res.outcome === 'completed') return 'completed';
-      if (res.outcome === 'error') { await talkSeq(introLines(kind)); return 'nogl'; }
+      if (res.outcome === 'error') { await talkSeq(introLines(kind, child)); return 'nogl'; }
       return 'exited';
     }
     async function focusFlight(child) {
