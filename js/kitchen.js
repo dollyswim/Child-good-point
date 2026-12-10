@@ -40,6 +40,9 @@
       slot: { knife: [27, 25, 16], ladle: [43, 25, 18], board: [67, 25, 24] },
       table: [[16.5, 60.5], [26.5, 60], [18, 65.5], [28, 65]]
     };
+    /** 爐火（2026-12-10 家長：要像爐火）：沿爐架前半圈排 9 個火舌，從鍋底邊緣冒出來；兩側小、正前方大，晃動錯開 */
+    var FLAMES = (function () { var o = ''; for (var k = 0; k < 9; k++) { var t = Math.PI * (0.06 + 0.88 * k / 8), x = 50 - 11.5 * Math.cos(t), y = 59.6 + 1.6 * Math.sin(t), sc = 0.72 + 0.28 * Math.sin(t);
+      o += '<i class="kc-fl" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%;--s:' + sc.toFixed(2) + ';animation-delay:-' + ((k * 0.37) % 0.44).toFixed(2) + 's"></i>'; } return o; })();
     /**
      * 砧板上的處理順序（家長 12-09：照真實做法）。食材轉成橫躺（rot＝順時針轉幾度），座標是轉好後方框裡的比例（0～1）
      * trim：切掉不能吃的部分（紅蘿蔔葉子、番茄蒂頭，都在右邊）；peel：削皮刀沿虛線往旁邊滑（每條一下）；cut：沿虛線往下切
@@ -114,7 +117,9 @@
       '#kitchen .kc-soup{position:absolute;inset:0;clip-path:ellipse(31% 17% at 50% 45%)}',
       '#kitchen .kc-bit{position:absolute;transform:translate(-50%,-50%);background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0004)}',
       '#kitchen .kc-bit.new{animation:kcDrop .35s ease-out}',
-      '#kitchen .kc-fire{position:absolute;z-index:1;left:50%;top:58.5%;width:30%;height:5%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ffd23f 0,#ff7a1a 45%,#ff3d0000 72%);filter:blur(2px);animation:kcFire .3s ease-in-out infinite alternate;pointer-events:none}',
+      '#kitchen .kc-glow{position:absolute;left:50%;top:60%;width:34%;height:7%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ffb23acc 0,#ff7a1a66 45%,#ff7a1a00 72%);filter:blur(3px);animation:kcGlow .5s ease-in-out infinite alternate;pointer-events:none}',   /* 2026-12-10 家長：爐火要像爐火 → 鍋底後面一圈暖光＋前面一排火舌 */
+      '#kitchen .kc-fire{position:absolute;inset:0;z-index:3;pointer-events:none}',
+      '#kitchen .kc-fl{position:absolute;width:calc(var(--u) * 3.4);height:calc(var(--u) * 6.8);transform:translate(-50%,-92%) scale(var(--s,1));transform-origin:50% 92%;background:url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 40\'><defs><linearGradient id=\'a\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%234a9bff\'/><stop offset=\'.22\' stop-color=\'%23ff7a1a\'/><stop offset=\'1\' stop-color=\'%23ff4a10\'/></linearGradient><linearGradient id=\'b\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%23bfe3ff\'/><stop offset=\'.3\' stop-color=\'%23fff3a0\'/><stop offset=\'1\' stop-color=\'%23ffc22e\'/></linearGradient></defs><path d=\'M10 1C12 9 19 15 19 27a9 9 0 0 1-18 0C1 19 6 15 7 9c1 3 2 5 3 5C10 10 9 5 10 1z\' fill=\'url(%23a)\'/><path d=\'M10 14c1.5 5 5 8 5 14a5 5 0 0 1-10 0c0-5 3.5-8 5-14z\' fill=\'url(%23b)\'/></svg>") no-repeat center/contain;filter:drop-shadow(0 0 3px #ff9a2e);animation:kcFl .24s ease-in-out infinite alternate;pointer-events:none}',   /* 火舌：外層橘紅、內層黃、底部一點藍（瓦斯爐） */
       '#kitchen .kc-steam{position:absolute;z-index:6;width:calc(var(--u) * 7);height:calc(var(--u) * 7);border-radius:50%;background:#ffffffaa;filter:blur(calc(var(--u) * 1.4));pointer-events:none;animation:kcSteam 2.2s ease-out infinite}',
       '#kitchen .kc-boil{position:absolute;z-index:3;width:calc(var(--u) * 2.4);height:calc(var(--u) * 2.4);border-radius:50%;border:2px solid #fff8;pointer-events:none;animation:kcBoil .8s ease-out infinite}',
       '#kitchen .kc-bar{position:absolute;z-index:7;left:20%;right:20%;top:12%;height:calc(var(--u) * 6);border-radius:99px;background:#fff8ec;box-shadow:0 2px 6px #0005;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u) * 3.6)}',
@@ -162,7 +167,8 @@
       '@keyframes kcFall{0%{opacity:1}100%{transform:translate(18%,22%) rotate(25deg);opacity:0}}',
       '@keyframes kcDrop{from{margin-top:-6%;opacity:0}to{margin-top:0;opacity:1}}',
       '@keyframes kcChop{0%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-25%) rotate(8deg)}100%{transform:translate(-50%,-50%)}}',
-      '@keyframes kcFire{from{transform:translate(-50%,-50%) scaleY(.85);opacity:.8}to{transform:translate(-50%,-50%) scaleY(1.15);opacity:1}}',
+      '@keyframes kcGlow{from{opacity:.7}to{opacity:1}}',
+      '@keyframes kcFl{from{transform:translate(-50%,-92%) scale(var(--s,1)) scaleY(.85) skewX(-5deg)}to{transform:translate(-50%,-92%) scale(var(--s,1)) scaleY(1.1) skewX(5deg)}}',
       '@keyframes kcSteam{0%{transform:translate(-50%,0) scale(.5);opacity:0}30%{opacity:.85}100%{transform:translate(-50%,-260%) scale(1.5);opacity:0}}',
       '@keyframes kcBoil{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.4);opacity:0}}',
       '#kitchen-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -330,8 +336,9 @@
           }
         } else if (sceneName === 'stove') {
           var potSrc = S.potDirty ? 'soup_pot_dirty' : S.cooked || S.fire === 'on' ? 'soup_pot_cooking' : 'soup_pot';
-          if (S.fire === 'on') o += '<i class="kc-fire"></i>';
+          if (S.fire === 'on') o += '<i class="kc-glow"></i>';
           o += '<div class="kc-o" style="' + at(P.pot) + '">' + im(K + potSrc + '.webp') + '</div>';
+          if (S.fire === 'on') o += '<div class="kc-fire">' + FLAMES + '</div>';
           if (potSrc === 'soup_pot') o += NEED.filter(function (id) { return S.inPot[id]; }).map(function (id) { var k = NEED.indexOf(id); return '<div class="kc-o new" style="' + at([P.potIn[k][0], P.potIn[k][1], 10]) + '">' + im(K + FOOD[id].cut + '.webp') + '</div>'; }).join('');
           o += '<button type="button" class="kc-t" data-t="pot" style="left:50%;top:44%;width:40%;height:24%" aria-label="湯鍋"></button>';
           o += '<button type="button" class="kc-t' + (cur === 4 && (S.fire === 'off' && S.heat < 1 || S.fire === 'on' && S.heat >= 1) ? ' want' : '') + '" data-t="knob" style="left:' + P.knob[0] + '%;top:' + P.knob[1] + '%;width:' + P.knob[2] + '%;height:' + P.knob[3] + '%" aria-label="爐火旋鈕">' + '</button>';
