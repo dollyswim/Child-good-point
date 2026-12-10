@@ -19,23 +19,11 @@
     ];
     var FOOD = { carrot: { name: '紅蘿蔔', cut: 'carrot_diced', cooked: 'carrot_cooked' }, potato: { name: '馬鈴薯', cut: 'potato_chunks', cooked: 'potato_cooked' }, tomato: { name: '番茄', cut: 'tomato_chunks', cooked: 'tomato_cooked' } };
     var NEED = ['carrot', 'potato', 'tomato'];
-    var EXTRA = { egg: '雞蛋', milk: '牛奶' };
-    /**
-     * 家長 12-10：下鍋時加高湯；湯煮好加鹽和胡椒（糖是干擾選項），再關火。
-     * 還沒有正式圖：先用程式畫的 SVG（提示詞見 docs/earth/EARTH_KITCHEN_ART_PROMPTS.md 第 4 批），圖來了換成 images/earth/kitchen/*.webp
-     */
-    function svgUri(x) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' + x + '</svg>'); }
-    function shaker(body, cap, txt, ink) {
-      return svgUri('<rect x="20" y="8" width="24" height="12" rx="4" fill="' + cap + '" stroke="#6d7680" stroke-width="2"/><circle cx="28" cy="13" r="1.6" fill="#555"/><circle cx="36" cy="13" r="1.6" fill="#555"/><circle cx="32" cy="16" r="1.6" fill="#555"/>' +
-        '<path d="M18 22h28l-2 34a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="' + body + '" stroke="#6d5a48" stroke-width="2.5"/><text x="32" y="45" font-size="' + (txt.length > 1 ? 11 : 15) + '" font-weight="bold" text-anchor="middle" fill="' + ink + '">' + txt + '</text>');
-    }
-    var SEA = {
-      broth: { name: '高湯', src: svgUri('<path d="M16 16l8-10h16l8 10z" fill="#e6c27e" stroke="#9a6a2e" stroke-width="2.5"/><rect x="16" y="16" width="32" height="42" rx="4" fill="#f5deb0" stroke="#9a6a2e" stroke-width="2.5"/><rect x="20" y="28" width="24" height="16" rx="3" fill="#fff8ec"/><text x="32" y="40.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#8a4a1c">高湯</text>') },
-      salt: { name: '鹽', src: shaker('#ffffff', '#c9d1d9', '鹽', '#4a5560') },
-      pepper: { name: '胡椒', src: shaker('#6b4a33', '#c9d1d9', '胡椒', '#fff3df') },
-      sugar: { name: '糖', src: svgUri('<rect x="16" y="10" width="32" height="10" rx="4" fill="#f4a7b9" stroke="#b5657a" stroke-width="2.5"/><rect x="14" y="20" width="36" height="38" rx="8" fill="#fffdf8" stroke="#9a8a7a" stroke-width="2.5"/><text x="32" y="45" font-size="15" font-weight="bold" text-anchor="middle" fill="#c0607a">糖</text>') }
-    };
-    var SEASON = ['salt', 'pepper'];   // 食譜上的調味料   // 冰箱裡用不到的 2 樣（家長 12-09 選）
+    var EXTRA = { egg: '雞蛋', milk: '牛奶' };   // 冰箱裡用不到的 2 樣（家長 12-09 選）
+    /** 家長 12-10：下鍋時加高湯；湯煮好加鹽和胡椒（糖是干擾選項），再關火。圖見 docs/earth/EARTH_KITCHEN_ART_PROMPTS.md 第七節 */
+    var SEA = { broth: { name: '高湯' }, salt: { name: '鹽' }, pepper: { name: '胡椒' }, sugar: { name: '糖' } };
+    Object.keys(SEA).forEach(function (id) { SEA[id].src = K + id + '.webp'; });
+    var SEASON = ['salt', 'pepper'];   // 食譜上的調味料
     var SHELF = { fridge: ['carrot', 'egg', 'tomato', 'milk'], pantry: ['potato'] };
     var TOOL = { pot: '湯鍋', board: '砧板', knife: '菜刀', ladle: '湯杓' };
     /** 總覽 kitchen_bg（1080×1350）上可以點的地方：box＝[左, 上, 寬, 高]（%）；備料檯連上面的工具掛架一起算 */
@@ -984,7 +972,7 @@
     /** 第 78 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
       return ['kitchen_bg', 'zoom_sink', 'zoom_prep', 'zoom_stove', 'cutting_board', 'cutting_board_dirty', 'knife', 'ladle', 'sponge', 'soup_pot', 'soup_pot_cooking', 'soup_pot_dirty',
-        'bowl_empty', 'bowl_broth', 'carrot_diced', 'potato_chunks', 'tomato_chunks', 'peeler', 'carrot_peeled', 'potato_peeled', 'carrot_peel', 'potato_peel', 'carrot_bits', 'potato_bits', 'tomato_bits'].map(function (n) { return K + n + '.webp'; })
+        'bowl_empty', 'bowl_broth', 'broth', 'salt', 'pepper', 'sugar', 'carrot_diced', 'potato_chunks', 'tomato_chunks', 'peeler', 'carrot_peeled', 'potato_peeled', 'carrot_peel', 'potato_peel', 'carrot_bits', 'potato_bits', 'tomato_bits'].map(function (n) { return K + n + '.webp'; })
         .concat(['carrot', 'potato', 'tomato', 'egg', 'milk'].map(raw))
         .concat(['talk', 'smile', 'cook', 'hope'].map(function (k) { return NPC + 'xiaoli_' + k + '.webp'; }));
     }

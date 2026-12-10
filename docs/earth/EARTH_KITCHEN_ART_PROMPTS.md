@@ -254,3 +254,7 @@ Same clay style and color as the attached tomato chunks, but cooked: about six s
 | `sugar` | `one cute small sugar jar, white jar with a pink round lid, a few sparkly white sugar cubes next to it, no letters` |
 
 說明：鹽和胡椒的罐子顏色要分得很開（白 vs 深咖啡），孩子不識字也能分；遊戲裡會在圖下方寫「鹽」「胡椒」「糖」。
+
+### 2026-12-10 高湯、鹽、胡椒、糖：✅ 通過（已存 `images/earth/kitchen/`，640×640 透明，不放 SHELL）
+- 高湯、鹽、胡椒第一次就通過；糖罐第一版有兩個把手、像湯鍋，重生成玻璃罐＋粉紅蓋＋方糖後通過。
+- 只去掉與外框相連的白底；遊戲已換成正式圖（版本 2026.12.10-420）。
