@@ -1837,6 +1837,13 @@ async function main() {
           assert.equal(await q.locator(`#kitchen [${attr}]`).count(), n, id + '：' + kind + ' 有 ' + n + ' 條虛線');
           if (!(await q.locator(`#kitchen [data-hold=${tool}]`).count())) {
             if (warn) { warn = false; await q.click(`#kitchen [${attr}="0"]`, { force: true }); assert.match(await tip(), /先點菜刀，拿起來再沿虛線切/, '沒拿刀：提醒'); assert.equal(await q.locator('#kitchen [data-cut="0"]').count(), 1, '沒拿刀點虛線不算'); }
+            if (act === 0 && id === 'carrot') {   // 家長 12-10：按住刀子直接拖到虛線切下去（同一下，不用點兩次）
+              const kb = await q.locator('#kitchen [data-t=knife]').boundingBox(), lb = await q.locator(`#kitchen [data-cut="0"][data-act="${act}"]`).boundingBox();
+              await q.mouse.move(kb.x + kb.width / 2, kb.y + kb.height / 2); await q.mouse.down();
+              await q.mouse.move(lb.x + lb.width / 2, lb.y + 4, { steps: 6 }); await q.mouse.move(lb.x + lb.width / 2, lb.y + lb.height - 4, { steps: 6 }); await q.mouse.up();
+              await q.waitForFunction(() => !document.querySelector('#kitchen [data-cut="0"][data-act="0"]'));
+              continue;
+            }
             await q.click('#kitchen [data-t=knife]', { force: true });
             assert.equal(await q.locator(`#kitchen [data-hold=${tool}]`).count(), 1, tool + ' 拿在手上');
           }
@@ -1904,7 +1911,10 @@ async function main() {
       await intro(); await zone('sink');
       // 2026-12-10：洗鍋子、砧板要先點菜瓜布拿起來（沒拿就點水槽 → 提醒）；菜瓜布跟著手指，按在東西上刷
       await give('pot', '[data-t=sink]'); await q.click('#kitchen [data-t=sink]', { force: true }); assert.match(await tip(), /先點菜瓜布/, '沒拿菜瓜布：提醒');
-      await q.click('#kitchen [data-t=sponge]', { force: true }); assert.equal(await q.locator('#kitchen [data-hold=sponge]').count(), 1, '菜瓜布拿在手上'); await scrub5();
+      await q.click('#kitchen [data-t=sponge]', { force: true }); assert.equal(await q.locator('#kitchen [data-hold=sponge]').count(), 1, '菜瓜布拿在手上');
+      for (let i = 0; i < 4; i++) await q.click('#kitchen [data-t=sink]', { force: true });
+      assert.equal(await q.locator('#kitchen [data-in=sink] .kc-dirt').count(), 1, '還沒刷完：鍋子還是髒的');
+      await q.click('#kitchen [data-t=sink]', { force: true });
       assert.equal(await q.locator('#kitchen [data-hold]').count(), 0, '洗好放下菜瓜布');
       // 家長 12-10：洗好在水槽換成乾淨的鍋子（髒的圖拿掉），一下子後收回檯面
       assert.equal(await q.locator('#kitchen [data-in=sink] img[src$="soup_pot.webp"]').count(), 1, '水槽裡是乾淨的鍋子');
