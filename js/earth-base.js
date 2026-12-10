@@ -295,7 +295,8 @@
       function ending() {
         step('基地完成！');
         tip('🎉 火星前進基地完成！');
-        return talkSeq([L(IG, '火島、火島，這裡是伊格尼！'), L(IG, '我們已經成功抵達火星，並建立前進基地！'), L(NAR, '（通訊設備傳出沙沙聲……沒有收到回應）'), L(IG_HUH, '奇怪，難道是訊號太遠了嗎？')]).then(function () {
+        return talkSeq([L(IG, '完成了！這是火星上的第一座基地！'), L(IG, '來試試天線：喂喂，火島，聽得到嗎？'), L(NAR, '（沙沙……「伊格尼？……你們……在哪……」）'),   // 2026-12-10 家長：改回分鏡草稿第 3～9 句（第 7 句是伏筆）
+          L(IG, '是洛洛的聲音！……啊，斷掉了。'), L(IG_HUH, '奇怪，從火星打回火島，怎麼這麼快就接通了？'), L(IG, '……一定是我的天線太厲害了！哈哈！'), L(me(child), '（這裡真的是火星嗎？）')]).then(function () {
           var pk = document.createElement('div'); pk.className = 'eb-peek'; pk.innerHTML = '<img src="' + h(NINI + 'peek.webp') + '" alt="岩石後面探出一顆小腦袋">';
           stage.appendChild(pk);
           tip('咦？遠處的岩石後面……');

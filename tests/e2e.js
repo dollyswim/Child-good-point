@@ -1300,7 +1300,7 @@ async function main() {
     assert.equal(await q.evaluate(() => { const e = document.getElementById('earth-base'); return e.classList.contains('night') && e.classList.contains('discharging'); }), true, '晚上電池放電');
     assert.equal(await q.locator('#earth-base [data-slot=habitat].lit').count(), 1, '晚上生活艙還亮著');
     await q.click('#earth-base [data-a=dn]');
-    for (let i = 0; i < 5; i++) await next();   // 白天儲存的電、呼叫火島 4 句
+    for (let i = 0; i < 8; i++) await next();   // 白天儲存的電、呼叫火島 7 句（2026-12-10 改回草稿第 3～9 句）
     await q.waitForSelector('#earth-base .eb-peek');
     await q.waitForSelector('#water-talk .we-line');
     assert.match(await q.textContent('#water-talk .we-line'), /天啊/);
