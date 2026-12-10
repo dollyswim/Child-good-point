@@ -96,7 +96,10 @@
       '#kitchen .kc-step{flex:none;font-size:13px;padding:3px 10px;border-radius:12px;background:#ffffff22;white-space:nowrap}',
       '#kitchen .kc-exit{padding:4px 12px;font-size:14px}',
       // 背景 1080×1350：場景固定這個比例，百分比座標才會對準
-      '#kitchen .kc-stage{position:relative;flex:none;align-self:center;aspect-ratio:1080/1350;width:min(calc(100% - 16px),calc((100dvh - 318px) * .8));border-radius:18px;overflow:hidden;background:#d98a5c center/100% 100% no-repeat}',
+      '#kitchen .kc-stage{position:relative;flex:none;align-self:center;aspect-ratio:1080/1350;width:min(calc(100% - 16px),calc((100dvh - 318px) * .8));border-radius:18px;overflow:hidden;background:#d98a5c}',
+      // 2026-12-10 家長：切菜、煮湯時鏡頭拉近工作區。kc-cam 放背景圖和場景裡的東西（一起放大）；kc-ui 放進度條、冰箱面板（不放大）
+      '#kitchen .kc-cam{position:absolute;inset:0;background:center/100% 100% no-repeat;transform-origin:0 0;transition:transform .45s ease-in-out}',
+      '#kitchen .kc-ui{position:absolute;inset:0;z-index:7;pointer-events:none}#kitchen .kc-ui>*{pointer-events:auto}',
       '#kitchen .kc-zone{position:absolute;z-index:2;border:none;background:none;padding:0;border-radius:12px;font:inherit}',
       '#kitchen .kc-zone.pickme{animation:kcWant 1s ease-in-out infinite alternate}',
       '#kitchen .kc-o{position:absolute;transform:translate(-50%,-50%);pointer-events:none}',
@@ -237,6 +240,8 @@
       document.body.appendChild(el);
       var $ = function (s) { return el.querySelector(s); };
       var stage = $('[data-a=stage]'), tray = $('[data-a=tray]'), recipe = $('[data-a=recipe]');
+      stage.innerHTML = '<div class="kc-cam"></div><div class="kc-ui"></div>';
+      var cam = stage.firstChild, ui = stage.lastChild;
       var sceneName = '', timers = [], waitZone = null, onCheck = null, scrub = null, cutDrag = null, kit = null, panel = null;
       function setU() { el.style.setProperty('--u', (stage.clientWidth / 100) + 'px'); }
       setU(); window.addEventListener('resize', setU);
@@ -300,7 +305,7 @@
       // ---------- 場景：總覽 bg 或三張特寫（sink／prep／stove） ----------
       function scene(n) {
         sceneName = n;
-        stage.style.backgroundImage = 'url(' + K + (n === 'bg' ? 'kitchen_bg' : 'zoom_' + n) + '.webp)';
+        cam.style.backgroundImage = 'url(' + K + (n === 'bg' ? 'kitchen_bg' : 'zoom_' + n) + '.webp)';
         stage.setAttribute('aria-label', n === 'bg' ? '廚房' : ZN[n]);
         draw();
       }
@@ -354,8 +359,15 @@
         return o + pileHtml(B, pi >= 0 ? bands.filter(Boolean).length / bands.length : 0);
       }
       function pileHtml(B, f) { return B.peel && f ? '<div class="kc-pile" style="' + at(P.peelPile) + ';opacity:' + Math.max(.35, f) + '">' + im(K + B.peel + '.webp') + '</div>' : ''; }
+      /** 鏡頭：[中心 x, 中心 y, 放大倍數]（場景 %）。切菜拉近砧板；下鍋、煮湯拉近湯鍋；盛湯往右移讓鍋和碗都看得到；其他維持原本大小 */
+      function camAt() {
+        if (sceneName === 'prep' && !S.toolsOut) return [57, 57, 1.45];
+        if (sceneName === 'stove' && cur < 5) return [42, 54, 1.8];
+        if (sceneName === 'stove' && cur === 5) return [62, 62, 1.35];
+        return [50, 50, 1];
+      }
       function draw() {
-        var o = '';
+        var o = '', u = '';
         if (sceneName === 'bg') {
           o += ZONES.map(function (z) { var b = z.box; return '<button type="button" class="kc-zone" data-zone="' + z.id + '" style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%" aria-label="' + z.name + '"></button>'; }).join('');
           if (S.bowls) o += P.table.map(function (p) { return bowlHtml([p[0], p[1], 9], 3).replace('class="kc-bowl"', 'class="kc-bowl kc-o new"'); }).join('');
@@ -391,14 +403,16 @@
           o += '<button type="button" class="kc-t" data-t="pot" style="left:' + P.pot[0] + '%;top:' + P.pot[1] + '%;width:30%;height:22%" aria-label="湯鍋"></button>';
           o += '<button type="button" class="kc-t' + (cur === 4 && (S.fire === 'off' && S.heat < 1 || S.fire === 'on' && S.heat >= 1) ? ' want' : '') + '" data-t="knob" style="left:' + P.knob[0] + '%;top:' + P.knob[1] + '%;width:' + P.knob[2] + '%;height:' + P.knob[3] + '%" aria-label="爐火旋鈕">' + '</button>';
           if (S.fire === 'on') {
-            o += '<div class="kc-bar"><i style="width:' + Math.round(S.heat * 100) + '%"></i><span>' + (S.heat >= 1 ? '煮好了！' : '咕嘟咕嘟…') + '</span></div>';
+            u += '<div class="kc-bar"><i style="width:' + Math.round(S.heat * 100) + '%"></i><span>' + (S.heat >= 1 ? '煮好了！' : '咕嘟咕嘟…') + '</span></div>';
             o += [36, 41, 46].map(function (x, k) { return '<i class="kc-steam" style="left:' + x + '%;top:42%;animation-delay:' + (k * 0.7) + 's"></i>'; }).join('');
             o += [38, 44, 41].map(function (x, k) { return '<i class="kc-boil" style="left:' + x + '%;top:' + (49.5 + k * .6) + '%;animation-delay:' + (k * 0.25) + 's"></i>'; }).join('');
           }
           if (cur >= 5) { o += bowlHtml(P.bowl, S.scoops, S.newScoop); S.newScoop = false; }
           if (cur >= 5) o += '<button type="button" class="kc-t" data-t="bowl" style="left:' + P.bowl[0] + '%;top:' + P.bowl[1] + '%;width:' + (P.bowl[2] * 0.9) + '%;height:' + (P.bowl[2] * 0.6) + '%" aria-label="湯碗"></button>';
         }
-        stage.innerHTML = o + (panel ? panelHtml() : '');
+        cam.innerHTML = o; ui.innerHTML = u + (panel ? panelHtml() : '');
+        var c = camAt(), z = c[2], L = Math.min(Math.max(c[0] - 50 / z, 0), 100 - 100 / z), T = Math.min(Math.max(c[1] - 50 / z, 0), 100 - 100 / z);
+        cam.style.transform = z === 1 ? '' : 'translate(' + (-L * z).toFixed(2) + '%,' + (-T * z).toFixed(2) + '%) scale(' + z + ')';
       }
       function want(ids) { stage.querySelectorAll('.kc-zone').forEach(function (z) { z.classList.toggle('pickme', !!ids && ids.indexOf(z.getAttribute('data-zone')) >= 0); }); }
       /** 先回到總覽，讓孩子自己點那個地方（學會東西在廚房的哪裡）；已經在那裡就不用 */
