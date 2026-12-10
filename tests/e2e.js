@@ -1903,8 +1903,15 @@ async function main() {
       await give('pot', '[data-t=sink]'); await q.click('#kitchen [data-t=sink]', { force: true }); assert.match(await tip(), /先點菜瓜布/, '沒拿菜瓜布：提醒');
       await q.click('#kitchen [data-t=sponge]', { force: true }); assert.equal(await q.locator('#kitchen [data-hold=sponge]').count(), 1, '菜瓜布拿在手上'); await scrub5();
       assert.equal(await q.locator('#kitchen [data-hold]').count(), 0, '洗好放下菜瓜布');
+      // 家長 12-10：洗好在水槽換成乾淨的鍋子（髒的圖拿掉），一下子後收回檯面
+      assert.equal(await q.locator('#kitchen [data-in=sink] img[src$="soup_pot.webp"]').count(), 1, '水槽裡是乾淨的鍋子');
+      assert.equal(await q.locator('#kitchen [data-in=sink] .kc-dirt').count(), 0, '髒的圖拿掉');
+      await q.waitForTimeout(1100); assert.equal(await q.locator('#kitchen [data-in=sink]').count(), 0, '洗好收回檯面');
       await give('board', '[data-t=sink]'); await q.click('#kitchen [data-t=sponge]', { force: true }); await scrub5();
+      assert.equal(await q.locator('#kitchen [data-in=sink] img[src$="cutting_board.webp"]').count(), 1, '水槽裡是乾淨的砧板');
+      await q.waitForTimeout(1100);
       await zone('prep');
+      assert.equal(await q.locator('#kitchen .kc-hang').count(), 3, '工具掛在掛勾上（握把朝上垂下）');
       assert.equal(await q.locator('#kitchen img.kc-shadow').count(), 3, '工具的家：3 個影子');
       await give('knife', '[data-slot=ladle]'); assert.match(await tip(), /不是放菜刀的地方，看看影子的形狀/, '放錯影子：提示');
       for (const id of ['knife', 'ladle', 'board']) await give(id, `[data-slot=${id}]`);

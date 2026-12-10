@@ -41,7 +41,9 @@
       board: [48, 57, 48], onBoard: [47, 55], peelPile: [31, 64, 13], knife: [82, 59, 24],
       // 家長 12-09：湯鍋只放在左邊爐口（背景圖爐口約 41%、58%）；potIn＝食材在鍋子裡的位置（鍋子圖的 %）
       pot: [41.2, 53.8, 26], potIn: [[39, 41], [50, 39.5], [61, 41]], knob: [40, 67.5, 13, 6], bowl: [85, 57, 26],
-      slot: { knife: [27, 25, 16], ladle: [43, 25, 18], board: [67, 25, 24] },
+      // 家長 12-10：工具歸位＝握把那頭（有洞）朝上掛在掛勾上，工具垂直垂下。掛勾在 zoom_prep 約 27.3／42.4／57.7／72.9%、高 16.7%
+      // [掛勾 x, 掛勾 y, 圖寬, 掛點在圖上的 x、y 比例（湯杓、砧板＝握把的洞；菜刀＝握把尾端）, 轉幾度（讓重心在掛點正下方）, 垂下長度（場景高 %）, 點擊框寬]
+      slot: { knife: [27.3, 16.7, 18, .2, .716, 123.5, 11, 10], ladle: [42.4, 16.7, 22, .781, .219, -43.9, 14.5, 10], board: [57.7, 16.7, 24, .789, .258, -47.6, 14.1, 13] },
       table: [[16.5, 60.5], [26.5, 60], [18, 65.5], [28, 65]]
     };
     /** 爐火（2026-12-10 家長：要像爐火）：沿左邊爐口（湯鍋 12-09 移到左邊）前半圈排 9 個火舌，從鍋底邊緣冒出來；兩側小、正前方大，晃動錯開 */
@@ -108,6 +110,12 @@
       '#kitchen .kc-o{position:absolute;transform:translate(-50%,-50%);pointer-events:none}',
       '#kitchen .kc-o>img,#kitchen .kc-o img.f{display:block;width:100%;filter:drop-shadow(0 3px 3px #0005)}',
       '#kitchen .kc-o.new{animation:kcPop .4s ease-out}',
+      '#kitchen .kc-hang{position:absolute;pointer-events:none}',
+      '#kitchen .kc-hang>img{display:block;width:100%;filter:drop-shadow(2px 4px 3px #0005)}',
+      '#kitchen .kc-hang.new>img{animation:kcSwing .7s ease-out}',
+      '@keyframes kcSwing{0%{transform:rotate(-8deg)}40%{transform:rotate(5deg)}70%{transform:rotate(-2deg)}100%{transform:none}}',
+      '#kitchen .kc-o .kc-dirt{position:absolute;left:0;top:0;transition:opacity .3s}',
+      '#kitchen .kc-shine{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:34px;animation:kcPop .5s ease-out}',
       '#kitchen .kc-t{position:absolute;z-index:4;transform:translate(-50%,-50%);border:3px dashed transparent;border-radius:14px;background:none;padding:0;font:inherit}',
       '#kitchen .kc-t.can{border-color:#fff;background:#ffffff30}',
       '#kitchen .kc-t.hot{border-color:#ffd23f;background:#ffd23f44}',
@@ -389,6 +397,7 @@
       /** 鏡頭：[中心 x, 中心 y, 放大倍數]（場景 %）。切菜拉近砧板；下鍋、煮湯拉近湯鍋；盛湯往右移讓鍋和碗都看得到；其他維持原本大小 */
       function camAt() {
         if (sceneName === 'prep' && !S.toolsOut) return [57, 57, 1.45];
+        if (sceneName === 'prep') return [50, 28, 1.5];   // 工具歸位：拉近掛勾
         if (sceneName === 'stove' && cur < 5) return [42, 54, 1.8];
         if (sceneName === 'stove' && cur === 5) return [62, 62, 1.35];
         return [50, 50, 1];
@@ -404,8 +413,10 @@
           if (S.inSink === 'pot' || S.inSink === 'board') { if (!hold) o += '<button type="button" class="kc-t sponge want" data-t="sponge" style="left:' + P.sponge[0] + '%;top:' + P.sponge[1] + '%;width:17%;height:12%" aria-label="菜瓜布"></button>'; }
           if (S.inSink) {
             var tool = S.inSink === 'pot' || S.inSink === 'board';
-            var src = S.inSink === 'pot' ? K + 'soup_pot_dirty.webp' : S.inSink === 'board' ? K + 'cutting_board_dirty.webp' : raw(S.inSink);
-            o += '<div class="kc-o new" data-in="sink" style="' + at(tool ? P.sinkTool : P.sinkIn) + '">' + im(src) + '</div><i class="kc-water"></i>';
+            // 家長 12-10：洗鍋子、砧板時髒的圖跟著刷的次數慢慢淡掉，洗好就是乾淨的鍋子／砧板
+            var cln = S.inSink === 'pot' ? 'soup_pot' : 'cutting_board';
+            o += '<div class="kc-o' + (S.washed ? '' : ' new') + '" data-in="sink" style="' + at(tool ? P.sinkTool : P.sinkIn) + '">' +
+              (tool ? im(K + cln + '.webp') + (S.washed ? '<b class="kc-shine">✨</b>' : im(K + cln + '_dirty.webp', 'kc-dirt', 'opacity:' + (scrub ? 1 - scrub.n / SCRUB : 1))) : im(raw(S.inSink))) + '</div><i class="kc-water"></i>';
           }
         } else if (sceneName === 'prep') {
           if (!S.toolsOut) {
@@ -417,8 +428,8 @@
           } else {
             Object.keys(P.slot).forEach(function (id) {   // 工具的家：影子（呼應工具影子板），放回去就變成真的
               var p = P.slot[id], src = K + (id === 'board' ? 'cutting_board' : id) + '.webp';
-              o += '<div class="kc-o' + (S.hung[id] ? ' new' : '') + '" style="' + at(p) + '">' + im(src, S.hung[id] ? '' : 'kc-shadow') + '</div>';
-              if (!S.hung[id]) o += '<button type="button" class="kc-t" data-t="slot" data-slot="' + id + '" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + (p[2] * 1.1) + '%;height:' + (p[2] * 0.85) + '%" aria-label="' + TOOL[id] + '的影子"></button>';
+              o += '<div class="kc-hang' + (S.hung[id] ? ' new' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + '%;transform-origin:' + (p[3] * 100) + '% ' + (p[4] * 100) + '%;transform:translate(-' + (p[3] * 100) + '%,-' + (p[4] * 100) + '%) rotate(' + p[5] + 'deg)">' + im(src, S.hung[id] ? '' : 'kc-shadow') + '</div>';
+              if (!S.hung[id]) o += '<button type="button" class="kc-t" data-t="slot" data-slot="' + id + '" style="left:' + p[0] + '%;top:' + (p[1] + p[6] / 2 - 1) + '%;width:' + p[7] + '%;height:' + (p[6] + 4) + '%" aria-label="' + TOOL[id] + '的影子"></button>';
             });
           }
         } else if (sceneName === 'stove') {
@@ -582,6 +593,7 @@
       function scrubAdd(x, y) {
         if (!scrub) return;
         scrub.n++; bubble(x, y); bubble(x + 12, y - 6);
+        var dirt = stage.querySelector('[data-in=sink] .kc-dirt'); if (dirt) dirt.style.opacity = Math.max(0, 1 - scrub.n / SCRUB);
         var sp = stage.querySelector('.kc-sponge');
         if (sp && (S.inSink === 'pot' || S.inSink === 'board')) { var r = stage.getBoundingClientRect(); sp.style.left = ((x - r.left) / r.width * 100) + '%'; sp.style.top = ((y - r.top) / r.height * 100) + '%'; }
         if (scrub.n < SCRUB) { tip('洗洗洗……（' + scrub.n + '／' + SCRUB + '）'); return; }
@@ -863,13 +875,17 @@
                   targets: tg('[data-t=sink]'), pickTip: function () { return '好，現在點水槽。'; },
                   drop: function (id, t) {
                     if (!t) return;
-                    if (S.inSink) { tip('一次洗一樣喔！', true); return; }
+                    if (S.inSink) { tip(S.washed ? '等一下，先把洗好的收起來。' : '一次洗一樣喔！', true); return; }
                     S.inSink = id; draw(); drawTray();
                     tip('點菜瓜布拿起來，在' + TOOL[id] + '上刷一刷！');
                     startScrub('[data-t=sink]', function () {
-                      holdDrop(); S.clean[id] = true; S.inSink = null; draw(); drawTray();
-                      if (!(S.clean.pot && S.clean.board)) { tip(TOOL[id] + '洗乾淨了！✨ 再洗另一樣。'); return; }
-                      kit.off(); resolve();
+                      holdDrop(); S.clean[id] = true; S.washed = true; draw();   // 先在水槽看到洗乾淨的樣子，再收回檯面
+                      var last = S.clean.pot && S.clean.board;
+                      tip(TOOL[id] + '洗乾淨了！✨' + (last ? '' : ' 再洗另一樣。'));
+                      later(function () {
+                        S.inSink = null; S.washed = false; draw(); drawTray();
+                        if (last) { kit.off(); resolve(); }
+                      }, 900);
                     }, true);
                   }
                 });
