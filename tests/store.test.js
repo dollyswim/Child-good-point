@@ -4208,7 +4208,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', eb);
   try {
     const p = store.getPlayer(a.id);
-    assert.deepEqual(p.earth, { seen: {}, list: null, cook: null, clerk: { n: 0, day: '' }, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄；12-09 加料理進度；12-10 加超市小店員）');
+    assert.deepEqual(p.earth, { seen: {}, list: null, cook: null, oneDay: { list: false, cook: false }, split: true, clerk: { n: 0, day: '' }, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄；12-09 加料理進度；12-10 加超市小店員、拆天）');
     p.island = 'fire'; G.storiesOf('fire').forEach(k => { p.story[k] = '2026-11-01'; }); store.setPlayerTile(a.id, 100); p.bag.d6 = 5; p.bag.shield = 0;
     push(face(4));
     let r = store.rollDice(a.id, 'd6');
@@ -4246,7 +4246,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
     store.answerStoryReset(a.id, false);
     p.storyAsk = 'earth';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {}, list: null, cook: null, clerk: { n: 0, day: '' } });   // 超市小店員接過幾位：重置任務不清
+    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {}, list: null, cook: null, clerk: { n: 0, day: '' }, oneDay: { list: false, cook: false }, split: true });   // 超市小店員接過幾位：重置任務不清
     assert.ok(!p.story.earthBase);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
@@ -4373,9 +4373,9 @@ test('土島第 3 批（2026-12-08）：第 65 格購物清單的狀態——拿
   assert.equal(S.clean({ phase: 'check', list: [{ id: 'carrot', need: 2 }] }).phase, 'make', '清單不完整：回到做清單');
 });
 
-test('土島第 3 批（2026-12-08，預覽）：第 65 格萊莫的購物清單走到就停；進度可以存（中途離開接著做）；完成 ⭐3、清掉進度、給萊莫的小板板（二）（只給一次）', () => {
-  assert.deepEqual([G.STORIES.market65.island, G.STORIES.market65.tile, G.STORIES.market65.gate], ['earth', 65, true]);
-  const { store, a, push } = p3Store();
+test('土島第 3 批（2026-12-08，預覽；12-10 拆 2 天）：第 65 格第 1 天做清單＋採買（進度可以存、⭐3、劇情日），第 2 天陸龜奶奶結帳（⭐3、小板板（二）只給一次）；重玩連著演', () => {
+  assert.deepEqual([G.STORIES.list65.tile, G.STORIES.market65.island, G.STORIES.market65.tile, G.STORIES.market65.gate], [65, 'earth', 65, true]);
+  const { store, a, big, push, setDate } = p3Store();
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
   try {
     const p = store.getPlayer(a.id);
@@ -4387,22 +4387,49 @@ test('土島第 3 批（2026-12-08，預覽）：第 65 格萊莫的購物清單
     assert.equal(store.setEarthList(a.id, { list: [] }), false, '不在第 65 格不能存');
     push(face(6)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 65, '第 65 格走到就停');
-    assert.equal(store.waterTaskHere(a.id), 'market65');
-    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「萊莫的購物清單」/);
+    assert.equal(store.waterTaskHere(a.id), 'list65');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「萊莫的購物清單（第 1 天）」/);
     assert.equal(store.setEarthList(a.id, { phase: 'shop', list: G.SHOP_LIST.ORDER, basket: { egg: 2 }, checked: {} }), true);
     assert.deepEqual(store.getPlayer(a.id).earth.list.basket, { egg: 2 }, '存了清單進度');
     const s0 = store.getStarBalance(a.id);
+    assert.deepEqual(store.finishEarthStory(a.id, 'list65'), { first: true, pass: false, diary: false, board2: false, rest: true });
+    assert.equal(store.getStarBalance(a.id) - s0, 3, '第 1 天 ⭐3');
+    assert.equal(p.earth.list, null, '第 1 天完成清掉清單進度');
+    assert.equal(store.waterTaskHere(a.id), 'market65', '接著是第 2 天');
+    assert.equal(store.fireRestToday(a.id), true, '當天算劇情日');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /今天的劇情冒險已經完成了/);
+    setDate('2026-11-07T10:00:00');
+    assert.equal(store.fireRestToday(a.id), false, '隔天恢復');
+    store.recordItem(a.id, big.id); store.settleToday(a.id);
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「萊莫的購物清單（第 2 天）」/);
+    const s1 = store.getStarBalance(a.id);
     assert.deepEqual(store.finishEarthStory(a.id, 'market65'), { first: true, pass: false, diary: false, board2: true });
-    assert.equal(store.getStarBalance(a.id) - s0, 3, '⭐3');
-    assert.equal(p.earth.list, null, '完成後清掉進度');
+    assert.equal(store.getStarBalance(a.id) - s1, 3, '第 2 天 ⭐3');
+    assert.equal(store.fireRestToday(a.id), false, '最後一天不算劇情日');
     assert.equal(p.bag.lemoBoard2, 1, '小板板（二）放進背包');
     push(face(1)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 66, '完成後可以往前');
     store.answerStoryReset(a.id, false); p.storyAsk = 'earth';
     assert.equal(store.answerStoryReset(a.id, true), true);
     assert.equal(p.bag.lemoBoard2, 1, '重置不收回');
-    if (!p.story.market65) { store.setPlayerTile(a.id, 65); assert.equal(store.finishEarthStory(a.id, 'market65').board2, false, '已經有就不再給'); }
+    assert.equal(store.earthOneDay(a.id, 'list'), true, '重置後記得演完過');
+    store.setPlayerTile(a.id, 65);
+    assert.equal(store.finishEarthStory(a.id, 'list65').rest, undefined, '重玩：第 1 天演完不算劇情日');
+    assert.equal(store.finishEarthStory(a.id, 'market65').board2, false, '已經有就不再給');
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});
+
+test('土島拆天（2026-12-10）：拆天以前的舊存檔——第 65、78 格做完的兩天都算完成；料理教室做到第 3 步以後，第 1 天算完成；只轉一次', () => {
+  const { store, a } = p3Store();
+  const p = store.getPlayer(a.id);
+  p.story.market65 = '2026-11-01'; p.earth.cook = { done: 4 }; delete p.earth.split; delete p.earth.oneDay;
+  const q = store.getPlayer(a.id);
+  assert.deepEqual([q.story.list65, q.story.cookPrep, q.story.cookClass, q.earth.oneDay, q.earth.split], ['2026-11-01', store.today(), undefined, { list: true, cook: false }, true]);
+  const b = store.addChild({ name: 'B' }), pb = store.getPlayer(b.id);
+  pb.story.cookClass = '2026-11-02'; delete pb.earth.split;
+  assert.deepEqual([store.getPlayer(b.id).story.cookPrep, store.getPlayer(b.id).earth.oneDay.cook], ['2026-11-02', true]);
+  pb.story = { market65: '2026-11-03' };
+  assert.equal(store.getPlayer(b.id).story.list65, undefined, '只轉一次（新規則下第 2 天完成不會補第 1 天）');
 });
 
 test('萊莫的小板板創作（2026-12-09）：「我的提醒」手繪＋貼紙存在 boardArt[1／2]；壞掉的清掉；舊存檔補 {}；重置任務不清', () => {
@@ -4434,30 +4461,40 @@ test('萊莫的小板板創作（2026-12-09）：「我的提醒」手繪＋貼�
   assert.deepEqual(store.getPlayer(a.id).boardArt[1].s, [[0, 10, 10]], '重置任務不清（紀念品）');
 });
 
-test('土島第 4 批（2026-12-09，預覽）：第 78 格小莉的料理教室走到就停；做到第幾步可以存（中途離開接著做）；完成 ⭐3、清掉進度', () => {
-  assert.deepEqual([G.STORIES.cookClass.island, G.STORIES.cookClass.tile, G.STORIES.cookClass.gate], ['earth', 78, true]);
+test('土島第 4 批（2026-12-09，預覽；12-10 拆 2 天）：第 78 格第 1 天確認食材到切菜、第 2 天下鍋到清潔；做到第幾步可以存（兩天都能存）；每天 ⭐3、第 1 天劇情日', () => {
+  assert.deepEqual([G.STORIES.cookPrep.tile, G.STORIES.cookClass.island, G.STORIES.cookClass.tile, G.STORIES.cookClass.gate], [78, 'earth', 78, true]);
   assert.deepEqual(G.COOK.STEPS, ['pick', 'wash', 'cut', 'pot', 'boil', 'serve', 'clean'], '蔬菜湯 7 步');
   assert.deepEqual([G.COOK.clean(null), G.COOK.clean({ done: 0 }), G.COOK.clean({ done: 3.7 }), G.COOK.clean({ done: 99 }), G.COOK.clean({ done: 'x' }), G.COOK.clean('壞掉')],
     [null, null, { done: 3 }, { done: 6 }, null, null], '存檔清乾淨：0 步或壞掉的當作沒有，最多記到第 6 步');
-  const { store, a, push } = p3Store();
+  const { store, a, big, push, setDate } = p3Store();
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
   try {
     const p = store.getPlayer(a.id);
     delete p.earth.cook;
     assert.equal(store.getPlayer(a.id).earth.cook, null, '舊存檔補上料理進度 null');
     p.island = 'earth'; p.bag.d6 = 20; p.bag.shield = 0;
-    ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'market65'].forEach((k) => { p.story[k] = '2026-11-01'; });
+    ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65'].forEach((k) => { p.story[k] = '2026-11-01'; });
     store.setPlayerTile(a.id, 75);
     assert.equal(store.setEarthCook(a.id, { done: 2 }), false, '不在第 78 格不能存');
     push(face(6)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 78, '第 78 格走到就停');
-    assert.equal(store.waterTaskHere(a.id), 'cookClass');
-    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「小莉的料理教室」/);
+    assert.equal(store.waterTaskHere(a.id), 'cookPrep');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「小莉的料理教室（第 1 天）」/);
     assert.equal(store.setEarthCook(a.id, { done: 2 }), true);
     assert.deepEqual(store.getPlayer(a.id).earth.cook, { done: 2 }, '存了做到第 2 步');
+    store.setEarthCook(a.id, { done: 3 });
     const s0 = store.getStarBalance(a.id);
+    assert.deepEqual(store.finishEarthStory(a.id, 'cookPrep'), { first: true, pass: false, diary: false, board2: false, rest: true });
+    assert.equal(store.getStarBalance(a.id) - s0, 3, '第 1 天 ⭐3');
+    assert.deepEqual(p.earth.cook, { done: 3 }, '第 1 天完成：進度留著，第 2 天從下鍋接著做');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /今天的劇情冒險已經完成了/, '劇情日');
+    setDate('2026-11-07T10:00:00');
+    store.recordItem(a.id, big.id); store.settleToday(a.id);
+    assert.equal(store.waterTaskHere(a.id), 'cookClass');
+    assert.equal(store.setEarthCook(a.id, { done: 5 }), true, '第 2 天也能存');
+    const s1 = store.getStarBalance(a.id);
     assert.deepEqual(store.finishEarthStory(a.id, 'cookClass'), { first: true, pass: false, diary: false, board2: false });
-    assert.equal(store.getStarBalance(a.id) - s0, 3, '⭐3');
+    assert.equal(store.getStarBalance(a.id) - s1, 3, '第 2 天 ⭐3');
     assert.equal(p.earth.cook, null, '完成後清掉進度');
     push(face(1)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 79, '完成後可以往前');

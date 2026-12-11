@@ -56,7 +56,12 @@
       '#earth-land.shake .el-f.on{animation:elShake .5s linear 2}',
       '@keyframes elShake{0%,100%{translate:0 0}25%{translate:-4px 2px}50%{translate:3px -2px}75%{translate:-2px -3px}}',
       '.earth-base-mark{position:absolute;transform:translate(-50%,-100%);pointer-events:none}',
-      '.earth-base-mark img{position:absolute;object-fit:contain;filter:drop-shadow(0 4px 4px #0004)}'
+      '.earth-base-mark img{position:absolute;object-fit:contain;filter:drop-shadow(0 4px 4px #0004)}',
+      // 2026-12-10 拆天的關卡：每天開頭、結尾的卡片
+      '#earth-day{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:#2a1a10cc}',
+      '#earth-day .ed-card{width:min(100%,340px);padding:22px 18px 18px;border-radius:20px;background:#fff8ec;color:#4a2d1c;text-align:center;box-shadow:0 10px 30px #0006;animation:edPop .35s ease-out}',
+      '#earth-day h2{margin:0 0 10px;font-size:20px}#earth-day p{margin:0 0 8px}#earth-day .btn{margin-top:8px;min-width:140px}',
+      '@keyframes edPop{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}'
     ].join('\n');
     function style() {
       if (document.getElementById('earth-css')) return;
@@ -119,8 +124,7 @@
       if (id === 'lemoMeet') return lemoMeet(child);
       if (/^flight[123]$/.test(id)) return academy(child, id);
       if (id === 'market50' || id === 'market55') return market(child, id);
-      if (id === 'market65') return shopList(child);
-      if (id === 'cookClass') return cookClass(child);
+      if (id === 'list65' || id === 'market65' || id === 'cookPrep' || id === 'cookClass') return splitDays(child, id);
     }
 
     /** 完成一關：⭐3、學員證、成就（中途離開不算，下次走到或點 NPC 再來） */
@@ -129,7 +133,7 @@
       if (r.first) toast('⭐ 完成任務「' + GAME.STORIES[id].name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
       if (r.pass) setTimeout(function () { toast('🪪 飛行學員證放進背包了！', 'pos'); }, 1600);
       if (r.diary) setTimeout(function () { toast('📋 萊莫的小板板放進背包了！', 'pos'); }, 1600);
-      if (r.board2) setTimeout(function () { toast('📋 萊莫的小板板（二）放進背包了！', 'pos'); }, 1600);
+      if (r.board2) setTimeout(function () { toast('📋 萊莫的小板板（二）放進背包了！', 'pos'); }, 1600);   // 拆天的第 1 天完成卡片在 splitDays 顯示
       render();
       if (A.announceAchievements) A.announceAchievements(child.id);
       return r;
@@ -156,25 +160,70 @@
       earthDone(child, id, { find: id === 'market50' ? r.findLog : r.findLog2 });
     }
     /**
-     * 第 65 格：萊莫的購物清單（2026-12-08 第 3 批，玩法在 js/market.js part '65'，和 #market-test 同一套）。
-     * 走到就停；做清單、採買的進度每一步都存（earth.list），中途離開下次接著做；完成 ⭐3＋萊莫的小板板（二）。
+     * 2026-12-10 家長：長關卡拆天（docs/earth/EARTH_LONG_LEVELS.md，照火島第 80 格三天篇）。
+     * 第 65 格：第 1 天 list65＝做清單＋照清單採買；第 2 天 market65＝陸龜奶奶結帳（js/market.js part '65'／'65b'）。
+     * 第 78 格：第 1 天 cookPrep＝確認食材、清洗、切菜；第 2 天 cookClass＝下鍋到清潔歸位（js/kitchen.js opt.until）。
+     * 每天開頭、結尾各一張卡片；每天 ⭐3；第 1 天演完當天是劇情日（不能再擲骰）。第二次以上（任務重置後）、測試孩子連著演。
      */
-    async function shopList(child) {
-      if (store.waterTaskHere(child.id) !== 'market65' || !A.MARKET) return;
-      var r = await A.MARKET.play(child, { part: '65', list: store.getPlayer(child.id).earth.list, onSave: function (st) { store.setEarthList(child.id, st); }, exit: true, boardArt: store.getPlayer(child.id).boardArt, boardChars: store.boardChars(child.id), onArt: function (n, art) { store.setBoardArt(child.id, n, art); } });
-      if (!r || !r.done) { toast('清單和購物籃都幫你記下來了，下次走到這裡（或點萊莫）接著做！'); return; }
-      earthDone(child, 'market65');
+    var DAYS = {
+      list65: { kind: 'list', day: 1, title: '🛒 萊莫的購物清單・第 1 天', today: '今天：和萊莫做購物清單，照清單去拿東西', next: '下次出發：幫陸龜奶奶買東西、結帳' },
+      market65: { kind: 'list', day: 2, title: '🛒 萊莫的購物清單・第 2 天', today: '今天：陸龜奶奶來買東西，幫忙拿貨、結帳找零' },
+      cookPrep: { kind: 'cook', day: 1, title: '🍲 小莉的料理教室・第 1 天', today: '今天：確認食材、清洗、切菜', next: '下次出發：下鍋煮蔬菜湯' },
+      cookClass: { kind: 'cook', day: 2, title: '🍲 小莉的料理教室・第 2 天', today: '今天：下鍋、煮湯、盛湯、清潔歸位' }
+    };
+    function dayCard(html, btn) {
+      return new Promise(function (res) {
+        var d = document.createElement('div'); d.id = 'earth-day'; d.setAttribute('data-testid', 'earth-day-card');
+        d.innerHTML = '<div class="ed-card">' + html + '<button type="button" class="btn primary" data-a="ok">' + h(btn || '出發！') + '</button></div>';
+        document.body.appendChild(d);
+        d.querySelector('[data-a=ok]').addEventListener('click', function () { d.remove(); res(); });
+      });
+    }
+    async function splitDays(child, id) {
+      if (!child.preview && store.fireRestToday(child.id)) { toast('今天的劇情冒險已經完成了，下次出發再繼續喔！'); return; }
+      for (;;) {
+        var D = DAYS[id], one = store.earthOneDay(child.id, D.kind);
+        if (!one && !started(child, id)) await dayCard('<h2>' + h(D.title) + '</h2><p>' + h(D.today) + '</p>');   // 做到一半再來：不再跳開頭卡片
+        var ok = D.kind === 'list' ? await shopList(child, id) : await cookClass(child, id);
+        if (!ok || child.preview || store.fireRestToday(child.id)) return;
+        var next = store.waterTaskHere(child.id);
+        if (!next || !DAYS[next] || DAYS[next].kind !== D.kind || DAYS[next].day <= D.day) return;
+        id = next;
+      }
+    }
+    function started(child, id) {
+      var e = store.getPlayer(child.id).earth, c = e.cook;
+      if (id === 'list65') return !!e.list;
+      if (id === 'cookPrep') return !!(c && c.done > 0);
+      if (id === 'cookClass') return !!(c && c.done > 3);
+      return false;
+    }
+    function dayDone(child, id) {
+      var D = DAYS[id], r = earthDone(child, id), rest = !!r.rest;
+      if (D.next) return dayCard('<h2>⭐ 第 ' + D.day + ' 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p class="muted small">' + h(rest ? D.next : D.next.replace('下次出發：', '接著') + '！') + '</p>' + (rest ? '<p class="muted small">今天的劇情冒險完成了（小遊戲、商店照常）</p>' : ''), '好！').then(function () { return true; });
+      return Promise.resolve(true);
+    }
+    /**
+     * 第 65 格：萊莫的購物清單（2026-12-08 第 3 批，玩法在 js/market.js，和 #market-test 同一套）。
+     * 第 1 天（list65）做清單、採買的進度每一步都存（earth.list），中途離開下次接著做；第 2 天（market65）陸龜奶奶結帳，完成拿萊莫的小板板（二）。
+     */
+    async function shopList(child, id) {
+      if (store.waterTaskHere(child.id) !== id || !A.MARKET) return false;
+      var day1 = id === 'list65';
+      var r = await A.MARKET.play(child, { part: day1 ? '65' : '65b', list: day1 ? store.getPlayer(child.id).earth.list : null, onSave: day1 ? function (st) { store.setEarthList(child.id, st); } : null, exit: true, boardArt: store.getPlayer(child.id).boardArt, boardChars: store.boardChars(child.id), onArt: function (n, art) { store.setBoardArt(child.id, n, art); } });
+      if (!r || !r.done) { toast(day1 ? '清單和購物籃都幫你記下來了，下次走到這裡（或點萊莫）接著做！' : '下次走到這裡（或點萊莫）再幫陸龜奶奶結帳！'); return false; }
+      return dayDone(child, id);
     }
     /** 第 45 格：學院外遇見萊莫（原稿八（一）；家長 12-07：走到就停）。一定要保留尼尼用學院教的方法提醒萊莫。 */
     /**
      * 第 78 格：小莉的料理教室（2026-12-09 第 4 批，玩法在 js/kitchen.js，和 #kitchen-test 同一套）。
-     * 走到就停；每打一個勾就存做到第幾步（earth.cook），中途離開下次接著做；完成 ⭐3。
+     * 每打一個勾就存做到第幾步（earth.cook），中途離開下次接著做。第 1 天（cookPrep）做到切菜（opt.until 3），第 2 天（cookClass）接著做完。
      */
-    async function cookClass(child) {
-      if (store.waterTaskHere(child.id) !== 'cookClass' || !A.KITCHEN) return;
-      var r = await A.KITCHEN.play(child, { cook: store.getPlayer(child.id).earth.cook, onSave: function (st) { store.setEarthCook(child.id, st); }, exit: true });
-      if (!r || !r.done) { toast('做到哪一步都幫你記下來了，下次走到這裡（或點小莉）接著做！'); return; }
-      earthDone(child, 'cookClass');
+    async function cookClass(child, id) {
+      if (store.waterTaskHere(child.id) !== id || !A.KITCHEN) return false;
+      var r = await A.KITCHEN.play(child, { cook: store.getPlayer(child.id).earth.cook, onSave: function (st) { store.setEarthCook(child.id, st); }, exit: true, until: id === 'cookPrep' ? 3 : 0 });
+      if (!r || !r.done) { toast('做到哪一步都幫你記下來了，下次走到這裡（或點小莉）接著做！'); return false; }
+      return dayDone(child, id);
     }
     /**
      * 2026-12-10 超市小店員：第 65 格完成後，在土島地圖下方道具列玩（只有土島）；一次 2 位客人，

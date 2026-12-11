@@ -1635,11 +1635,14 @@ async function main() {
       ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {} };
       for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
       p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 62); s.save(); return a.id; });
-    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, done: !!p.story.market65, list: p.earth.list, b2: p.bag.lemoBoard2 || 0, stars: s.getStarBalance(cid) }; }, kid);
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, day1: !!p.story.list65, done: !!p.story.market65, list: p.earth.list, b2: p.bag.lemoBoard2 || 0, stars: s.getStarBalance(cid) }; }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
     assert.equal((await st()).list, null, '舊存檔補上清單進度');
     await q.evaluate(() => { const seq = [5.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
     await q.click('.dice-btn.d6');
+    await q.waitForSelector('#earth-day [data-a=ok]', { timeout: 15000 });
+    assert.match(await q.textContent('#earth-day'), /第 1 天[\s\S]*做購物清單/, '第 1 天開頭卡片');
+    await q.click('#earth-day [data-a=ok]');
     await q.waitForSelector('#market [data-a=exit]', { timeout: 15000 });
     assert.equal((await st()).pos, 65, '走到就停');
     await talkUntil('#market .mk-make');
@@ -1660,8 +1663,23 @@ async function main() {
     await talkDone();
     for (const [id, n] of [['carrot', 2], ['potato', 3], ['tomato', 2]]) { await buy(id, n); await q.click(`#market [data-ck=${id}]`); }
     await talkDone();
-    const s2 = await st();
+    const s1b = await st();
     for (const id of ['carrot', 'potato', 'tomato', 'egg', 'milk']) await q.click(`#market [data-ck=${id}]`);
+    // 2026-12-10 拆天：第 1 天到萊莫說完＝完成卡片、⭐3、當天是劇情日
+    await talkUntil('#earth-day [data-a=ok]');
+    assert.match(await q.textContent('#earth-day'), /第 1 天完成[\s\S]*下次出發：幫陸龜奶奶買東西/, '第 1 天完成卡片');
+    await q.click('#earth-day [data-a=ok]');
+    await q.waitForFunction(() => !document.getElementById('market') && !document.getElementById('earth-day'));
+    const s2 = await st();
+    assert.deepEqual([s2.day1, s2.done, s2.list, s2.stars - s1b.stars], [true, false, null, 3], '第 1 天 ⭐3、清掉清單進度');
+    await q.waitForFunction(() => /今天的劇情冒險完成了！下次出發：幫陸龜奶奶買東西/.test(document.body.innerText), null, { timeout: 5000 });
+    // 隔天：擲骰先開第 2 天
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).earth.restDate = '2000-01-01'; s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#earth-day [data-a=ok]', { timeout: 15000 });
+    assert.match(await q.textContent('#earth-day'), /第 2 天[\s\S]*陸龜奶奶來買東西/, '第 2 天開頭卡片');
+    await q.click('#earth-day [data-a=ok]');
     await grannyCo(false);
     await talkUntil('#market .mk-tray.words');
     await board3([2, 6], async () => {
@@ -1692,7 +1710,7 @@ async function main() {
     await q.click('.bd-view [data-bd=ok]');
     assert.equal(await q.locator('.bd-wrap').count(), 0, '關掉');
     await c.close();
-    console.log('✔ 土島第 3 批：第 65 格萊莫的購物清單（試玩＋主線）：選錯回到選項、自己做清單（比對只提示）、數量對才能勾、數量改了勾勾取消、分心事件照實際進度、結帳前檢查多拿的要放回、陸龜奶奶買東西（再說一次、拿錯提示）與結帳（拖條碼槍嗶條碼、計算機加總和找零、抽屜找錢）、小板板（二）拼字卡（新圖、放錯提示）；主線中途離開存進度、接著做、⭐3、背包看得到');
+    console.log('✔ 土島第 3 批：第 65 格萊莫的購物清單（試玩＋主線）：選錯回到選項、自己做清單（比對只提示）、數量對才能勾、數量改了勾勾取消、分心事件照實際進度、結帳前檢查多拿的要放回、陸龜奶奶買東西（再說一次、拿錯提示）與結帳（拖條碼槍嗶條碼、計算機加總和找零、抽屜找錢）、小板板（二）拼字卡（新圖、放錯提示）；主線中途離開存進度、接著做；拆 2 天（開頭／完成卡片、第 1 天 ⭐3＋劇情日、隔天陸龜奶奶結帳 ⭐3）、背包看得到');
   }
   // ---------- 2026-12-10 超市小店員（試玩 #market-test 與主線）：前 4 位客人固定內容——陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉）、犰狳阿姨籃子有數量錯／多拿／少拿、狐獴小弟 10 元超過要放回一樣；主線第 65 格完成後在土島地圖道具列，每天第 1 次 ⭐5 ----------
   {
@@ -1960,11 +1978,14 @@ async function main() {
       ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'market65'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {}, list: null };
       for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
       p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 75); s.save(); return a.id; });
-    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, done: !!p.story.cookClass, cook: p.earth.cook, stars: s.getStarBalance(cid) }; }, kid);
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, day1: !!p.story.cookPrep, done: !!p.story.cookClass, cook: p.earth.cook, stars: s.getStarBalance(cid) }; }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
     assert.equal((await st()).cook, null, '舊存檔補上料理進度');
     await q.evaluate(() => { const seq = [5.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
     await q.click('.dice-btn.d6');
+    await q.waitForSelector('#earth-day [data-a=ok]', { timeout: 15000 });
+    assert.match(await q.textContent('#earth-day'), /第 1 天[\s\S]*確認食材、清洗、切菜/, '第 1 天開頭卡片');
+    await q.click('#earth-day [data-a=ok]');
     await q.waitForSelector('#kitchen [data-a=exit]', { timeout: 15000 });
     assert.equal((await st()).pos, 78, '走到就停');
     await talkDone();
@@ -1979,14 +2000,34 @@ async function main() {
     await q.waitForFunction(() => /接著做/.test(document.querySelector('#water-talk .we-line')?.textContent || ''), null, { timeout: 5000 });
     await talkDone();
     assert.match(await q.textContent('#kitchen [data-a=step]'), /3／7 切菜/, '從第 3 步接著做');
+    const s1b = await st();
+    await doCut(false);
+    // 2026-12-10 拆天：第 1 天做到切菜＝完成卡片、⭐3、當天是劇情日
+    await talkUntil('#earth-day [data-a=ok]');
+    assert.match(await q.textContent('#earth-day'), /第 1 天完成[\s\S]*下次出發：下鍋煮蔬菜湯/, '第 1 天完成卡片');
+    await q.click('#earth-day [data-a=ok]');
+    await q.waitForFunction(() => !document.getElementById('kitchen') && !document.getElementById('earth-day'));
     const s2 = await st();
-    await doCut(false); await doPot(); await doBoil(); await doServe(); await doClean();
+    assert.deepEqual([s2.day1, s2.done, s2.cook, s2.stars - s1b.stars], [true, false, { done: 3 }, 3], '第 1 天 ⭐3、進度留到第 2 天');
+    await q.waitForFunction(() => /今天的劇情冒險完成了！下次出發：下鍋煮蔬菜湯/.test(document.body.innerText), null, { timeout: 5000 });
+    // 隔天：擲骰先開第 2 天
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).earth.restDate = '2000-01-01'; s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#earth-day [data-a=ok]', { timeout: 15000 });
+    assert.match(await q.textContent('#earth-day'), /第 2 天[\s\S]*下鍋、煮湯/, '第 2 天開頭卡片');
+    await q.click('#earth-day [data-a=ok]');
+    await q.waitForSelector('#kitchen [data-a=exit]', { timeout: 15000 });
+    await q.waitForFunction(() => /菜都切好了/.test(document.querySelector('#water-talk .we-line')?.textContent || ''), null, { timeout: 5000 });
+    await talkDone();
+    assert.match(await q.textContent('#kitchen [data-a=step]'), /4／7/, '第 2 天從下鍋開始');
+    await doPot(); await doBoil(); await doServe(); await doClean();
     await intro();
     await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.cookClass, kid, { timeout: 10000 });
     const s3 = await st();
     assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.cook], [78, 3, null], '⭐3、清掉進度');
     await c.close();
-    console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做、⭐3');
+    console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做；拆 2 天（開頭／完成卡片、第 1 天到切菜 ⭐3＋劇情日、隔天下鍋到清潔 ⭐3）');
   }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {

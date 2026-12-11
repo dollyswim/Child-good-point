@@ -427,6 +427,18 @@
     if (!p.earth.seen || typeof p.earth.seen !== 'object') p.earth.seen = {};
     if (p.earth.list !== null) p.earth.list = SHOPLIST.clean(p.earth.list);   // 2026-12-08 第 65 格購物清單進度（中途離開可以接著做；沒有＝null）
     if (p.earth.cook !== null) p.earth.cook = COOK.clean(p.earth.cook);   // 2026-12-09 第 78 格料理教室做到第幾步 {done}（中途離開接著做；沒有＝null）
+    // 2026-12-10 長關卡拆天：restDate＝劇情日、oneDay＝{list, cook} 演完過（重玩連著演）
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.earth.restDate || '')) delete p.earth.restDate;
+    var od = p.earth.oneDay && typeof p.earth.oneDay === 'object' ? p.earth.oneDay : {};
+    p.earth.oneDay = { list: !!od.list, cook: !!od.cook };
+    if (!p.earth.split) {   // 拆天以前的存檔（只做一次）：整關做完的兩天都算完成；料理教室做到第 3 步以後的，第 1 天算完成（不補星星）
+      if (p.story.market65 && !p.story.list65) p.story.list65 = p.story.market65;
+      if (p.story.cookClass && !p.story.cookPrep) p.story.cookPrep = p.story.cookClass;
+      if (!p.story.cookPrep && p.earth.cook && p.earth.cook.done >= 3) p.story.cookPrep = this.today();
+      if (p.story.market65) p.earth.oneDay.list = true;
+      if (p.story.cookClass) p.earth.oneDay.cook = true;
+      p.earth.split = true;
+    }
     var ba = p.boardArt && typeof p.boardArt === 'object' ? p.boardArt : {};   // 2026-12-09 萊莫的小板板創作 {1: {d, s}, 2: {d, s}}（紀念品，重置任務不清）
     p.boardArt = {}; [1, 2].forEach(function (n) { var c = boardArtClean(ba[n]); if (c) p.boardArt[n] = c; });
     var ck = p.earth.clerk && typeof p.earth.clerk === 'object' ? p.earth.clerk : {};   // 2026-12-10 超市小店員：n＝接過幾位客人（前 4 位依序）、day＝最近一次領星的日期
@@ -1795,9 +1807,13 @@
     market50: { island: 'earth', tile: 50, name: '萊莫的超市：找東西大作戰', gate: true },
     market55: { island: 'earth', tile: 55, name: '萊莫的超市：每樣東西都有家', gate: true },
     // 2026-12-08 土島第 3 批：第 65 格萊莫的購物清單（js/market.js part '65'；做清單 → 照清單採買 → 分心事件 → 結帳前檢查；完成拿「萊莫的小板板（二）」）
-    market65: { island: 'earth', tile: 65, name: '萊莫的購物清單', gate: true },
+    // 2026-12-10 家長：長關卡拆天（docs/earth/EARTH_LONG_LEVELS.md，照火島第 80 格）：第 1 天 list65＝做清單＋照清單採買；第 2 天 market65＝陸龜奶奶結帳（完成拿小板板（二））
+    list65: { island: 'earth', tile: 65, name: '萊莫的購物清單（第 1 天）', gate: true },
+    market65: { island: 'earth', tile: 65, name: '萊莫的購物清單（第 2 天）', gate: true },
     // 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（js/kitchen.js，和 #kitchen-test 同一套；土島田園蔬菜湯 7 步，完成 ⭐3）
-    cookClass: { island: 'earth', tile: 78, name: '小莉的料理教室', gate: true }
+    // 2026-12-10 拆天：第 1 天 cookPrep＝確認食材、清洗、切菜；第 2 天 cookClass＝下鍋、煮湯、盛湯、清潔歸位
+    cookPrep: { island: 'earth', tile: 78, name: '小莉的料理教室（第 1 天）', gate: true },
+    cookClass: { island: 'earth', tile: 78, name: '小莉的料理教室（第 2 天）', gate: true }
   };
   /**
    * 第 65 格購物清單（2026-12-08 第 3 批，原稿十一）：小莉要的 5 樣食材和數量（第一版暫定任務資料），做清單時從 8 樣食材裡挑。
@@ -1935,7 +1951,7 @@
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
       if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
       if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;
-      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, clerk: p.earth.clerk || { n: 0, day: '' } };   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, clerk: p.earth.clerk || { n: 0, day: '' }, oneDay: p.earth.oneDay || {}, split: true };   // oneDay：拆天的關卡演完過，重玩時連著演   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -2041,10 +2057,13 @@
    * @returns {boolean} 今天是不是已經演完火島劇情日
    */
   Store.prototype.fireRestToday = function (childId) {
-    var p = this.getPlayer(childId);
+    var p = this.getPlayer(childId), t = this.today();
     if (this.isTester(childId)) return false;   // 2026-12-03 家長：測試孩子不用等隔天，演完可以直接接下一天
-    return p.island === 'fire' && !!p.fire && p.fire.restDate === this.today();
+    if (p.island === 'earth') return !!p.earth && p.earth.restDate === t;   // 2026-12-10 土島拆天的關卡（第 65、78 格第 1 天）也照這個規則
+    return p.island === 'fire' && !!p.fire && p.fire.restDate === t;
   };
+  /** 2026-12-10 土島拆天的關卡：第二次以上（任務重置後）幾天連著演、不算劇情日；kind＝'list'（第 65 格）／'cook'（第 78 格） */
+  Store.prototype.earthOneDay = function (childId, kind) { var o = this.getPlayer(childId).earth.oneDay; return !!(o && o[kind]); };
   Store.prototype._requireNoStoryRest = function (childId) {
     if (this.fireRestToday(childId)) throw new Error('今天的劇情冒險已經完成了，下次出發再繼續喔！');
   };
@@ -2238,14 +2257,21 @@
    * @returns {{first: boolean, pass: boolean, diary: boolean}} first＝第一次完成（有給星）；pass＝這次拿到學員證；diary＝這次拿到日記
    */
   Store.prototype.finishEarthStory = function (childId, id, opt) {
-    if (['flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'market65', 'cookClass'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
+    if (['flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
     if (this.waterTaskHere(childId) !== id) throw new Error('現在不在這一關');
-    var p = this.getPlayer(childId), pass = false, diary = false, board2 = false;
+    var p = this.getPlayer(childId), pass = false, diary = false, board2 = false, rest = false;
+    if (!p.earth.oneDay || typeof p.earth.oneDay !== 'object') p.earth.oneDay = {};
+    // 2026-12-10 拆天：第 1 天演完當天算劇情日（第二次以上連著演、不算）
+    if (id === 'list65' || id === 'cookPrep') {
+      if (id === 'list65') p.earth.list = null;   // 清單做完、採買完：清單進度清掉（第 2 天結帳用不到）
+      if (!p.earth.oneDay[id === 'list65' ? 'list' : 'cook']) { p.earth.restDate = this.today(); rest = !this.isTester(childId); }
+    }
     if (id === 'market65') {
       p.earth.list = null;   // 做完了：清單進度清掉
+      p.earth.oneDay.list = true;
       if (!(p.bag.lemoBoard2 > 0)) { p.bag.lemoBoard2 = 1; board2 = true; this._logItem(childId, 'grant', 'lemoBoard2', 1, '劇情', '第 65 格：萊莫的小板板（二）'); }
     }
-    if (id === 'cookClass') p.earth.cook = null;   // 2026-12-09 第 78 格做完了：料理進度清掉
+    if (id === 'cookClass') { p.earth.cook = null; p.earth.oneDay.cook = true; }   // 2026-12-09 第 78 格做完了：料理進度清掉
     if (id === 'flight3' && !(p.bag.flightPass > 0)) {
       p.bag.flightPass = 1; pass = true;
       this._logItem(childId, 'grant', 'flightPass', 1, '劇情', '第 40 格：土島飛行學院的飛行學員證');
@@ -2259,11 +2285,12 @@
       p.bag.lemoDiary = 1; diary = true;
       this._logItem(childId, 'grant', 'lemoDiary', 1, '劇情', '第 55 格：萊莫的小板板');
     }
-    return { first: this.completeStory(childId, id), pass: pass, diary: diary, board2: board2 };
+    var first = this.completeStory(childId, id);
+    return rest ? { first: first, pass: pass, diary: diary, board2: board2, rest: true } : { first: first, pass: pass, diary: diary, board2: board2 };
   };
   /** 第 65 格：存購物清單進度（中途離開，下次接著做）；只在停在第 65 格時存 */
   Store.prototype.setEarthList = function (childId, st) {
-    if (this.waterTaskHere(childId) !== 'market65') return false;
+    if (this.waterTaskHere(childId) !== 'list65') return false;   // 2026-12-10 拆天：清單、採買在第 1 天
     this.getPlayer(childId).earth.list = st ? SHOPLIST.clean(st) : null;
     this.save();
     return true;
@@ -2289,7 +2316,8 @@
   };
   /** 第 78 格：存料理教室做到第幾步（中途離開，下次接著做）；只在停在第 78 格時存 */
   Store.prototype.setEarthCook = function (childId, st) {
-    if (this.waterTaskHere(childId) !== 'cookClass') return false;
+    var w = this.waterTaskHere(childId);
+    if (w !== 'cookPrep' && w !== 'cookClass') return false;
     this.getPlayer(childId).earth.cook = COOK.clean(st);
     this.save();
     return true;

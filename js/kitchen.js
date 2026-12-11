@@ -953,6 +953,7 @@
 
       function opening() {
         var M1 = me(child);
+        if (cur === 3 && opt.until !== 3) return talkSeq([L(XL('smile'), '菜都切好了！今天我們把蔬菜湯煮好吧！'), L(XL('cook'), '食譜在下面，記得做完一步就打勾喔！')]);   // 拆天的第 2 天開頭
         if (cur > 0) return talkSeq([L(XL('talk'), '蔬菜湯做到「' + RECIPE[cur - 1].name + '」了！我們接著做吧！')]);
         return talkSeq([
           L(LEMO('list'), '小莉！食材都買來了。我照購物清單再確認一次：紅蘿蔔、馬鈴薯、番茄……都有！'),
@@ -962,8 +963,10 @@
           L(M1, '好！我們開始吧！')
         ]);
       }
+      // 2026-12-10 拆天：opt.until＝做到第幾步就停（第 1 天＝3：確認食材、清洗、切菜）
+      var until = opt.until > 0 ? opt.until : RUN.length;
       function loop() {
-        if (cur >= RUN.length) return Promise.resolve();
+        if (cur >= until) return Promise.resolve();
         var i = cur;
         step((i + 1) + '／7 ' + RECIPE[i].name);
         drawTray(); drawRecipe();
@@ -984,7 +987,12 @@
       }
 
       scene('bg'); drawRecipe(); drawTray();
-      var flow = opening().then(loop).then(ending);
+      function dayEnd() {   // 第 1 天做到切菜：菜放在檯面上，下次再煮
+        scene('bg'); want(null); drawTray(); step('第 1 天完成！');
+        return talkSeq([L(XL('smile'), '菜都洗好、切好了！你做得好仔細。'), L(XL('talk'), '下次我們來下鍋，把蔬菜湯煮好！')])
+          .then(function () { if (opt.test) toast('🍲 第 78 格第 1 天完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
+      }
+      var flow = opening().then(loop).then(function () { return cur >= RUN.length ? ending() : dayEnd(); });
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');
         if (b) b.addEventListener('click', function () { var t = document.getElementById('water-talk'); if (t) t.remove(); r({ done: false }); });

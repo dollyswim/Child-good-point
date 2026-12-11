@@ -1795,10 +1795,17 @@
           .then(function () {
             return talkSeq([L(lemo('wave'), '每一樣都對了！'), L(lemo('list'), '我的腦袋還是常常忘記事情，但是現在的我，已經慢慢知道忘記的時候該怎麼辦了！')]);
           })
+          // 2026-12-10 拆天：第 1 天到這裡（萊莫說完）；第 2 天（part '65b'）陸龜奶奶買東西＋結帳、小板板（二）
+          .then(function () { return talkSeq([L(lemo('box'), '下次陸龜奶奶要來買東西，我們再一起幫忙結帳吧！')]); })
+          .then(function () { if (opt.test) toast('🛒 第 65 格第 1 天完成：主線會得到 ⭐3（試玩，不會存檔；接著玩第 2 天）', 'pos'); });
+      }
+      function tile65b() {
+        setup65();
+        return talkSeq([L(lemo('wave'), '你來了！陸龜奶奶剛好要來買東西喔！')])
           .then(granny)   // 2026-12-09 家長：結尾加陸龜奶奶買東西＋結帳（嗶條碼、計算機、找零）
           .then(function () { return talkSeq([L(lemo('box'), '走吧！我們把食材送去給小莉！')]); })
           .then(board2)
-          .then(function () { if (opt.test) toast('🛒 第 65 格完成：主線會得到 ⭐3 和「萊莫的小板板（二）」（試玩，不會存檔）', 'pos'); });
+          .then(function () { if (opt.test) toast('🛒 第 65 格第 2 天完成：主線會得到 ⭐3 和「萊莫的小板板（二）」（試玩，不會存檔）', 'pos'); });
       }
 
       var log1 = opt.findLog || null, log2 = null;
@@ -1869,7 +1876,7 @@
       }
 
       // part 'board'：只玩小板板拼字卡（自動測試、家長檢查用；opt.board＝1 或 2）
-      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? tile65() : part === 'clerk' ? clerk() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
+      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? (opt.test ? tile65().then(tile65b) : tile65()) : part === '65b' ? tile65b() : part === 'clerk' ? clerk() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
       // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');
@@ -1890,8 +1897,8 @@
           '<button type="button" class="btn" data-part="all">🛒 完整版：第 50＋55 格（6 個階段）</button>' +
           '<button type="button" class="btn" data-part="50">1️⃣ 只玩第 50 格</button>' +
           '<button type="button" class="btn" data-part="55">2️⃣ 只玩第 55 格（第 50 格已整理好）</button>' +
-          '<button type="button" class="btn" data-part="65">3️⃣ 第 65 格：萊莫的購物清單</button>' +
-          '<button type="button" class="btn" data-part="granny">4️⃣ 只玩第 65 格結尾：陸龜奶奶結帳</button>' +
+          '<button type="button" class="btn" data-part="65">3️⃣ 第 65 格：萊莫的購物清單（第 1＋2 天連著玩）</button>' +
+          '<button type="button" class="btn" data-part="granny">4️⃣ 只玩第 65 格第 2 天的結帳：陸龜奶奶</button>' +
           '<button type="button" class="btn" data-part="clerk" data-g="tortoise,marmot">🧑‍💼 超市小店員：陸龜奶奶＋土撥鼠爸爸</button>' +
           '<button type="button" class="btn" data-part="clerk" data-g="armadillo,meerkat">🧑‍💼 超市小店員：犰狳阿姨＋狐獴小弟</button>' +
           '<button type="button" class="btn" data-part="clerk">🎲 超市小店員：隨機 2 位客人</button>' +
