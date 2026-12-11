@@ -4208,7 +4208,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', eb);
   try {
     const p = store.getPlayer(a.id);
-    assert.deepEqual(p.earth, { seen: {}, list: null, cook: null, oneDay: { list: false, cook: false }, split: true, clerk: { n: 0, day: '' }, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄；12-09 加料理進度；12-10 加超市小店員、拆天）');
+    assert.deepEqual(p.earth, { seen: {}, list: null, cook: null, oneDay: { list: false, cook: false, resto: false }, resto: null, split: true, clerk: { n: 0, day: '' }, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄；12-09 加料理進度；12-10 加超市小店員、拆天）');
     p.island = 'fire'; G.storiesOf('fire').forEach(k => { p.story[k] = '2026-11-01'; }); store.setPlayerTile(a.id, 100); p.bag.d6 = 5; p.bag.shield = 0;
     push(face(4));
     let r = store.rollDice(a.id, 'd6');
@@ -4246,7 +4246,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
     store.answerStoryReset(a.id, false);
     p.storyAsk = 'earth';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {}, list: null, cook: null, clerk: { n: 0, day: '' }, oneDay: { list: false, cook: false }, split: true });   // 超市小店員接過幾位：重置任務不清
+    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {}, list: null, cook: null, clerk: { n: 0, day: '' }, oneDay: { list: false, cook: false, resto: false }, resto: null, split: true });   // 超市小店員接過幾位：重置任務不清
     assert.ok(!p.story.earthBase);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
@@ -4424,7 +4424,7 @@ test('土島拆天（2026-12-10）：拆天以前的舊存檔——第 65、78 �
   const p = store.getPlayer(a.id);
   p.story.market65 = '2026-11-01'; p.earth.cook = { done: 4 }; delete p.earth.split; delete p.earth.oneDay;
   const q = store.getPlayer(a.id);
-  assert.deepEqual([q.story.list65, q.story.cookPrep, q.story.cookClass, q.earth.oneDay, q.earth.split], ['2026-11-01', store.today(), undefined, { list: true, cook: false }, true]);
+  assert.deepEqual([q.story.list65, q.story.cookPrep, q.story.cookClass, q.earth.oneDay, q.earth.split], ['2026-11-01', store.today(), undefined, { list: true, cook: false, resto: false }, true]);
   const b = store.addChild({ name: 'B' }), pb = store.getPlayer(b.id);
   pb.story.cookClass = '2026-11-02'; delete pb.earth.split;
   assert.deepEqual([store.getPlayer(b.id).story.cookPrep, store.getPlayer(b.id).earth.oneDay.cook], ['2026-11-02', true]);
@@ -4524,4 +4524,53 @@ test('超市小店員（2026-12-10）：第 65 格完成後、只有在土島能
   assert.equal(store.finishClerk(a.id).stars, 5);
   p.earth.clerk = { n: 'x', day: 3 };
   assert.deepEqual(store.getPlayer(a.id).earth.clerk, { n: 0, day: '' }, '壞掉的值清掉');
+});
+
+test('土島第 5 批（2026-12-11，預覽）：第 95 格小莉的土島餐廳拆 3 天——準備清單 1～4、5～7 項、試營運；每天 ⭐3、第 1、2 天劇情日、第 2 天神奇骰子 ×1；進度可以存；重玩連著演', () => {
+  assert.deepEqual([G.STORIES.resto1.tile, G.STORIES.resto2.tile, G.STORIES.resto3.tile, G.STORIES.resto3.gate], [95, 95, 95, true]);
+  assert.deepEqual([G.RESTO.ITEMS.length, G.RESTO.DAY, G.RESTO.TRIAL.length], [7, [4, 7], 3], '準備清單 7 項、第 1 天到第 4 項、第 2 天到第 7 項；試營運 3 段');
+  assert.deepEqual([G.RESTO.clean(null), G.RESTO.clean({ done: 0, t: 0 }), G.RESTO.clean({ done: 2.6 }), G.RESTO.clean({ done: 99, t: 99 }), G.RESTO.clean({ done: 'x', t: 1 }), G.RESTO.clean('壞掉')],
+    [null, null, { done: 2, t: 0 }, { done: 7, t: 3 }, { done: 0, t: 1 }, null], '存檔清乾淨');
+  const { store, a, big, push, setDate } = p3Store();
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
+  try {
+    const p = store.getPlayer(a.id);
+    delete p.earth.resto;
+    assert.equal(store.getPlayer(a.id).earth.resto, null, '舊存檔補上餐廳進度 null');
+    p.island = 'earth'; p.bag.d6 = 20; p.bag.shield = 0; p.bag.magicDice = 0;
+    ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass'].forEach((k) => { p.story[k] = '2026-11-01'; });
+    store.setPlayerTile(a.id, 92);
+    assert.equal(store.setEarthResto(a.id, { done: 1 }), false, '不在第 95 格不能存');
+    push(face(6)); store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 95, '第 95 格走到就停');
+    assert.equal(store.waterTaskHere(a.id), 'resto1');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「小莉的土島餐廳（第 1 天）」/);
+    assert.equal(store.setEarthResto(a.id, { done: 2 }), true);
+    assert.deepEqual(p.earth.resto, { done: 2, t: 0 }, '存了做到第 2 項');
+    const s0 = store.getStarBalance(a.id);
+    assert.deepEqual(store.finishEarthStory(a.id, 'resto1'), { first: true, pass: false, diary: false, board2: false, rest: true });
+    assert.equal(store.getStarBalance(a.id) - s0, 3, '第 1 天 ⭐3');
+    assert.deepEqual(p.earth.resto, { done: 4, t: 0 }, '第 1 天完成：第 2 天從第 5 項開始');
+    assert.equal(store.fireRestToday(a.id), true, '第 1 天是劇情日');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /今天的劇情冒險已經完成了/);
+    setDate('2026-11-07T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    assert.equal(store.waterTaskHere(a.id), 'resto2');
+    const s1 = store.getStarBalance(a.id);
+    assert.deepEqual(store.finishEarthStory(a.id, 'resto2'), { first: true, pass: false, diary: false, board2: false, dice: true, rest: true });
+    assert.deepEqual([store.getStarBalance(a.id) - s1, p.bag.magicDice, p.earth.resto, store.fireRestToday(a.id)], [3, 1, { done: 7, t: 0 }, true], '第 2 天 ⭐3＋神奇骰子 ×1、劇情日');
+    setDate('2026-11-08T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    assert.equal(store.waterTaskHere(a.id), 'resto3');
+    store.setEarthResto(a.id, { done: 7, t: 2 });
+    assert.deepEqual(p.earth.resto, { done: 7, t: 2 }, '試營運做到哪一段也能存');
+    const s2 = store.getStarBalance(a.id);
+    assert.deepEqual(store.finishEarthStory(a.id, 'resto3'), { first: true, pass: false, diary: false, board2: false });
+    assert.deepEqual([store.getStarBalance(a.id) - s2, p.earth.resto, p.earth.oneDay.resto, store.fireRestToday(a.id)], [3, null, true, false], '第 3 天 ⭐3、清掉進度、不是劇情日');
+    push(face(1)); store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 96, '完成後可以往前');
+    // 重玩（任務重置後）：不算劇情日，神奇骰子照給（同火島第 80 格）
+    store.setPlayerTile(a.id, 95); ['resto1', 'resto2', 'resto3'].forEach((k) => { delete p.story[k]; });
+    assert.equal(store.finishEarthStory(a.id, 'resto1').rest, undefined, '重玩第 1 天不算劇情日');
+    assert.equal(store.finishEarthStory(a.id, 'resto2').dice, true);
+    assert.equal(store.fireRestToday(a.id), false);
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });

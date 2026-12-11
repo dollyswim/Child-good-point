@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-10｜App 版本 `2026.12.10-425`｜Service Worker 快取 `cgp-shell-v435`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-11｜App 版本 `2026.12.11-426`｜Service Worker 快取 `cgp-shell-v436`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v435`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.10-425`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v436`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.11-426`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 210 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -41,6 +41,14 @@
 - 家長：孩子喜歡第 34 格一條一條餵小白鯨的橋段 → 背包「餵小白鯨」（每天 1 次）也開同一個視窗：小白鯨說肚子餓 → 點魚一條一條餵（每條冒愛心泡泡）→ 道謝；第 10 次另說送寶箱。
 - `js/water.js`：餵魚視窗抽成 `feedPanel(n)`（第 34 格 10 條、每天餵魚用這次的條數）；新增 `feedDaily`。`js/app.js` 的 `feed-beluga` 改呼叫它。
 - 規則不變（`store.feedBeluga`）：一次最多 5 條、每天 1 次、每 10 次送一般寶箱；按下就先記帳，再開視窗。
+
+### 2026-12-11：土島第 5 批（預覽）：第 95 格小莉的土島餐廳（版本 2026.12.11-426）
+- 規格 `docs/earth/EARTH_RESTAURANT_SPEC.md`（V0.3）、美術 `images/earth/resto/`（12 張，不在 SHELL，走近第 85～96 格先下載）。新檔 `js/resto.js`（`window.CGPResto`：`play`、`testMenu`、`assets`），試玩 `#resto-test`（不寫存檔，可從任一項或試營運「送餐」開始）。
+- 拆 3 天（`docs/earth/EARTH_LONG_LEVELS.md`，每天 ⭐3）：第 1 天 `resto1`＝擺桌椅、準備餐具、整理廚房、備料；第 2 天 `resto2`＝設定菜單、掛招牌、最後檢查（第一次完成給神奇骰子 ×1）；第 3 天 `resto3`＝試營運（點餐 → 煮一鍋盛兩碗 → 送到點餐的客人面前 → 收拾、擦桌子）。第 1、2 天演完當天是劇情日（測試孩子、重玩不算）。
+- 存檔：`p.story.resto1～3`＋做到一半 `p.earth.resto = { done, t }`（`GAME.RESTO`、`restoClean`、`setEarthResto`）；`earth.oneDay.resto`。
+- 準備清單 7 項：做完才能自己打勾、不能跳著做、第 2 天的項目點了說「下次再做」；擺錯會提示（看虛線、看影子）；整理廚房、備料、做湯都沿用 `js/kitchen.js`（新選項 `title`、`show`、`bowls`、`mode: 'hang'`、`openLines`／`endLines`）。
+- 菜單 5 張菜卡只有蔬菜湯做得出來，其他 4 道小莉說缺哪個特殊食材（第 97 格四島之旅會去找）。最後檢查找 3 個小問題：燈沒開（畫面暗暗的）、椅子歪了、地上有果皮。
+- 櫃子上的碗、湯匙、餐巾照家長 12-11 畫的線擺：沿層板前緣的斜度，不超出板子；提示訊息（`.toast`）不再擋住底下的按鈕（`pointer-events: none`）。
 
 ### 2026-12-10：第 65、78 格拆成 2 天（版本 2026.12.10-425）
 - 家長 12-10（`docs/earth/EARTH_LONG_LEVELS.md`）：照火島第 80 格三天篇的規則拆天；每天 ⭐3（兩格都從 ⭐3 變 ⭐6）；第 1 天演完當天是劇情日（不能擲骰、用前進道具；小遊戲、商店照常；測試孩子不算）；拆 2 天的第 2 天是最後一段，不給神奇骰子。

@@ -98,14 +98,14 @@
 - 沿用：料理教室的碗、`carrot_peel`（地上的果皮）、廚房 4 張背景；椅子歪掉、關燈、湯漬由程式做。
 
 ## 4. 存檔
-- 新欄位 `p.earth.resto = { day: 0, done: 0, restDate: '' }`：`day`＝已完成幾天（0～3）、`done`＝這一天做到第幾項、`restDate`＝劇情日日期。在 `migrate()` 補預設值。
+- （實作 2026.12.11-426，跟第 65、78 格拆天同一套）完成第幾天記在 `p.story.resto1`～`resto3`；做到一半記在 `p.earth.resto = { done: 0～7（準備清單打勾到第幾項）, t: 0～3（試營運做到第幾段：點餐、做湯、送餐） }`，第 3 天完成清成 `null`；劇情日沿用 `p.earth.restDate`、重玩連著演沿用 `p.earth.oneDay.resto`。在 `migrate()` 補預設值。
 - 試玩網址 `#resto-test`：從任何一項開始、不寫存檔（同 `#kitchen-test`）。
 
 ## 5. 施工順序
 1. ✅ 家長審規格 → 12-11 定稿。
-2. 寫美術提示詞（`docs/earth/EARTH_RESTAURANT_ART_PROMPTS.md`）→ 家長生圖、我審圖去背。
-3. 程式（先用暫代圖可同步進行）：`js/resto.js`（新）、`js/kitchen.js`（3 步模式、盛兩碗）、`js/earth.js`（接第 95 格）、`js/store.js`（存檔）。
-4. 單元測試＋E2E＋截圖 → 家長手機驗收。
+2. ✅ 寫美術提示詞（`docs/earth/EARTH_RESTAURANT_ART_PROMPTS.md`）→ 家長生圖、我審圖去背（12 張，`images/earth/resto/`）。
+3. ✅ 程式（2026.12.11-426）：`js/resto.js`（新）、`js/kitchen.js`（`show` 只列幾步、`bowls: 2` 盛兩碗、`mode: 'hang'` 只掛工具）、`js/earth.js`（接第 95 格、拆 3 天）、`js/game.js`（存檔）。
+4. ✅ 單元測試＋E2E＋截圖 → 家長手機驗收（待做）。
 
 ## 6. 家長決定紀錄
 - 2026-12-10 審第 1 輪：見第 0 節；拆 3 天、每天 ⭐3、第 1、2 天是劇情日、第 2 天給神奇骰子 ×1（`docs/earth/EARTH_LONG_LEVELS.md`）。

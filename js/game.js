@@ -430,7 +430,8 @@
     // 2026-12-10 長關卡拆天：restDate＝劇情日、oneDay＝{list, cook} 演完過（重玩連著演）
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.earth.restDate || '')) delete p.earth.restDate;
     var od = p.earth.oneDay && typeof p.earth.oneDay === 'object' ? p.earth.oneDay : {};
-    p.earth.oneDay = { list: !!od.list, cook: !!od.cook };
+    p.earth.oneDay = { list: !!od.list, cook: !!od.cook, resto: !!od.resto };
+    p.earth.resto = restoClean(p.earth.resto);   // 2026-12-11 第 95 格餐廳進度（中途離開接著做；沒有＝null）
     if (!p.earth.split) {   // 拆天以前的存檔（只做一次）：整關做完的兩天都算完成；料理教室做到第 3 步以後的，第 1 天算完成（不補星星）
       if (p.story.market65 && !p.story.list65) p.story.list65 = p.story.market65;
       if (p.story.cookClass && !p.story.cookPrep) p.story.cookPrep = p.story.cookClass;
@@ -1813,7 +1814,12 @@
     // 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（js/kitchen.js，和 #kitchen-test 同一套；土島田園蔬菜湯 7 步，完成 ⭐3）
     // 2026-12-10 拆天：第 1 天 cookPrep＝確認食材、清洗、切菜；第 2 天 cookClass＝下鍋、煮湯、盛湯、清潔歸位
     cookPrep: { island: 'earth', tile: 78, name: '小莉的料理教室（第 1 天）', gate: true },
-    cookClass: { island: 'earth', tile: 78, name: '小莉的料理教室（第 2 天）', gate: true }
+    cookClass: { island: 'earth', tile: 78, name: '小莉的料理教室（第 2 天）', gate: true },
+    // 2026-12-11 土島第 5 批：第 95 格小莉的土島餐廳（js/resto.js，和 #resto-test 同一套；docs/earth/EARTH_RESTAURANT_SPEC.md）
+    // 拆 3 天：第 1 天開幕準備 1～4 項、第 2 天 5～7 項（＋神奇骰子）、第 3 天試營運；每天 ⭐3，第 1、2 天是劇情日
+    resto1: { island: 'earth', tile: 95, name: '小莉的土島餐廳（第 1 天）', gate: true },
+    resto2: { island: 'earth', tile: 95, name: '小莉的土島餐廳（第 2 天）', gate: true },
+    resto3: { island: 'earth', tile: 95, name: '小莉的土島餐廳（第 3 天）', gate: true }
   };
   /**
    * 第 65 格購物清單（2026-12-08 第 3 批，原稿十一）：小莉要的 5 樣食材和數量（第一版暫定任務資料），做清單時從 8 樣食材裡挑。
@@ -1887,6 +1893,19 @@
   }
   var COOK = { STEPS: COOK_STEPS, clean: cookClean };
   /**
+   * 2026-12-11 第 95 格餐廳：開幕準備清單 7 項（擺桌椅、準備餐具、整理廚房、備料、設定開幕菜單、掛招牌、最後檢查）；
+   * 第 1 天做 1～4 項、第 2 天做 5～7 項（DAY＝每天做到第幾項為止）。試營運（第 3 天）分 3 段：TRIAL＝點餐、做湯、送餐吃飯（最後收拾做完就完成）。
+   * 存檔 earth.resto＝{done: 已打勾幾項（0～7）, t: 試營運做完幾段（0～3）}；都是 0 或壞掉的就當作沒有。
+   */
+  var RESTO_ITEMS = ['table', 'tableware', 'hang', 'prep', 'menu', 'sign', 'check'];
+  var RESTO_TRIAL = ['order', 'cook', 'serve'];
+  function restoClean(v) {
+    if (!v || typeof v !== 'object') return null;
+    var d = Math.max(0, Math.min(RESTO_ITEMS.length, Math.floor(Number(v.done)) || 0)), t = Math.max(0, Math.min(RESTO_TRIAL.length, Math.floor(Number(v.t)) || 0));
+    return d || t ? { done: d, t: t } : null;
+  }
+  var RESTO = { ITEMS: RESTO_ITEMS, DAY: [4, 7], TRIAL: RESTO_TRIAL, clean: restoClean };
+  /**
    * 2026-12-09 萊莫的小板板創作（家長：讓孩子有「自己做的」感覺，可以下載）：板子下方「我的提醒」自己畫＋在板子上貼貼紙。
    * 存在 p.boardArt[1]（第 55 格的小板板）、p.boardArt[2]（第 65 格的小板板（二））：{d: 手繪 PNG（dataURL，沒畫＝''）, s: [[貼紙編號, x%, y%], …]}。
    * 紀念品性質：重置任務不清掉。貼紙 8 種（編號 0～7，畫面在 js/market.js 的 STICKERS），最多貼 BOARD_ART.MAX 張；手繪圖太大（壞掉）就不存。
@@ -1951,7 +1970,7 @@
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
       if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
       if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;
-      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, clerk: p.earth.clerk || { n: 0, day: '' }, oneDay: p.earth.oneDay || {}, split: true };   // oneDay：拆天的關卡演完過，重玩時連著演   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, resto: null, clerk: p.earth.clerk || { n: 0, day: '' }, oneDay: p.earth.oneDay || {}, split: true };   // oneDay：拆天的關卡演完過，重玩時連著演   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -2062,7 +2081,7 @@
     if (p.island === 'earth') return !!p.earth && p.earth.restDate === t;   // 2026-12-10 土島拆天的關卡（第 65、78 格第 1 天）也照這個規則
     return p.island === 'fire' && !!p.fire && p.fire.restDate === t;
   };
-  /** 2026-12-10 土島拆天的關卡：第二次以上（任務重置後）幾天連著演、不算劇情日；kind＝'list'（第 65 格）／'cook'（第 78 格） */
+  /** 2026-12-10 土島拆天的關卡：第二次以上（任務重置後）幾天連著演、不算劇情日；kind＝'list'（第 65 格）／'cook'（第 78 格）／'resto'（第 95 格） */
   Store.prototype.earthOneDay = function (childId, kind) { var o = this.getPlayer(childId).earth.oneDay; return !!(o && o[kind]); };
   Store.prototype._requireNoStoryRest = function (childId) {
     if (this.fireRestToday(childId)) throw new Error('今天的劇情冒險已經完成了，下次出發再繼續喔！');
@@ -2257,7 +2276,7 @@
    * @returns {{first: boolean, pass: boolean, diary: boolean}} first＝第一次完成（有給星）；pass＝這次拿到學員證；diary＝這次拿到日記
    */
   Store.prototype.finishEarthStory = function (childId, id, opt) {
-    if (['flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
+    if (['flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass', 'resto1', 'resto2', 'resto3'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
     if (this.waterTaskHere(childId) !== id) throw new Error('現在不在這一關');
     var p = this.getPlayer(childId), pass = false, diary = false, board2 = false, rest = false;
     if (!p.earth.oneDay || typeof p.earth.oneDay !== 'object') p.earth.oneDay = {};
@@ -2272,6 +2291,14 @@
       if (!(p.bag.lemoBoard2 > 0)) { p.bag.lemoBoard2 = 1; board2 = true; this._logItem(childId, 'grant', 'lemoBoard2', 1, '劇情', '第 65 格：萊莫的小板板（二）'); }
     }
     if (id === 'cookClass') { p.earth.cook = null; p.earth.oneDay.cook = true; }   // 2026-12-09 第 78 格做完了：料理進度清掉
+    // 2026-12-11 第 95 格：第 1、2 天演完當天算劇情日；第 2 天給神奇骰子 ×1（同火島第 80 格第 2 天，第一次完成才給）
+    var dice = false;
+    if (id === 'resto1' || id === 'resto2') {
+      var rd = id === 'resto1' ? RESTO.DAY[0] : RESTO.DAY[1];
+      p.earth.resto = { done: Math.max(rd, p.earth.resto ? p.earth.resto.done : 0), t: 0 };
+      if (!p.earth.oneDay.resto) { p.earth.restDate = this.today(); rest = !this.isTester(childId); }
+    }
+    if (id === 'resto3') { p.earth.resto = null; p.earth.oneDay.resto = true; }
     if (id === 'flight3' && !(p.bag.flightPass > 0)) {
       p.bag.flightPass = 1; pass = true;
       this._logItem(childId, 'grant', 'flightPass', 1, '劇情', '第 40 格：土島飛行學院的飛行學員證');
@@ -2286,7 +2313,11 @@
       this._logItem(childId, 'grant', 'lemoDiary', 1, '劇情', '第 55 格：萊莫的小板板');
     }
     var first = this.completeStory(childId, id);
-    return rest ? { first: first, pass: pass, diary: diary, board2: board2, rest: true } : { first: first, pass: pass, diary: diary, board2: board2 };
+    if (id === 'resto2' && first) { p.bag.magicDice = (p.bag.magicDice || 0) + 1; dice = true; this._logItem(childId, 'grant', 'magicDice', 1, '劇情', '第 95 格第 2 天完成'); this.save(); }
+    var r = { first: first, pass: pass, diary: diary, board2: board2 };
+    if (dice) r.dice = true;
+    if (rest) r.rest = true;
+    return r;
   };
   /** 第 65 格：存購物清單進度（中途離開，下次接著做）；只在停在第 65 格時存 */
   Store.prototype.setEarthList = function (childId, st) {
@@ -2319,6 +2350,14 @@
     var w = this.waterTaskHere(childId);
     if (w !== 'cookPrep' && w !== 'cookClass') return false;
     this.getPlayer(childId).earth.cook = COOK.clean(st);
+    this.save();
+    return true;
+  };
+  /** 第 95 格：存餐廳做到哪裡（{done: 準備清單打勾幾項, t: 試營運做完幾段}）；只在停在第 95 格時存 */
+  Store.prototype.setEarthResto = function (childId, st) {
+    var w = this.waterTaskHere(childId);
+    if (w !== 'resto1' && w !== 'resto2' && w !== 'resto3') return false;
+    this.getPlayer(childId).earth.resto = restoClean(st);
     this.save();
     return true;
   };
@@ -2517,7 +2556,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { BOARD_ART: BOARD_ART, COOK: COOK, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

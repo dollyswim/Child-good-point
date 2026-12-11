@@ -2026,6 +2026,173 @@ async function main() {
     await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.cookClass, kid, { timeout: 10000 });
     const s3 = await st();
     assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.cook], [78, 3, null], '⭐3、清掉進度');
+    // ---------- 2026-12-11 土島第 5 批：第 95 格小莉的土島餐廳（試玩 #resto-test 與主線）：拆 3 天；準備清單 7 項（沒做完不能勾、不能跳）、擺錯提示、到廚房掛工具、備料、菜單選做得出來的、掛招牌、找 3 個小問題；試營運點餐、煮一鍋盛兩碗、送到點餐的客人面前、收拾、擦桌子 ----------
+    {
+      const shot = async (n) => { if (process.env.RSHOT) await q.screenshot({ path: process.env.RSHOT + n + '.png' }); };
+      const rtip = () => q.textContent('#resto [data-a=tip]');
+      const talkTo = async (re) => { for (let i = 0; i < 300; i++) { const t = await q.evaluate(() => document.querySelector('#water-talk .we-line')?.textContent || ''); if (re.test(t)) return; if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child', { timeout: 2000 }).catch(() => {}); await q.waitForTimeout(60); } assert.fail('沒看到台詞 ' + re); };
+      const rgive = async (id, t) => { await q.click(`#resto [data-drag=${id}] >> nth=0`, { force: true }); await q.click(`#resto ${t}`, { force: true }); };
+      const rcheck = async (i) => { await q.waitForSelector(`#resto [data-ck="${i}"].ready`); await q.click(`#resto [data-ck="${i}"]`); await q.waitForSelector(`#resto [data-ck="${i}"].done`); };
+      const ware = async () => { for (const k of ['bowl', 'bowl', 'spoon', 'spoon', 'napkin', 'napkin']) await rgive(k, `[data-ware=${k}] >> nth=0`); };
+      const hang = async () => {
+        await talkDone(); await q.waitForSelector('#kitchen'); await talkDone();
+        assert.equal(await q.locator('#kitchen .kc-recipe').isVisible(), false, '整理廚房：不顯示食譜');
+        await zone('prep');
+        await give('knife', '[data-slot=board]'); assert.match(await tip(), /這裡不是放菜刀的地方/, '掛錯：提示看影子');
+        for (const id of ['knife', 'ladle', 'board']) await give(id, `[data-slot=${id}]`);
+        await talkDone(); await q.waitForSelector('#kitchen', { state: 'detached' });
+      };
+      const menuSignCheck = async () => {
+        await rgive('tea', '[data-t=board]');
+        await q.waitForFunction(() => /紅茶包和黃金珍珠/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+        await talkDone();
+        await rgive('soup', '[data-t=board]'); assert.equal(await q.locator('#resto .rs-card').count(), 1, '蔬菜湯卡貼上菜單板');
+        await rcheck(4);
+        await q.click('#resto [data-ck="4"]'); assert.match(await rtip(), /已經打勾了/);
+        await rgive('sign', '[data-t=door]'); assert.equal(await q.textContent('#resto .rs-sign b'), '小莉的土島餐廳', '招牌寫上店名');
+        await shot('sign');
+        await rcheck(5);
+        await talkDone();
+        assert.equal(await q.locator('#resto .rs-dark').count(), 1, '最後檢查：燈沒開（畫面暗暗的）');
+        await shot('check');
+        await q.click('#resto [data-fix=none]', { force: true, position: { x: 30, y: 200 } }); assert.match(await rtip(), /沒問題/, '點錯地方：再找找看');
+        await q.click('#resto [data-ck="6"]'); assert.match(await rtip(), /還有 3 個地方沒弄好/);
+        for (const k of ['chair', 'peel', 'lamp']) await q.click(`#resto [data-fix=${k}]`, { force: true });
+        assert.equal(await q.locator('#resto .rs-dark').count(), 0, '燈打開了');
+        await rcheck(6);
+      };
+      const cleanUp = async () => {
+        for (const id of ['bowlL', 'spoonL', 'bowlR', 'spoonR']) await rgive(id, '[data-t=sink]');
+        await q.click('#resto [data-drag=sponge]');
+        assert.equal(await q.locator('#resto [data-hold=sponge]').count(), 1, '菜瓜布拿在手上');
+        for (const k of [0, 1]) {
+          const b = await q.locator(`#resto [data-stain="${k}"]`).boundingBox(), y = b.y + b.height / 2;
+          await q.mouse.move(b.x + b.width / 2, y); await q.mouse.down();
+          for (let i = 0; i < 4 && await q.$(`#resto [data-stain="${k}"]`); i++) { await q.mouse.move(b.x, y, { steps: 4 }); await q.mouse.move(b.x + b.width, y, { steps: 4 }); }
+          await q.mouse.up();
+        }
+      };
+      await q.goto(url + '#resto-test'); await q.reload(); await q.waitForSelector('#resto-menu');
+      const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
+      await q.click('#resto-menu [data-go="1,0,3"]');
+      await q.waitForFunction(() => /餐廳終於蓋好了/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+      await talkDone();
+      // 第 1 天：1 擺桌椅
+      assert.equal(await q.locator('#resto [data-ck]').count(), 7, '準備清單 7 項');
+      await q.click('#resto [data-ck="0"]'); assert.match(await rtip(), /還沒擺到虛線/, '沒做完不能勾');
+      await q.click('#resto [data-ck="2"]'); assert.match(await rtip(), /先做第 1 項「擺桌椅」/, '不能跳著做');
+      await q.click('#resto [data-ck="5"]'); assert.match(await rtip(), /下次再做/, '第 2 天的項目：下次再做');
+      await rgive('chair', '[data-slot=table]'); assert.match(await rtip(), /這是放桌子的位置/, '椅子放錯：提示');
+      await rgive('table', '[data-slot=table]'); await rgive('chair', '[data-slot=chairL]'); await rgive('chair', '[data-slot=chairR]');
+      await rcheck(0);
+      // 2 準備餐具
+      await rgive('spoon', '[data-ware=bowl] >> nth=0'); assert.match(await rtip(), /這裡不是放湯匙的地方/, '餐具放錯：看影子');
+      await ware(); await shot('ware');
+      await rcheck(1);
+      // 3 整理廚房（沿用第 78 格的掛勾）
+      await hang();
+      await rcheck(2);
+      // 4 備料（沿用第 78 格前 3 步）
+      await talkDone(); await q.waitForSelector('#kitchen'); await talkDone();
+      assert.equal(await q.locator('#kitchen [data-ck]').count(), 3, '備料：食譜只列 3 步');
+      await doPick(); await doWash(); await doCut(false);
+      await talkDone(); await q.waitForSelector('#kitchen', { state: 'detached' });
+      await rcheck(3);
+      await talkTo(/廚房和備料都準備好了/);   // 第 1 天結尾
+      // 第 2 天：5 菜單、6 招牌、7 最後檢查
+      await talkTo(/準備清單做了一半囉/); await talkDone();
+      await menuSignCheck();
+      await talkTo(/7 項全部打勾了/);   // 第 2 天結尾
+      await talkTo(/開始試營運吧/); await talkDone();
+      // 第 3 天：試營運
+      await q.waitForSelector('#resto [data-bub=nini]'); await shot('guests');
+      await q.click('#resto [data-bub=nini]'); await talkDone();
+      assert.equal(await q.locator('#resto .rs-ord').count(), 2, '訂單卡 2 張');
+      await q.click('#resto [data-bub=axiang]'); await talkDone();
+      await talkDone(); await q.waitForSelector('#kitchen'); await talkDone();
+      assert.equal(await q.locator('#kitchen [data-ck]').count(), 3, '試營運：做湯 3 步');
+      await doPot(); await doBoil();
+      await intro();
+      assert.equal(await q.locator('#kitchen [data-t=bowl]').count(), 2, '盛兩碗');
+      await q.waitForTimeout(600);
+      for (let i = 0; i < 3; i++) { await give('ladle', '[data-t=pot]'); await give('ladle', '[data-bowl="0"]'); }
+      await give('ladle', '[data-t=pot]'); await give('ladle', '[data-bowl="0"]'); assert.match(await tip(), /這碗已經滿了/, '滿了：盛到另一碗');
+      await shot('bowls');
+      for (let i = 0; i < 3; i++) { if (i) await give('ladle', '[data-t=pot]'); await give('ladle', '[data-bowl="1"]'); }
+      await check(5);
+      await talkDone(); await q.waitForSelector('#kitchen', { state: 'detached' });
+      assert.match(await q.textContent('#resto .rs-orders'), /待送餐/, '訂單：待送餐');
+      await rgive('soup', '[data-guest=nini]'); await rgive('soup', '[data-guest=nini]'); assert.match(await rtip(), /尼尼已經有湯了/, '送錯：已經有湯');
+      await rgive('soup', '[data-guest=axiang]');
+      await q.waitForFunction(() => /好好喝/.test(document.querySelector('#water-talk .we-line')?.textContent || '')); await shot('eat');
+      await talkDone(); await talkDone();
+      assert.match(await q.textContent('#resto .rs-orders'), /待收拾/, '訂單：待收拾');
+      await cleanUp();
+      await q.waitForFunction(() => /試營運成功/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+      assert.equal(await q.locator('#resto .rs-ord.done').count(), 2, '兩張訂單都完成');
+      await shot('done');
+      await talkDone();
+      await q.waitForSelector('#resto-menu:not([hidden])');
+      await q.click('#resto-menu [data-go=exit]');
+      assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
+      // 主線：第 95 格走到就停；第 1 天開頭卡片 → 做到一半離開記住 → 第 2 天（⭐3＋神奇骰子、劇情日）→ 第 3 天從收拾接著做（⭐3）
+      const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小餐' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+        s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+        ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {}, split: true };
+        for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+        p.bag.d6 = 10; p.bag.shield = 0; p.bag.magicDice = 0; s.setPlayerTile(a.id, 92); s.save(); return a.id; });
+      const rst = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, d: [!!p.story.resto1, !!p.story.resto2, !!p.story.resto3], resto: p.earth.resto, dice: p.bag.magicDice, stars: s.getStarBalance(cid) }; }, kid);
+      await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+      await q.evaluate(() => { const seq = [2.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+      await q.click('.dice-btn.d6');
+      await q.waitForSelector('#earth-day [data-a=ok]', { timeout: 15000 });
+      assert.match(await q.textContent('#earth-day'), /餐廳・第 1 天[\s\S]*擺桌椅/, '第 1 天開頭卡片');
+      await q.click('#earth-day [data-a=ok]');
+      await q.waitForSelector('#resto [data-a=exit]');
+      assert.equal((await rst()).pos, 95, '走到就停');
+      await q.waitForFunction((n) => new RegExp(n + '，餐廳終於蓋好了').test(document.querySelector('#water-talk .we-line')?.textContent || ''), '小餐');   // 叫孩子的名字
+      await talkDone();
+      await rgive('table', '[data-slot=table]'); await rgive('chair', '[data-slot=chairL]'); await rgive('chair', '[data-slot=chairR]'); await rcheck(0);
+      await q.click('#resto [data-a=exit]');
+      await q.waitForFunction(() => !document.getElementById('resto'));
+      assert.deepEqual((await rst()).resto, { done: 1, t: 0 }, '中途離開：記住做到第 1 項');
+      await q.click('.dice-btn.d6');
+      await q.waitForSelector('#resto [data-a=exit]', { timeout: 15000 });
+      assert.equal(await q.locator('#earth-day').count(), 0, '做到一半再來：不跳開頭卡片');
+      await q.waitForFunction(() => /做到「擺桌椅」了/.test(document.querySelector('#water-talk .we-line')?.textContent || '')); await talkDone();
+      assert.equal(await q.locator('#resto .rs-o img[src*=resto_table]').count(), 1, '擺好的桌子還在');
+      await q.click('#resto [data-a=exit]'); await q.waitForFunction(() => !document.getElementById('resto'));
+      // 跳到第 2 天（第 1 天的完成流程試玩已經測過）
+      await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.story.resto1 = s.today(); p.earth.resto = { done: 4, t: 0 }; p.earth.restDate = '2000-01-01'; s.save(); }, kid);
+      await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+      const s1 = await rst();
+      await q.click('.dice-btn.d6');
+      await q.waitForSelector('#earth-day [data-a=ok]', { timeout: 15000 });
+      assert.match(await q.textContent('#earth-day'), /餐廳・第 2 天/, '第 2 天開頭卡片');
+      await q.click('#earth-day [data-a=ok]');
+      await q.waitForSelector('#resto'); await talkDone();
+      await menuSignCheck();
+      await talkDone();
+      await q.waitForSelector('#earth-day [data-a=ok]');
+      assert.match(await q.textContent('#earth-day'), /第 2 天完成[\s\S]*神奇骰子 ×1[\s\S]*下次出發：試營運/, '第 2 天完成卡片：神奇骰子');
+      await q.click('#earth-day [data-a=ok]');
+      const s2 = await rst();
+      assert.deepEqual([s2.d, s2.stars - s1.stars, s2.dice - s1.dice, s2.resto], [[true, true, false], 3, 1, { done: 7, t: 0 }], '第 2 天 ⭐3＋神奇骰子 ×1');
+      await q.waitForFunction(() => /今天的劇情冒險完成了！下次出發：餐廳試營運/.test(document.body.innerText), null, { timeout: 5000 });
+      // 第 3 天：從收拾接著做（試營運做到第 3 段）
+      await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.earth.resto = { done: 7, t: 3 }; p.earth.restDate = '2000-01-01'; s.save(); }, kid);
+      await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+      await q.click('.dice-btn.d6');
+      await q.waitForSelector('#resto [data-a=exit]', { timeout: 15000 });
+      await talkDone(); await talkDone();
+      await cleanUp();
+      await q.waitForFunction(() => /試營運成功！謝謝你，小餐/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
+      await talkDone();
+      await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.resto3, kid, { timeout: 10000 });
+      const s3 = await rst();
+      assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.resto], [95, 3, null], '第 3 天 ⭐3、清掉進度');
+      console.log('✔ 土島第 5 批：第 95 格小莉的土島餐廳（試玩＋主線）：準備清單 7 項（沒做完不能勾、不能跳、下次再做）、桌椅／餐具放錯提示、廚房掛工具（不顯示食譜）、備料 3 步、菜單選做得出來的（缺特殊食材）、掛招牌（店名）、找 3 個小問題（燈、椅子、果皮）、試營運點餐（訂單卡）、煮一鍋盛兩碗（滿了提示）、送到點餐的客人（送錯提示）、收拾、擦桌子；主線開頭卡片、叫孩子名字、中途離開記住、第 2 天 ⭐3＋神奇骰子、第 3 天從收拾接著做 ⭐3');
+    }
     await c.close();
     console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做；拆 2 天（開頭／完成卡片、第 1 天到切菜 ⭐3＋劇情日、隔天下鍋到清潔 ⭐3）');
   }

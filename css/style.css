@@ -338,6 +338,7 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
   background: #2d2a32; color: #fff; font-weight: 600; white-space: pre-line;
   box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
   animation: toast-in .2s ease;
+  pointer-events: none;   /* 只是提示：不擋住底下的按鈕（例如餐廳檯面的菜卡） */
 }
 .toast.pos { background: var(--pos); }
 .toast.neg { background: var(--neg); }

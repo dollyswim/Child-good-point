@@ -29,7 +29,7 @@
 
     /** 土島的圖提前下載：第 0 格附近先下載降落過場、前進基地、尼尼（每張都很小） */
     var preloaded = false;
-    var caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false, kitchenLoaded = false;
+    var caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false, kitchenLoaded = false, restoLoaded = false;
     function earthPreload(board, player) {
       if (!board || board.id !== 'earth') return;
       if (!lemoLoaded && player.pos >= 30) { lemoLoaded = true; A.preloadImages(['box', 'wave', 'surprised', 'list', 'confused', 'awkward'].map(LEMO_IMG), 20000); }   // 第 45 格萊莫（不放 SHELL）
@@ -37,6 +37,7 @@
       if (!academyLoaded && player.pos >= 5 && player.pos <= 22 && A.ACADEMY && A.ACADEMY.assets) { academyLoaded = true; A.preloadImages(A.ACADEMY.assets(), 20000); }   // 2026-12-08 第 20 格訓練一正式圖（不放 SHELL）
       if (!marketLoaded && player.pos >= 40 && player.pos <= 66 && A.MARKET) { marketLoaded = true; A.preloadImages(A.MARKET.assets(), 20000); }   // 2026-12-08 第 50、55 格超市（不放 SHELL）
       if (!kitchenLoaded && player.pos >= 66 && player.pos <= 79 && A.KITCHEN) { kitchenLoaded = true; A.preloadImages(A.KITCHEN.assets(), 20000); }   // 2026-12-09 第 78 格料理教室（不放 SHELL）
+      if (!restoLoaded && player.pos >= 85 && player.pos <= 96 && A.RESTO) { restoLoaded = true; A.preloadImages(A.RESTO.assets(), 20000); }   // 2026-12-11 第 95 格餐廳（不放 SHELL）
       if (!caravanLoaded) { caravanLoaded = true; A.preloadImages(['images/earth/caravan.webp'], 20000); }   // 2026-12-07 機會卡駱駝商隊（不放 SHELL）
     }
     /** 火島 → 土島前先下載降落過場（火島第 94 格以後、土島開放時呼叫） */
@@ -124,7 +125,7 @@
       if (id === 'lemoMeet') return lemoMeet(child);
       if (/^flight[123]$/.test(id)) return academy(child, id);
       if (id === 'market50' || id === 'market55') return market(child, id);
-      if (id === 'list65' || id === 'market65' || id === 'cookPrep' || id === 'cookClass') return splitDays(child, id);
+      if (id === 'list65' || id === 'market65' || id === 'cookPrep' || id === 'cookClass' || /^resto[123]$/.test(id)) return splitDays(child, id);
     }
 
     /** 完成一關：⭐3、學員證、成就（中途離開不算，下次走到或點 NPC 再來） */
@@ -169,7 +170,11 @@
       list65: { kind: 'list', day: 1, title: '🛒 萊莫的購物清單・第 1 天', today: '今天：和萊莫做購物清單，照清單去拿東西', next: '下次出發：幫陸龜奶奶買東西、結帳' },
       market65: { kind: 'list', day: 2, title: '🛒 萊莫的購物清單・第 2 天', today: '今天：陸龜奶奶來買東西，幫忙拿貨、結帳找零' },
       cookPrep: { kind: 'cook', day: 1, title: '🍲 小莉的料理教室・第 1 天', today: '今天：確認食材、清洗、切菜', next: '下次出發：下鍋煮蔬菜湯' },
-      cookClass: { kind: 'cook', day: 2, title: '🍲 小莉的料理教室・第 2 天', today: '今天：下鍋、煮湯、盛湯、清潔歸位' }
+      cookClass: { kind: 'cook', day: 2, title: '🍲 小莉的料理教室・第 2 天', today: '今天：下鍋、煮湯、盛湯、清潔歸位' },
+      // 2026-12-11 第 95 格餐廳拆 3 天（docs/earth/EARTH_RESTAURANT_SPEC.md）
+      resto1: { kind: 'resto', day: 1, title: '🍽️ 小莉的土島餐廳・第 1 天', today: '今天：開幕準備清單 1～4 項（擺桌椅、準備餐具、整理廚房、備料）', next: '下次出發：設定菜單、掛招牌' },
+      resto2: { kind: 'resto', day: 2, title: '🍽️ 小莉的土島餐廳・第 2 天', today: '今天：開幕準備清單 5～7 項（設定菜單、掛招牌、最後檢查）', next: '下次出發：試營運' },
+      resto3: { kind: 'resto', day: 3, title: '🍽️ 小莉的土島餐廳・第 3 天', today: '今天：試營運！尼尼和阿翔來吃蔬菜湯' }
     };
     function dayCard(html, btn) {
       return new Promise(function (res) {
@@ -184,7 +189,7 @@
       for (;;) {
         var D = DAYS[id], one = store.earthOneDay(child.id, D.kind);
         if (!one && !started(child, id)) await dayCard('<h2>' + h(D.title) + '</h2><p>' + h(D.today) + '</p>');   // 做到一半再來：不再跳開頭卡片
-        var ok = D.kind === 'list' ? await shopList(child, id) : await cookClass(child, id);
+        var ok = D.kind === 'list' ? await shopList(child, id) : D.kind === 'resto' ? await resto(child, id) : await cookClass(child, id);
         if (!ok || child.preview || store.fireRestToday(child.id)) return;
         var next = store.waterTaskHere(child.id);
         if (!next || !DAYS[next] || DAYS[next].kind !== D.kind || DAYS[next].day <= D.day) return;
@@ -196,11 +201,16 @@
       if (id === 'list65') return !!e.list;
       if (id === 'cookPrep') return !!(c && c.done > 0);
       if (id === 'cookClass') return !!(c && c.done > 3);
+      var rs = e.resto;
+      if (id === 'resto1') return !!(rs && rs.done > 0);
+      if (id === 'resto2') return !!(rs && rs.done > GAME.RESTO.DAY[0]);
+      if (id === 'resto3') return !!(rs && rs.t > 0);
       return false;
     }
     function dayDone(child, id) {
       var D = DAYS[id], r = earthDone(child, id), rest = !!r.rest;
-      if (D.next) return dayCard('<h2>⭐ 第 ' + D.day + ' 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p class="muted small">' + h(rest ? D.next : D.next.replace('下次出發：', '接著') + '！') + '</p>' + (rest ? '<p class="muted small">今天的劇情冒險完成了（小遊戲、商店照常）</p>' : ''), '好！').then(function () { return true; });
+      if (r.dice) setTimeout(function () { toast('🎲 神奇骰子 ×1 放進背包了！', 'pos'); }, 1600);
+      if (D.next) return dayCard('<h2>⭐ 第 ' + D.day + ' 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p>' + (r.dice ? '<p>🎲 神奇骰子 ×1</p>' : '') + '<p class="muted small">' + h(rest ? D.next : D.next.replace('下次出發：', '接著') + '！') + '</p>' + (rest ? '<p class="muted small">今天的劇情冒險完成了（小遊戲、商店照常）</p>' : ''), '好！').then(function () { return true; });
       return Promise.resolve(true);
     }
     /**
@@ -212,6 +222,16 @@
       var day1 = id === 'list65';
       var r = await A.MARKET.play(child, { part: day1 ? '65' : '65b', list: day1 ? store.getPlayer(child.id).earth.list : null, onSave: day1 ? function (st) { store.setEarthList(child.id, st); } : null, exit: true, boardArt: store.getPlayer(child.id).boardArt, boardChars: store.boardChars(child.id), onArt: function (n, art) { store.setBoardArt(child.id, n, art); } });
       if (!r || !r.done) { toast(day1 ? '清單和購物籃都幫你記下來了，下次走到這裡（或點萊莫）接著做！' : '下次走到這裡（或點萊莫）再幫陸龜奶奶結帳！'); return false; }
+      return dayDone(child, id);
+    }
+    /**
+     * 第 95 格：小莉的土島餐廳（2026-12-11 第 5 批，玩法在 js/resto.js，和 #resto-test 同一套）。
+     * 每打一個勾（試營運每做完一段）就存 earth.resto；中途離開下次從那一項接著做。
+     */
+    async function resto(child, id) {
+      if (store.waterTaskHere(child.id) !== id || !A.RESTO) return false;
+      var r = await A.RESTO.play(child, { day: DAYS[id].day, resto: store.getPlayer(child.id).earth.resto, onSave: function (st) { store.setEarthResto(child.id, st); }, exit: true });
+      if (!r || !r.done) { toast('做到哪裡都幫你記下來了，下次走到這裡（或點小莉）接著做！'); return false; }
       return dayDone(child, id);
     }
     /** 第 45 格：學院外遇見萊莫（原稿八（一）；家長 12-07：走到就停）。一定要保留尼尼用學院教的方法提醒萊莫。 */

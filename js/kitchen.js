@@ -259,9 +259,12 @@
       opt = opt || {};
       style();
       var saved = A.COOK.clean(opt.cook), cur = saved ? saved.done : 0, ready = false, S = base(cur);
+      // 2026-12-11 第 95 格試營運：煮一鍋、盛兩碗（opt.bowls＝2；每碗 3 杓）
+      var HANG = opt.mode === 'hang', NB = opt.bowls > 1 ? 2 : 1, BOWLS = NB > 1 ? [[79, 58, 19], [92, 62, 17]] : [P.bowl];
+      S.sc = BOWLS.map(function () { return S.scoops; });
       var el = document.createElement('div');
       el.id = 'kitchen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '小莉的料理教室');
-      el.innerHTML = '<div class="kc-top"><h2>🍲 料理教室</h2><span class="kc-step" data-a="step"></span>' +
+      el.innerHTML = '<div class="kc-top"><h2>' + h(opt.title || '🍲 料理教室') + '</h2><span class="kc-step" data-a="step"></span>' +
         (opt.exit ? '<button type="button" class="btn kc-exit" data-a="exit">離開</button>' : '') + '</div>' +
         '<div class="kc-stage" data-a="stage"></div>' +
         '<div class="kc-bench" data-a="bench"><div class="kc-tray" data-a="tray" aria-label="檯面"></div><p class="kc-tip" data-a="tip" aria-live="polite"></p></div>' +
@@ -293,11 +296,15 @@
         function () { return '還有食材沒切好，回到備料檯切一切！'; },
         function () { var m = NEED.filter(function (id) { return !S.inPot[id]; }).map(function (id) { return FOOD[id].name; }); return m.length ? '鍋子裡還少了' + m.join('、') + '，確認一下補上！' : '還沒加高湯喔！'; },
         function () { return S.heat < 1 ? '湯還沒煮好，耐心等一下下！' : !(S.salt && S.pepper) ? '還沒加鹽和胡椒調味喔！' : '湯煮好了，記得先把爐火關掉，再打勾喔！'; },
-        function () { return '湯碗還沒盛好喔！'; },
+        function () { return NB > 1 ? '兩個湯碗都要盛 3 杓喔！' : '湯碗還沒盛好喔！'; },
         function () { return '還有工具沒洗好、沒放回原位喔！'; }
       ];
+      // 2026-12-11 第 95 格餐廳：opt.show＝[從第幾步, 到第幾步]，食譜只列這一段（備料 1～3 步、試營運 4～6 步）
+      var SHOW = opt.show || [0, RECIPE.length];
+      recipe.style.gridTemplateColumns = 'repeat(' + (SHOW[1] - SHOW[0]) + ',1fr)';
       function drawRecipe() {
         recipe.innerHTML = RECIPE.map(function (r, i) {
+          if (i < SHOW[0] || i >= SHOW[1]) return '';
           var c = i < cur ? ' done' : i === cur ? ' now' + (ready ? ' ready' : '') : '';
           return '<button type="button" class="kc-ck' + c + '" data-ck="' + i + '" aria-label="第 ' + (i + 1) + ' 步 ' + r.name + (i < cur ? '（已打勾）' : '') + '"><i>' + r.icon + '</i>' + r.name + '<u>' + (i < cur ? '✔' : '') + '</u></button>';
         }).join('');
@@ -334,7 +341,7 @@
           onCheck = function () {
             ready = false; cur++; drawRecipe();
             if (opt.onSave && cur < STEPS.length) opt.onSave({ done: cur });
-            tip('打勾了！（' + cur + '／7）'); r();
+            tip('打勾了！（' + (cur - SHOW[0]) + '／' + (SHOW[1] - SHOW[0]) + '）'); r();
           };
         });
       }
@@ -348,6 +355,7 @@
       }
       function bowlHtml(p, n, fresh) {
         if (!n) return '<div class="kc-bowl" data-t-bowl style="' + at(p) + '">' + im(K + 'bowl_empty.webp') + '</div>';
+        n = Math.min(3, n);
         var bits = [];
         SOUP.slice(0, n).forEach(function (g, k) { g.forEach(function (b) { bits.push({ b: b, fresh: k === n - 1 && fresh }); }); });
         bits.sort(function (a, b) { return a.b[3] - b.b[3]; });   // 後面的先畫，前面的疊在上面
@@ -401,7 +409,7 @@
         if (sceneName === 'prep' && !S.toolsOut) return [57, 57, 1.45];
         if (sceneName === 'prep') return [50, 28, 1.5];   // 工具歸位：拉近掛勾
         if (sceneName === 'stove' && cur < 5) return [42, 54, 1.8];
-        if (sceneName === 'stove' && cur === 5) return [62, 62, 1.35];
+        if (sceneName === 'stove' && cur === 5) return NB > 1 ? [66, 60, 1.25] : [62, 62, 1.35];
         return [50, 50, 1];
       }
       function draw() {
@@ -452,8 +460,11 @@
             o += [36, 41, 46].map(function (x, k) { return '<i class="kc-steam" style="left:' + x + '%;top:42%;animation-delay:' + (k * 0.7) + 's"></i>'; }).join('');
             o += [38, 44, 41].map(function (x, k) { return '<i class="kc-boil" style="left:' + x + '%;top:' + (49.5 + k * .6) + '%;animation-delay:' + (k * 0.25) + 's"></i>'; }).join('');
           }
-          if (cur >= 5) { o += bowlHtml(P.bowl, S.scoops, S.newScoop); S.newScoop = false; }
-          if (cur >= 5) o += '<button type="button" class="kc-t" data-t="bowl" style="left:' + P.bowl[0] + '%;top:' + P.bowl[1] + '%;width:' + (P.bowl[2] * 0.9) + '%;height:' + (P.bowl[2] * 0.6) + '%" aria-label="湯碗"></button>';
+          if (cur >= 5) BOWLS.forEach(function (bp, k) {
+            o += bowlHtml(bp, S.sc[k], S.newScoop === k + 1);
+            o += '<button type="button" class="kc-t" data-t="bowl" data-bowl="' + k + '" style="left:' + bp[0] + '%;top:' + bp[1] + '%;width:' + (bp[2] * 0.9) + '%;height:' + (bp[2] * 0.6) + '%" aria-label="湯碗' + (NB > 1 ? (k + 1) : '') + '"></button>';
+          });
+          if (cur >= 5) S.newScoop = false;
         }
         cam.innerHTML = o; ui.innerHTML = u + (panel ? panelHtml() : '');
         if (hold) cam.appendChild(hold.el);
@@ -487,13 +498,14 @@
       }
       function drawTray() {
         var o = '';
-        if (cur === 0) o = NEED.filter(function (id) { return S.got[id]; }).map(function (id) { return ti(id, raw(id), FOOD[id].name, false); }).join('') || '<span>拿出來的食材會放在檯面上</span>';
+        if (HANG) o = ['board', 'knife', 'ladle'].filter(function (id) { return !S.hung[id]; }).map(function (id) { return ti(id, K + (id === 'board' ? 'cutting_board' : id) + '.webp', TOOL[id], true); }).join('') || '<span>工具都回家了！</span>';
+        else if (cur === 0) o = NEED.filter(function (id) { return S.got[id]; }).map(function (id) { return ti(id, raw(id), FOOD[id].name, false); }).join('') || '<span>拿出來的食材會放在檯面上</span>';
         else if (cur === 1) o = NEED.filter(function (id) { return S.inSink !== id; }).map(function (id) { return ti(id, raw(id), FOOD[id].name, !S.washed[id], S.washed[id] ? '✨' : ''); }).join('');
         else if (cur === 2) o = NEED.filter(function (id) { return S.onBoard !== id; }).map(function (id) { return S.cut[id] ? ti(id, K + FOOD[id].cut + '.webp', FOOD[id].name, false, '✔') : ti(id, raw(id), FOOD[id].name, true, '✨'); }).join('');
         else if (cur === 3) o = NEED.filter(function (id) { return !S.inPot[id]; }).map(function (id) { return ti(id, K + FOOD[id].cut + '.webp', FOOD[id].name, true); }).join('') || (S.broth ? '<span>都放進鍋子了！</span>' : ti('broth', SEA.broth.src, '高湯', true));
         else if (cur === 4 && S.heat >= 1 && !(S.salt && S.pepper)) o = ['salt', 'pepper', 'sugar'].map(function (id) { return ti(id, SEA[id].src, SEA[id].name, !S[id], S[id] ? '✔' : ''); }).join('');
         else if (cur === 4) o = '<span>' + (S.fire === 'on' ? (S.heat >= 1 ? '🍲 湯煮好了！' : '🔥 爐火煮湯中，等一下下…') : S.heat >= 1 ? '🍲 湯煮好了，爐火關好了。' : '鍋子裡有紅蘿蔔、馬鈴薯、番茄') + '</span>';
-        else if (cur === 5) o = S.scoops < 3 ? ti('ladle', K + 'ladle.webp', S.full ? '湯杓（滿）' : '湯杓', true, S.full ? '🍲' : '') : '<span>湯盛好了！</span>';
+        else if (cur === 5) o = S.scoops < 3 * NB ? ti('ladle', K + 'ladle.webp', S.full ? '湯杓（滿）' : '湯杓', true, S.full ? '🍲' : '') : '<span>湯盛好了！</span>';
         else if (cur === 6 && !S.toolsOut) o = ['pot', 'board'].filter(function (id) { return S.inSink !== id; }).map(function (id) { return ti(id, K + (id === 'pot' ? (S.clean.pot ? 'soup_pot' : 'soup_pot_dirty') : (S.clean.board ? 'cutting_board' : 'cutting_board_dirty')) + '.webp', TOOL[id], !S.clean[id], S.clean[id] ? '✨' : ''); }).join('');
         else if (cur === 6) o = ['board', 'knife', 'ladle'].filter(function (id) { return !S.hung[id]; }).map(function (id) { return ti(id, K + (id === 'board' ? 'cutting_board' : id) + '.webp', TOOL[id], true); }).join('') || '<span>工具都回家了！</span>';
         else o = '<span>🍲 蔬菜湯完成了！</span>';
@@ -869,7 +881,7 @@
       }
       // 6 盛湯：湯杓到鍋子舀湯 → 倒進湯碗，盛 3 杓（湯底＋紅蘿蔔、馬鈴薯、番茄疊上去）
       function stepServe() {
-        return talkSeq([L(XLs('smile'), '好香喔！用湯杓把湯盛進湯碗吧！')])
+        return talkSeq([L(XLs('smile'), NB > 1 ? '好香喔！用湯杓盛兩碗，尼尼一碗、阿翔一碗！' : '好香喔！用湯杓把湯盛進湯碗吧！')])
           .then(function () { return goTo('stove', '點一下瓦斯爐。'); })
           .then(function () {
             draw(); drawTray(); tip('點湯杓拿起來，到鍋子舀湯，再倒進湯碗。');
@@ -877,16 +889,18 @@
             return new Promise(function (resolve) {
               var last = null;
               function ladleAt(x, y, hx, hy, first) {
-                var pot = stage.querySelector('[data-t=pot]'), bowl = stage.querySelector('[data-t=bowl]');
-                var w = inRect(pot, hx, hy) || inRect(pot, x, y) ? 'pot' : inRect(bowl, hx, hy) || inRect(bowl, x, y) ? 'bowl' : null;
+                var pot = stage.querySelector('[data-t=pot]'), bk = -1;
+                stage.querySelectorAll('[data-t=bowl]').forEach(function (b) { if (bk < 0 && (inRect(b, hx, hy) || inRect(b, x, y))) bk = +b.getAttribute('data-bowl'); });
+                var w = inRect(pot, hx, hy) || inRect(pot, x, y) ? 'pot' : bk >= 0 ? 'bowl' + bk : null;
                 if (w === last && !first) return;
                 last = w; if (!w) return;
                 if (w === 'pot') { if (S.full) { tip('湯杓已經裝滿了，倒進湯碗吧！', true); return; } S.full = true; hold.el.classList.add('full'); drawTray(); tip('舀到湯了！倒進湯碗。'); return; }
                 if (!S.full) { tip('湯杓是空的，先到鍋子裡舀湯喔！', true); return; }
-                S.full = false; hold.el.classList.remove('full'); S.scoops++; S.newScoop = true;
-                if (S.scoops >= 3) S.potDirty = true;
+                if (S.sc[bk] >= 3) { tip('這碗已經滿了（3 杓），盛到另一碗吧！', true); return; }
+                S.full = false; hold.el.classList.remove('full'); S.sc[bk]++; S.scoops++; S.newScoop = bk + 1;
+                if (S.scoops >= 3 * NB) S.potDirty = true;
                 draw(); drawTray();
-                if (S.scoops < 3) { tip('再盛一杓！（' + S.scoops + '／3）'); return; }
+                if (S.scoops < 3 * NB) { tip(NB > 1 ? (S.sc[bk] < 3 ? '再盛一杓！（這碗 ' + S.sc[bk] + '／3）' : '這碗盛好了！再盛另一碗。') : '再盛一杓！（' + S.scoops + '／3）'); return; }
                 tray.removeEventListener('pointerdown', pick); holdDrop(); draw(); resolve();
               }
               function pick(e) {
@@ -932,7 +946,10 @@
             S.toolsOut = true; S.potDirty = false; drawTray();
             return goTo('prep', '洗好了！去備料檯把工具放回原位。');
           })
-          .then(function () {
+          .then(hangTools);
+      }
+      function hangTools() {
+        return Promise.resolve().then(function () {
             draw(); drawTray(); tip('看影子，把菜刀、湯杓、砧板放回家！');
             return new Promise(function (resolve) {
               kit = dnd({
@@ -953,6 +970,7 @@
 
       function opening() {
         var M1 = me(child);
+        if (opt.openLines) return talkSeq(opt.openLines);   // 2026-12-11 第 95 格餐廳：開場台詞由 js/resto.js 給
         if (cur === 3 && opt.until !== 3) return talkSeq([L(XL('smile'), '菜都切好了！今天我們把蔬菜湯煮好吧！'), L(XL('cook'), '食譜在下面，記得做完一步就打勾喔！')]);   // 拆天的第 2 天開頭
         if (cur > 0) return talkSeq([L(XL('talk'), '蔬菜湯做到「' + RECIPE[cur - 1].name + '」了！我們接著做吧！')]);
         return talkSeq([
@@ -968,7 +986,7 @@
       function loop() {
         if (cur >= until) return Promise.resolve();
         var i = cur;
-        step((i + 1) + '／7 ' + RECIPE[i].name);
+        step((i - SHOW[0] + 1) + '／' + (SHOW[1] - SHOW[0]) + ' ' + RECIPE[i].name);
         drawTray(); drawRecipe();
         return RUN[i]().then(function () { drawTray(); return waitCheck(); }).then(loop);
       }
@@ -988,11 +1006,14 @@
 
       scene('bg'); drawRecipe(); drawTray();
       function dayEnd() {   // 第 1 天做到切菜：菜放在檯面上，下次再煮
-        scene('bg'); want(null); drawTray(); step('第 1 天完成！');
+        scene('bg'); want(null); drawTray(); step(opt.endLines ? '完成！' : '第 1 天完成！');
+        if (opt.endLines) return talkSeq(opt.endLines);   // 第 95 格餐廳：做完這一段，回餐廳打勾
         return talkSeq([L(XL('smile'), '菜都洗好、切好了！你做得好仔細。'), L(XL('talk'), '下次我們來下鍋，把蔬菜湯煮好！')])
           .then(function () { if (opt.test) toast('🍲 第 78 格第 1 天完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
       }
-      var flow = opening().then(loop).then(function () { return cur >= RUN.length ? ending() : dayEnd(); });
+      // 2026-12-11 第 95 格「整理廚房」：opt.mode＝'hang'，只把菜刀、湯杓、砧板掛回掛勾（不顯示食譜）
+      var flow = HANG ? (el.querySelector('.kc-recipe').style.display = 'none', step('整理廚房'), opening().then(function () { S.toolsOut = true; drawTray(); return goTo('prep', '點一下備料檯，把工具掛回掛勾。'); }).then(hangTools).then(dayEnd))
+        : opening().then(loop).then(function () { return cur >= RUN.length ? ending() : dayEnd(); });
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');
         if (b) b.addEventListener('click', function () { var t = document.getElementById('water-talk'); if (t) t.remove(); r({ done: false }); });
