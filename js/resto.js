@@ -1,4 +1,4 @@
-/* 親子集點 — 土島第 95 格：小莉的土島餐廳（2026-12-11 土島第 5 批；規格 docs/earth/EARTH_RESTAURANT_SPEC.md）
+/* 親子集點 — 土島第 95 格：綠洲餐廳（2026-12-11 土島第 5 批；規格 docs/earth/EARTH_RESTAURANT_SPEC.md）
  * 拆 3 天（家長 12-10，照火島第 80 格）：
  *   第 1 天：開場 → 開幕準備清單 1～4 項（擺桌椅、準備餐具、整理廚房、備料）
  *   第 2 天：5～7 項（設定開幕菜單、掛招牌、最後檢查）
@@ -18,7 +18,7 @@
       { icon: '📋', name: '設定菜單' }, { icon: '🪧', name: '掛招牌' }, { icon: '🔍', name: '最後檢查' }
     ];
     var DAY = A.RESTO.DAY;   // [4, 7]：第 1 天做到第 4 項、第 2 天做到第 7 項
-    var SIGN_NAME = '小莉的土島餐廳';   // 家長 12-10：只用預設名字
+    var SIGN_NAME = '綠洲餐廳';   // 家長 12-10：只用預設名字；12-12 店名改成綠洲餐廳
     /** 5 張菜卡（家長 12-10）：只有蔬菜湯做得出來；另外 4 道缺第 97 格四島之旅要找的特殊食材 */
     var DISHES = [
       { id: 'soup', name: '土島田園蔬菜湯', src: K + 'bowl_soup.webp', ok: true },
@@ -96,7 +96,7 @@
       '#resto .rs-t.round{border-radius:50%}',
       '#resto .rs-sign{position:absolute;transform:translate(-50%,-50%);pointer-events:none}#resto .rs-sign>img{display:block;width:100%;filter:drop-shadow(0 4px 4px #0006)}',
       // 招牌上的店名（程式寫上去；家長 12-11：木紋上加淺色描邊才看得清楚）
-      '#resto .rs-sign b{position:absolute;left:12%;right:12%;top:56%;transform:translateY(-50%);text-align:center;font-size:calc(var(--u) * 2.6);line-height:1.15;color:#5a2f14;text-shadow:0 0 3px #fff4d6,0 0 6px #fff4d6}',
+      '#resto .rs-sign b{position:absolute;left:12%;right:12%;top:56%;transform:translateY(-50%);text-align:center;font-size:calc(var(--u) * 3.4);line-height:1.15;color:#5a2f14;text-shadow:0 0 3px #fff4d6,0 0 6px #fff4d6}',
       '#resto .rs-sign.new{animation:rsSwing .8s ease-out}',
       '#resto .rs-card{position:absolute;transform:translate(-50%,-50%);border-radius:calc(var(--u) * 1.6);background:#fffdf6;padding:calc(var(--u) * .6);box-shadow:0 2px 4px #0006;pointer-events:none;text-align:center;font-size:calc(var(--u) * 1.7);line-height:1.1}',
       '#resto .rs-card img{display:block;width:100%;aspect-ratio:1;object-fit:contain}',
@@ -471,7 +471,7 @@
           }
         });
       }
-      // 6 掛招牌：「小莉的土島餐廳」招牌拖到門口上方
+      // 6 掛招牌：「綠洲餐廳」招牌拖到門口上方
       function itemSign() {
         S.want = 'sign'; draw();
         trayFn = function () { return S.sign ? '<span>招牌掛好了！</span>' : ti('sign', R + 'resto_sign.webp', '招牌'); };
@@ -782,8 +782,8 @@
       style();
       return new Promise(function (resolve) {
         var el = document.createElement('div');
-        el.id = 'resto-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '小莉的土島餐廳試玩');
-        el.innerHTML = '<div class="card"><h2>🍽️ 小莉的土島餐廳（試玩）</h2><p>不會存檔、不給星星。第 95 格分 3 天：第 1 天準備清單 1～4 項、第 2 天 5～7 項、第 3 天試營運。也可以從任何一項開始。</p>' +
+        el.id = 'resto-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '綠洲餐廳試玩');
+        el.innerHTML = '<div class="card"><h2>🍽️ 綠洲餐廳（試玩）</h2><p>不會存檔、不給星星。第 95 格分 3 天：第 1 天準備清單 1～4 項、第 2 天 5～7 項、第 3 天試營運。也可以從任何一項開始。</p>' +
           '<button type="button" class="btn" data-go="1,0,3">🍽️ 完整版（3 天連著玩）</button>' +
           '<button type="button" class="btn" data-go="1,0">1️⃣ 第 1 天：擺桌椅、餐具、整理廚房、備料</button>' +
           '<button type="button" class="btn" data-go="2,4">2️⃣ 第 2 天：設定菜單、掛招牌、最後檢查</button>' +

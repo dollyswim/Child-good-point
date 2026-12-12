@@ -2026,7 +2026,7 @@ async function main() {
     await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.cookClass, kid, { timeout: 10000 });
     const s3 = await st();
     assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.cook], [78, 3, null], '⭐3、清掉進度');
-    // ---------- 2026-12-11 土島第 5 批：第 95 格小莉的土島餐廳（試玩 #resto-test 與主線）：拆 3 天；準備清單 7 項（沒做完不能勾、不能跳）、擺錯提示、到廚房掛工具、備料、菜單選做得出來的、掛招牌、找 3 個小問題；試營運點餐、煮一鍋盛兩碗、送到點餐的客人面前、收拾、擦桌子 ----------
+    // ---------- 2026-12-11 土島第 5 批：第 95 格綠洲餐廳（試玩 #resto-test 與主線）：拆 3 天；準備清單 7 項（沒做完不能勾、不能跳）、擺錯提示、到廚房掛工具、備料、菜單選做得出來的、掛招牌、找 3 個小問題；試營運點餐、煮一鍋盛兩碗、送到點餐的客人面前、收拾、擦桌子 ----------
     {
       const shot = async (n) => { if (process.env.RSHOT) await q.screenshot({ path: process.env.RSHOT + n + '.png' }); };
       const rtip = () => q.textContent('#resto [data-a=tip]');
@@ -2047,7 +2047,7 @@ async function main() {
         await rgive('soup', '[data-t=board]'); assert.equal(await q.locator('#resto .rs-card').count(), 1, '蔬菜湯卡貼上菜單板');
         await rcheck(4);
         await q.click('#resto [data-ck="4"]'); assert.match(await rtip(), /已經打勾了/);
-        await rgive('sign', '[data-t=door]'); assert.equal(await q.textContent('#resto .rs-sign b'), '小莉的土島餐廳', '招牌寫上店名');
+        await rgive('sign', '[data-t=door]'); assert.equal(await q.textContent('#resto .rs-sign b'), '綠洲餐廳', '招牌寫上店名');
         await shot('sign');
         await rcheck(5);
         await talkDone();
@@ -2229,7 +2229,7 @@ async function main() {
       await q.click('.rs-room [data-tab=plant]'); await q.click('.rs-room [data-good=monstera]');
       assert.equal((await dk()).d.on.plant, null, '拿下來也記住');
       await q.click('.rs-room [data-a=exit]'); await q.waitForFunction(() => !document.querySelector('.rs-room'));
-      console.log('✔ 土島第 5 批：第 95 格小莉的土島餐廳（試玩＋主線）：準備清單 7 項（沒做完不能勾、不能跳、下次再做）、桌椅／餐具放錯提示、廚房掛工具（不顯示食譜）、備料 3 步、菜單只顯示做得出來的蔬菜湯、掛招牌（店名）、找 3 個小問題（燈、椅子、果皮）、試營運點餐（訂單卡）、煮一鍋盛兩碗（滿了提示）、送到點餐的客人（送錯提示）、收拾、擦桌子；主線開頭卡片、叫孩子名字、中途離開記住、第 2 天 ⭐3＋神奇骰子、第 3 天從收拾接著做 ⭐3；試營運成功送 1 樣裝飾、我的餐廳用島幣買、換裝飾');
+      console.log('✔ 土島第 5 批：第 95 格綠洲餐廳（試玩＋主線）：準備清單 7 項（沒做完不能勾、不能跳、下次再做）、桌椅／餐具放錯提示、廚房掛工具（不顯示食譜）、備料 3 步、菜單只顯示做得出來的蔬菜湯、掛招牌（店名）、找 3 個小問題（燈、椅子、果皮）、試營運點餐（訂單卡）、煮一鍋盛兩碗（滿了提示）、送到點餐的客人（送錯提示）、收拾、擦桌子；主線開頭卡片、叫孩子名字、中途離開記住、第 2 天 ⭐3＋神奇骰子、第 3 天從收拾接著做 ⭐3；試營運成功送 1 樣裝飾、我的餐廳用島幣買、換裝飾');
     }
     await c.close();
     console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做；拆 2 天（開頭／完成卡片、第 1 天到切菜 ⭐3＋劇情日、隔天下鍋到清潔 ⭐3）');

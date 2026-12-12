@@ -382,7 +382,7 @@
       return { n: t.n, id: t.id, regionId: t.regionId, gx: t.gx, gy: t.gy, x: t.gx / 1080, y: t.gy / 1350, type: t.n === 0 ? 'start' : (EARTH_TYPES[t.n] || 'normal'),
         hazard: EARTH_DATA.hazards[String(t.n)] || undefined };
     });
-    return { id: 'earth', name: '土島', goalName: '土島餐廳', totalTiles: 100, world: { width: 1080, height: 1350 }, scenes: true,
+    return { id: 'earth', name: '土島', goalName: '綠洲餐廳', totalTiles: 100, world: { width: 1080, height: 1350 }, scenes: true,
       regions: EARTH_SCENES, tiles: tiles, npcSpots: EARTH_DATA.npcSpots };
   }
   if (earthOn) BOARDS.earth = buildEarth();
@@ -1817,11 +1817,11 @@
     // 2026-12-10 拆天：第 1 天 cookPrep＝確認食材、清洗、切菜；第 2 天 cookClass＝下鍋、煮湯、盛湯、清潔歸位
     cookPrep: { island: 'earth', tile: 78, name: '小莉的料理教室（第 1 天）', gate: true },
     cookClass: { island: 'earth', tile: 78, name: '小莉的料理教室（第 2 天）', gate: true },
-    // 2026-12-11 土島第 5 批：第 95 格小莉的土島餐廳（js/resto.js，和 #resto-test 同一套；docs/earth/EARTH_RESTAURANT_SPEC.md）
+    // 2026-12-11 土島第 5 批：第 95 格綠洲餐廳（js/resto.js，和 #resto-test 同一套；docs/earth/EARTH_RESTAURANT_SPEC.md）
     // 拆 3 天：第 1 天開幕準備 1～4 項、第 2 天 5～7 項（＋神奇骰子）、第 3 天試營運；每天 ⭐3，第 1、2 天是劇情日
-    resto1: { island: 'earth', tile: 95, name: '小莉的土島餐廳（第 1 天）', gate: true },
-    resto2: { island: 'earth', tile: 95, name: '小莉的土島餐廳（第 2 天）', gate: true },
-    resto3: { island: 'earth', tile: 95, name: '小莉的土島餐廳（第 3 天）', gate: true }
+    resto1: { island: 'earth', tile: 95, name: '綠洲餐廳（第 1 天）', gate: true },
+    resto2: { island: 'earth', tile: 95, name: '綠洲餐廳（第 2 天）', gate: true },
+    resto3: { island: 'earth', tile: 95, name: '綠洲餐廳（第 3 天）', gate: true }
   };
   /**
    * 第 65 格購物清單（2026-12-08 第 3 批，原稿十一）：小莉要的 5 樣食材和數量（第一版暫定任務資料），做清單時從 8 樣食材裡挑。

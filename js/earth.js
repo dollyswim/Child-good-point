@@ -172,9 +172,9 @@
       cookPrep: { kind: 'cook', day: 1, title: '🍲 小莉的料理教室・第 1 天', today: '今天：確認食材、清洗、切菜', next: '下次出發：下鍋煮蔬菜湯' },
       cookClass: { kind: 'cook', day: 2, title: '🍲 小莉的料理教室・第 2 天', today: '今天：下鍋、煮湯、盛湯、清潔歸位' },
       // 2026-12-11 第 95 格餐廳拆 3 天（docs/earth/EARTH_RESTAURANT_SPEC.md）
-      resto1: { kind: 'resto', day: 1, title: '🍽️ 小莉的土島餐廳・第 1 天', today: '今天：開幕準備清單 1～4 項（擺桌椅、準備餐具、整理廚房、備料）', next: '下次出發：設定菜單、掛招牌' },
-      resto2: { kind: 'resto', day: 2, title: '🍽️ 小莉的土島餐廳・第 2 天', today: '今天：開幕準備清單 5～7 項（設定菜單、掛招牌、最後檢查）', next: '下次出發：試營運' },
-      resto3: { kind: 'resto', day: 3, title: '🍽️ 小莉的土島餐廳・第 3 天', today: '今天：試營運！尼尼和阿翔來吃蔬菜湯' }
+      resto1: { kind: 'resto', day: 1, title: '🍽️ 綠洲餐廳・第 1 天', today: '今天：開幕準備清單 1～4 項（擺桌椅、準備餐具、整理廚房、備料）', next: '下次出發：設定菜單、掛招牌' },
+      resto2: { kind: 'resto', day: 2, title: '🍽️ 綠洲餐廳・第 2 天', today: '今天：開幕準備清單 5～7 項（設定菜單、掛招牌、最後檢查）', next: '下次出發：試營運' },
+      resto3: { kind: 'resto', day: 3, title: '🍽️ 綠洲餐廳・第 3 天', today: '今天：試營運！尼尼和阿翔來吃蔬菜湯' }
     };
     function dayCard(html, btn) {
       return new Promise(function (res) {
@@ -225,7 +225,7 @@
       return dayDone(child, id);
     }
     /**
-     * 第 95 格：小莉的土島餐廳（2026-12-11 第 5 批，玩法在 js/resto.js，和 #resto-test 同一套）。
+     * 第 95 格：綠洲餐廳（2026-12-11 第 5 批，玩法在 js/resto.js，和 #resto-test 同一套）。
      * 每打一個勾（試營運每做完一段）就存 earth.resto；中途離開下次從那一項接著做。
      */
     async function resto(child, id) {

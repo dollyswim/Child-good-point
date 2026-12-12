@@ -4526,7 +4526,7 @@ test('超市小店員（2026-12-10）：第 65 格完成後、只有在土島能
   assert.deepEqual(store.getPlayer(a.id).earth.clerk, { n: 0, day: '' }, '壞掉的值清掉');
 });
 
-test('土島第 5 批（2026-12-11，預覽）：第 95 格小莉的土島餐廳拆 3 天——準備清單 1～4、5～7 項、試營運；每天 ⭐3、第 1、2 天劇情日、第 2 天神奇骰子 ×1；進度可以存；重玩連著演', () => {
+test('土島第 5 批（2026-12-11，預覽）：第 95 格綠洲餐廳拆 3 天——準備清單 1～4、5～7 項、試營運；每天 ⭐3、第 1、2 天劇情日、第 2 天神奇骰子 ×1；進度可以存；重玩連著演', () => {
   assert.deepEqual([G.STORIES.resto1.tile, G.STORIES.resto2.tile, G.STORIES.resto3.tile, G.STORIES.resto3.gate], [95, 95, 95, true]);
   assert.deepEqual([G.RESTO.ITEMS.length, G.RESTO.DAY, G.RESTO.TRIAL.length], [7, [4, 7], 3], '準備清單 7 項、第 1 天到第 4 項、第 2 天到第 7 項；試營運 3 段');
   assert.deepEqual([G.RESTO.clean(null), G.RESTO.clean({ done: 0, t: 0 }), G.RESTO.clean({ done: 2.6 }), G.RESTO.clean({ done: 99, t: 99 }), G.RESTO.clean({ done: 'x', t: 1 }), G.RESTO.clean('壞掉')],
@@ -4544,7 +4544,7 @@ test('土島第 5 批（2026-12-11，預覽）：第 95 格小莉的土島餐廳
     push(face(6)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 95, '第 95 格走到就停');
     assert.equal(store.waterTaskHere(a.id), 'resto1');
-    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「小莉的土島餐廳（第 1 天）」/);
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「綠洲餐廳（第 1 天）」/);
     assert.equal(store.setEarthResto(a.id, { done: 2 }), true);
     assert.deepEqual(p.earth.resto, { done: 2, t: 0 }, '存了做到第 2 項');
     const s0 = store.getStarBalance(a.id);
