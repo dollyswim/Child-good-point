@@ -163,3 +163,17 @@ Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy high
 > 第 2 張再附第 1 張成品，加 `same style and size scale as the attached image`。交件放 `art_inbox/earth/resto_guest/`，白底沒關係（我只去和外框相連的白底），去背後放 `images/earth/resto/armadillo_talk.webp`、`armadillo_thanks.webp`，放 `assets()`，不進 SHELL。圖到之前，餐廳先用超市的圖。
 
 > **2026-12-12 已交件、審查通過**（第 2 版請 Gemini 去掉腳下陰影）；已接進餐廳（版本 441）。
+
+---
+
+## 八、擦桌子的抹布（2026-12-12 家長決定；1 張）`rag`
+> 家長 12-12：餐廳擦桌子不要用菜瓜布（菜瓜布是洗鍋子用的），另外畫一條抹布。料理教室洗鍋子照樣用菜瓜布。
+> 用料理教室的物品共用風格（第一段那一句貼最前面）。**附料理教室的 `images/earth/kitchen/sponge.webp`**，加 `same art style, scale and lighting as the attached image`。
+> 收到後：餐廳打工「收拾清潔」、小狀況「湯撒了要擦」的擦桌子改用這張，畫面文字「菜瓜布」改成「抹布」，新檔名 `images/earth/resto/rag.webp`（不放 SHELL）。
+
+```
+One cute soft cleaning cloth for wiping tables, neatly folded into a small thick square, light blue and white checkered cotton fabric with a slightly damp look, soft rounded folded edges and one corner slightly lifted, clearly a cloth towel, not a sponge.
+```
+中文：一條擦桌子用的抹布，折成厚厚的小方塊，淺藍白格子的棉布，看起來有點濕濕的，邊角圓圓軟軟、一角稍微翹起來；一看就是布，不是菜瓜布。
+
+> 如果畫成海綿：補 `IMPORTANT: it is a folded FABRIC cloth with visible woven checkered pattern and soft folds, not a sponge block.`
