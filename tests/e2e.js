@@ -2043,9 +2043,7 @@ async function main() {
         await talkDone(); await q.waitForSelector('#kitchen', { state: 'detached' });
       };
       const menuSignCheck = async () => {
-        await rgive('tea', '[data-t=board]');
-        await q.waitForFunction(() => /紅茶包和黃金珍珠/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
-        await talkDone();
+        assert.equal(await q.locator('#resto [data-drag]').count(), 1, '菜單：只顯示做得出來的蔬菜湯（家長 12-12）');
         await rgive('soup', '[data-t=board]'); assert.equal(await q.locator('#resto .rs-card').count(), 1, '蔬菜湯卡貼上菜單板');
         await rcheck(4);
         await q.click('#resto [data-ck="4"]'); assert.match(await rtip(), /已經打勾了/);
@@ -2124,9 +2122,12 @@ async function main() {
       assert.match(await q.textContent('#resto .rs-orders'), /待送餐/, '訂單：待送餐');
       await rgive('soup', '[data-guest=nini]'); await rgive('soup', '[data-guest=nini]'); assert.match(await rtip(), /尼尼已經有湯了/, '送錯：已經有湯');
       await rgive('soup', '[data-guest=axiang]');
+      assert.equal(await q.locator('#resto .rs-o img[src*=bowl_soup]').count(), 2, '送到桌上的是一碗湯（不是空碗）');
       await q.waitForFunction(() => /好好喝/.test(document.querySelector('#water-talk .we-line')?.textContent || '')); await shot('eat');
       await talkDone(); await talkDone();
       assert.match(await q.textContent('#resto .rs-orders'), /待收拾/, '訂單：待收拾');
+      assert.equal(await q.locator('#resto .rs-o img[src*=bowl_dirty]').count(), 2, '吃完變髒碗');
+      assert.equal(await q.locator('#resto .rs-t.pulse').count(), 4, '要收的碗、湯匙一閃一閃');
       await cleanUp();
       await q.waitForFunction(() => /試營運成功/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
       assert.equal(await q.locator('#resto .rs-ord.done').count(), 2, '兩張訂單都完成');
@@ -2191,7 +2192,7 @@ async function main() {
       await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.resto3, kid, { timeout: 10000 });
       const s3 = await rst();
       assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.resto], [95, 3, null], '第 3 天 ⭐3、清掉進度');
-      console.log('✔ 土島第 5 批：第 95 格小莉的土島餐廳（試玩＋主線）：準備清單 7 項（沒做完不能勾、不能跳、下次再做）、桌椅／餐具放錯提示、廚房掛工具（不顯示食譜）、備料 3 步、菜單選做得出來的（缺特殊食材）、掛招牌（店名）、找 3 個小問題（燈、椅子、果皮）、試營運點餐（訂單卡）、煮一鍋盛兩碗（滿了提示）、送到點餐的客人（送錯提示）、收拾、擦桌子；主線開頭卡片、叫孩子名字、中途離開記住、第 2 天 ⭐3＋神奇骰子、第 3 天從收拾接著做 ⭐3');
+      console.log('✔ 土島第 5 批：第 95 格小莉的土島餐廳（試玩＋主線）：準備清單 7 項（沒做完不能勾、不能跳、下次再做）、桌椅／餐具放錯提示、廚房掛工具（不顯示食譜）、備料 3 步、菜單只顯示做得出來的蔬菜湯、掛招牌（店名）、找 3 個小問題（燈、椅子、果皮）、試營運點餐（訂單卡）、煮一鍋盛兩碗（滿了提示）、送到點餐的客人（送錯提示）、收拾、擦桌子；主線開頭卡片、叫孩子名字、中途離開記住、第 2 天 ⭐3＋神奇骰子、第 3 天從收拾接著做 ⭐3');
     }
     await c.close();
     console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做；拆 2 天（開頭／完成卡片、第 1 天到切菜 ⭐3＋劇情日、隔天下鍋到清潔 ⭐3）');

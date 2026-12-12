@@ -31,14 +31,14 @@
     var P = {
       table: [50, 82, 30], chairL: [29, 83, 15], chairR: [71, 83, 15],
       niniSit: [29, 78.5, 21], axSit: [71.5, 78.5, 19],
-      bowlL: [42, 74, 10], bowlR: [58, 74, 10], spoonL: [36, 76.5, 5], spoonR: [64, 76.5, 5],
+      bowlL: [42, 74, 10], bowlR: [58, 74, 10], spoonL: [44, 78, 7], spoonR: [56, 78, 7],   // 湯匙放在碗前面的桌上（家長 12-12：原本被客人擋住看不到）
       board: [37.1, 46.8, 25.6, 14.3], menu: [37.1, 47, 11], sign: [66.3, 38.4, 18], lamp: [50, 19, 14, 9], peel: [40, 93, 9],
-      sink: [88, 93, 17], sponge: [12, 93, 11],
+      sink: [85, 90, 24], sponge: [12, 93, 11],   // 水槽放大（家長 12-12）
       // 櫃子（左牆）：上層檯面放 2 個碗、中層 2 支湯匙、下層 2 條餐巾
       shelf: { bowl: [[5.6, 57.8, 5.8], [11.4, 56.3, 5.8]], spoon: [[10, 63.4, 3.8], [14.8, 61.2, 3.8]], napkin: [[10, 69.4, 3.6], [14.3, 66.9, 3.6]] }   // 沿層板前緣的斜度擺（右邊比較高）：上緣不超過上一層板子的下緣、下緣不超過這層板子的前緣（家長 2026-12-11 畫線）
     };
     var WARE = { bowl: { name: '碗', src: K + 'bowl_empty.webp' }, spoon: { name: '湯匙', src: R + 'resto_spoon.webp' }, napkin: { name: '餐巾', src: R + 'resto_napkin.webp' } };
-    var XL = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + k + '.webp' }; };
+    var XL = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + (k === 'cook' ? 'cook2' : k) + '.webp' }; };
     var LEMO = function (k) { return { who: '萊莫', img: NPC + 'lemo_' + k + '.webp' }; };
     var NINI = { who: '尼尼', img: NPC + 'nini_happy.webp' }, AX = { who: '阿翔', img: 'images/gold/pilot2.webp' };
     function L(w, text) { return Object.assign({}, w, { text: text }); }
@@ -65,6 +65,8 @@
       '#resto .rs-shadow{filter:brightness(0) opacity(.28) !important}',
       '#resto .rs-t{position:absolute;z-index:4;transform:translate(-50%,-50%);border:3px dashed #ffffffcc;border-radius:14px;background:#ffffff1a;padding:0;font:inherit}',
       '#resto .rs-t.ghost{border-color:transparent;background:none}',
+      '#resto .rs-t.ghost.pulse{border-color:#fff;border-radius:50%;animation:rsPulse 1.1s ease-in-out infinite}',
+      '@keyframes rsPulse{0%,100%{box-shadow:0 0 0 0 #fff0}50%{box-shadow:0 0 0 6px #fff8}}',
       '#resto .rs-t.can{border-color:#fff;background:#ffffff40}',
       '#resto .rs-t.hot{border-color:#ffd23f;background:#ffd23f55}',
       '#resto .rs-t.want{animation:rsWant 1s ease-in-out infinite alternate}',
@@ -263,10 +265,10 @@
           });
           ['nini', 'axiang'].forEach(function (w) {
             var b = S.bowls[w], side = w === 'nini' ? 'L' : 'R';
-            if (b && !S.sunk['bowl' + side]) s += o(K + (b === 'full' ? 'bowl_soup' : 'bowl_empty') + '.webp', P['bowl' + side], b === 'new' ? 'new' : '', ';z-index:4') +
-              (b === 'empty' ? '<button type="button" class="rs-t ghost" data-drag="bowl' + side + '" data-src="' + K + 'bowl_empty.webp" style="left:' + P['bowl' + side][0] + '%;top:' + P['bowl' + side][1] + '%;width:11%;height:7%;z-index:5" aria-label="' + (w === 'nini' ? '尼尼' : '阿翔') + '的空碗"></button>' : '');
-            if (b && !S.sunk['spoon' + side]) s += o(R + 'resto_spoon.webp', P['spoon' + side], '', ';z-index:4;rotate:' + (side === 'L' ? -60 : 60) + 'deg') +
-              (b === 'empty' ? '<button type="button" class="rs-t ghost" data-drag="spoon' + side + '" data-src="' + R + 'resto_spoon.webp" style="left:' + P['spoon' + side][0] + '%;top:' + P['spoon' + side][1] + '%;width:7%;height:6%;z-index:5" aria-label="' + (w === 'nini' ? '尼尼' : '阿翔') + '的湯匙"></button>' : '');
+            if (b && !S.sunk['bowl' + side]) s += (b === 'empty' ? o(R + 'bowl_dirty.webp', P['bowl' + side], '', ';z-index:4') : o(K + 'bowl_soup.webp', P['bowl' + side], b === 'new' ? 'new' : '', ';z-index:4')) +   // 送上去是一碗湯，吃完才是髒碗（家長 12-12）
+              (b === 'empty' ? '<button type="button" class="rs-t ghost pulse" data-drag="bowl' + side + '" data-src="' + R + 'bowl_dirty.webp" style="left:' + P['bowl' + side][0] + '%;top:' + P['bowl' + side][1] + '%;width:12%;height:8%;z-index:5" aria-label="' + (w === 'nini' ? '尼尼' : '阿翔') + '的髒碗"></button>' : '');
+            if (b && !S.sunk['spoon' + side]) s += o(R + 'resto_spoon.webp', P['spoon' + side], '', ';z-index:4;rotate:' + (side === 'L' ? -25 : 25) + 'deg') +
+              (b === 'empty' ? '<button type="button" class="rs-t ghost pulse" data-drag="spoon' + side + '" data-src="' + R + 'resto_spoon.webp" style="left:' + P['spoon' + side][0] + '%;top:' + P['spoon' + side][1] + '%;width:9%;height:6%;z-index:6" aria-label="' + (w === 'nini' ? '尼尼' : '阿翔') + '的湯匙"></button>' : '');
             if (b === 'new') S.bowls[w] = 'full';
           });
           if (S.want === 'serve') {
@@ -321,19 +323,19 @@
         }
         function hot(t) { o2.targets().forEach(function (s) { s.classList.toggle('hot', s === t); }); }
         function down(e) {
-          var b = e.target.closest('[data-drag]'); if (!b || !el.contains(b) || hold) return;
-          drag = { id: b.getAttribute('data-drag'), x: e.clientX, y: e.clientY, moved: false, float: null, src: b.getAttribute('data-src') };
+          var b = e.target.closest('[data-drag]'); if (!b || !el.contains(b) || hold || drag) return;   // 已經在拖一樣了（第二根手指）就不理
+          drag = { pid: e.pointerId, id: b.getAttribute('data-drag'), x: e.clientX, y: e.clientY, moved: false, float: null, src: b.getAttribute('data-src') };
           try { b.setPointerCapture(e.pointerId); } catch (err) { /* 不支援就算了 */ }
         }
         function move(e) {
-          if (!drag) return;
+          if (!drag || (drag.pid != null && e.pointerId !== drag.pid)) return;
           if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
           if (!drag.moved) { drag.moved = true; setPick(null); can(true); drag.float = document.createElement('div'); drag.float.className = 'rs-float'; drag.float.innerHTML = im(drag.src); el.appendChild(drag.float); }
           drag.float.style.left = e.clientX + 'px'; drag.float.style.top = e.clientY + 'px';
           hot(hit(e.clientX, e.clientY));
         }
         function up(e) {
-          if (!drag) return;
+          if (!drag || (drag.pid != null && e.pointerId !== drag.pid)) return;
           var d = drag; drag = null; hot(null); can(false);
           if (d.float) d.float.remove();
           if (!d.moved) { var was = picked; setPick(was === d.id ? null : d.id); if (picked && o2.pickTip) tip(o2.pickTip(d.id)); return; }
@@ -350,7 +352,7 @@
         el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move);
         el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
         el.addEventListener('click', click);
-        return { off: function () { el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('click', click); setPick(null); } };
+        return { off: function () { if (drag && drag.float) drag.float.remove(); drag = null; el.querySelectorAll('.rs-float').forEach(function (f) { f.remove(); }); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.removeEventListener('click', click); setPick(null); } };
       }
       function tg(sel) { return function () { return [].slice.call(stage.querySelectorAll(sel)); }; }
       /** 用 dnd 做一件事：全部放好就 resolve */
@@ -434,8 +436,8 @@
       // 5 設定開幕菜單：5 張菜卡，只有蔬菜湯的食材都有；點其他菜，小莉說缺什麼
       function itemMenu() {
         S.want = 'menu'; draw();
-        trayFn = function () { return S.menu ? '<span>菜單設定好了！</span>' : DISHES.map(function (d) { return ti(d.id, d.src, d.name, 0, 'card'); }).join(''); };
-        drawTray(); tip('今天做得出來哪一道菜？把它貼到菜單板上。');
+        trayFn = function () { return S.menu ? '<span>菜單設定好了！</span>' : DISHES.filter(function (d) { return d.ok; }).map(function (d) { return ti(d.id, d.src, d.name, 0, 'card'); }).join(''); };   // 家長 12-12：做不出來的菜不顯示
+        drawTray(); tip('今天的食材做得出蔬菜湯！把它貼到菜單板上。');
         return task({
           targets: tg('[data-t=board]'), pickTip: function (id) { var d = DISHES.filter(function (x) { return x.id === id; })[0]; return d.ok ? '好，現在點菜單板。' : '「' + d.name + '」？點菜單板試試看。'; },
           drop: function (id) {
@@ -556,15 +558,15 @@
         if (!S.guests) guestsIn();
         S.bowls = { nini: 'empty', axiang: 'empty' }; if (!S.stains) S.stains = [4, 4];
         S.orders.forEach(function (od) { od.st = 5; }); S.want = 'sink'; trayFn = null; draw(); drawTray();
-        return talkSeq([L(XL('talk'), '客人吃飽了！把空碗和湯匙拿回廚房水槽，再把桌子擦乾淨。')])
+        return talkSeq([L(XL('talk'), '客人吃飽了！把髒碗和湯匙拿回廚房水槽，再把桌子擦乾淨。')])
           .then(function () {
-            tip('把桌上的空碗、湯匙拖到右下角的廚房水槽。');
+            tip('把桌上一閃一閃的髒碗、湯匙，拖到右下角的廚房水槽。');
             return task({
               targets: tg('[data-t=sink]'), pickTip: function () { return '好，現在點廚房水槽。'; },
               drop: function (id) {
                 S.sunk[id] = true; draw();
                 var n = Object.keys(S.sunk).length;
-                if (n < 4) { tip('拿回水槽了！（' + n + '／4）'); return false; }
+                if (n < 4) { tip('拿回水槽了！還有 ' + (4 - n) + ' 樣（' + n + '／4）'); return false; }
                 return true;
               }
             });
@@ -572,7 +574,7 @@
           .then(function () {
             S.want = 'wipe'; draw();
             trayFn = function () { return hold ? '<span>拿著菜瓜布，在桌上的湯漬刷一刷！</span>' : ti('sponge', K + 'sponge.webp', '菜瓜布'); };
-            drawTray(); tip('桌上有湯漬！點菜瓜布拿起來，在桌上擦一擦。');
+            drawTray(); tip('桌上有湯漬！點下面的菜瓜布拿起來，在湯漬上擦一擦。');
             return new Promise(function (resolve) {
               function pick(e) {
                 if (hold || !e.target.closest('[data-drag=sponge]')) return;
@@ -695,7 +697,7 @@
 
     /** 第 95 格要用的圖（不在 SHELL；走近時先下載）＋料理教室的圖 */
     function assets() {
-      return ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'dish_stone_bbq', 'dish_takoyaki', 'dish_hazelnut_cake', 'dish_bubble_tea', 'nini_sit', 'axiang_sit']
+      return ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'bowl_dirty', 'nini_sit', 'axiang_sit']   // 4 張菜卡（dish_*）12-12 起不顯示，留給之後
         .map(function (n) { return R + n + '.webp'; })
         .concat([K + 'bowl_soup.webp', 'images/gold/pilot2.webp', NPC + 'nini_happy.webp', NPC + 'lemo_list.webp', NPC + 'lemo_wave.webp'])
         .concat(A.KITCHEN ? A.KITCHEN.assets() : []);

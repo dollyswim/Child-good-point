@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.11-426';
+  var APP_VERSION = '2026.12.12-427';
   var store;
   try {
     store = new CGP.Store();
@@ -1288,7 +1288,7 @@
         cookClass: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_talk.webp', iw: 433, ih: 640, w: 110 }, hint: '菜都切好了，回第 78 格和小莉下鍋煮蔬菜湯！' },
         // 2026-12-11 第 5 批：第 95 格小莉的土島餐廳（拆 3 天）
         resto1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_smile.webp', iw: 411, ih: 640, w: 110 }, hint: '小莉的餐廳蓋好了！走到第 95 格一起準備開幕！' },
-        resto2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_cook.webp', iw: 510, ih: 640, w: 110 }, hint: '回第 95 格，設定開幕菜單、掛招牌！' },
+        resto2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_cook2.webp', iw: 510, ih: 640, w: 110 }, hint: '回第 95 格，設定開幕菜單、掛招牌！' },
         resto3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '餐廳要試營運了！回第 95 格招待客人！' }
       }
     }

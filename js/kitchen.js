@@ -85,7 +85,7 @@
       [['tomato', 3, 38, 54, -30], ['carrot', 5, 52, 44, 8], ['potato', 5, 67, 54, -10], ['tomato', 1, 33, 39, 50]]
     ];
     // 家長 12-09：對話頭像一律一般大小（不再用大頭像），XLs 保留給舊呼叫
-    var XL = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + k + '.webp' }; }, XLs = XL;
+    var XL = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + (k === 'cook' ? 'cook2' : k) + '.webp' }; }, XLs = XL;   // cook2：12-12 去掉手、腳、鍋子間的白底（換檔名才不會用到舊快取）
     var LEMO = function (k) { return { who: '萊莫', img: NPC + 'lemo_' + k + '.webp' }; };
     var NINI = { who: '尼尼', img: NPC + 'nini_happy.webp' }, NAR = { who: '', img: '' };
     function me(child) { return { who: child ? child.name : '我', img: child && A.kidImg ? A.kidImg(child) : '', me: true }; }
@@ -1055,7 +1055,7 @@
       return ['kitchen_bg', 'zoom_sink', 'zoom_prep', 'zoom_stove', 'cutting_board', 'cutting_board_dirty', 'knife', 'ladle', 'sponge', 'soup_pot', 'soup_pot_cooking', 'soup_pot_dirty',
         'bowl_empty', 'bowl_broth', 'broth', 'salt', 'pepper', 'sugar', 'carrot_diced', 'potato_chunks', 'tomato_chunks', 'peeler', 'carrot_peeled', 'potato_peeled', 'carrot_peel', 'potato_peel', 'carrot_bits', 'potato_bits', 'tomato_bits'].map(function (n) { return K + n + '.webp'; })
         .concat(['carrot', 'potato', 'tomato', 'egg', 'milk'].map(raw))
-        .concat(['talk', 'smile', 'cook', 'hope'].map(function (k) { return NPC + 'xiaoli_' + k + '.webp'; }));
+        .concat(['talk', 'smile', 'cook2', 'hope'].map(function (k) { return NPC + 'xiaoli_' + k + '.webp'; }));
     }
 
     return { play: play, testMenu: testMenu, assets: assets };
