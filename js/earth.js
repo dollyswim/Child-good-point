@@ -249,18 +249,26 @@
       return dayDone(child, id);
     }
     /**
-     * 2026-12-10 超市小店員：第 65 格完成後，在土島地圖下方道具列玩（只有土島）；一次 2 位客人，
-     * 兩位都完成才算一次，每天第 1 次 ⭐5（store.finishClerk）；中途離開不算。
+     * 2026-12-12 小小職人：萊莫超市打工（docs/earth/LITTLE_PRO_PLAN.md）。
+     * 五島全通前要走到才能打工：停在超市格（第 50、55、65 格）、第 65 格做完、今天還沒打工 → 萊莫問要不要打工。
+     * 做完固定島嶼幣 6 元（store.payJob）；中途離開不算，今天停在超市格還可以再來（同一種工作從頭做）。
      */
-    async function clerkGame(child) {
-      var st = store.clerkState(child.id);
-      if (!A.MARKET || !st.open || !st.onEarth) return;
+    function jobHere(child) { var st = store.jobState(child.id, 'market'); return !!(A.MARKET && st.open && st.here && !st.done); }
+    async function marketJob(child, ask) {
+      if (!jobHere(child)) return;
+      if (ask) {
+        var v = await talkSeq([line(WHO.lemo('wave'), child.name + '！今天要不要在超市打工？做完有島嶼幣 ' + GAME.JOB.PAY + ' 元喔！', { choices: [{ label: '🧑‍🍳 好，我來幫忙！', val: 'go', primary: true }, { label: '下次再說', val: 'no' }] })]);
+        if (v !== 'go') { toast('下次停在超市，還可以來打工喔！'); return; }
+      }
+      var kind;
+      try { kind = store.startJob(child.id, 'market'); } catch (e) { toast(e.message, 'neg'); return; }
       await Promise.race([A.preloadImages(A.MARKET.assets(), 6000), sleep(6000)]);
-      var r = await A.MARKET.play(child, { part: 'clerk', clerkN: st.n, exit: true });
-      if (!r || !r.done) { toast('下次再來當小店員！'); return; }
+      var r = await A.MARKET.play(child, { part: 'job', job: kind, seed: store.today() + '|' + child.id, pay: GAME.JOB.PAY, clerkN: store.getPlayer(child.id).earth.clerk.n, exit: true });
+      if (!r || !r.done) { toast('今天停在超市，還可以再來打工！'); return; }
       try {
-        var f = store.finishClerk(child.id);
-        toast(f.stars ? '🧑‍💼 超市小店員完成：+' + f.stars + ' 能量星星' : '🧑‍💼 超市小店員完成！今天的星星已經領過了，明天再來拿 ⭐' + st.stars, 'pos');
+        var pay = store.payJob(child.id);
+        toast('🪙 島嶼幣 +' + pay.pay + ' 元（現在 ' + pay.coins + ' 元）', 'pos');
+        if (pay.coins >= GAME.DECO.PRICE && store.getPlayer(child.id).story.resto3) setTimeout(function () { toast('🍽️ 島幣夠買裝飾了，可以去「我的餐廳」看看！', 'pos'); }, 1800);
       } catch (e) { toast(e.message, 'neg'); }
       render();
     }
@@ -358,6 +366,6 @@
     }
 
     style();
-    return { clerkGame: clerkGame, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES };
+    return { jobHere: jobHere, marketJob: marketJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES };
   };
 })();

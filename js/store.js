@@ -519,6 +519,8 @@
             earth: p.earth && typeof p.earth === 'object' ? JSON.parse(JSON.stringify(p.earth)) : undefined,
             boardArt: p.boardArt && typeof p.boardArt === 'object' ? JSON.parse(JSON.stringify(p.boardArt)) : undefined,
             coins: Math.max(0, toInt(p.coins, 0)),
+            job: p.job && typeof p.job === 'object' ? JSON.parse(JSON.stringify(p.job)) : undefined,   // 2026-12-12 小小職人
+            jobCount: p.jobCount && typeof p.jobCount === 'object' ? JSON.parse(JSON.stringify(p.jobCount)) : undefined,
             restoDeco: p.restoDeco && typeof p.restoDeco === 'object' ? JSON.parse(JSON.stringify(p.restoDeco)) : undefined,
             maxReached: Math.max(toInt(p.maxReached, 0), toInt(p.pos, 0)),   // 曾經到過最遠的格子（成就用）
             starterGift: !!p.starterGift,

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.12-431';
+  var APP_VERSION = '2026.12.12-432';
   var store;
   try {
     store = new CGP.Store();
@@ -2570,17 +2570,19 @@
       ui.busy = false; document.body.classList.remove('pawn-acting');
     }
     var visited = [].concat(res.path || [], (ev && ev.extraPath) || [], (ev && ev.backPath) || [], (ev && ev.then && ev.then.extraPath) || []);
-    var inWater = store.getPlayer(childId).island === 'water', inFire = store.getPlayer(childId).island === 'fire', inEarth = store.getPlayer(childId).island === 'earth';
+    var ranStory = false, inWater = store.getPlayer(childId).island === 'water', inFire = store.getPlayer(childId).island === 'fire', inEarth = store.getPlayer(childId).island === 'earth';
     if (inWater) await waterNotes(child, visited);   // 水島：沿路短對話（經過就播）
     if (inFire) await FIRE.fireNotes(child, visited);   // 火島：沿路短句（經過就播）
     if (inEarth) await EARTH.earthNotes(child, visited);   // 土島：沿路短句（經過就播）
     if (!res.travel || inWater || inFire) {   // 這次走過的格子有還沒完成的劇情：依序演出（換島那一步不演；水島入島那一擲也要演）
       var sboard = store.getBoard(childId), sids = storyOpen(sboard, store.getPlayer(childId));
       for (var si = 0; si < sids.length; si++) {
-        if (visited.indexOf(GAME.STORIES[sids[si]].tile) >= 0) { await runStory(child, sids[si]); render(); }
+        if (visited.indexOf(GAME.STORIES[sids[si]].tile) >= 0) { ranStory = true; await runStory(child, sids[si]); render(); }
       }
     }
     await towerIntro(child);
+    // 2026-12-12 小小職人：停在超市格（今天這一步沒有演劇情）→ 萊莫問要不要打工
+    if (inEarth && !ranStory && EARTH.jobHere(child)) { ui.busy = true; try { await EARTH.marketJob(child, true); } finally { ui.busy = false; } render(); }
     var react = backShown ? null : pawnReaction(res);
     if (react) { ui.busy = true; document.body.classList.add('pawn-acting'); try { await pawnPlay(react); } finally { ui.busy = false; document.body.classList.remove('pawn-acting'); } }   // 角色先反應，再顯示事件說明（pawn-acting：動作中，骰子暫停）
     var head = kind === 'skates' ? '🛼 前進 3 格' : kind === 'wings' ? '🪽 飛行翼' : kind === 'door' ? '🚪 傳送門'
@@ -3852,7 +3854,6 @@
     if (bag.stoneShard) btn('stoneShard', 'item-info', '古老石門碎片', '紀念品', false);
     if (bag.flightPass) btn('flightPass', 'item-info', '飛行學員證', '紀念品', false);
     if (bag.lemoDiary) btn('lemoDiary', 'item-info', '萊莫的小板板', '紀念品', false);
-    if (player.island === 'earth' && store.clerkState) { var cks = store.clerkState(child.id); if (cks.open) btn('clerk', 'play-clerk', '超市小店員', cks.starToday ? '再玩一次・今天的星星領過了' : '接 2 位客人・⭐' + cks.stars, busy); }   // 2026-12-10 第 65 格完成後、只有在土島
     if (bag.lemoBoard2) btn('lemoBoard2', 'item-info', '萊莫的小板板（二）', '紀念品', false);   // 2026-12-08 土島第 3 批：第 65 格購物清單完成   // 2026-12-08 土島第 2 批：第 55 格超市完成   // 2026-12-07 土島第 1 批：第 40 格訓練三完成   // 2026-12-04 火島第 6 批：奧提斯送的（沒有使用功能）
     if (player.island === 'fire' && player.fire && player.fire.block) btn('blackBlock', 'item-info', '奇怪的黑塊', '×3・故事物品', false);   // 2026-11-29 火島第 30 格撿到
     var games = st.quota.games ? '<p class="medal-on">🎮 再來 3 次：今天還有 ' + st.quota.rolls + ' 次擲骰、' + st.quota.games + ' 次小遊戲</p>' : '';
@@ -3920,7 +3921,6 @@
     stoneShard: { name: '古老石門碎片', img: 'images/fire/items/stone_shard.webp', note: '紀念品' },   // 2026-12-04 火島第 6 批
     flightPass: { name: '飛行學員證', icon: '🪪', note: '紀念品' },   // 2026-12-07 土島第 1 批（還沒有圖，先用圖示）
     lemoBoard2: { name: '萊莫的小板板（二）', icon: '📋', img: 'images/earth/market/lemo_board2.webp', note: '紀念品' },   // 2026-12-08 土島第 3 批；2026-12-09 換成配合第 4～6 頁的新圖 lemo_board2
-    clerk: { name: '超市小店員', img: 'images/earth/market/paper_bag.webp', note: '土島' },   // 2026-12-10 不是道具：地圖道具列的遊戲入口（圖不在 SHELL）
     lemoDiary: { name: '萊莫的小板板', icon: '📋', img: 'images/earth/market/lemo_board.webp', note: '紀念品' }   // 2026-12-08 土島第 2 批；家長 12-08 日記改成「萊莫的小板板」（存檔欄位名不變；正式圖 lemo_board 到了再加 img，圖不在 SHELL）
   };
 
@@ -5126,7 +5126,6 @@
         case 'pick-shoes': ui.doorPick = childId; ui.pickKind = 'shoes'; render(); break;   // 2026-11-29：魔法鞋改成在地圖上選格子
         case 'pick-drone': ui.doorPick = childId; ui.pickKind = 'drone'; render(); break;   // 2026-12-03 無人機載我
         case 'use-drone': FIRE.droneGame(store.getChild(childId)); break;
-        case 'play-clerk': EARTH.clerkGame(store.getChild(childId)); break;   // 2026-12-10 超市小店員   // 2026-12-03 無人機遙控器：每天 1 局
         case 'pick-sub': ui.doorPick = childId; ui.pickKind = 'sub'; render(); break;
         case 'cancel-door': ui.doorPick = null; ui.pickKind = null; ui.sceneView = null; render(); break;   // 取消時回到角色所在場景（還沒走到的場景不能停留）
         case 'beluga-ride': playMove(childId, 'beluga'); break;

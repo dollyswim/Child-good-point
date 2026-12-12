@@ -1775,33 +1775,94 @@ async function main() {
       await q.waitForFunction(() => /橘子下次再買.*8 元/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));
     });
     await talkUntil('#market-menu:not([hidden])');
+    // 2026-12-12 小小職人打工（試玩）：工作卡 → 補貨上架／整理放錯 → 發薪水
+    const ZONE = await q.evaluate(() => Object.fromEntries(window.__cgpMarket.ITEMS.map((it) => [it.id, it.zone])));
+    const jobStart = async (name) => {
+      await talkUntil('#market [data-testid=job-card]');
+      assert.match(await q.textContent('#market [data-testid=job-card]'), new RegExp('今天的工作.*' + name), '工作卡');
+      await q.click('#market [data-testid=job-card] [data-a=go]');
+    };
+    const stockAll = async () => {
+      await talkUntil('#market [data-a=box]'); await q.click('#market [data-a=box]');
+      assert.equal(await q.locator('#market .mk-tray [data-drag]').count(), 6, '貨箱 6 樣');
+      const first = await q.getAttribute('#market .mk-tray [data-drag]', 'data-drag');
+      const wrongZ = ['cold', 'veg', 'fruit', 'grain', 'home'].find((z) => z !== ZONE[first]);
+      await q.click(`#market .mk-tray [data-drag=${first}]`); await q.click(`#market [data-zone=${wrongZ}]`, { force: true });
+      assert.equal(await q.locator(`#market .mk-tray [data-drag=${first}].used`).count(), 0, '放錯不算');
+      for (let i = 0; i < 6; i++) {
+        const id = await q.getAttribute('#market .mk-tray [data-drag]:not(.used)', 'data-drag');
+        await q.click(`#market .mk-tray [data-drag=${id}]`); await q.click(`#market [data-zone=${ZONE[id]}]`, { force: true });
+      }
+    };
+    const tidyAll = async () => {
+      await talkUntil('#market .mk-it[data-drag]');
+      assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 4, '4 樣放錯');
+      for (let i = 0; i < 4; i++) {
+        const id = await q.getAttribute('#market .mk-it[data-drag]', 'data-drag');
+        await q.click(`#market .mk-it[data-drag=${id}]`, { force: true }); await q.dispatchEvent(`#market [data-zone=${ZONE[id]}]`, 'click');   // 區域中間可能剛好有別的放錯商品
+      }
+      assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 0, '都回家了');
+    };
+    const takePay = async () => {
+      await talkUntil('#market [data-testid=job-pay]');
+      assert.match(await q.textContent('#market [data-testid=job-pay]'), /島嶼幣 \+6 元/, '發薪水');
+      await q.click('#market [data-testid=job-pay] [data-a=take]');
+    };
+    await q.click('#market-menu [data-part=job][data-job=stock]');
+    await jobStart('補貨上架'); await stockAll(); await takePay();
+    await talkUntil('#market-menu:not([hidden])');
+    await q.click('#market-menu [data-part=job][data-job=tidy]');
+    await jobStart('整理放錯的商品'); await tidyAll(); await takePay();
+    await talkUntil('#market-menu:not([hidden])');
     await q.click('#market-menu [data-part=exit]');
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
-    // 主線：第 65 格完成後，土島地圖道具列有「超市小店員」；每天第 1 次 ⭐5
+    // 主線：小小職人——第 65 格做完、停在超市格，萊莫問要不要打工；做完 6 元島嶼幣、每天 1 次；道具列不再有「超市小店員」
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小店' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
-      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55'].forEach((k) => { p.story[k] = s.today(); });
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65'].forEach((k) => { p.story[k] = s.today(); });
       p.earth = { intro: true, base: true, seen: {}, market: {} }; for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
-      s.setPlayerTile(a.id, 70); s.save(); return a.id; });
+      p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 62); s.save(); return a.id; });
+    const js = () => q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return { pos: p.pos, coins: p.coins, job: p.job, n: p.jobCount.market }; }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
-    assert.equal(await q.locator('[data-kind=clerk]').count(), 0, '第 65 格還沒完成：沒有入口');
-    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).story.market65 = s.today(); s.save(); }, kid);
-    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('[data-kind=clerk]');
-    assert.match(await q.textContent('[data-kind=clerk]'), /接 2 位客人・⭐5/);
-    const stars0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
-    await q.click('[data-kind=clerk]');
-    await q.waitForSelector('#market [data-a=exit]', { timeout: 15000 });
-    await pair1();
+    assert.equal(await q.locator('[data-kind=clerk]').count(), 0, '道具列沒有超市小店員了');
+    const ask = async () => {
+      await q.evaluate(() => { const seq = [2.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+      await q.click('.dice-btn.d6');
+      await q.waitForFunction(() => /要不要在超市打工/.test(document.querySelector('#water-talk')?.textContent || ''), null, { timeout: 15000 });
+      assert.equal((await js()).pos, 65, '停在超市格');
+    };
+    await ask();
+    await q.click('#water-talk .btn:not(.primary)');   // 下次再說
+    await q.waitForFunction(() => !document.getElementById('water-talk'));
+    assert.equal((await js()).job, null, '不打工：沒有開始');
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 62); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await ask();
+    await q.click('#water-talk .btn.primary');   // 好，我來幫忙！
+    await q.waitForSelector('#market', { timeout: 15000 });
+    await talkUntil('#market [data-testid=job-card]');
+    const kind = (await js()).job.kind;
+    assert.ok(['stock', 'tidy', 'clerk'].includes(kind), '萊莫隨機指派');
+    if (kind === 'clerk') {   // 小店員：前 2 位客人固定（陸龜奶奶＋土撥鼠爸爸）
+      await q.click('#market [data-testid=job-card] [data-a=go]'); await pair1();
+    } else {
+      await jobStart(kind === 'stock' ? '補貨上架' : '整理放錯的商品');
+      if (kind === 'stock') await stockAll(); else await tidyAll();
+    }
+    await takePay();
     for (let i = 0; i < 200 && await q.$('#market'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
-    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).earth.clerk.n === 2, kid, { timeout: 10000 });
-    assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid) - stars0, 5, '每天第 1 次 ⭐5');
-    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).earth.clerk.n, kid), 2, '接過 2 位');
-    assert.match(await q.textContent('[data-kind=clerk]'), /今天的星星領過了/);
-    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).island = 'fire'; s.save(); }, kid);
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).coins === 6, kid, { timeout: 10000 });
+    const j1 = await js();
+    assert.deepEqual([j1.coins, j1.job.paid, j1.n], [6, true, 1], '做完：島嶼幣 6 元、今天打過工');
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 62); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
-    assert.equal(await q.locator('[data-kind=clerk]').count(), 0, '只有在土島');
+    await q.evaluate(() => { const seq = [2.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    await q.click('.dice-btn.d6');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 65, kid, { timeout: 15000 });
+    await q.waitForTimeout(1500);
+    assert.ok(!/要不要在超市打工/.test(await q.evaluate(() => document.querySelector('#water-talk')?.textContent || '')), '今天打過工：不再問');
     await c.close();
-    console.log('✔ 超市小店員（試玩＋主線）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算；主線第 65 格完成才有入口、只有土島、每天第 1 次 ⭐5');
+    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩補貨上架、整理放錯；主線停在超市格才問、下次再說、隨機指派、6 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
   }
   // ---------- 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（試玩 #kitchen-test 與主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、到錯的地方提示、左右滑洗菜、沿虛線切 3 刀、下鍋、煮（還沒好提醒再等一下）、自己關火、盛 3 杓（空湯杓提示）、清潔歸位（影子放錯提示）；主線中途離開記住第幾步 ----------
   {

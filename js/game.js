@@ -434,6 +434,9 @@
     p.earth.resto = restoClean(p.earth.resto);   // 2026-12-11 第 95 格餐廳進度（中途離開接著做；沒有＝null）
     p.coins = Math.max(0, Math.floor(Number(p.coins)) || 0);   // 2026-12-12 島嶼幣（土島超市、餐廳用；不能和能量星星互換）
     p.restoDeco = decoClean(p.restoDeco);   // 2026-12-12 餐廳裝飾（重置任務不清掉）
+    p.job = jobClean(p.job);   // 2026-12-12 小小職人：今天的打工 {date, place, kind, paid}（沒有＝null）
+    var jc = p.jobCount && typeof p.jobCount === 'object' ? p.jobCount : {};
+    p.jobCount = {}; Object.keys(JOB.PLACES).forEach(function (k) { p.jobCount[k] = Math.max(0, Math.floor(Number(jc[k])) || 0); });   // 各職業打工總次數
     if (!p.earth.split) {   // 拆天以前的存檔（只做一次）：整關做完的兩天都算完成；料理教室做到第 3 步以後的，第 1 天算完成（不補星星）
       if (p.story.market65 && !p.story.list65) p.story.list65 = p.story.market65;
       if (p.story.cookClass && !p.story.cookPrep) p.story.cookPrep = p.story.cookClass;
@@ -1926,6 +1929,23 @@
   }
   var DECO = { SLOTS: DECO_SLOTS, PRICE: 20, slot: decoSlot, clean: decoClean };
   /**
+   * 2026-12-12 家長：小小職人（打工賺島嶼幣，docs/earth/LITTLE_PRO_PLAN.md）。
+   * 先做萊莫超市：第 65 格做完後，停在超市格（第 50、55、65 格）問要不要打工；所有職業合起來每天 1 次、做完固定 6 元。
+   * 今天做哪一種工作由萊莫隨機指派（當天第一次打開就決定並存起來，重開 App 不會換）。
+   * kinds：stock 補貨上架、tidy 整理放錯的商品、clerk 小店員（接 2 位客人：拿貨＋結帳找錢；原本道具列的「超市小店員」併進來）。
+   */
+  var JOB = { PAY: 6, PLACES: { market: { name: '萊莫超市', island: 'earth', tiles: [50, 55, 65], after: 'market65', kinds: ['stock', 'tidy', 'clerk'] } },
+    KIND_NAME: { stock: '補貨上架', tidy: '整理放錯的商品', clerk: '超市小店員' } };
+  function jobClean(v) {
+    v = v && typeof v === 'object' ? v : {};
+    var place = JOB.PLACES[v.place] ? v.place : '';
+    var kind = place && JOB.PLACES[place].kinds.indexOf(v.kind) >= 0 ? v.kind : '';
+    if (!place || !kind || !/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) return null;
+    return { date: v.date, place: place, kind: kind, paid: !!v.paid };
+  }
+  /** 日期＋孩子 → 0～n-1（同一天同一個孩子固定） */
+  function jobPick(seed, n) { var x = 0; for (var i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) >>> 0; return x % n; }
+  /**
    * 2026-12-09 萊莫的小板板創作（家長：讓孩子有「自己做的」感覺，可以下載）：板子下方「我的提醒」自己畫＋在板子上貼貼紙。
    * 存在 p.boardArt[1]（第 55 格的小板板）、p.boardArt[2]（第 65 格的小板板（二））：{d: 手繪 PNG（dataURL，沒畫＝''）, s: [[貼紙編號, x%, y%], …]}。
    * 紀念品性質：重置任務不清掉。貼紙 8 種（編號 0～7，畫面在 js/market.js 的 STICKERS），最多貼 BOARD_ART.MAX 張；手繪圖太大（壞掉）就不存。
@@ -2185,27 +2205,7 @@
     this.save();
     return first;
   };
-  /**
-   * 超市小店員（2026-12-10，家長 12-09／12-10）：第 65 格完成後開放、只有在土島能玩；一次 2 位客人，兩位都完成才算一次；
-   * 每天第 1 次完成 ⭐5，之後可以一直玩（不給星）。客人前 4 位依序（陸龜奶奶、土撥鼠爸爸、犰狳阿姨、狐獴小弟），之後隨機（玩法在 js/market.js）。
-   */
-  var CLERK = { stars: 5, per: 2 };
-  Store.prototype.clerkState = function (childId) {
-    var p = this.getPlayer(childId), c = (p.earth && p.earth.clerk) || { n: 0, day: '' };
-    return { open: !!p.story.market65, onEarth: p.island === 'earth', n: c.n, starToday: c.day === this.today(), stars: CLERK.stars, per: CLERK.per };
-  };
-  /** 接完 2 位客人：記下接過幾位；今天第 1 次給 ⭐5 @returns {{stars, n}} */
-  Store.prototype.finishClerk = function (childId) {
-    this._requirePlay(childId);
-    var p = this.getPlayer(childId), st = this.clerkState(childId);
-    if (!st.open) throw new Error('完成第 65 格「萊莫的購物清單」才能當超市小店員喔！');
-    if (!st.onEarth) throw new Error('超市小店員只能在土島玩喔！');
-    var c = p.earth.clerk, stars = 0;
-    c.n += CLERK.per;
-    if (c.day !== this.today()) { c.day = this.today(); stars = CLERK.stars; this._ledger(childId, stars, '超市小店員（每天第 1 次）'); }
-    this.save();
-    return { stars: stars, n: c.n };
-  };
+  /** 2026-12-12 家長：超市小店員併進「小小職人」超市打工（不再給 ⭐5；earth.clerk.n 還是記接過幾位客人，前 4 位依序） */
   /**
    * 無人機遙控器（2026-12-03 第 5 批，docs/fire/DRONE_GAME_PLAN.md）：只能在火島用、每天 limits.remote 次；和地圖小遊戲格分開算；劇情日照常可以玩。
    * 開始時就算用過（記在道具紀錄）；結算只算一次。
@@ -2382,6 +2382,38 @@
     return true;
   };
   /** 2026-12-12 島嶼幣：加（n>0）或扣（n<0）；不夠扣就不扣、回傳 false。之後打工、解任務用 */
+  /**
+   * 小小職人：place 的打工狀態。open＝那一關劇情做完、人在那座島；here＝停在那個職業的格子上；
+   * done＝今天打過工了（所有職業合起來算）；kind＝今天指派的工作（今天還沒打開過＝null）
+   */
+  Store.prototype.jobState = function (childId, place) {
+    var P = JOB.PLACES[place], p = this.getPlayer(childId), j = p.job && p.job.date === this.today() ? p.job : null;
+    return { open: !!(P && p.story[P.after] && p.island === P.island), here: !!(P && P.tiles.indexOf(p.pos) >= 0),
+      done: !!(j && j.paid), kind: j && j.place === place ? j.kind : null, pay: JOB.PAY, coins: p.coins };
+  };
+  /** 開始打工：今天第一次打開就隨機指派一種（存起來）；打過了不能再打 @returns {string} kind */
+  Store.prototype.startJob = function (childId, place) {
+    this._requirePlay(childId);
+    var st = this.jobState(childId, place), P = JOB.PLACES[place];
+    if (!st.open) throw new Error('還不能在' + (P ? P.name : '這裡') + '打工喔！');
+    if (st.done) throw new Error('今天打過工了，明天再來！');
+    if (st.kind) return st.kind;
+    var kind = P.kinds[jobPick(this.today() + '|' + childId + '|' + place, P.kinds.length)];
+    this.getPlayer(childId).job = { date: this.today(), place: place, kind: kind, paid: false };
+    this.save();
+    return kind;
+  };
+  /** 打工做完：發薪水（固定 6 元島嶼幣），只發一次 @returns {{pay, coins, kind}} */
+  Store.prototype.payJob = function (childId) {
+    this._requirePlay(childId);
+    var p = this.getPlayer(childId), j = p.job;
+    if (!j || j.date !== this.today()) throw new Error('今天還沒開始打工喔！');
+    if (j.paid) throw new Error('今天的薪水已經領過了！');
+    j.paid = true; p.coins += JOB.PAY; p.jobCount[j.place] = (p.jobCount[j.place] || 0) + 1;
+    if (j.kind === 'clerk') p.earth.clerk.n += 2;   // 小店員：前 4 位客人依序
+    this.save();
+    return { pay: JOB.PAY, coins: p.coins, kind: j.kind };
+  };
   Store.prototype.addCoins = function (childId, n) {
     var p = this.getPlayer(childId); n = Math.floor(Number(n)) || 0;
     if (!n || p.coins + n < 0) return false;
@@ -2606,7 +2638,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

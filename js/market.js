@@ -352,6 +352,13 @@
       '#market .co-q b{color:#c0392b}#market .co-picks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}',
       '#market .co-picks button{display:flex;flex-direction:column;align-items:center;gap:2px;width:29%;padding:6px 4px;border:none;border-radius:14px;background:#fff;box-shadow:0 2px 6px #0003;font:inherit;font-size:calc(var(--u) * 3.6);color:#4a2d1c}',
       '#market .co-picks img{width:70%;aspect-ratio:1;object-fit:contain}',
+      // 2026-12-12 小小職人：工作卡、發薪水
+      '#market .mk-job{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:#0006}',
+      '#market .mk-job>div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 26px;border-radius:22px;background:#fff8ec;box-shadow:0 8px 24px #0006;animation:mkJob .5s ease-out}',
+      '#market .mk-job i{font-style:normal;font-size:56px;line-height:1}#market .mk-job b{font-size:22px;color:#7a4a22}#market .mk-job small{color:#8a6a48}',
+      '@keyframes mkJob{0%{transform:rotateY(90deg) scale(.7)}100%{transform:none}}',
+      '#market .mk-pay{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:10px;border-radius:16px;background:#fff8ec;--cb:46px}',
+      '#market .mk-pay>b{font-size:20px;color:#7a4a22}',
       '#market-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
       '#market-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;color:#4a2d1c}',
       '#market-menu h2{margin:0 0 4px}#market-menu p{margin:0 0 12px;font-size:14px}#market-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}'
@@ -1032,12 +1039,16 @@
         }).then(function () {
           g.remove();
           return talkSeq([L(NAR, '（接著又把肥皂放到了麵包架上，就一溜煙跑走了）'), L(lemo('awkward'), '唉，他都沒聽……'), L(lemo('surprised'), '咦？好像有東西跑錯家了！'), L(lemo('list'), '你能找出來，把它們拖回原本的家嗎？')]);
-        }).then(function () {
-          return new Promise(function (resolve) {
-            var left = 2;
-            ['milk', 'soap'].forEach(function (id) { itemEl(id).setAttribute('data-drag', id); itemEl(id).classList.remove('placed'); });
+        }).then(function () { return stageFix(['milk', 'soap']); });
+      }
+
+      // ---------- 放錯的商品拖回原本的家（第 55 格階段五、打工「整理放錯的商品」共用；只點一下不算） ----------
+      function stageFix(ids) {
+        return new Promise(function (resolve) {
+            var n = ids.length, left = n;
+            ids.forEach(function (id) { itemEl(id).setAttribute('data-drag', id); itemEl(id).classList.remove('placed'); });
             el.classList.add('drop', 'peek');
-            tip('看看標籤，哪兩樣東西不在自己的家？點商品可以放大看；找到就把它拖回去！');
+            tip('看看標籤，哪' + (n === 2 ? '兩' : ' ' + n + ' ') + '樣東西不在自己的家？點商品可以放大看；找到就把它拖回去！');
             // 2026-12-08 家長：商品太小，點了放大給孩子看（說放對、放錯，不直接說答案）；提示鈕讓放錯的商品閃爍＋黃框
             bottom.innerHTML = '<div class="mk-hintbar"><button type="button" class="btn" data-a="hint">💡 提示：哪裡放錯了？</button></div>';
             bottom.querySelector('[data-a=hint]').addEventListener('click', function () {
@@ -1058,11 +1069,10 @@
                 if (t.getAttribute('data-zone') !== it.zone) { tip(zoneOf(it.zone).hint(it.name), true); shake(t); return; }
                 var e = home(id); e.removeAttribute('data-drag'); e.classList.remove('pick', 'wrong', 'hint');
                 left--;
-                tip(it.name + '回家了！（' + (2 - left) + '／2）');
+                tip(it.name + '回家了！（' + (n - left) + '／' + n + '）');
                 if (!left) { k.off(); stage.removeEventListener('click', onPeek); el.classList.remove('drop', 'peek'); bottom.innerHTML = ''; peek(null); setTimeout(resolve, 800); }
               }
             });
-          });
         });
       }
 
@@ -1670,7 +1680,7 @@
           .then(function () { return talkSeq([L(TORT_OK, '對對對，就是這些！'), L(lemoS('wave'), '我們到櫃台結帳吧！')]); })
           .then(function () { step('第 65 格｜結帳'); return checkout(GRANNY, GRANNY_BUY, [10, 10]); });
       }
-      // ================= 2026-12-10 超市小店員（家長 12-09 規格、12-10：一次 2 位客人、每天第 1 次 ⭐5） =================
+      // ================= 2026-12-10 超市小店員（家長 12-09 規格、12-10：一次 2 位客人、每天第 1 次 ⭐5；2026-12-12 併進小小職人超市打工，不再給星） =================
       // 前 4 位客人依序、內容固定（第一次好教）；之後隨機客人、隨機商品和價格（20 元以內）。
       var GUESTS = {
         tortoise: { who: '陸龜奶奶', ask: M + 'guest_tortoise_ask.webp', ok: M + 'guest_tortoise_thanks.webp' },
@@ -1764,17 +1774,89 @@
           .then(function () { return checkout(g, rows, kind === 'meerkat' ? [10] : payFor, { brief: true, budget: kind === 'meerkat' ? 10 : 0 }); });
       }
       /** 一次 2 位客人；opt.clerkN＝之前接過幾位（前 4 位依序、內容固定），opt.guests 可以指定（試玩用） */
-      function clerk() {
+      function clerk(inJob) {
         setup65();
         var n0 = opt.clerkN || 0, ks = opt.guests || [0, 1].map(function (i) { return n0 + i < 4 ? CLERK_ORDER[n0 + i] : null; });
         if (!ks[0]) ks[0] = CLERK_ORDER[rnd(4)];
         if (!ks[1]) { var rest = CLERK_ORDER.filter(function (k) { return k !== ks[0]; }); ks[1] = rest[rnd(rest.length)]; }
         var fx = function (i) { return opt.guests ? true : n0 + i < 4; };
-        return talkSeq([L(lemo('wave'), '今天你來當超市小店員！'), L(lemo('list'), '客人要買東西，我們幫忙拿、幫忙結帳！')])
+        return (inJob ? Promise.resolve() : talkSeq([L(lemo('wave'), '今天你來當超市小店員！'), L(lemo('list'), '客人要買東西，我們幫忙拿、幫忙結帳！')]))
           .then(function () { return oneGuest(ks[0], 0, fx(0)); })
           .then(function () { return oneGuest(ks[1], 1, fx(1)); })
           .then(function () { return talkSeq([L(lemo('wave'), '兩位客人都買到東西了！謝謝你，小店員！')]); })
-          .then(function () { if (opt.test) toast('🧑‍💼 超市小店員完成：主線每天第 1 次 ⭐5（試玩，不會存檔）', 'pos'); });
+          .then(function () { if (opt.test && !inJob) toast('🧑‍💼 超市小店員完成（試玩，不會存檔）', 'pos'); });
+      }
+
+      // ---------- 2026-12-12 小小職人：萊莫超市打工（docs/earth/LITTLE_PRO_PLAN.md）----------
+      // opt.job＝今天的工作（store.startJob 指派）、opt.seed＝日期＋孩子（同一天重來內容一樣）、opt.pay＝薪水
+      var JOBS = {
+        stock: { icon: '📦', name: '補貨上架', say: '倉庫送來一箱新貨，幫我把它們放回貨架吧！' },
+        tidy: { icon: '🧹', name: '整理放錯的商品', say: '剛剛好多客人來買東西，有些商品被放錯地方了，幫我找出來放回去！' },
+        clerk: { icon: '🧑‍💼', name: '超市小店員', say: '今天客人很多，幫我招呼客人：拿東西、結帳找錢！' }
+      };
+      function seeded(str) {
+        var x = 0; for (var i = 0; i < str.length; i++) x = (x * 31 + str.charCodeAt(i)) >>> 0;
+        return function () { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) / 16777216; };
+      }
+      function shuffleR(a, R) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+      function jobCard(J) {
+        return new Promise(function (resolve) {
+          var c = document.createElement('div'); c.className = 'mk-job'; c.setAttribute('data-testid', 'job-card');
+          c.innerHTML = '<div><small>今天的工作</small><i>' + J.icon + '</i><b>' + J.name + '</b><button type="button" class="btn primary" data-a="go">開始工作！</button></div>';
+          stage.appendChild(c);
+          c.querySelector('[data-a=go]').addEventListener('click', function () { c.remove(); resolve(); });
+        });
+      }
+      /** 補貨上架：6 樣商品不在貨架上，打開貨箱一樣一樣放回對的區 */
+      function jobStock(R) {
+        var ids = shuffleR(ITEMS.map(function (it) { return it.id; }), R).slice(0, 6);
+        ids.forEach(function (id) { var e = itemEl(id); if (e) e.remove(); delete where[id]; });
+        return new Promise(function (resolve) {
+          bottom.innerHTML = '<div class="mk-tray"><button type="button" class="box" data-a="box"><img src="' + h(M + 'cargo_box_closed.webp') + '" alt="">點一下，打開貨箱！</button></div>';
+          tip('倉庫送來一箱新貨。');
+          bottom.querySelector('[data-a=box]').addEventListener('click', resolve);
+        }).then(function () {
+          tip('看區域標籤，把貨箱裡的東西放進對的區。');
+          return stageSort(ids, { chip: true, head: '<p><img src="' + h(M + 'cargo_box_open.webp') + '" alt="">貨箱打開了！把 6 樣東西放進對的區：</p>' });
+        }).then(function () { return talkSeq([L(lemo('wave'), '全部上架了！貨架又滿滿的了！')]); });
+      }
+      /** 整理放錯的商品：4 樣商品被放到別區的空格，找出來拖回原本的家 */
+      function jobTidy(R) {
+        var used = {};
+        ITEMS.forEach(function (it) { used[it.zone + it.slot] = true; });
+        var ids = shuffleR(ITEMS.map(function (it) { return it.id; }), R).slice(0, 4);
+        ids.forEach(function (id) {
+          var own = itemOf(id).zone, opts = [];
+          ZONES.forEach(function (z) { if (z.id === own) return; for (var sl = 0; sl < 6; sl++) if (!used[z.id + sl]) opts.push({ zone: z.id, slot: sl }); });
+          var w = opts[Math.floor(R() * opts.length)]; used[w.zone + w.slot] = true;
+          put(id, { zone: w.zone, slot: w.slot, r: Math.round(R() * 16 - 8) }); itemEl(id).classList.add('wrong');
+        });
+        return stageFix(ids).then(function () { return talkSeq([L(lemo('wave'), '每樣東西都回家了！客人一下子就找得到！')]); });
+      }
+      /** 發薪水：萊莫遞上島嶼幣（真的加錢在 earth.js 的 store.payJob） */
+      function payDay() {
+        var pay = opt.pay || 6;
+        return talkSeq([L(lemo('wave'), '辛苦了！工作完成！這是今天的薪水：島嶼幣 ' + pay + ' 元！')]).then(function () {
+          return new Promise(function (resolve) {
+            var coins = []; for (var v = pay; v > 0;) { var c = v >= 10 ? 10 : v >= 5 ? 5 : 1; coins.push(c); v -= c; }
+            bottom.innerHTML = '<div class="mk-pay" data-testid="job-pay">' + coins.map(function (c) { return coinHtml(c); }).join('') + '<b>🪙 島嶼幣 +' + pay + ' 元</b>' +
+              '<button type="button" class="btn primary" data-a="take">收下薪水</button></div>';
+            tip('收下薪水吧！');
+            bottom.querySelector('[data-a=take]').addEventListener('click', function () { bottom.innerHTML = ''; resolve(); });
+          });
+        }).then(function () {
+          return talkSeq([L(lemo('list'), '明天也歡迎再來幫忙喔！')]);
+        }).then(function () { if (opt.test) toast('🧑‍🍳 小小職人完成：主線會得到島嶼幣 ' + pay + ' 元（試玩，不會存檔）', 'pos'); });
+      }
+      function job() {
+        var kind = JOBS[opt.job] ? opt.job : 'stock', J = JOBS[kind], R = seeded(String(opt.seed || Date.now()));
+        setup65();
+        step('小小職人｜' + J.name);
+        return talkSeq([L(lemo('wave'), (child ? child.name + '，' : '') + '今天來超市幫忙吧！'), L(lemo('list'), '今天的工作是──')])
+          .then(function () { return jobCard(J); })
+          .then(function () { return talkSeq([L(lemo('list'), J.say)]); })
+          .then(function () { return kind === 'stock' ? jobStock(R) : kind === 'tidy' ? jobTidy(R) : clerk(true); })
+          .then(function () { step('小小職人｜發薪水'); return payDay(); });
       }
       function tile65() {
         setup65();
@@ -1876,7 +1958,7 @@
       }
 
       // part 'board'：只玩小板板拼字卡（自動測試、家長檢查用；opt.board＝1 或 2）
-      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? (opt.test ? tile65().then(tile65b) : tile65()) : part === '65b' ? tile65b() : part === 'clerk' ? clerk() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
+      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? (opt.test ? tile65().then(tile65b) : tile65()) : part === '65b' ? tile65b() : part === 'clerk' ? clerk() : part === 'job' ? job() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
       // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');
@@ -1899,9 +1981,11 @@
           '<button type="button" class="btn" data-part="55">2️⃣ 只玩第 55 格（第 50 格已整理好）</button>' +
           '<button type="button" class="btn" data-part="65">3️⃣ 第 65 格：萊莫的購物清單（第 1＋2 天連著玩）</button>' +
           '<button type="button" class="btn" data-part="granny">4️⃣ 只玩第 65 格第 2 天的結帳：陸龜奶奶</button>' +
-          '<button type="button" class="btn" data-part="clerk" data-g="tortoise,marmot">🧑‍💼 超市小店員：陸龜奶奶＋土撥鼠爸爸</button>' +
-          '<button type="button" class="btn" data-part="clerk" data-g="armadillo,meerkat">🧑‍💼 超市小店員：犰狳阿姨＋狐獴小弟</button>' +
-          '<button type="button" class="btn" data-part="clerk">🎲 超市小店員：隨機 2 位客人</button>' +
+          '<button type="button" class="btn" data-part="job" data-job="stock">🧑‍🍳 小小職人打工：📦 補貨上架</button>' +
+          '<button type="button" class="btn" data-part="job" data-job="tidy">🧑‍🍳 小小職人打工：🧹 整理放錯的商品</button>' +
+          '<button type="button" class="btn" data-part="job" data-job="clerk">🧑‍🍳 小小職人打工：🧑‍💼 超市小店員（隨機 2 位客人）</button>' +
+          '<button type="button" class="btn" data-part="clerk" data-g="tortoise,marmot">🧑‍💼 小店員：陸龜奶奶＋土撥鼠爸爸</button>' +
+          '<button type="button" class="btn" data-part="clerk" data-g="armadillo,meerkat">🧑‍💼 小店員：犰狳阿姨＋狐獴小弟</button>' +
           '<button type="button" class="btn primary" data-part="exit" style="text-align:center">離開</button></div>';
         el.addEventListener('click', async function (e) {
           var b = e.target.closest('[data-part]'); if (!b) return;
@@ -1909,7 +1993,7 @@
           if (part === 'exit') { el.remove(); resolve(); return; }
           el.hidden = true;
           var gs = b.getAttribute('data-g');
-          var r = await play(null, { part: part, findLog: last, test: true, guests: gs ? gs.split(',') : null, clerkN: gs ? 0 : 4 });
+          var r = await play(null, { part: part, findLog: last, test: true, guests: gs ? gs.split(',') : null, clerkN: gs ? 0 : 4, job: b.getAttribute('data-job') });
           if (r && r.findLog) last = r.findLog;
           el.hidden = false;
         });
