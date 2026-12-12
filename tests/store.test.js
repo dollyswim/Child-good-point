@@ -4506,7 +4506,7 @@ test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停
   const p = store.getPlayer(a.id);
   assert.equal(typeof store.finishClerk, 'undefined', '超市小店員併進打工（不再有 ⭐5）');
   delete p.job; delete p.jobCount;
-  assert.deepEqual([store.getPlayer(a.id).job, store.getPlayer(a.id).jobCount], [null, { market: 0 }], '舊存檔補上預設');
+  assert.deepEqual([store.getPlayer(a.id).job, store.getPlayer(a.id).jobCount], [null, { market: 0, resto: 0 }], '舊存檔補上預設');
   assert.deepEqual([G.JOB.PLACES.market.pay, G.JOB.PLACES.market.tiles, G.JOB.PLACES.market.kinds], [8, [50, 55, 65], ['shelf', 'clerk']]);
   const at = (n) => { p.pos = n; p.tileId = ''; };
   if (!G.BOARDS.earth) G.registerBoard('earth', G.buildEarth());
@@ -4542,6 +4542,35 @@ test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停
   assert.equal(store.getPlayer(a.id).job.kind, 'shelf', '版本 432 的整理放錯 → 整理貨架');
   p.job = { date: '2026-11-07', place: 'mars', kind: 'shelf' };
   assert.equal(store.getPlayer(a.id).job, null, '壞掉的值清掉');
+});
+
+test('小小職人：綠洲餐廳打工（2026-12-12）：第 95 格三天做完、停在第 95 格才開放；和超市合起來每天 1 次；小莉隨機指派（外場服務生、收拾清潔）；做完 10 元島嶼幣', () => {
+  const { store, a, big, setDate } = p3Store();
+  const p = store.getPlayer(a.id);
+  assert.deepEqual([G.JOB.PLACES.resto.pay, G.JOB.PLACES.resto.tiles, G.JOB.PLACES.resto.after, G.JOB.PLACES.resto.kinds], [10, [95], 'resto3', ['waiter', 'clean']]);
+  assert.deepEqual([G.JOB.KIND_NAME.waiter, G.JOB.KIND_NAME.clean], ['外場服務生', '收拾清潔']);
+  const at = (n) => { p.pos = n; p.tileId = ''; };
+  if (!G.BOARDS.earth) G.registerBoard('earth', G.buildEarth());
+  p.island = 'earth'; at(95);
+  assert.equal(store.jobState(a.id, 'resto').open, false, '第 95 格第 3 天還沒做完：不開放');
+  assert.throws(() => store.startJob(a.id, 'resto'), /還不能在綠洲餐廳打工/);
+  p.story.resto3 = '2026-11-01';
+  assert.deepEqual(store.jobState(a.id, 'resto'), { open: true, here: true, done: false, kind: null, pay: 10, coins: 0 });
+  assert.equal(store.jobState(a.id, 'market').here, false, '第 95 格不是超市格');
+  const kind = store.startJob(a.id, 'resto');
+  assert.ok(['waiter', 'clean'].includes(kind));
+  assert.equal(store.startJob(a.id, 'resto'), kind, '同一天再打開：工作不會換');
+  assert.deepEqual(store.payJob(a.id), { pay: 10, coins: 10, kind }, '做完：島嶼幣 +10');
+  assert.equal(store.getPlayer(a.id).jobCount.resto, 1);
+  p.story.market65 = '2026-11-01'; at(65);
+  assert.equal(store.jobState(a.id, 'market').done, true, '和超市合起來每天 1 次');
+  assert.throws(() => store.startJob(a.id, 'market'), /今天打過工了/);
+  setDate('2026-11-07T10:00:00');
+  store.recordItem(a.id, big.id); store.settleToday(a.id);
+  at(95);
+  assert.equal(store.jobState(a.id, 'resto').done, false, '隔天又可以打工');
+  p.job = { date: '2026-11-07', place: 'resto', kind: 'kitchen' };
+  assert.equal(store.getPlayer(a.id).job, null, '還沒開放的工作（廚房幫手第 2 批）清掉');
 });
 
 test('土島第 5 批（2026-12-11，預覽）：第 95 格綠洲餐廳拆 3 天——準備清單 1～4、5～7 項、試營運；每天 ⭐3、第 1、2 天劇情日、第 2 天神奇骰子 ×1；進度可以存；重玩連著演', () => {

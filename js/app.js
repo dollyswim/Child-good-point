@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.12-436';
+  var APP_VERSION = '2026.12.12-437';
   var store;
   try {
     store = new CGP.Store();
@@ -2581,8 +2581,8 @@
       }
     }
     await towerIntro(child);
-    // 2026-12-12 小小職人：停在超市格（今天這一步沒有演劇情）→ 萊莫問要不要打工
-    if (inEarth && !ranStory && EARTH.jobHere(child)) { ui.busy = true; try { await EARTH.marketJob(child, true); } finally { ui.busy = false; } render(); }
+    // 2026-12-12 小小職人：停在超市格／綠洲餐廳（今天這一步沒有演劇情）→ 萊莫／小莉問要不要打工
+    if (inEarth && !ranStory && EARTH.jobHere(child)) { ui.busy = true; try { await EARTH.doJob(child, true); } finally { ui.busy = false; } render(); }
     var react = backShown ? null : pawnReaction(res);
     if (react) { ui.busy = true; document.body.classList.add('pawn-acting'); try { await pawnPlay(react); } finally { ui.busy = false; document.body.classList.remove('pawn-acting'); } }   // 角色先反應，再顯示事件說明（pawn-acting：動作中，骰子暫停）
     var head = kind === 'skates' ? '🛼 前進 3 格' : kind === 'wings' ? '🪽 飛行翼' : kind === 'door' ? '🚪 傳送門'

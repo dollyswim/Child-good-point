@@ -6,7 +6,9 @@
  * 清單放在畫面下方（跟料理教室的食譜卡一樣）：做完才能自己打勾，不能跳著做。做錯只給提示，客人不會生氣、沒有等待時間。
  * 第 3、4 項和試營運做湯沿用 js/kitchen.js（opt.mode、opt.show、opt.bowls）。拖曳或「點東西、再點位置」都可以。
  * 圖在 images/earth/resto/（家長 12-11 交件；不放 SHELL）；碗、果皮、菜瓜布沿用料理教室的圖。
- * app.js 呼叫 CGPResto(A) 時把共用工具傳進來（A.KITCHEN、A.RESTO＝game.js 的規則）。 */
+ * app.js 呼叫 CGPResto(A) 時把共用工具傳進來（A.KITCHEN、A.RESTO＝game.js 的規則）。
+ * 2026-12-12 小小職人：綠洲餐廳打工（opt.job＝'waiter'／'clean'；docs/earth/LITTLE_PRO_PLAN.md 第 8 節）：
+ *   客人是超市的 4 位客人（坐姿圖 images/earth/resto/{名}_sit.webp），每次最後隨機 1 個小狀況（opt.event 可指定）。 */
 (function () {
   'use strict';
 
@@ -43,18 +45,53 @@
     /** 背景 resto_bg（1080×1350）上的位置：[中心 x, 中心 y, 寬]（%）；量過背景圖的櫃子、黑板、門口、吊燈 */
     var P = {
       table: [50, 82, 30], chairL: [29, 83, 15], chairR: [71, 83, 15],
-      niniSit: [29, 78.5, 21], axSit: [71.5, 78.5, 19],
+      niniSit: [26.5, 78.5, 21],   // 往左移（家長 12-12：臉頰、耳朵碰到桌緣）
+      axSit: [71.5, 78.5, 19],
       bowlL: [42, 74, 10], bowlR: [58, 74, 10], spoonL: [44, 78, 7], spoonR: [56, 78, 7],   // 湯匙放在碗前面的桌上（家長 12-12：原本被客人擋住看不到）
+      bowlL2: [37, 72, 8.5], bowlR2: [63, 72, 8.5],   // 打工：點兩碗的客人，第二碗放旁邊
       board: [37.1, 46.8, 25.6, 14.3], menu: [37.1, 47, 11], sign: [66.3, 38.4, 18], lamp: [50, 19, 14, 9], peel: [40, 93, 9],
       sink: [85, 90, 24], sponge: [12, 93, 11],   // 水槽放大（家長 12-12）
       // 櫃子（左牆）：上層檯面放 2 個碗、中層 2 支湯匙、下層 2 條餐巾
       shelf: { bowl: [[5.6, 57.8, 5.8], [11.4, 56.3, 5.8]], spoon: [[10, 63.4, 3.8], [14.8, 61.2, 3.8]], napkin: [[10, 69.4, 3.6], [14.3, 66.9, 3.6]] }   // 沿層板前緣的斜度擺（右邊比較高）：上緣不超過上一層板子的下緣、下緣不超過這層板子的前緣（家長 2026-12-11 畫線）
     };
     var WARE = { bowl: { name: '碗', src: K + 'bowl_empty.webp' }, spoon: { name: '湯匙', src: R + 'resto_spoon.webp' }, napkin: { name: '餐巾', src: R + 'resto_napkin.webp' } };
+    var M = 'images/earth/market/';
+    /**
+     * 客人：坐姿圖、對話頭像。超市 4 位（家長 12-12 交件，椅子和 resto_chair 一樣）：全部面向右，坐右邊時左右翻；
+     * px＝圖寬（高 640）、wd＝顯示寬（%；椅子和空椅子一樣高）、leg＝前腳在圖裡的位置（比例；對齊空椅子的前腳）
+     */
+    var GUESTS = {
+      nini: { name: '尼尼', sit: R + 'nini_sit.webp', face: NPC + 'nini_happy.webp', at: P.niniSit },
+      axiang: { name: '阿翔', sit: R + 'axiang_sit.webp', face: 'images/gold/pilot2.webp', at: P.axSit },
+      tortoise: { name: '陸龜奶奶', px: 459, wd: 22.2, leg: 0.448 },
+      marmot: { name: '土撥鼠爸爸', px: 443, wd: 22.1, leg: 0.45 },
+      armadillo: { name: '犰狳阿姨', px: 441, wd: 22, leg: 0.452 },
+      meerkat: { name: '狐獴小弟', px: 426, wd: 21.9, leg: 0.456 }
+    };
+    var JOB_GUESTS = ['tortoise', 'marmot', 'armadillo', 'meerkat'];
+    JOB_GUESTS.forEach(function (g) { var o = GUESTS[g]; o.sit = R + g + '_sit.webp'; o.face = M + 'guest_' + g + '_ask.webp'; o.thanks = M + 'guest_' + g + '_thanks.webp'; });
+    /** 坐在 side（'L'／'R'）的位置 [中心 x, 中心 y, 寬]：空椅子前腳底 (31.24, 90.93)、右邊 (68.76, 90.93)；背景 1080×1350（高＝寬×1.25） */
+    var SEAT_OUT = 4.5;   // 再往外移（跟尼尼／阿翔一樣坐在桌子旁邊，身體不被桌面擋住；家長 12-12）
+    function seatPos(id, side) {
+      var g = GUESTS[id]; if (g.at) return g.at;
+      var hh = g.wd * 640 / g.px / 1.25, off = (g.leg - 0.5) * g.wd;
+      return [side === 'L' ? 31.24 - off - SEAT_OUT : 68.76 + off + SEAT_OUT, 90.93 - hh / 2, g.wd];
+    }
+    function gname(id) { return GUESTS[id] ? GUESTS[id].name : ''; }
+    function gwho(id, thanks) { var g = GUESTS[id]; return { who: g.name, img: thanks && g.thanks || g.face }; }
+    /** 打工的工作（第 1 批：外場服務生、收拾清潔；廚房幫手第 2 批） */
+    var JOB_INFO = {
+      waiter: { icon: '🍽️', name: '外場服務生', say: '今天幫我招呼客人：帶位、點餐、送餐，最後結帳找錢！', steps: [['🪑', '帶位'], ['📝', '點餐'], ['🍲', '送餐'], ['🪙', '結帳']] },
+      clean: { icon: '🧽', name: '收拾清潔', say: '客人吃完以後，幫我收碗、擦桌子，再把洗好的餐具放回櫃子！', steps: [['🥣', '收碗'], ['🧽', '擦桌子'], ['🗄️', '放回櫃子']] }
+    };
+    /** 5 種小狀況（家長 12-12）：湯撒了要擦、客人忘了東西、少給了湯匙、客人要再來一碗、客人要紙巾 */
+    var JOB_EVENTS = ['spill', 'forgot', 'spoon', 'more', 'napkin'];
+    var EVENT_NAME = { spill: '🥣 湯撒了要擦', forgot: '🎒 客人忘了東西', spoon: '🥄 少給了湯匙', more: '🍲 客人要再來一碗', napkin: '🧻 客人要紙巾' };
+    var DOOR = [66.3, 55, 21, 24];   // 門口（背景圖的木門）
     var XL = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + (k === 'cook' ? 'cook2' : k) + '.webp' }; };
     var LEMO = function (k) { return { who: '萊莫', img: NPC + 'lemo_' + k + '.webp' }; };
     var NINI = { who: '尼尼', img: NPC + 'nini_happy.webp' }, AX = { who: '阿翔', img: 'images/gold/pilot2.webp' };
-    function L(w, text) { return Object.assign({}, w, { text: text }); }
+    function L(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
     function hi(child, t) { return child ? child.name + '，' + t : t; }   // 開頭叫名字；試玩沒有孩子就不叫（避免「你，你來了」）
     function im(src, cls, st) { return '<img src="' + h(src) + '" alt=""' + (cls ? ' class="' + cls + '"' : '') + (st ? ' style="' + st + '"' : '') + ' draggable="false">'; }
     function at(p) { return 'left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + '%'; }
@@ -115,6 +152,7 @@
       '#resto .rs-ord img{width:calc(var(--u) * 7);height:calc(var(--u) * 7);object-fit:contain;border-radius:50%;background:#fff3df}',
       '#resto .rs-ord small{display:block;font-size:calc(var(--u) * 2.6);color:#c66d0e}#resto .rs-ord.done small{color:#2e7d32}',
       '#resto .rs-ord.new{animation:rsPop2 .35s ease-out}',
+      '#resto .rs-ord.want{animation:rsWant 1s ease-in-out infinite alternate}',
       // 下方：檯面（拿得到的東西）＋準備清單
       '#resto .rs-bench{position:relative;margin:6px 10px 0;border-radius:16px;background:#8a5a3a;box-shadow:inset 0 3px 0 #ffffff33}',
       '#resto .rs-tray{display:flex;align-items:center;gap:6px;min-height:74px;padding:6px 8px;overflow-x:auto}',
@@ -151,6 +189,18 @@
       '@keyframes rsTipIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
       '@keyframes rsWalk{from{opacity:0;translate:0 -6%}to{opacity:1;translate:0 0}}',
       '#resto .rs-o.walk{animation:rsWalk .8s ease-out}',
+      // 2026-12-12 小小職人打工：今天的工作卡、點餐板、結帳、發薪水
+      '#resto .rs-jobc{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#0006}',
+      '#resto .rs-jobc>div{background:#fffdf6;border-radius:20px;padding:16px 26px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;box-shadow:0 6px 16px #0008}',
+      '#resto .rs-jobc i{font-style:normal;font-size:52px;line-height:1.1}#resto .rs-jobc b{font-size:22px}#resto .rs-jobc small{color:#9a6a3a;font-size:14px}',
+      '#resto .rs-pane{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;color:#fff8ec;font-size:14px}',
+      '#resto .rs-pane .q{flex:1 1 100%;font-size:15px}#resto .rs-pane .btn{padding:6px 12px;font-size:15px}#resto .rs-pane .btn:not(.primary){flex:1;color:#4a2d1c;background:#fff8ec;font-size:17px}',
+      '#resto .rs-pane .co{display:inline-flex;align-items:center;justify-content:center;position:relative;width:40px;height:40px;border:none;border-radius:50%;background:none;padding:0;font:inherit}',
+      '#resto .rs-pane .co img{width:100%;height:100%;object-fit:contain;pointer-events:none}#resto .rs-pane .co b{position:absolute;inset:auto 0 -2px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}',
+      '#resto .rs-pane .chg{display:inline-flex;align-items:center;gap:2px;min-width:90px;min-height:44px;padding:0 6px;border:2px dashed #fff9;border-radius:12px;background:#ffffff14}',
+      '#resto .rs-pane .pad{flex:1;display:flex;flex-direction:column;align-items:center;border:none;border-radius:12px;background:#fff8ec;color:#4a2d1c;font:inherit;font-size:14px;padding:4px}#resto .rs-pane .pad i{font-style:normal;font-size:18px;letter-spacing:-4px}',
+      '#resto .rs-cab{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 4px;color:#ffe9cf;font-style:normal;font-size:12px;writing-mode:vertical-rl}',
+      '#resto .rs-items span.rs-ck{cursor:default}',
       '#resto-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
       '#resto-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;color:#4a2d1c;max-height:100%;overflow:auto}',
       '#resto-menu h2{margin:0 0 4px}#resto-menu p{margin:0 0 12px;font-size:14px}#resto-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}'
@@ -168,13 +218,15 @@
       var sv = A.RESTO.clean(opt.resto) || { done: 0, t: 0 };
       var day = opt.day || 1, lastDay = opt.to || day;
       var cur = Math.max(sv.done, day === 1 ? 0 : day === 2 ? DAY[0] : DAY[1]), trial = day === 3 ? sv.t : 0, ready = false;
+      var JOBK = opt.job ? (JOB_INFO[opt.job] ? opt.job : 'waiter') : null, J = JOBK ? JOB_INFO[JOBK] : null;   // 小小職人打工（準備清單都做完的餐廳）
+      if (JOBK) { cur = 7; day = 3; }
       var el = document.createElement('div');
       el.id = 'resto'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', SIGN_NAME);
       el.innerHTML = '<div class="rs-top"><h2>🍽️ ' + SIGN_NAME + '</h2><span class="rs-step" data-a="step"></span>' +
         (opt.exit ? '<button type="button" class="btn rs-exit" data-a="exit">離開</button>' : '') + '</div>' +
         '<div class="rs-stage" data-a="stage"><div class="rs-cam"></div><div class="rs-ui"></div></div>' +
         '<div class="rs-bench" data-a="bench"><div class="rs-tray" data-a="tray" aria-label="檯面"></div><p class="rs-tip" data-a="tip" aria-live="polite"></p></div>' +
-        '<div class="rs-list" aria-label="開幕準備清單"><p><span data-a="listT">📋 開幕準備清單：做完一項，自己打勾</span><button type="button" class="rs-hint" data-a="hint">💡 提示</button></p><div class="rs-items" data-a="items"></div></div>';
+        '<div class="rs-list" aria-label="' + (JOBK ? '今天的工作' : '開幕準備清單') + '"><p><span data-a="listT">📋 開幕準備清單：做完一項，自己打勾</span><button type="button" class="rs-hint" data-a="hint">💡 提示</button></p><div class="rs-items" data-a="items"></div></div>';
       document.body.appendChild(el);
       var $ = function (s) { return el.querySelector(s); };
       var stage = $('[data-a=stage]'), cam = stage.firstChild, ui = stage.lastChild, tray = $('[data-a=tray]'), items = $('[data-a=items]');
@@ -182,7 +234,8 @@
       // 場景狀態
       var S = {
         placed: {}, ware: {}, menu: false, sign: false, problems: null, fixed: {},
-        guests: false, orders: [], bowls: {}, eaten: false, picked: {}, sunk: {}, stains: null, zoom: null, newSign: false
+        guests: false, orders: [], bowls: {}, eaten: false, picked: {}, sunk: {}, stains: null, zoom: null, newSign: false,
+        seat: {}, nb: {}, noSpoon: {}, napkin: {}, door: [], doorG: null, bag: null, left: {}, jstep: 0   // seat＝坐在左／右邊的客人；nb＝桌上幾碗
       };
       function setU() { el.style.setProperty('--u', (stage.clientWidth / 100) + 'px'); }
       setU(); window.addEventListener('resize', setU);
@@ -209,6 +262,15 @@
         function () { var n = Object.keys(S.fixed).length; return '還有 ' + (3 - n) + ' 個地方沒弄好，仔細找一找！'; }
       ];
       function drawList() {
+        if (JOBK) {   // 打工：下方是今天的工作步驟（自動打勾）
+          $('[data-a=listT]').textContent = '🧑‍🍳 小小職人｜' + J.name;
+          items.style.gridTemplateColumns = 'repeat(' + J.steps.length + ',1fr)';
+          items.innerHTML = J.steps.map(function (r, i) {
+            var c = i < S.jstep ? ' done' : i === S.jstep ? ' now' : '';
+            return '<span class="rs-ck' + c + '"><i>' + r[0] + '</i>' + r[1] + '<u>' + (i < S.jstep ? '✔' : '') + '</u></span>';
+          }).join('');
+          return;
+        }
         var trialNow = day === 3;
         $('[data-a=listT]').textContent = trialNow ? '🍽️ 試營運：兩張訂單都完成就成功了！' : '📋 開幕準備清單：做完一項，自己打勾';
         items.innerHTML = ITEMS.map(function (r, i) {
@@ -217,7 +279,7 @@
         }).join('');
       }
       items.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-ck]'); if (!b) return;
+        var b = e.target.closest('[data-ck]'); if (!b || JOBK) return;
         var i = +b.getAttribute('data-ck');
         if (i < cur) { tip('「' + ITEMS[i].name + '」已經打勾了。'); return; }
         if (day === 3) { tip('準備清單都完成了！現在是試營運。'); return; }
@@ -240,10 +302,26 @@
         var s = decoHtml(opt.deco), u = '', pr = S.problems;   // 孩子布置的裝飾（第 95 格第 3 天完成後才有）
         // 第 1 項：桌椅（擺好前在地上畫虛線）
         var seated = S.guests;
-        if (S.placed.chairL && !seated) s += o(R + 'resto_chair.webp', P.chairL, 'floor');
-        if (S.placed.chairR && !seated) s += o(R + 'resto_chair.webp', P.chairR, 'floor flip' + (pr && !S.fixed.chair ? ' tilt' : ''));
-        if (seated) s += o(R + 'nini_sit.webp', P.niniSit, 'floor' + (S.walk ? ' walk' : '')) + o(R + 'axiang_sit.webp', P.axSit, 'floor' + (S.walk ? ' walk' : ''));
+        ['L', 'R'].forEach(function (sd) {   // 有客人坐就畫坐姿圖（椅子在圖裡），沒有就畫空椅子
+          var gid = seated && S.seat[sd], wk = S.walk === true || S.walk === sd ? ' walk' : '';
+          if (gid) s += o(GUESTS[gid].sit, seatPos(gid, sd), 'floor' + (sd === 'R' && !GUESTS[gid].at ? ' flip' : '') + wk);
+          else if (S.placed['chair' + sd]) s += o(R + 'resto_chair.webp', P['chair' + sd], 'floor' + (sd === 'R' ? ' flip' + (pr && !S.fixed.chair ? ' tilt' : '') : ''));
+        });
         S.walk = false;
+        // 打工：門口等帶位的客人、追出去還東西的客人、椅子上忘了的紙袋
+        S.door.forEach(function (gid, k) {
+          var q = [59 + k * 14, 58, 19];
+          s += o(GUESTS[gid].face, q, 'floor', ';z-index:2');
+          if (S.want === 'seat') s += '<button type="button" class="rs-t ghost pulse" data-drag="g:' + gid + '" data-src="' + GUESTS[gid].face + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:14%;height:15%;z-index:5" aria-label="' + GUESTS[gid].name + '"></button>';
+        });
+        if (S.want === 'seat') ['L', 'R'].forEach(function (sd) { if (!S.seat[sd]) s += '<button type="button" class="rs-t round" data-seat="' + sd + '" style="left:' + P['chair' + sd][0] + '%;top:' + P['chair' + sd][1] + '%;width:17%;height:18%" aria-label="' + (sd === 'L' ? '左邊' : '右邊') + '的椅子"></button>'; });
+        if (S.doorG) s += o(GUESTS[S.doorG].thanks || GUESTS[S.doorG].face, [DOOR[0], 58, 19], 'floor walk', ';z-index:2');
+        if (S.bag) {
+          var bq = [P['chair' + S.bag][0], 80, 9];
+          s += o(M + 'paper_bag.webp', bq, '', ';z-index:4');
+          if (S.want === 'bag') s += '<button type="button" class="rs-t ghost pulse" data-drag="bag" data-src="' + M + 'paper_bag.webp" style="left:' + bq[0] + '%;top:' + bq[1] + '%;width:11%;height:9%;z-index:5" aria-label="紙袋"></button>';
+        }
+        if (S.want === 'bag') s += '<button type="button" class="rs-t" data-t="door2" style="left:' + DOOR[0] + '%;top:' + DOOR[1] + '%;width:' + DOOR[2] + '%;height:' + DOOR[3] + '%" aria-label="門口"></button>';
         if (S.placed.table) s += o(R + 'resto_table.webp', P.table, 'floor', ';z-index:3');
         if (S.want === 'table') {
           [['table', P.table, 0.62], ['chairL', P.chairL, 1.1], ['chairR', P.chairR, 1.1]].forEach(function (t) {
@@ -256,7 +334,7 @@
         if (S.want === 'ware' || cur > 1 || Object.keys(S.ware).length) {
           Object.keys(P.shelf).forEach(function (kind) {
             P.shelf[kind].forEach(function (p, k) {
-              var key = kind + k, done = S.ware[key] || cur > 1;
+              var key = kind + k, done = S.ware[key] === false ? false : S.ware[key] || cur > 1;   // false＝打工時拿去用了
               if (!done && S.want !== 'ware') return;
               s += '<div class="rs-o' + (done && S.ware[key] === 'new' ? ' new' : '') + '" style="' + at(p) + ';z-index:2">' + im(WARE[kind].src, done ? '' : 'rs-shadow') + '</div>';
               if (!done) s += '<button type="button" class="rs-t ghost" data-ware="' + kind + '" data-k="' + k + '" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + (p[2] + 1) + '%;height:' + (p[2] * 0.9) + '%" aria-label="' + WARE[kind].name + '的影子"></button>';
@@ -284,28 +362,35 @@
         // 試營運：點餐泡泡、桌上的湯碗、湯漬、廚房水槽
         if (seated) {
           S.orders.forEach(function (od) {
-            var p = od.who === 'nini' ? P.niniSit : P.axSit;
-            if (od.st === 0) s += '<button type="button" class="rs-bub" data-bub="' + od.who + '" style="left:' + (p[0] + (od.who === 'nini' ? 3 : -3)) + '%;top:' + (p[1] - 14) + '%" aria-label="' + (od.who === 'nini' ? '尼尼' : '阿翔') + '的對話泡泡">💬</button>';
+            var p = seatPos(od.who, od.side);
+            if (od.st === 0 && S.seat[od.side] && S.asking !== od.side) s += '<button type="button" class="rs-bub" data-bub="' + od.side + '" style="left:' + (p[0] + (od.side === 'L' ? 3 : -3)) + '%;top:' + (p[1] - 14) + '%" aria-label="' + gname(od.who) + '的對話泡泡">💬</button>';
           });
-          ['nini', 'axiang'].forEach(function (w) {
-            var b = S.bowls[w], side = w === 'nini' ? 'L' : 'R';
-            if (b && !S.sunk['bowl' + side]) s += (b === 'empty' ? o(R + 'bowl_used.webp', P['bowl' + side], '', ';z-index:4') : o(K + 'bowl_soup.webp', P['bowl' + side], b === 'new' ? 'new' : '', ';z-index:4')) +   // 送上去是一碗湯，吃完才是髒碗（家長 12-12）
-              (b === 'empty' ? '<button type="button" class="rs-t ghost pulse" data-drag="bowl' + side + '" data-src="' + R + 'bowl_used.webp" style="left:' + P['bowl' + side][0] + '%;top:' + P['bowl' + side][1] + '%;width:12%;height:8%;z-index:5" aria-label="' + (w === 'nini' ? '尼尼' : '阿翔') + '的髒碗"></button>' : '');
-            if (b && !S.sunk['spoon' + side]) s += o(R + 'resto_spoon.webp', P['spoon' + side], '', ';z-index:4;rotate:' + (side === 'L' ? -25 : 25) + 'deg') +
-              (b === 'empty' ? '<button type="button" class="rs-t ghost pulse" data-drag="spoon' + side + '" data-src="' + R + 'resto_spoon.webp" style="left:' + P['spoon' + side][0] + '%;top:' + P['spoon' + side][1] + '%;width:9%;height:6%;z-index:6" aria-label="' + (w === 'nini' ? '尼尼' : '阿翔') + '的湯匙"></button>' : '');
-            if (b === 'new') S.bowls[w] = 'full';
+          ['L', 'R'].forEach(function (side) {
+            var b = S.bowls[side], nm = S.seat[side] ? gname(S.seat[side]) : side === 'L' ? '左邊' : '右邊';
+            var grab = b === 'empty' && (!JOBK || S.want === 'sink');   // 髒碗、湯匙一閃一閃可以拿（打工：收碗時才閃）
+            function bowl(k, p) {   // 送上去是一碗湯，吃完才是髒碗（家長 12-12）
+              if (S.sunk[k]) return '';
+              return (b === 'empty' ? o(R + 'bowl_used.webp', p, '', ';z-index:4') : o(K + 'bowl_soup.webp', p, b === 'new' ? 'new' : '', ';z-index:4')) +
+                (grab ? '<button type="button" class="rs-t ghost pulse" data-drag="' + k + '" data-src="' + R + 'bowl_used.webp" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + (p[2] + 2) + '%;height:8%;z-index:5" aria-label="' + nm + '的髒碗"></button>' : '');
+            }
+            if (b) s += bowl('bowl' + side, P['bowl' + side]) + (S.nb[side] > 1 ? bowl('bowl' + side + '2', P['bowl' + side + '2']) : '');
+            if (b && !S.sunk['spoon' + side] && !S.noSpoon[side]) s += o(R + 'resto_spoon.webp', P['spoon' + side], '', ';z-index:4;rotate:' + (side === 'L' ? -25 : 25) + 'deg') +
+              (grab ? '<button type="button" class="rs-t ghost pulse" data-drag="spoon' + side + '" data-src="' + R + 'resto_spoon.webp" style="left:' + P['spoon' + side][0] + '%;top:' + P['spoon' + side][1] + '%;width:9%;height:6%;z-index:6" aria-label="' + nm + '的湯匙"></button>' : '');
+            if (S.napkin[side]) s += o(R + 'resto_napkin.webp', [P['bowl' + side][0] + (side === 'L' ? -7 : 7), P['bowl' + side][1] + 4, 6], 'new', ';z-index:4');
+            if (b === 'new') S.bowls[side] = 'full';
           });
-          if (S.want === 'serve') {
-            s += '<button type="button" class="rs-t round" data-guest="nini" style="left:' + P.niniSit[0] + '%;top:' + (P.niniSit[1] - 4) + '%;width:20%;height:22%" aria-label="尼尼"></button>';
-            s += '<button type="button" class="rs-t round" data-guest="axiang" style="left:' + P.axSit[0] + '%;top:' + (P.axSit[1] - 4) + '%;width:20%;height:22%" aria-label="阿翔"></button>';
-          }
+          if (S.want === 'serve' || S.want === 'give') ['L', 'R'].forEach(function (sd) {
+            var gid = S.seat[sd]; if (!gid) return;
+            var p = seatPos(gid, sd);
+            s += '<button type="button" class="rs-t round" data-guest="' + sd + '" style="left:' + p[0] + '%;top:' + (p[1] - 4) + '%;width:20%;height:22%" aria-label="' + gname(gid) + '"></button>';
+          });
           if (S.stains) S.stains.forEach(function (n, k) { if (n > 0) s += '<i class="rs-stain" data-stain="' + k + '" style="left:' + (k ? P.bowlR[0] : P.bowlL[0]) + '%;top:' + (P.bowlL[1] + 1) + '%;opacity:' + (n / 4) + '"></i>'; });
           if (S.want === 'sink') s += '<button type="button" class="rs-sinkb" data-t="sink" style="' + at(P.sink) + '" aria-label="廚房水槽"><span>🚰 廚房水槽</span></button>';
           if (S.want === 'wipe') s += '<button type="button" class="rs-t ghost" data-t="tabletop" style="left:50%;top:75%;width:28%;height:8%;z-index:5" aria-label="桌面"></button>';
         }
         if (S.orders.length) u += '<div class="rs-orders">' + S.orders.map(function (od) {
-          var st = ['點餐中', '待製作', '製作中', '待送餐', '已送餐', '待收拾', '完成'][od.st];
-          return '<button type="button" class="rs-ord' + (od.st >= 6 ? ' done' : '') + (od.fresh ? ' new' : '') + '" data-ord="' + od.who + '">' + im(od.who === 'nini' ? NINI.img : AX.img) + '<span>' + (od.who === 'nini' ? '尼尼' : '阿翔') + '：蔬菜湯<small>' + (od.st >= 6 ? '✔ ' : '') + st + '</small></span></button>';
+          var st = ordName(od.st);
+          return '<button type="button" class="rs-ord' + (od.st >= 6 ? ' done' : '') + (od.fresh ? ' new' : '') + (S.want === 'addord' ? ' want' : '') + '" data-ord="' + od.side + '">' + im(GUESTS[od.who].face) + '<span>' + gname(od.who) + '：蔬菜湯' + (od.n > 1 && od.st >= 1 ? ' ×' + od.n : '') + '<small>' + (od.st >= 6 ? '✔ ' : '') + st + '</small></span></button>';
         }).join('') + '</div>';
         S.orders.forEach(function (od) { od.fresh = false; });
         cam.innerHTML = s; ui.innerHTML = u;
@@ -320,13 +405,18 @@
       function drawTray() {
         var s = trayFn ? trayFn() : '';
         tray.innerHTML = s;
-        $('[data-a=bench]').classList.toggle('has', !!tray.querySelector('.rs-ti'));
+        $('[data-a=bench]').classList.toggle('has', !!tray.querySelector('.rs-ti,.rs-pane'));
       }
+      /** 訂單狀態：試營運最後是「待收拾」；打工外場服務生最後是「待結帳」 */
+      function ordName(st) { return ['點餐中', '待製作', '製作中', '待送餐', '已送餐', JOBK === 'waiter' ? '待結帳' : '待收拾', '完成'][st]; }
+      function order(side) { return S.orders.filter(function (x) { return x.side === side; })[0]; }
+      var ordHook = null;   // 打工「再來一碗」：點點餐卡加一碗
       // 訂單卡點開：看那張訂單
       ui.addEventListener('click', function (e) {
         var b = e.target.closest('[data-ord]'); if (!b) return;
-        var od = S.orders.filter(function (x) { return x.who === b.getAttribute('data-ord'); })[0];
-        tip((od.who === 'nini' ? '尼尼' : '阿翔') + '點了「土島田園蔬菜湯」，現在：' + ['點餐中', '待製作', '製作中', '待送餐', '已送餐', '待收拾', '完成'][od.st] + '。');
+        var od = order(b.getAttribute('data-ord'));
+        if (ordHook) { ordHook(od.side); return; }
+        tip(gname(od.who) + '點了「土島田園蔬菜湯」' + (od.n > 1 ? od.n + ' 碗' : '') + '，現在：' + ordName(od.st) + '。');
       });
 
       /** 共用拖放：檯面上的東西（或場景裡標了 data-drag 的東西）拖到目標，或點一下、再點目標（和料理教室一樣） */
@@ -522,7 +612,8 @@
 
       // ================= 第 3 天：試營運 =================
       function guestsIn() {
-        S.guests = true; S.walk = true; S.orders = [{ who: 'nini', st: 0, fresh: true }, { who: 'axiang', st: 0, fresh: true }];
+        S.guests = true; S.walk = true; S.seat = { L: 'nini', R: 'axiang' }; S.nb = { L: 1, R: 1 };
+        S.orders = [{ who: 'nini', side: 'L', st: 0, n: 1, fresh: true }, { who: 'axiang', side: 'R', st: 0, n: 1, fresh: true }];
       }
       function setOrd(st) { S.orders.forEach(function (od) { if (od.st < st) { od.st = st; od.fresh = true; } }); }
       function trialOrder() {
@@ -532,7 +623,7 @@
         return new Promise(function (resolve) {
           function onBub(e) {
             var b = e.target.closest('[data-bub]'); if (!b) return;
-            var w = b.getAttribute('data-bub'), od = S.orders.filter(function (x) { return x.who === w; })[0];
+            var od = order(b.getAttribute('data-bub')), w = od.who;
             stage.removeEventListener('click', onBub);
             talkSeq([L(w === 'nini' ? NINI : AX, w === 'nini' ? '我要一碗土島田園蔬菜湯！' : '我也要一碗蔬菜湯，謝謝！')]).then(function () {
               od.st = 1; od.fresh = true; draw();
@@ -556,16 +647,16 @@
       function trialServe() {
         step('試營運：送餐');
         S.want = 'serve'; draw();
-        var left = { nini: true, axiang: true };
+        var left = { L: true, R: true };
         trayFn = function () { var n = Object.keys(left).length; return n ? ti('soup', K + 'bowl_soup.webp', '蔬菜湯', n) : '<span>湯都送到了！</span>'; };
         drawTray(); tip('把蔬菜湯送到點餐的客人面前。');
         return task({
           targets: tg('[data-guest]'), pickTip: function () { return '好，現在點要送給哪位客人。'; },
           drop: function (id, t) {
             var w = t.getAttribute('data-guest');
-            if (!left[w]) { tip((w === 'nini' ? '尼尼' : '阿翔') + '已經有湯了，送給另一位客人！', true); return false; }
+            if (!left[w]) { tip(gname(S.seat[w]) + '已經有湯了，送給另一位客人！', true); return false; }
             delete left[w]; S.bowls[w] = 'new';
-            S.orders.forEach(function (od) { if (od.who === w) { od.st = 4; od.fresh = true; } });
+            S.orders.forEach(function (od) { if (od.side === w) { od.st = 4; od.fresh = true; } });
             draw(); drawTray();
             if (Object.keys(left).length) { tip('送到了！再送一碗。'); return false; }
             S.want = null; draw(); return true;
@@ -573,71 +664,407 @@
         }).then(function () {
           return talkSeq([L(NINI, '好好喝！'), L(AX, '跟金島的味道不一樣，好特別！')]);
         }).then(function () {
-          S.bowls = { nini: 'empty', axiang: 'empty' }; S.stains = [4, 4]; setOrd(5); draw();
+          S.bowls = { L: 'empty', R: 'empty' }; S.stains = [4, 4]; setOrd(5); draw();
           trial = 3; save();
         });
       }
       function trialClean() {
         step('試營運：收拾');
         if (!S.guests) guestsIn();
-        S.bowls = { nini: 'empty', axiang: 'empty' }; if (!S.stains) S.stains = [4, 4];
+        S.bowls = { L: 'empty', R: 'empty' }; if (!S.stains) S.stains = [4, 4];
         S.orders.forEach(function (od) { od.st = 5; }); S.want = 'sink'; trayFn = null; draw(); drawTray();
         return talkSeq([L(XL('talk'), '客人吃飽了！把髒碗和湯匙拿回廚房水槽，再把桌子擦乾淨。')])
+          .then(sinkTask)
+          .then(wipeTask)
+          .then(function () { setOrd(6); draw(); });
+      }
+      /** 髒碗、湯匙拖到廚房水槽（試營運、打工收拾清潔） */
+      function sinkTask() {
+        var need = [];
+        ['L', 'R'].forEach(function (sd) { if (!S.bowls[sd]) return; need.push('bowl' + sd); if (S.nb[sd] > 1) need.push('bowl' + sd + '2'); if (!S.noSpoon[sd]) need.push('spoon' + sd); });
+        S.want = 'sink'; draw();
+        tip('把桌上一閃一閃的髒碗、湯匙，拖到右下角的廚房水槽。');
+        return task({
+          targets: tg('[data-t=sink]'), pickTip: function () { return '好，現在點廚房水槽。'; },
+          drop: function (id) {
+            S.sunk[id] = true; draw();
+            var n = need.filter(function (k) { return S.sunk[k]; }).length;
+            if (n < need.length) { tip('拿回水槽了！還有 ' + (need.length - n) + ' 樣（' + n + '／' + need.length + '）'); return false; }
+            return true;
+          }
+        });
+      }
+      /** 拿菜瓜布擦桌上的湯漬（S.stains＝[左, 右]，每塊 4 下） */
+      function wipeTask() {
+        var total = S.stains.reduce(function (a, n) { return a + Math.max(0, n); }, 0);
+        S.want = 'wipe'; draw();
+        trayFn = function () { return hold ? '<span>拿著菜瓜布，在桌上的湯漬刷一刷！</span>' : ti('sponge', K + 'sponge.webp', '菜瓜布'); };
+        drawTray(); tip('桌上有湯漬！點下面的菜瓜布拿起來，在湯漬上擦一擦。');
+        return new Promise(function (resolve) {
+          function pick(e) {
+            if (hold || !e.target.closest('[data-drag=sponge]')) return;
+            var d = document.createElement('div'); d.className = 'rs-hold'; d.setAttribute('data-hold', 'sponge'); d.style.width = '11%'; d.innerHTML = im(K + 'sponge.webp');
+            hold = { el: d, down: true, px: null, acc: 0 }; d.style.left = P.sponge[0] + '%'; d.style.top = P.sponge[1] + '%';
+            cam.appendChild(d); drawTray(); tip('拿起菜瓜布了！在湯漬上擦一擦！');
+            try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ }
+          }
+          function move(e, first) {
+            if (!hold || !hold.down) return;
+            var r = cam.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 100, py = (e.clientY - r.top) / r.height * 100;
+            hold.el.style.left = px + '%'; hold.el.style.top = py + '%';
+            var k = -1;
+            stage.querySelectorAll('[data-stain]').forEach(function (s) { var q = s.getBoundingClientRect(); if (e.clientX >= q.left - q.width * .3 && e.clientX <= q.right + q.width * .3 && e.clientY >= q.top - q.height && e.clientY <= q.bottom + q.height) k = +s.getAttribute('data-stain'); });
+            if (k < 0) { hold.px = null; return; }
+            var sw = stage.querySelector('[data-stain="' + k + '"]').getBoundingClientRect().width;
+            if (first || !hold.px) { hold.px = [e.clientX, e.clientY]; if (first) wipe(k, e); return; }
+            hold.acc += Math.hypot(e.clientX - hold.px[0], e.clientY - hold.px[1]); hold.px = [e.clientX, e.clientY];
+            if (hold.acc > sw * 0.45) { hold.acc = 0; wipe(k, e); }
+          }
+          function wipe(k, e) {
+            S.stains[k]--;
+            var r = stage.getBoundingClientRect(), b = document.createElement('i'); b.className = 'rs-bubs';
+            b.style.left = ((e.clientX - r.left) / r.width * 100) + '%'; b.style.top = ((e.clientY - r.top) / r.height * 100) + '%';
+            stage.appendChild(b); later(function () { b.remove(); }, 950);
+            var s = stage.querySelector('[data-stain="' + k + '"]'); if (s) s.style.opacity = Math.max(0, S.stains[k]) / 4;
+            var left = S.stains.reduce(function (a, n) { return a + Math.max(0, n); }, 0);
+            if (left > 0) { tip('擦擦擦……（' + (total - left) + '／' + total + '）'); return; }
+            el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); tray.removeEventListener('pointerdown', pick);
+            hold.el.remove(); hold = null; S.want = null; trayFn = null; draw(); drawTray();
+            resolve();
+          }
+          function down(e) { if (!hold || e.target.closest('.rs-tray') || e.target.isConnected && !stage.contains(e.target) && !e.target.closest('[data-drag=sponge]')) return; hold.down = true; move(e, true); try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ } }
+          function mv(e) { move(e, false); }
+          function up() { if (hold) hold.down = false; }
+          tray.addEventListener('pointerdown', pick);
+          el.addEventListener('pointerdown', down); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+        });
+      }
+
+      // ================= 2026-12-12 小小職人：綠洲餐廳打工（docs/earth/LITTLE_PRO_PLAN.md 第 8 節） =================
+      // opt.seed＝日期＋孩子（同一天重來內容一樣）；JG＝今天的 2 位客人；JN＝左右座位各點幾碗；JPAY＝付 10 或 20 元；EVS＝小狀況發生在哪個座位
+      var JG = [], JN = { L: 1, R: 1 }, JPAY = { L: 10, R: 10 }, JOBEV = null, EVS = 'L';
+      function seeded(str) {
+        var x = 0; for (var i = 0; i < str.length; i++) x = (x * 31 + str.charCodeAt(i)) >>> 0;
+        return function () { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) / 16777216; };
+      }
+      function jobSteps(i) { S.jstep = i; drawList(); }
+      function coinImg(v, attr) { return '<button type="button" class="co"' + (attr || '') + ' aria-label="' + v + ' 元">' + im(M + 'coin_' + v + '.webp') + '<b>' + v + '</b></button>'; }
+      function coinsOf(v) { var c = []; while (v > 0) { var k = v >= 10 ? 10 : v >= 5 ? 5 : 1; c.push(k); v -= k; } return c; }
+      function jobCard() {
+        return new Promise(function (resolve) {
+          var c = document.createElement('div'); c.className = 'rs-jobc'; c.setAttribute('data-testid', 'job-card');
+          c.innerHTML = '<div><small>今天的工作</small><i>' + J.icon + '</i><b>' + J.name + '</b><button type="button" class="btn primary" data-a="go">開始工作！</button></div>';
+          ui.appendChild(c);
+          c.querySelector('[data-a=go]').addEventListener('click', function () { c.remove(); resolve(); });
+        });
+      }
+      /** 送 1 碗湯給 side 的客人（打翻後補一碗、再來一碗） */
+      function serveOne(sd, say) {
+        return talkSeq([L(XL('cook'), say)]).then(function () {
+          S.want = 'serve'; draw();
+          var done = false;
+          trayFn = function () { return done ? '<span>送到了！</span>' : ti('soup', K + 'bowl_soup.webp', '蔬菜湯'); };
+          drawTray(); tip('把蔬菜湯送到' + gname(S.seat[sd]) + '面前。');
+          return task({
+            targets: tg('[data-guest]'), pickTip: function () { return '好，現在點' + gname(S.seat[sd]) + '。'; },
+            drop: function (id, t) {
+              if (t.getAttribute('data-guest') !== sd) { tip('這碗是' + gname(S.seat[sd]) + '的喔！', true); shake(t); return false; }
+              done = true; S.bowls[sd] = 'new'; S.want = null; trayFn = null;
+              var od = order(sd); if (od) { od.st = 4; od.fresh = true; }
+              draw(); drawTray(); return true;
+            }
+          });
+        });
+      }
+      /** 從餐具櫃拿 want（湯匙／餐巾）給 side 的客人；拿錯、給錯人都有提示 */
+      function giveWare(sd, want) {
+        S.want = 'give'; draw();
+        trayFn = function () { return '<em class="rs-cab">🗄️ 餐具櫃</em>' + Object.keys(WARE).map(function (k) { return ti(k, WARE[k].src, WARE[k].name); }).join(''); };
+        drawTray(); tip('從餐具櫃拿' + WARE[want].name + '，送到' + gname(S.seat[sd]) + '面前。');
+        return task({
+          targets: tg('[data-guest]'), pickTip: function (id) { return '好，拿了' + WARE[id].name + '。現在點要給的客人。'; },
+          drop: function (id, t) {
+            if (t.getAttribute('data-guest') !== sd) { tip('是' + gname(S.seat[sd]) + '需要喔！', true); shake(t); return false; }
+            if (id !== want) { tip(gname(S.seat[sd]) + '要的不是' + WARE[id].name + '喔！再聽聽看。', true); shake(t); return false; }
+            S.want = null; trayFn = null; draw(); drawTray(); return true;
+          }
+        });
+      }
+      /** 客人吃湯（only＝只有那一位） */
+      function eat(only) {
+        var sides = only ? [only] : ['L', 'R'];
+        return talkSeq(sides.map(function (sd, i) { return L(gwho(S.seat[sd]), only ? '真好喝！' : i ? '蔬菜好甜！' : '好好喝！'); })).then(function () {
+          sides.forEach(function (sd) { S.bowls[sd] = 'empty'; S.napkin[sd] = false; });
+          S.orders.forEach(function (od) { if (sides.indexOf(od.side) >= 0 && od.st < 5) { od.st = 5; od.fresh = true; } });
+          draw();
+        });
+      }
+      function leave() {
+        return talkSeq([L(gwho(S.seat.L, true), '謝謝招待！'), L(gwho(S.seat.R, true), '下次還要再來！')]).then(function () {
+          S.left = S.seat; S.seat = {}; S.orders = []; S.napkin = {}; draw();
+        });
+      }
+
+      // ---------- 5 種小狀況 ----------
+      function evSpill() {
+        var sd = EVS, gid = S.seat[sd];
+        S.bowls[sd] = null; S.stains = sd === 'L' ? [4, 0] : [0, 4]; draw();
+        step('小小職人｜湯打翻了！');
+        return talkSeq([L(gwho(gid), '哎呀！我不小心把湯打翻了……'),
+          L(XL('talk'), '要跟' + gname(gid) + '說什麼呢？', { choices: [{ label: '有沒有燙到？', val: 'care', primary: true }, { label: '怎麼這麼不小心！', val: 'mad' }] })])
+          .then(function (v) {
+            return talkSeq((v === 'mad' ? [L(XL('hope'), gname(gid) + '不是故意的。先問問有沒有燙到，比較貼心喔！')] : [])
+              .concat([L(gwho(gid, true), '我沒有燙到，謝謝你關心我！'), L(XL('cook'), '先把桌子擦乾淨，我再盛一碗新的！')]));
+          })
+          .then(wipeTask)
+          .then(function () { S.stains = null; return serveOne(sd, '新的蔬菜湯好了！送給' + gname(gid) + '吧！'); })
+          .then(function () { return talkSeq([L(gwho(gid, true), '謝謝你！')]); });
+      }
+      function evForgot() {
+        var sd = EVS, gid = S.left[sd];
+        S.bag = sd; draw();
+        step('小小職人｜椅子上有東西？');
+        return talkSeq([L(XL('talk'), '咦？' + gname(gid) + '坐的椅子上，有一個超市紙袋……'),
+          L(XL('talk'), '這不是我們餐廳的東西，要怎麼辦呢？', { choices: [{ label: '自己留著', val: 'keep' }, { label: '追出去還給他', val: 'give', primary: true }] })])
+          .then(function (v) {
+            return talkSeq((v === 'keep' ? [L(XL('hope'), '這不是我們的東西喔！' + gname(gid) + '發現不見了，一定很著急。')] : [])
+              .concat([L(XL('cook'), '快！拿著紙袋，追到門口還給' + gname(gid) + '！')]));
+          })
           .then(function () {
-            tip('把桌上一閃一閃的髒碗、湯匙，拖到右下角的廚房水槽。');
+            S.want = 'bag'; draw(); tip('把椅子上的紙袋拖到門口（或點紙袋，再點門口）。');
+            return task({ targets: tg('[data-t=door2]'), pickTip: function () { return '好，現在點門口。'; }, drop: function () { S.bag = null; S.want = null; S.doorG = gid; draw(); return true; } });
+          })
+          .then(function () { return talkSeq([L(gwho(gid, true), '我的紙袋！謝謝你追出來還給我！'), L(XL('smile'), '做得好！撿到東西，要還給主人。')]); })
+          .then(function () { S.doorG = null; draw(); });
+      }
+      function evSpoon() {
+        var sd = EVS, gid = S.seat[sd];
+        step('小小職人｜少了湯匙');
+        return talkSeq([L(gwho(gid), '咦？沒有湯匙，要怎麼喝湯呢？'), L(XL('hope'), '哎呀，忘了給湯匙！去餐具櫃拿一支給' + gname(gid) + '！')])
+          .then(function () { return giveWare(sd, 'spoon'); })
+          .then(function () { S.noSpoon[sd] = false; draw(); return talkSeq([L(gwho(gid, true), '有湯匙了，謝謝你！')]); });
+      }
+      function evNapkin() {
+        var sd = EVS, gid = S.seat[sd];
+        step('小小職人｜客人要紙巾');
+        return talkSeq([L(gwho(gid), '哎呀，嘴巴沾到湯了……有紙巾嗎？'), L(XL('talk'), '去餐具櫃拿餐巾紙給' + gname(gid) + '！')])
+          .then(function () { return giveWare(sd, 'napkin'); })
+          .then(function () { S.napkin[sd] = true; draw(); return talkSeq([L(gwho(gid, true), '擦乾淨了，謝謝你！')]); });
+      }
+      function evMore() {
+        var sd = EVS, gid = S.seat[sd];
+        step('小小職人｜再來一碗！');
+        return talkSeq([L(gwho(gid), '太好喝了！可以再來一碗嗎？'), L(XL('smile'), JOBK === 'waiter' ? '好的！先在點餐卡上幫' + gname(gid) + '加一碗。' : '好的！我馬上盛一碗！')])
+          .then(function () {
+            if (JOBK !== 'waiter') return null;
+            var od = order(sd);
+            return new Promise(function (resolve) {
+              S.want = 'addord'; draw(); tip('點上面「' + gname(gid) + '」的點餐卡，加一碗！');
+              ordHook = function (side) {
+                if (side !== sd) { tip('是' + gname(gid) + '要再來一碗喔！', true); return; }
+                ordHook = null; od.n++; od.st = 3; od.fresh = true; S.want = null; draw();
+                tip(gname(gid) + '的點餐卡：蔬菜湯 ×' + od.n); resolve();
+              };
+            });
+          })
+          .then(function () { return serveOne(sd, '再來一碗好了！送過去吧！'); })
+          .then(function () { return eat(sd); });
+      }
+      function midEvent() { return JOBEV === 'spill' ? evSpill() : JOBEV === 'spoon' ? evSpoon() : JOBEV === 'napkin' ? evNapkin() : null; }
+
+      // ---------- 🍽️ 外場服務生：帶位 → 點餐 → 送餐 →（小狀況）→ 吃 → 結帳找錢 ----------
+      function wSeat() {
+        jobSteps(0); step('小小職人｜帶位');
+        S.door = JG.slice(); S.want = 'seat'; trayFn = null; draw(); drawTray();
+        return talkSeq([L(XL('smile'), '有客人來了！'), L(gwho(JG[0]), '你好！我們兩個人。')]).then(function () {
+          tip('帶客人到座位：把門口的客人拖到椅子上（或點客人，再點椅子）。');
+          return task({
+            targets: tg('[data-seat]'), pickTip: function () { return '好，現在點一張空椅子。'; },
+            drop: function (id, t) {
+              var gid = id.slice(2), sd = t.getAttribute('data-seat');
+              S.seat[sd] = gid; S.door = S.door.filter(function (x) { return x !== gid; }); S.walk = sd; draw();
+              if (S.door.length) { tip('請坐！再帶另一位客人。'); return false; }
+              S.want = null; draw(); return true;
+            }
+          });
+        });
+      }
+      function wOrder() {
+        jobSteps(1); step('小小職人｜點餐');
+        S.orders = ['L', 'R'].map(function (sd) { return { who: S.seat[sd], side: sd, st: 0, n: JN[sd], fresh: true }; }); draw();
+        tip('點客人頭上的對話泡泡，聽聽要幾碗湯！');
+        return new Promise(function (resolve) {
+          function ask(od) {
+            stage.removeEventListener('click', onBub);
+            S.asking = od.side; draw();   // 正在問的客人：泡泡先收起來
+            talkSeq([L(gwho(od.who), od.n === 1 ? '我要一碗土島田園蔬菜湯！' : '我好餓喔，要兩碗蔬菜湯！')]).then(function () {
+              trayFn = function () {
+                return '<div class="rs-pane" data-testid="order-pad"><span class="q">📝 ' + gname(od.who) + '要幾碗？在點餐卡上記下來：</span>' +
+                  [1, 2, 3].map(function (n) { return '<button type="button" class="pad" data-pad="' + n + '"><i>' + new Array(n + 1).join('🥣') + '</i>' + n + ' 碗</button>'; }).join('') + '</div>';
+              };
+              drawTray(); tip(gname(od.who) + '要幾碗湯？'); el.setAttribute('data-ask', od.n);   // 給測試看
+              tray.onclick = function (e) {
+                var b = e.target.closest('[data-pad]'); if (!b) return;
+                if (+b.getAttribute('data-pad') !== od.n) { tip('咦？' + gname(od.who) + '不是這樣說的，再聽一次！', true); tray.onclick = null; ask(od); return; }
+                tray.onclick = null; trayFn = null; drawTray();
+                od.st = 1; od.fresh = true; S.asking = null; draw();
+                if (S.orders.some(function (x) { return x.st < 1; })) { tip('記好了！再問問另一位客人。'); stage.addEventListener('click', onBub); return; }
+                resolve();
+              };
+            });
+          }
+          function onBub(e) { var b = e.target.closest('[data-bub]'); if (b) ask(order(b.getAttribute('data-bub'))); }
+          stage.addEventListener('click', onBub);
+        });
+      }
+      function wServe() {
+        jobSteps(2); step('小小職人｜送餐');
+        S.orders.forEach(function (od) { od.st = 2; od.fresh = true; }); draw();
+        return talkSeq([L(XL('cook'), '點餐卡收到了！' + (JN.L + JN.R) + ' 碗蔬菜湯……盛好了！照點餐卡，送到客人面前！')]).then(function () {
+          if (JOBEV === 'spoon') S.noSpoon[EVS] = true;   // 小狀況：這位客人少給了湯匙
+          S.orders.forEach(function (od) { od.st = 3; od.fresh = true; }); S.want = 'serve'; draw();
+          var got = { L: 0, R: 0 }, all = JN.L + JN.R;
+          trayFn = function () { var n = all - got.L - got.R; return n ? ti('soup', K + 'bowl_soup.webp', '蔬菜湯', n) : '<span>湯都送到了！</span>'; };
+          drawTray(); tip('把蔬菜湯送到客人面前。看點餐卡：每位要幾碗？');
+          return task({
+            targets: tg('[data-guest]'), pickTip: function () { return '好，現在點要送給哪位客人。'; },
+            drop: function (id, t) {
+              var sd = t.getAttribute('data-guest');
+              if (got[sd] >= JN[sd]) { tip(gname(S.seat[sd]) + '點了 ' + JN[sd] + ' 碗，已經送齊了！看看點餐卡。', true); shake(t); return false; }
+              got[sd]++; S.nb[sd] = got[sd]; S.bowls[sd] = 'new';
+              if (got[sd] === JN[sd]) { var od = order(sd); od.st = 4; od.fresh = true; }
+              draw(); drawTray();
+              if (got.L + got.R < all) { tip('送到了！（' + (got.L + got.R) + '／' + all + '）'); return false; }
+              S.want = null; draw(); return true;
+            }
+          });
+        });
+      }
+      /** 結帳：一碗 5 元 × 幾碗 → 客人付 10／20 元 → 從錢盒拿硬幣找錢 */
+      function payOne(sd) {
+        var od = order(sd), n = od.n, total = n * 5, paid = total <= 5 ? 10 : total === 10 ? JPAY[sd] : 20, change = paid - total;
+        el.setAttribute('data-bill', total + ',' + change);   // 給測試看
+        return talkSeq([L(gwho(od.who), '我吃飽了，要結帳！')]).then(function () {
+          return new Promise(function (resolve) {   // 1. 算錢
+            var opts = [total, total + 5, total > 5 ? total - 5 : total + 10].sort(function (a, b) { return a - b; });
+            trayFn = function () { return '<div class="rs-pane" data-testid="bill"><span class="q">🧾 蔬菜湯一碗 5 元，' + gname(od.who) + '吃了 ' + n + ' 碗，要多少錢？</span>' + opts.map(function (v) { return '<button type="button" class="btn" data-sum="' + v + '">' + v + ' 元</button>'; }).join('') + '</div>'; };
+            drawTray(); tip(n === 1 ? '一碗 5 元，要多少錢？' : n + ' 碗，每碗 5 元，要多少錢？');
+            tray.onclick = function (e) {
+              var b = e.target.closest('[data-sum]'); if (!b) return;
+              if (+b.getAttribute('data-sum') !== total) { tip(n === 1 ? '一碗就是 5 元喔！' : n === 2 ? '兩碗：5 元＋5 元，是多少？' : '三碗：5＋5＋5，是多少？', true); shake(b); return; }
+              tray.onclick = null; resolve();
+            };
+          });
+        }).then(function () {
+          return talkSeq([L(gwho(od.who), total + ' 元，好的！給你 ' + paid + ' 元。')]);
+        }).then(function () {
+          if (!change) return talkSeq([L(gwho(od.who, true), '剛剛好，不用找錢！')]);
+          return new Promise(function (resolve) {   // 2. 找錢
+            var back = [];
+            function sum() { return back.reduce(function (a, v) { return a + v; }, 0); }
+            trayFn = function () {
+              return '<div class="rs-pane" data-testid="change"><span class="q">💰 客人給 ' + paid + ' 元，蔬菜湯 ' + total + ' 元，要找多少？從錢盒拿硬幣：</span>' +
+                '<em class="rs-cab">錢盒</em>' + [1, 5, 10].map(function (v) { return coinImg(v, ' data-coin="' + v + '"'); }).join('') +
+                '<span class="chg" data-a="chg" aria-label="找給客人的錢">' + (back.length ? back.map(function (v, i) { return coinImg(v, ' data-back="' + i + '"'); }).join('') : '找的錢放這裡') + '</span>' +
+                '<button type="button" class="btn primary" data-a="chgok">找好了（' + sum() + ' 元）</button></div>';
+            };
+            drawTray(); tip('客人給 ' + paid + ' 元，蔬菜湯 ' + total + ' 元。點錢盒的硬幣，把要找的錢放好，再按「找好了」。');
+            tray.onclick = function (e) {
+              var c = e.target.closest('[data-coin]'), bk = e.target.closest('[data-back]'), ok = e.target.closest('[data-a=chgok]');
+              if (c) { back.push(+c.getAttribute('data-coin')); drawTray(); return; }
+              if (bk) { back.splice(+bk.getAttribute('data-back'), 1); drawTray(); return; }
+              if (!ok) return;
+              var v = sum();
+              if (v !== change) { tip(v < change ? '還不夠喔！' + paid + ' 元－' + total + ' 元，要找幾元？' : '找太多了！點下面的硬幣可以放回錢盒。', true); shake(ok); return; }
+              tray.onclick = null; trayFn = null; drawTray(); resolve();
+            };
+          }).then(function () { return talkSeq([L(gwho(od.who, true), '找我 ' + change + ' 元，對了！謝謝！')]); });
+        }).then(function () { od.st = 6; od.fresh = true; draw(); });
+      }
+      function wCheckout() {
+        jobSteps(3); step('小小職人｜結帳');
+        return payOne('L').then(function () { return payOne('R'); });
+      }
+      function waiterFlow() {
+        return wSeat().then(wOrder).then(wServe).then(midEvent).then(function () { return eat(); })
+          .then(function () { return JOBEV === 'more' ? evMore() : null; })
+          .then(wCheckout).then(leave)
+          .then(function () { return JOBEV === 'forgot' ? evForgot() : null; });
+      }
+
+      // ---------- 🧽 收拾清潔：客人在吃 →（小狀況）→ 走了 → 收碗到水槽 → 擦桌子 → 洗好的碗、湯匙放回櫃子 ----------
+      function cleanFlow() {
+        S.seat = { L: JG[0], R: JG[1] }; S.walk = true; S.bowls = { L: 'full', R: 'full' }; S.nb = { L: 1, R: 1 };
+        ['bowl', 'spoon'].forEach(function (k) { S.ware[k + 0] = false; S.ware[k + 1] = false; });   // 碗、湯匙拿去給客人用了
+        if (JOBEV === 'spoon') S.noSpoon[EVS] = true;
+        draw(); drawList();
+        return talkSeq([L(XL('talk'), gname(JG[0]) + '和' + gname(JG[1]) + '正在喝蔬菜湯。等他們吃完，就輪到我們收拾了！')])
+          .then(midEvent).then(function () { return eat(); })
+          .then(function () { return JOBEV === 'more' ? evMore() : null; })
+          .then(leave)
+          .then(function () { return JOBEV === 'forgot' ? evForgot() : null; })
+          .then(function () {
+            jobSteps(0); step('小小職人｜收碗'); S.stains = [4, 4]; draw();
+            return talkSeq([L(XL('talk'), '客人吃飽走了！把桌上的髒碗和湯匙，拿回廚房水槽。')]);
+          })
+          .then(sinkTask)
+          .then(function () { jobSteps(1); step('小小職人｜擦桌子'); return talkSeq([L(XL('cook'), '碗我來洗！你幫我把桌子擦乾淨。')]); })
+          .then(wipeTask)
+          .then(function () {
+            jobSteps(2); step('小小職人｜放回櫃子');
+            return talkSeq([L(XL('smile'), '桌子乾淨了！碗和湯匙也洗好了，放回櫃子吧！')]);
+          })
+          .then(function () {
+            S.want = 'ware'; S.zoom = [11, 62, 2.6]; draw();
+            function left() { return Object.keys(S.ware).filter(function (k) { return S.ware[k] === false; }); }
+            trayFn = function () {
+              return ['bowl', 'spoon'].map(function (kind) { var n = [0, 1].filter(function (k) { return S.ware[kind + k] === false; }).length; return n ? ti(kind, WARE[kind].src, WARE[kind].name, n) : ''; }).join('') || '<span>都放好了！</span>';
+            };
+            drawTray(); tip('看櫃子上的影子，把洗好的碗和湯匙放回去。');
             return task({
-              targets: tg('[data-t=sink]'), pickTip: function () { return '好，現在點廚房水槽。'; },
-              drop: function (id) {
-                S.sunk[id] = true; draw();
-                var n = Object.keys(S.sunk).length;
-                if (n < 4) { tip('拿回水槽了！還有 ' + (4 - n) + ' 樣（' + n + '／4）'); return false; }
-                return true;
+              targets: tg('[data-ware]'), pickTip: function (id) { return '好，現在點' + WARE[id].name + '的影子。'; },
+              drop: function (id, t) {
+                var kind = t.getAttribute('data-ware');
+                if (kind !== id) { tip('這裡不是放' + WARE[id].name + '的地方，看看影子的形狀！', true); shake(t); return false; }
+                S.ware[kind + t.getAttribute('data-k')] = 'new'; draw(); drawTray();
+                if (left().length) { tip(WARE[id].name + '放好了！（' + (4 - left().length) + '／4）'); return false; }
+                S.want = null; S.zoom = null; trayFn = null; draw(); drawTray(); return true;
               }
             });
           })
-          .then(function () {
-            S.want = 'wipe'; draw();
-            trayFn = function () { return hold ? '<span>拿著菜瓜布，在桌上的湯漬刷一刷！</span>' : ti('sponge', K + 'sponge.webp', '菜瓜布'); };
-            drawTray(); tip('桌上有湯漬！點下面的菜瓜布拿起來，在湯漬上擦一擦。');
-            return new Promise(function (resolve) {
-              function pick(e) {
-                if (hold || !e.target.closest('[data-drag=sponge]')) return;
-                var d = document.createElement('div'); d.className = 'rs-hold'; d.setAttribute('data-hold', 'sponge'); d.style.width = '11%'; d.innerHTML = im(K + 'sponge.webp');
-                hold = { el: d, down: true, px: null, acc: 0 }; d.style.left = P.sponge[0] + '%'; d.style.top = P.sponge[1] + '%';
-                cam.appendChild(d); drawTray(); tip('拿起菜瓜布了！在湯漬上擦一擦！');
-                try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ }
-              }
-              function move(e, first) {
-                if (!hold || !hold.down) return;
-                var r = cam.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 100, py = (e.clientY - r.top) / r.height * 100;
-                hold.el.style.left = px + '%'; hold.el.style.top = py + '%';
-                var k = -1;
-                stage.querySelectorAll('[data-stain]').forEach(function (s) { var q = s.getBoundingClientRect(); if (e.clientX >= q.left - q.width * .3 && e.clientX <= q.right + q.width * .3 && e.clientY >= q.top - q.height && e.clientY <= q.bottom + q.height) k = +s.getAttribute('data-stain'); });
-                if (k < 0) { hold.px = null; return; }
-                var sw = stage.querySelector('[data-stain="' + k + '"]').getBoundingClientRect().width;
-                if (first || !hold.px) { hold.px = [e.clientX, e.clientY]; if (first) wipe(k, e); return; }
-                hold.acc += Math.hypot(e.clientX - hold.px[0], e.clientY - hold.px[1]); hold.px = [e.clientX, e.clientY];
-                if (hold.acc > sw * 0.45) { hold.acc = 0; wipe(k, e); }
-              }
-              function wipe(k, e) {
-                S.stains[k]--;
-                var r = stage.getBoundingClientRect(), b = document.createElement('i'); b.className = 'rs-bubs';
-                b.style.left = ((e.clientX - r.left) / r.width * 100) + '%'; b.style.top = ((e.clientY - r.top) / r.height * 100) + '%';
-                stage.appendChild(b); later(function () { b.remove(); }, 950);
-                var s = stage.querySelector('[data-stain="' + k + '"]'); if (s) s.style.opacity = Math.max(0, S.stains[k]) / 4;
-                var left = S.stains.reduce(function (a, n) { return a + Math.max(0, n); }, 0);
-                if (left > 0) { tip('擦擦擦……（' + (8 - left) + '／8）'); return; }
-                el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); tray.removeEventListener('pointerdown', pick);
-                hold.el.remove(); hold = null; S.want = null; trayFn = null; draw(); drawTray();
-                setOrd(6); draw(); resolve();
-              }
-              function down(e) { if (!hold || e.target.closest('.rs-tray') || e.target.isConnected && !stage.contains(e.target) && !e.target.closest('[data-drag=sponge]')) return; hold.down = true; move(e, true); try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ } }
-              function mv(e) { move(e, false); }
-              function up() { if (hold) hold.down = false; }
-              tray.addEventListener('pointerdown', pick);
-              el.addEventListener('pointerdown', down); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
-            });
+          .then(function () { return talkSeq([L(XL('smile'), '桌子乾乾淨淨，餐具也都回家了！')]); });
+      }
+
+      /** 發薪水：小莉遞上島嶼幣（真的加錢在 earth.js 的 store.payJob） */
+      function jobPay() {
+        var pay = opt.pay || 10;
+        jobSteps(J.steps.length); step('小小職人｜發薪水');
+        return talkSeq([L(XL('smile'), '辛苦了！工作完成！這是今天的薪水：島嶼幣 ' + pay + ' 元！')]).then(function () {
+          return new Promise(function (resolve) {
+            trayFn = function () { return '<div class="rs-pane" data-testid="job-pay">' + coinsOf(pay).map(function (v) { return coinImg(v); }).join('') + '<b>🪙 島嶼幣 +' + pay + ' 元</b><button type="button" class="btn primary" data-a="take">收下薪水</button></div>'; };
+            drawTray(); tip('收下薪水吧！');
+            tray.querySelector('[data-a=take]').addEventListener('click', function () { trayFn = null; drawTray(); resolve(); });
           });
+        }).then(function () { return talkSeq([L(XL('talk'), '明天也歡迎再來幫忙喔！')]); })
+          .then(function () { if (opt.test) toast('🧑‍🍳 小小職人完成：主線會得到島嶼幣 ' + pay + ' 元（試玩，不會存檔）', 'pos'); });
+      }
+      function runJob() {
+        var Rn = seeded(String(opt.seed || Date.now()));
+        var a = Math.floor(Rn() * 4), b = (a + 1 + Math.floor(Rn() * 3)) % 4;
+        JG = [JOB_GUESTS[a], JOB_GUESTS[b]];
+        JOBEV = JOB_EVENTS.indexOf(opt.event) >= 0 ? opt.event : JOB_EVENTS[Math.floor(Rn() * JOB_EVENTS.length)];
+        var two = Rn() < 0.5 ? 'L' : 'R';
+        if (JOBK === 'waiter' && Rn() < 0.6) JN[two] = 2;   // 有時候一位客人點兩碗
+        EVS = JN.L === JN.R ? (Rn() < 0.5 ? 'L' : 'R') : JN.L === 1 ? 'L' : 'R';   // 小狀況發生在點一碗的客人
+        JPAY = { L: Rn() < 0.5 ? 10 : 20, R: Rn() < 0.5 ? 10 : 20 };
+        el.setAttribute('data-job', JOBK + ',' + JOBEV + ',' + JN.L + ',' + JN.R);   // 給測試看
+        restore(); S.guests = true; S.seat = {}; draw(); drawTray(); drawList();
+        step('小小職人｜' + J.name);
+        return talkSeq([L(XL('smile'), hi(child, '今天來餐廳幫忙吧！')), L(XL('talk'), '今天的工作是──')])
+          .then(jobCard)
+          .then(function () { return talkSeq([L(XL('cook'), J.say)]); })
+          .then(JOBK === 'waiter' ? waiterFlow : cleanFlow)
+          .then(jobPay);
       }
 
       // ================= 劇情 =================
@@ -684,7 +1111,7 @@
         var b = $('[data-a=exit]');
         if (b) b.addEventListener('click', function () { var t = document.getElementById('water-talk'); if (t) t.remove(); r({ done: false }); });
       });
-      var flow = runDay().then(function () { return { done: true }; }, function (e) { if (e === 'quit') return { done: false }; throw e; });
+      var flow = (JOBK ? runJob() : runDay()).then(function () { return { done: true }; }, function (e) { if (e === 'quit') return { done: false }; throw e; });
       return Promise.race([flow, quit]).then(function (r) {
         timers.forEach(function (t) { clearTimeout(t); });
         if (kit) kit.off();
@@ -791,6 +1218,9 @@
           ITEMS.map(function (r, i) { return i === 0 || i === 4 ? '' : '<button type="button" class="btn" data-go="' + (i < 4 ? 1 : 2) + ',' + i + '">' + r.icon + ' 從第 ' + (i + 1) + ' 項「' + r.name + '」開始</button>'; }).join('') +
           '<button type="button" class="btn" data-go="3,7,0,2">🍲 從試營運「送餐」開始</button>' +
           '<button type="button" class="btn" data-go="room">🪴 我的餐廳（試玩：有 48 元島幣）</button>' +
+          '<p style="margin:12px 0 0">🧑‍🍳 小小職人打工（第 95 格三天做完後，停在第 95 格時小莉會問）：</p>' +
+          Object.keys(JOB_INFO).map(function (k) { return '<button type="button" class="btn" data-go="job,' + k + '">' + JOB_INFO[k].icon + ' 打工：' + JOB_INFO[k].name + '（小狀況隨機）</button>'; }).join('') +
+          JOB_EVENTS.map(function (ev, i) { var k = i % 2 ? 'clean' : 'waiter'; return '<button type="button" class="btn" data-go="job,' + k + ',' + ev + '">' + EVENT_NAME[ev] + '（' + JOB_INFO[k].name + '）</button>'; }).join('') +
           '<button type="button" class="btn primary" data-go="exit" style="text-align:center">離開</button></div>';
         el.addEventListener('click', async function (e) {
           var b = e.target.closest('[data-go]'); if (!b) return;
@@ -798,6 +1228,7 @@
           if (g === 'exit') { el.remove(); resolve(); return; }
           var a = g.split(',').map(Number);
           el.hidden = true;
+          if (g.indexOf('job,') === 0) { var jp = g.split(','); await play(null, { job: jp[1], event: jp[2] || null, seed: 'test|' + Date.now(), pay: 10, test: true, exit: true }); el.hidden = false; return; }
           if (g === 'room') { await room(null, { test: true, coins: 48, deco: null }); el.hidden = false; return; }
           var r = await play(null, { day: a[0], resto: { done: a[1], t: a[3] || 0 }, to: a[2] || a[0], test: true, exit: true });
           if (r && r.done && (a[2] || a[0]) >= 3) await room(null, { test: true, canGift: true, coins: 0, deco: null });   // 試營運成功送 1 樣
@@ -817,6 +1248,15 @@
         .concat(A.KITCHEN ? A.KITCHEN.assets() : []);
     }
 
-    return { play: play, room: room, testMenu: testMenu, assets: assets, decoAssets: decoAssets };
+    /** 打工要用的圖：餐廳＋4 位客人（坐姿、站姿、道謝）＋超市硬幣、紙袋 */
+    function jobAssets() {
+      var o = ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'bowl_used'].map(function (n) { return R + n + '.webp'; })
+        .concat([K + 'bowl_soup.webp', K + 'bowl_empty.webp', K + 'sponge.webp', K + 'zoom_sink.webp', M + 'paper_bag.webp', M + 'coin_1.webp', M + 'coin_5.webp', M + 'coin_10.webp'])
+        .concat(['smile', 'talk', 'cook2', 'hope'].map(function (k) { return NPC + 'xiaoli_' + k + '.webp'; }));
+      JOB_GUESTS.forEach(function (g) { o.push(GUESTS[g].sit, GUESTS[g].face, GUESTS[g].thanks); });
+      return o;
+    }
+
+    return { play: play, room: room, testMenu: testMenu, assets: assets, jobAssets: jobAssets, decoAssets: decoAssets };
   };
 })();

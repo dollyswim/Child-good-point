@@ -253,9 +253,41 @@
      * 五島全通前要走到才能打工：停在超市格（第 50、55、65 格）、第 65 格做完、今天還沒打工 → 萊莫問要不要打工。
      * 做完島嶼幣 8 元（store.payJob；家長 12-12 從 6 元調高）；中途離開不算，今天停在超市格還可以再來（同一種工作從頭做）。
      */
-    function jobHere(child) { var st = store.jobState(child.id, 'market'); return !!(A.MARKET && st.open && st.here && !st.done); }
+    /** 小小職人：現在停的格子可以打工的職業（萊莫超市／綠洲餐廳；沒有＝null） */
+    function jobPlace(child) {
+      return ['market', 'resto'].filter(function (k) {
+        var st = store.jobState(child.id, k);
+        return !!((k === 'market' ? A.MARKET : A.RESTO) && st.open && st.here && !st.done);
+      })[0] || null;
+    }
+    function jobHere(child) { return !!jobPlace(child); }
+    /** 停在打工格：照職業開始（ask＝先問要不要） */
+    function doJob(child, ask) { var pl = jobPlace(child); return pl === 'market' ? marketJob(child, ask) : pl === 'resto' ? restoJob(child, ask) : Promise.resolve(); }
+    function paid(child) {
+      try {
+        var pay = store.payJob(child.id);
+        toast('🪙 島嶼幣 +' + pay.pay + ' 元（現在 ' + pay.coins + ' 元）', 'pos');
+        if (pay.coins >= GAME.DECO.PRICE && store.getPlayer(child.id).story.resto3) setTimeout(function () { toast('🍽️ 島幣夠買裝飾了，可以去「我的餐廳」看看！', 'pos'); }, 1800);
+      } catch (e) { toast(e.message, 'neg'); }
+      render();
+    }
+    /** 2026-12-12 綠洲餐廳打工（第 95 格；小莉問）：外場服務生／收拾清潔，做完 10 元 */
+    async function restoJob(child, ask) {
+      if (jobPlace(child) !== 'resto') return;
+      var XL = function (k) { return { who: '小莉', img: 'images/earth/npc/xiaoli_' + k + '.webp' }; };
+      if (ask) {
+        var v = await talkSeq([line(XL('smile'), child.name + '！今天要不要來餐廳幫忙？做完有島嶼幣 ' + GAME.JOB.PLACES.resto.pay + ' 元喔！', { choices: [{ label: '🧑‍🍳 好，我來幫忙！', val: 'go', primary: true }, { label: '下次再說', val: 'no' }] })]);
+        if (v !== 'go') { toast('下次停在綠洲餐廳，還可以來打工喔！'); return; }
+      }
+      var kind;
+      try { kind = store.startJob(child.id, 'resto'); } catch (e) { toast(e.message, 'neg'); return; }
+      await Promise.race([A.preloadImages(A.RESTO.jobAssets(), 6000), sleep(6000)]);
+      var r = await A.RESTO.play(child, { job: kind, seed: store.today() + '|' + child.id, pay: GAME.JOB.PLACES.resto.pay, deco: store.getPlayer(child.id).restoDeco.on, exit: true });
+      if (!r || !r.done) { toast('今天停在綠洲餐廳，還可以再來打工！'); return; }
+      paid(child);
+    }
     async function marketJob(child, ask) {
-      if (!jobHere(child)) return;
+      if (jobPlace(child) !== 'market') return;
       if (ask) {
         var v = await talkSeq([line(WHO.lemo('wave'), child.name + '！今天要不要在超市打工？做完有島嶼幣 ' + GAME.JOB.PLACES.market.pay + ' 元喔！', { choices: [{ label: '🧑‍🍳 好，我來幫忙！', val: 'go', primary: true }, { label: '下次再說', val: 'no' }] })]);
         if (v !== 'go') { toast('下次停在超市，還可以來打工喔！'); return; }
@@ -265,12 +297,7 @@
       await Promise.race([A.preloadImages(A.MARKET.assets(), 6000), sleep(6000)]);
       var r = await A.MARKET.play(child, { part: 'job', job: kind, seed: store.today() + '|' + child.id, pay: GAME.JOB.PLACES.market.pay, clerkN: store.getPlayer(child.id).earth.clerk.n, exit: true });
       if (!r || !r.done) { toast('今天停在超市，還可以再來打工！'); return; }
-      try {
-        var pay = store.payJob(child.id);
-        toast('🪙 島嶼幣 +' + pay.pay + ' 元（現在 ' + pay.coins + ' 元）', 'pos');
-        if (pay.coins >= GAME.DECO.PRICE && store.getPlayer(child.id).story.resto3) setTimeout(function () { toast('🍽️ 島幣夠買裝飾了，可以去「我的餐廳」看看！', 'pos'); }, 1800);
-      } catch (e) { toast(e.message, 'neg'); }
-      render();
+      paid(child);
     }
     async function lemoMeet(child) {
       if (store.waterTaskHere(child.id) !== 'lemoMeet') return;
@@ -366,6 +393,6 @@
     }
 
     style();
-    return { jobHere: jobHere, marketJob: marketJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES };
+    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES };
   };
 })();
