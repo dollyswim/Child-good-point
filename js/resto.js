@@ -108,7 +108,10 @@
       '#resto .rs-cam{position:absolute;inset:0;background:url(' + R + 'resto_bg.webp) center/100% 100% no-repeat;transform-origin:0 0;transition:transform .45s ease-in-out}',
       '#resto .rs-ui{position:absolute;inset:0;z-index:7;pointer-events:none}#resto .rs-ui>*{pointer-events:auto}',
       '#resto .rs-o{position:absolute;transform:translate(-50%,-50%);pointer-events:none}',
-      '#resto .rs-deco{position:absolute;z-index:1;transform:translate(-50%,-100%);pointer-events:none}#resto .rs-deco>img{display:block;width:100%;filter:drop-shadow(0 3px 3px #0004)}#resto .rs-deco.new>img{animation:rsPop2 .45s ease-out;transform-origin:50% 100%}',
+      '#resto .rs-deco{position:absolute;z-index:1;transform:translate(-50%,-100%);pointer-events:none}',
+      '#resto .rs-deco[data-deco=wall]{transform-origin:0 85%;transform:translate(-50%,-100%) perspective(140px) rotateY(42deg)}',   // 家長 12-12：掛在左邊斜的牆上，右邊（往裡面）要比較小
+      '#resto .rs-deco.pv>img{animation:rsPv 1.2s ease-in-out infinite alternate}#resto .rs-deco.pv::after{content:"預覽";position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;padding:1px 8px;border-radius:9px;background:#fff8ec;color:#4a2d1c;font-size:12px;font-weight:900;white-space:nowrap;box-shadow:0 2px 4px #0004}@keyframes rsPv{from{opacity:.6}to{opacity:1}}',
+      '#resto .rs-deco>img{display:block;width:100%;filter:drop-shadow(0 3px 3px #0004)}#resto .rs-deco.new>img{animation:rsPop2 .45s ease-out;transform-origin:50% 100%}',
       '#resto .rs-shop{margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:8px;border-radius:16px;background:#fffdf6;box-shadow:0 2px 6px #0004}',
       '#resto .rs-tabs{display:flex;gap:6px;margin-bottom:6px}#resto .rs-tabs button{flex:1;border:2px solid #e8d6bd;border-radius:12px;background:#fff8ec;font:inherit;font-size:13px;padding:5px 2px;color:#4a2d1c}#resto .rs-tabs button.on{border-color:#e9a23b;background:#ffe9b8}',
       '#resto .rs-goods{display:flex;gap:6px}#resto .rs-good{flex:1;position:relative;border:2px solid #e8d6bd;border-radius:14px;background:#fff;font:inherit;font-size:12px;padding:4px 2px 6px;color:#4a2d1c;display:flex;flex-direction:column;align-items:center;gap:2px}',
@@ -1159,7 +1162,7 @@
       style();
       var D = A.DECO, price = D.PRICE;
       var dv = D.clean(opt.deco), coins = opt.coins || 0, gift = !!opt.canGift && !dv.gift, newK = null;
-      var tab = gift ? 'plant' : Object.keys(DECO_INFO).filter(function (k) { return dv.on[k]; })[0] || 'plant', ask = null;
+      var tab = gift ? 'plant' : Object.keys(DECO_INFO).filter(function (k) { return dv.on[k]; })[0] || 'plant', ask = null, pv = null;   // pv＝預覽中（還沒買的先擺上去看，家長 12-12）
       var el = document.createElement('div');
       el.id = 'resto'; el.className = 'rs-room'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '我的餐廳');
       el.innerHTML = '<div class="rs-top"><h2>🍽️ 我的餐廳</h2><span class="rs-coin" data-a="coin"></span><button type="button" class="btn rs-exit" data-a="exit">離開</button></div>' +
@@ -1173,7 +1176,9 @@
       function o(src, p, cls, extra) { return '<div class="rs-o' + (cls ? ' ' + cls : '') + '" style="' + at(p) + (extra || '') + '">' + im(src) + '</div>'; }
       function tip(t, warn) { var p = $('[data-a=tip]'); p.textContent = t; p.classList.toggle('warn', !!warn); }
       function scene() {
-        var s = decoHtml(dv.on);
+        var on = Object.assign({}, dv.on); if (pv) on[tab] = pv;
+        var s = decoHtml(on);
+        if (pv) s = s.replace('class="rs-deco" data-deco="' + tab + '"', 'class="rs-deco pv" data-deco="' + tab + '"');
         if (newK) s = s.replace('class="rs-deco" data-deco="' + newK + '"', 'class="rs-deco new" data-deco="' + newK + '"');
         newK = null;
         s += o(R + 'resto_chair.webp', P.chairL, 'floor') + o(R + 'resto_chair.webp', P.chairR, 'floor flip') + o(R + 'resto_table.webp', P.table, 'floor', ';z-index:3');
@@ -1201,6 +1206,7 @@
       return new Promise(function (resolve) {
         el.addEventListener('click', function (e) {
           var b = e.target.closest('[data-tab],[data-good],[data-buy],[data-a=exit]'); if (!b) return;
+          if (pv) { pv = null; scene(); }   // 按任何按鈕，預覽先拿掉（要看別的再擺）
           if (b.getAttribute('data-a') === 'exit') { window.removeEventListener('resize', setU); el.remove(); resolve(); return; }
           if (b.hasAttribute('data-tab')) { tab = b.getAttribute('data-tab'); ask = null; shop(); hello(); return; }
           var name;
@@ -1227,8 +1233,9 @@
             tip(next ? '換上「' + name + '」了！' : '把「' + name + '」拿下來了。');
             return;
           }
-          if (coins < price) { tip('「' + name + '」要 ' + price + ' 元，島幣還差 ' + (price - coins) + ' 元。以後去超市、餐廳打工就能賺島幣！', true); return; }
-          ask = id; shop(); tip('要花 ' + price + ' 元島幣買「' + name + '」嗎？（買了會剩 ' + (coins - price) + ' 元）');
+          pv = id; scene();   // 還沒買的：先擺上去預覽
+          if (coins < price) { ask = null; shop(); tip('「' + name + '」要 ' + price + ' 元，島幣還差 ' + (price - coins) + ' 元。以後去超市、餐廳打工就能賺島幣！', true); return; }
+          ask = id; shop(); tip('先擺上去給你看。要花 ' + price + ' 元島幣買「' + name + '」嗎？（買了會剩 ' + (coins - price) + ' 元）');
         });
       });
     }

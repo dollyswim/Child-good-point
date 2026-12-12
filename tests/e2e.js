@@ -2248,7 +2248,9 @@ async function main() {
       await q.click('#resto-menu [data-go=room]'); await q.waitForSelector('.rs-room');
       assert.match(await q.textContent('.rs-room [data-a=coin]'), /48 元/);
       await q.click('.rs-room [data-good=cactus]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /要花 24 元島幣買「開花仙人掌」嗎/);
+      assert.equal(await q.locator('.rs-room .rs-deco.pv[data-deco=plant] img[src*=cactus]').count(), 1, '還沒買：先擺上去預覽');
       await q.click('.rs-room [data-buy=""]'); assert.match(await q.textContent('.rs-room [data-a=coin]'), /48 元/, '先不要：沒扣錢');
+      assert.equal(await q.locator('.rs-room .rs-deco[data-deco=plant]').count(), 0, '先不要：預覽拿掉');
       await q.click('.rs-room [data-good=cactus]'); await q.click('.rs-room [data-buy=cactus]');
       assert.match(await q.textContent('.rs-room [data-a=coin]'), /24 元/, '買了扣 24 元');
       assert.equal(await q.locator('.rs-room .rs-deco[data-deco=plant] img[src*=cactus]').count(), 1, '買了直接擺上去');

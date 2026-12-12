@@ -144,3 +144,20 @@ Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy high
 > **2026-12-12 已交件、審查通過（第 2 版）**：第 1 版椅子畫成直條椅背，和 `resto_chair`（整片木板椅背）不同，家長再請 Gemini「只換椅子」（上傳成品＋`resto_chair`＋`nini_sit` 當角度參考）。原圖 `art_inbox/earth/resto_sit/{名}_sit.png`（第 1 版留作 `_v1_spindle.png`）；去背後 `images/earth/resto/{tortoise,marmot,armadillo,meerkat}_sit.webp`（高 640，寬 426～459）。去背：外框白底＋椅子範圍內被圍住的白縫（椅背和坐墊之間）＋陸龜奶奶右邊鏡片透出的白底；影子全部去掉；眼白、眼睛高光、門牙保留。
 > **椅子高度**：顯示寬度約 **22%**（陸龜 22.2、土撥鼠 22.1、犰狳 22.0、狐獴 21.9）時，椅子高度＝原本空椅子（寬 15%）的高度 19.8；新椅子坐墊略寬約一成，可接受。尚未接進程式（綠洲餐廳打工第 1 批再接，放 `assets()`，不進 SHELL）。
 
+
+---
+
+## 七、犰狳阿姨餐廳版（2026-12-12 家長決定；2 張）
+超市的 3 張犰狳阿姨（`guest_armadillo_ask／forgot／thanks`）手上都拿著購物清單，在餐廳說話、道謝時不對。另畫 2 張**手上沒有紙**的，只在綠洲餐廳用（對話頭像、門口等帶位、追出去還東西）；超市照舊。籃子保留（和其他 3 位客人一樣掛在手臂上）。
+
+### 共用風格（站姿，和超市客人一樣）
+```
+Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy highlights, soft studio lighting, warm pastel colors, children's mobile game, full body standing, 3/4 view facing slightly right, no text, no letters, plain white background, square 1:1
+```
+
+| 檔名 | 主體（英文，接在共用風格後面） | 參考圖 | 中文 |
+|---|---|---|---|
+| `armadillo_talk` | `the attached armadillo auntie character (same face, same shell bands, same yellow flower on her head, same peach apron dress, same small woven basket on one arm), NO paper, NO shopping list, NOTHING in her hands, one hand raised in a friendly wave as if talking, warm open smile` | `images/earth/market/guest_armadillo_ask.webp` | 說話（揮手） |
+| `armadillo_thanks` | `the attached armadillo auntie character (same face, same shell bands, same yellow flower on her head, same peach apron dress, same small woven basket on one arm), NO paper, NO shopping list, NOTHING in her hands, both hands clasped together near her chest, eyes closed in a happy thankful smile` | `images/earth/market/guest_armadillo_thanks.webp` | 道謝（開心） |
+
+> 第 2 張再附第 1 張成品，加 `same style and size scale as the attached image`。交件放 `art_inbox/earth/resto_guest/`，白底沒關係（我只去和外框相連的白底），去背後放 `images/earth/resto/armadillo_talk.webp`、`armadillo_thanks.webp`，放 `assets()`，不進 SHELL。圖到之前，餐廳先用超市的圖。
