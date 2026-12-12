@@ -161,3 +161,5 @@ Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy high
 | `armadillo_thanks` | `the attached armadillo auntie character (same face, same shell bands, same yellow flower on her head, same peach apron dress, same small woven basket on one arm), NO paper, NO shopping list, NOTHING in her hands, both hands clasped together near her chest, eyes closed in a happy thankful smile` | `images/earth/market/guest_armadillo_thanks.webp` | 道謝（開心） |
 
 > 第 2 張再附第 1 張成品，加 `same style and size scale as the attached image`。交件放 `art_inbox/earth/resto_guest/`，白底沒關係（我只去和外框相連的白底），去背後放 `images/earth/resto/armadillo_talk.webp`、`armadillo_thanks.webp`，放 `assets()`，不進 SHELL。圖到之前，餐廳先用超市的圖。
+
+> **2026-12-12 已交件、審查通過**（第 2 版請 Gemini 去掉腳下陰影）；已接進餐廳（版本 441）。

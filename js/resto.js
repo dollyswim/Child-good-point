@@ -48,7 +48,7 @@
       niniSit: [26.5, 78.5, 21],   // 往左移（家長 12-12：臉頰、耳朵碰到桌緣）
       axSit: [71.5, 78.5, 19],
       bowlL: [42, 74, 10], bowlR: [58, 74, 10], spoonL: [44, 78, 7], spoonR: [56, 78, 7],   // 湯匙放在碗前面的桌上（家長 12-12：原本被客人擋住看不到）
-      bowlL2: [37, 72, 8.5], bowlR2: [63, 72, 8.5],   // 打工：點兩碗的客人，第二碗放旁邊
+      bowlL2: [46, 70.5, 8.5], bowlR2: [54, 70.5, 8.5],   // 打工：點兩碗的客人，第二碗放桌子中間後排（家長 12-12：原本放桌邊蓋到客人的臉）
       board: [37.1, 46.8, 25.6, 14.3], menu: [37.1, 47, 11], sign: [66.3, 38.4, 18], lamp: [50, 19, 14, 9], peel: [40, 93, 9],
       sink: [85, 90, 24], sponge: [12, 93, 11],   // 水槽放大（家長 12-12）
       // 櫃子（左牆）：上層檯面放 2 個碗、中層 2 支湯匙、下層 2 條餐巾
@@ -70,6 +70,7 @@
     };
     var JOB_GUESTS = ['tortoise', 'marmot', 'armadillo', 'meerkat'];
     JOB_GUESTS.forEach(function (g) { var o = GUESTS[g]; o.sit = R + g + '_sit.webp'; o.face = M + 'guest_' + g + '_ask.webp'; o.thanks = M + 'guest_' + g + '_thanks.webp'; });
+    GUESTS.armadillo.face = R + 'armadillo_talk.webp'; GUESTS.armadillo.thanks = R + 'armadillo_thanks.webp';   // 超市的圖拿著購物清單，餐廳另畫不拿紙的（家長 12-12）
     /** 坐在 side（'L'／'R'）的位置 [中心 x, 中心 y, 寬]：空椅子前腳底 (31.24, 90.93)、右邊 (68.76, 90.93)；背景 1080×1350（高＝寬×1.25） */
     var SEAT_OUT = 4.5;   // 再往外移（跟尼尼／阿翔一樣坐在桌子旁邊，身體不被桌面擋住；家長 12-12）
     function seatPos(id, side) {
