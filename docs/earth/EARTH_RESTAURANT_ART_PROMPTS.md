@@ -94,3 +94,34 @@ Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy high
 | 客人 | `nini_sit`、`axiang_sit` |
 
 規格原本估 17～19 張；改成沿用料理教室的碗、果皮，椅子歪掉、關燈、湯漬由程式做，所以只要 12 張。
+
+---
+
+## 五、裝飾品（2026-12-12 家長決定；3 個位置 × 3 款＝9 張）
+第 2 天最後檢查後，小莉說「開幕前來布置一下吧！」，孩子每個位置挑一款；之後餐廳畫面都用孩子布置的樣子，主畫面「我的餐廳」可以隨時換。
+共用風格貼在最前面。**同一個位置的 3 款在同一個對話連續生**，第 1 張附 `resto_bg.webp`，加 `same art style and wood colors as the attached image`；第 2、3 張附第 1 張成品，加 `same style and scale as the attached image`。
+
+### 位置 1：門邊大盆栽（1:1，放在門右邊的地上）
+| 檔名 | 主體（英文） | 中文 |
+|---|---|---|
+| `deco_plant_monstera` | `one big leafy monstera plant in a round terracotta pot, standing on the floor` | 龜背芋大盆栽 |
+| `deco_plant_sunflower` | `three tall cheerful sunflowers in a small wooden barrel planter, standing on the floor` | 木桶向日葵 |
+| `deco_plant_cactus` | `one big round friendly cactus with a few small pink flowers on top, in a sand-colored clay pot, standing on the floor` | 開花仙人掌（沙漠綠洲風） |
+
+### 位置 2：牆上掛飾（1:1，掛在後牆門的右邊）
+| 檔名 | 主體（英文） | 中文 |
+|---|---|---|
+| `deco_wall_wreath` | `one round wreath of dried flowers and green leaves with a small cream ribbon bow at the bottom, front view, for hanging on a wall` | 乾燥花圈 |
+| `deco_wall_painting` | `one small framed painting in a simple wooden frame showing a sunny green oasis with a palm tree and a blue pond, front view, for hanging on a wall` | 綠洲風景小掛畫 |
+| `deco_wall_clock` | `one cute round wooden wall clock shaped like a smiling sun with short rays, simple dots instead of numbers, front view, for hanging on a wall` | 太陽造型掛鐘（用點代替數字） |
+
+### 位置 3：天花板彩旗／燈串（**橫式 16:9**，橫掛在屋樑下）
+這三張改成橫的：共用風格最後的 `square 1:1` 換成 `wide horizontal 16:9`，並加 `the garland spans the full width of the image from the left edge to the right edge, gently drooping in the middle`。
+
+| 檔名 | 主體（英文） | 中文 |
+|---|---|---|
+| `deco_garland_flags` | `one long string of small triangle bunting flags in soft red, yellow, green and cream colors, hanging on a thin rope` | 三角彩旗 |
+| `deco_garland_lights` | `one long string of warm glowing round fairy light bulbs on a thin dark wire` | 暖黃小燈泡串 |
+| `deco_garland_leaves` | `one long garland of green leaves with small cream and pink paper flowers, hanging on a thin rope` | 綠葉小花花環 |
+
+> 都不要有字、不要影子；白底。生好傳給我審查，我只去除與外框相連的白底（盆栽葉子、花圈中間、彩旗之間被圍住的白色空隙，審圖時跟你確認後再去）。
