@@ -27,6 +27,19 @@
       { id: 'cake', name: '森林榛果蛋糕', src: R + 'dish_hazelnut_cake.webp', miss: '榛果' },
       { id: 'tea', name: '黃金珍珠奶茶', src: R + 'dish_bubble_tea.webp', miss: '紅茶包和黃金珍珠' }
     ];
+    /** 2026-12-12 餐廳裝飾（家長）：3 個位置 × 3 款；規則（價錢、存檔）在 game.js 的 DECO。at＝[中心 x, 底部 y, 寬]（%） */
+    var DECO_INFO = {
+      plant: { name: '門邊盆栽', icon: '🪴', at: [86, 71, 15], items: { monstera: '龜背芋', sunflower: '向日葵', cactus: '開花仙人掌' } },
+      wall: { name: '牆上掛飾', icon: '🖼️', at: [11, 51, 12], items: { wreath: '乾燥花圈', painting: '綠洲小掛畫', clock: '太陽掛鐘' } },
+      garland: { name: '天花板彩旗', icon: '🎏', at: [50, 17, 76], items: { flags: '三角彩旗', lights: '小燈泡串', leaves: '綠葉花環' } }
+    };
+    function decoSrc(slot, id) { return R + 'deco_' + slot + '_' + id + '.webp'; }
+    function decoHtml(on) {
+      return Object.keys(DECO_INFO).map(function (k) {
+        var id = on && on[k], p = DECO_INFO[k].at;
+        return id ? '<div class="rs-deco" data-deco="' + k + '" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + p[2] + '%">' + im(decoSrc(k, id)) + '</div>' : '';
+      }).join('');
+    }
     /** 背景 resto_bg（1080×1350）上的位置：[中心 x, 中心 y, 寬]（%）；量過背景圖的櫃子、黑板、門口、吊燈 */
     var P = {
       table: [50, 82, 30], chairL: [29, 83, 15], chairR: [71, 83, 15],
@@ -56,6 +69,15 @@
       '#resto .rs-cam{position:absolute;inset:0;background:url(' + R + 'resto_bg.webp) center/100% 100% no-repeat;transform-origin:0 0;transition:transform .45s ease-in-out}',
       '#resto .rs-ui{position:absolute;inset:0;z-index:7;pointer-events:none}#resto .rs-ui>*{pointer-events:auto}',
       '#resto .rs-o{position:absolute;transform:translate(-50%,-50%);pointer-events:none}',
+      '#resto .rs-deco{position:absolute;z-index:1;transform:translate(-50%,-100%);pointer-events:none}#resto .rs-deco>img{display:block;width:100%;filter:drop-shadow(0 3px 3px #0004)}#resto .rs-deco.new>img{animation:rsPop2 .45s ease-out;transform-origin:50% 100%}',
+      '#resto .rs-shop{margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:8px;border-radius:16px;background:#fffdf6;box-shadow:0 2px 6px #0004}',
+      '#resto .rs-tabs{display:flex;gap:6px;margin-bottom:6px}#resto .rs-tabs button{flex:1;border:2px solid #e8d6bd;border-radius:12px;background:#fff8ec;font:inherit;font-size:13px;padding:5px 2px;color:#4a2d1c}#resto .rs-tabs button.on{border-color:#e9a23b;background:#ffe9b8}',
+      '#resto .rs-goods{display:flex;gap:6px}#resto .rs-good{flex:1;position:relative;border:2px solid #e8d6bd;border-radius:14px;background:#fff;font:inherit;font-size:12px;padding:4px 2px 6px;color:#4a2d1c;display:flex;flex-direction:column;align-items:center;gap:2px}',
+      '#resto .rs-good img{width:100%;height:58px;object-fit:contain;pointer-events:none}#resto .rs-good small{font-size:11px;color:#9a6a3a}#resto .rs-good.on{border-color:#5aa84a;background:#effae9}#resto .rs-good.on small{color:#3e8a30}',
+      '#resto .rs-good.gift{border-color:#e9a23b;animation:rsPulse 1.1s ease-in-out infinite}',
+      '#resto .rs-coin{flex:none;padding:4px 10px;border-radius:999px;background:#ffe9b8;color:#7a4a12;font-size:14px}',
+      '#resto .rs-ask{display:flex;gap:6px;padding:0 10px}#resto .rs-ask:not(:empty){padding-bottom:8px}#resto .rs-ask .btn{flex:1}',
+      '#resto.rs-room .rs-stage{width:min(calc(100% - 16px),calc((100dvh - 360px) * .8))}',
       '#resto .rs-o>img{display:block;width:100%;filter:drop-shadow(0 3px 3px #0005)}',
       '#resto .rs-o.new{animation:rsPop .4s ease-out}',
       '#resto .rs-o.flip>img{transform:scaleX(-1)}',
@@ -99,6 +121,7 @@
       '#resto .rs-tray>span{display:none}',
       '#resto .rs-tip{position:absolute;inset:0;display:flex;align-items:center;margin:0;padding:4px 14px;color:#fff8ec;font-size:17px;line-height:1.35;pointer-events:none}',
       '#resto .rs-tip.warn{color:#ffe08a}',
+      '#resto.rs-room .rs-tip{position:static;min-height:52px;padding:8px 14px;font-size:15px}',
       '#resto .rs-bench.has .rs-tip{display:none}',
       '#resto .rs-bench.has .rs-tip.pop{display:block;inset:auto 6px calc(100% + 8px) 6px;z-index:9;padding:8px 12px;border-radius:14px;background:#fff8ec;color:#4a2d1c;font-size:15px;box-shadow:0 4px 12px #0006;animation:rsTipIn .25s ease-out}',
       '#resto .rs-bench.has .rs-tip.pop.warn{background:#ffe2d6;color:#9a3a22}',
@@ -214,7 +237,7 @@
       function o(src, p, cls, extra) { return '<div class="rs-o' + (cls ? ' ' + cls : '') + '" style="' + at(p) + (extra || '') + '">' + im(src) + '</div>'; }
       function camAt() { return S.zoom || [50, 50, 1]; }
       function draw() {
-        var s = '', u = '', pr = S.problems;
+        var s = decoHtml(opt.deco), u = '', pr = S.problems;   // 孩子布置的裝飾（第 95 格第 3 天完成後才有）
         // 第 1 項：桌椅（擺好前在地上畫虛線）
         var seated = S.guests;
         if (S.placed.chairL && !seated) s += o(R + 'resto_chair.webp', P.chairL, 'floor');
@@ -669,6 +692,91 @@
       });
     }
 
+    /**
+     * 2026-12-12「我的餐廳」（家長）：看自己的餐廳、換裝飾、用島嶼幣買裝飾（每樣 DECO.PRICE 元）。
+     * opt.deco：存檔的 restoDeco {on, own, gift}；opt.coins：島幣；opt.canGift：可以領試營運送的 1 樣；
+     * opt.onGift(id)／opt.onBuy(id)→{ok, why}／opt.onSet(slot, id) 寫存檔（回傳 false＝沒成功）；opt.test：試玩（不寫存檔）。
+     * 回傳 Promise（按「離開」才結束）。
+     */
+    function room(child, opt) {
+      opt = opt || {};
+      style();
+      var D = A.DECO, price = D.PRICE;
+      var dv = D.clean(opt.deco), coins = opt.coins || 0, gift = !!opt.canGift && !dv.gift, newK = null;
+      var tab = gift ? 'plant' : Object.keys(DECO_INFO).filter(function (k) { return dv.on[k]; })[0] || 'plant', ask = null;
+      var el = document.createElement('div');
+      el.id = 'resto'; el.className = 'rs-room'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '我的餐廳');
+      el.innerHTML = '<div class="rs-top"><h2>🍽️ 我的餐廳</h2><span class="rs-coin" data-a="coin"></span><button type="button" class="btn rs-exit" data-a="exit">離開</button></div>' +
+        '<div class="rs-stage" data-a="stage"><div class="rs-cam"></div></div>' +
+        '<div class="rs-bench"><p class="rs-tip" data-a="tip" aria-live="polite"></p><div class="rs-ask" data-a="ask"></div></div>' +
+        '<div class="rs-shop" data-a="shop"></div>';
+      document.body.appendChild(el);
+      var $ = function (q) { return el.querySelector(q); }, stage = $('[data-a=stage]'), cam = stage.firstChild;
+      function setU() { el.style.setProperty('--u', (stage.clientWidth / 100) + 'px'); }
+      setU(); window.addEventListener('resize', setU);
+      function o(src, p, cls, extra) { return '<div class="rs-o' + (cls ? ' ' + cls : '') + '" style="' + at(p) + (extra || '') + '">' + im(src) + '</div>'; }
+      function tip(t, warn) { var p = $('[data-a=tip]'); p.textContent = t; p.classList.toggle('warn', !!warn); }
+      function scene() {
+        var s = decoHtml(dv.on);
+        if (newK) s = s.replace('class="rs-deco" data-deco="' + newK + '"', 'class="rs-deco new" data-deco="' + newK + '"');
+        newK = null;
+        s += o(R + 'resto_chair.webp', P.chairL, 'floor') + o(R + 'resto_chair.webp', P.chairR, 'floor flip') + o(R + 'resto_table.webp', P.table, 'floor', ';z-index:3');
+        s += '<div class="rs-card" style="' + at(P.menu) + ';z-index:2">' + im(DISHES[0].src) + DISHES[0].name + '</div>';
+        s += '<div class="rs-sign" style="' + at(P.sign) + ';z-index:2">' + im(R + 'resto_sign.webp') + '<b>' + SIGN_NAME + '</b></div><i class="rs-glow"></i>';
+        cam.innerHTML = s;
+      }
+      function shop() {
+        $('[data-a=coin]').textContent = '🪙 島幣 ' + coins + ' 元';
+        var info = DECO_INFO[tab];
+        var h2 = '<div class="rs-tabs">' + Object.keys(DECO_INFO).map(function (k) { return '<button type="button" data-tab="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + DECO_INFO[k].icon + ' ' + DECO_INFO[k].name + '</button>'; }).join('') + '</div>';
+        h2 += '<div class="rs-goods">' + D.SLOTS[tab].map(function (id) {
+          var own = dv.own.indexOf(id) >= 0, on = dv.on[tab] === id;
+          var st = gift ? '🎁 免費' : on ? '✔ 擺著' : own ? '擺上去' : '🪙 ' + price + ' 元';
+          return '<button type="button" class="rs-good' + (on ? ' on' : '') + (gift ? ' gift' : '') + '" data-good="' + id + '">' + im(decoSrc(tab, id)) + info.items[id] + '<small>' + st + '</small></button>';
+        }).join('') + '</div>';
+        $('[data-a=shop]').innerHTML = h2;
+        $('[data-a=ask]').innerHTML = ask ? '<button type="button" class="btn primary" data-buy="' + ask + '">買（' + price + ' 元）</button><button type="button" class="btn" data-buy="">先不要</button>' : '';
+      }
+      function hello() {
+        if (gift) tip('試營運成功的謝禮！小莉送你一樣裝飾：上面 3 個位置，挑一個最喜歡的！');
+        else tip('點裝飾可以擺上去或拿下來；還沒有的，可以用島嶼幣買（每樣 ' + price + ' 元）。');
+      }
+      scene(); shop(); hello();
+      return new Promise(function (resolve) {
+        el.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-tab],[data-good],[data-buy],[data-a=exit]'); if (!b) return;
+          if (b.getAttribute('data-a') === 'exit') { window.removeEventListener('resize', setU); el.remove(); resolve(); return; }
+          if (b.hasAttribute('data-tab')) { tab = b.getAttribute('data-tab'); ask = null; shop(); hello(); return; }
+          var name;
+          if (b.hasAttribute('data-buy')) {
+            var bid = b.getAttribute('data-buy'); ask = null;
+            if (!bid) { shop(); hello(); return; }
+            var r = opt.test ? (coins >= price ? { ok: true } : { ok: false, why: 'coins' }) : opt.onBuy(bid);
+            name = DECO_INFO[tab].items[bid];
+            if (r && r.ok) { coins -= price; dv.own.push(bid); dv.on[tab] = bid; newK = tab; scene(); shop(); tip('買到「' + name + '」了！已經擺上去囉。'); }
+            else { shop(); tip('島幣不夠喔（還差 ' + (price - coins) + ' 元）。以後去超市、餐廳打工就能賺島幣！', true); }
+            return;
+          }
+          var id = b.getAttribute('data-good'); name = DECO_INFO[tab].items[id];
+          if (gift) {
+            if (!opt.test && opt.onGift && !opt.onGift(id)) return;
+            gift = false; dv.gift = true; dv.own.push(id); dv.on[tab] = id; newK = tab; scene(); shop();
+            tip('擺上「' + name + '」了！好漂亮！其他的裝飾，以後可以用島嶼幣買。');
+            return;
+          }
+          if (dv.own.indexOf(id) >= 0) {
+            var next = dv.on[tab] === id ? null : id;
+            if (!opt.test && opt.onSet && !opt.onSet(tab, next)) return;
+            dv.on[tab] = next; newK = next ? tab : null; scene(); shop();
+            tip(next ? '換上「' + name + '」了！' : '把「' + name + '」拿下來了。');
+            return;
+          }
+          if (coins < price) { tip('「' + name + '」要 ' + price + ' 元，島幣還差 ' + (price - coins) + ' 元。以後去超市、餐廳打工就能賺島幣！', true); return; }
+          ask = id; shop(); tip('要花 ' + price + ' 元島幣買「' + name + '」嗎？（買了會剩 ' + (coins - price) + ' 元）');
+        });
+      });
+    }
+
     // ---------------- 試玩選單 #resto-test（不寫存檔） ----------------
     function testMenu() {
       style();
@@ -682,6 +790,7 @@
           '<button type="button" class="btn" data-go="3,7">3️⃣ 第 3 天：試營運</button>' +
           ITEMS.map(function (r, i) { return i === 0 || i === 4 ? '' : '<button type="button" class="btn" data-go="' + (i < 4 ? 1 : 2) + ',' + i + '">' + r.icon + ' 從第 ' + (i + 1) + ' 項「' + r.name + '」開始</button>'; }).join('') +
           '<button type="button" class="btn" data-go="3,7,0,2">🍲 從試營運「送餐」開始</button>' +
+          '<button type="button" class="btn" data-go="room">🪴 我的餐廳（試玩：有 40 元島幣）</button>' +
           '<button type="button" class="btn primary" data-go="exit" style="text-align:center">離開</button></div>';
         el.addEventListener('click', async function (e) {
           var b = e.target.closest('[data-go]'); if (!b) return;
@@ -689,13 +798,17 @@
           if (g === 'exit') { el.remove(); resolve(); return; }
           var a = g.split(',').map(Number);
           el.hidden = true;
-          await play(null, { day: a[0], resto: { done: a[1], t: a[3] || 0 }, to: a[2] || a[0], test: true, exit: true });
+          if (g === 'room') { await room(null, { test: true, coins: 40, deco: null }); el.hidden = false; return; }
+          var r = await play(null, { day: a[0], resto: { done: a[1], t: a[3] || 0 }, to: a[2] || a[0], test: true, exit: true });
+          if (r && r.done && (a[2] || a[0]) >= 3) await room(null, { test: true, canGift: true, coins: 0, deco: null });   // 試營運成功送 1 樣
           el.hidden = false;
         });
         document.body.appendChild(el);
       });
     }
 
+    /** 9 張裝飾圖（「我的餐廳」和領裝飾時用） */
+    function decoAssets() { var o = []; Object.keys(DECO_INFO).forEach(function (k) { Object.keys(DECO_INFO[k].items).forEach(function (id) { o.push(decoSrc(k, id)); }); }); return o; }
     /** 第 95 格要用的圖（不在 SHELL；走近時先下載）＋料理教室的圖 */
     function assets() {
       return ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'bowl_used', 'nini_sit', 'axiang_sit']   // 4 張菜卡（dish_*）12-12 起不顯示，留給之後
@@ -704,6 +817,6 @@
         .concat(A.KITCHEN ? A.KITCHEN.assets() : []);
     }
 
-    return { play: play, testMenu: testMenu, assets: assets };
+    return { play: play, room: room, testMenu: testMenu, assets: assets, decoAssets: decoAssets };
   };
 })();

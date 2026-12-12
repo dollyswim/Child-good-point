@@ -432,6 +432,8 @@
     var od = p.earth.oneDay && typeof p.earth.oneDay === 'object' ? p.earth.oneDay : {};
     p.earth.oneDay = { list: !!od.list, cook: !!od.cook, resto: !!od.resto };
     p.earth.resto = restoClean(p.earth.resto);   // 2026-12-11 第 95 格餐廳進度（中途離開接著做；沒有＝null）
+    p.coins = Math.max(0, Math.floor(Number(p.coins)) || 0);   // 2026-12-12 島嶼幣（土島超市、餐廳用；不能和能量星星互換）
+    p.restoDeco = decoClean(p.restoDeco);   // 2026-12-12 餐廳裝飾（重置任務不清掉）
     if (!p.earth.split) {   // 拆天以前的存檔（只做一次）：整關做完的兩天都算完成；料理教室做到第 3 步以後的，第 1 天算完成（不補星星）
       if (p.story.market65 && !p.story.list65) p.story.list65 = p.story.market65;
       if (p.story.cookClass && !p.story.cookPrep) p.story.cookPrep = p.story.cookClass;
@@ -1906,6 +1908,24 @@
   }
   var RESTO = { ITEMS: RESTO_ITEMS, DAY: [4, 7], TRIAL: RESTO_TRIAL, clean: restoClean };
   /**
+   * 2026-12-12 島嶼幣（家長）：土島超市、餐廳用的錢，記在 p.coins（整數，不會小於 0）。
+   * 跟能量星星分開、不能互換；1：2 只是定價和獎勵大小的參考（能量星星 3 顆 ≈ 島幣 6 元）。之後超市、餐廳打工和解任務會給島幣（還沒做）。
+   * 餐廳裝飾（家長 12-12）：3 個位置 × 3 款，每樣 DECO.PRICE 元；第 95 格試營運成功送 1 樣。
+   * 存檔 p.restoDeco＝{on: {plant, wall, garland}（擺出來的款式 id，沒擺＝null）, own: [買過或送的款式 id], gift: 送的那 1 樣領過了沒}。
+   * 紀念品性質：重置任務不清掉（同小板板創作）。
+   */
+  var DECO_SLOTS = { plant: ['monstera', 'sunflower', 'cactus'], wall: ['wreath', 'painting', 'clock'], garland: ['flags', 'lights', 'leaves'] };
+  var COIN_RATE = 2;   // 能量星星 1 顆 ≈ 島幣 2 元（只是參考比例）
+  function decoSlot(id) { for (var k in DECO_SLOTS) if (DECO_SLOTS[k].indexOf(id) >= 0) return k; return null; }
+  function decoClean(v) {
+    v = v && typeof v === 'object' ? v : {};
+    var own = (Array.isArray(v.own) ? v.own : []).filter(function (id, i, a) { return decoSlot(id) && a.indexOf(id) === i; });
+    var on = {};
+    Object.keys(DECO_SLOTS).forEach(function (k) { var id = v.on && v.on[k]; on[k] = id && decoSlot(id) === k && own.indexOf(id) >= 0 ? id : null; });
+    return { on: on, own: own, gift: !!v.gift };
+  }
+  var DECO = { SLOTS: DECO_SLOTS, PRICE: 20, slot: decoSlot, clean: decoClean };
+  /**
    * 2026-12-09 萊莫的小板板創作（家長：讓孩子有「自己做的」感覺，可以下載）：板子下方「我的提醒」自己畫＋在板子上貼貼紙。
    * 存在 p.boardArt[1]（第 55 格的小板板）、p.boardArt[2]（第 65 格的小板板（二））：{d: 手繪 PNG（dataURL，沒畫＝''）, s: [[貼紙編號, x%, y%], …]}。
    * 紀念品性質：重置任務不清掉。貼紙 8 種（編號 0～7，畫面在 js/market.js 的 STICKERS），最多貼 BOARD_ART.MAX 張；手繪圖太大（壞掉）就不存。
@@ -2361,6 +2381,36 @@
     this.save();
     return true;
   };
+  /** 2026-12-12 島嶼幣：加（n>0）或扣（n<0）；不夠扣就不扣、回傳 false。之後打工、解任務用 */
+  Store.prototype.addCoins = function (childId, n) {
+    var p = this.getPlayer(childId); n = Math.floor(Number(n)) || 0;
+    if (!n || p.coins + n < 0) return false;
+    p.coins += n; this.save(); return true;
+  };
+  /** 第 95 格試營運成功送 1 樣裝飾：第 3 天完成過、還沒領過才能領；領了直接擺上去 */
+  Store.prototype.giftDeco = function (childId, id) {
+    var p = this.getPlayer(childId), k = decoSlot(id);
+    if (!k || !p.story.resto3 || p.restoDeco.gift) return false;
+    p.restoDeco.gift = true;
+    if (p.restoDeco.own.indexOf(id) < 0) p.restoDeco.own.push(id);
+    p.restoDeco.on[k] = id; this.save(); return true;
+  };
+  /** 用島幣買裝飾（每樣 DECO.PRICE 元），買了直接擺上去。回傳 {ok} 或 {ok:false, why:'own'|'coins'|'locked'} */
+  Store.prototype.buyDeco = function (childId, id) {
+    var p = this.getPlayer(childId), k = decoSlot(id);
+    if (!k || !p.story.resto3) return { ok: false, why: 'locked' };
+    if (p.restoDeco.own.indexOf(id) >= 0) return { ok: false, why: 'own' };
+    if (p.coins < DECO.PRICE) return { ok: false, why: 'coins' };
+    p.coins -= DECO.PRICE; p.restoDeco.own.push(id); p.restoDeco.on[k] = id;
+    this.save(); return { ok: true };
+  };
+  /** 換裝飾：擺上有的款式，或 id＝null 拿下來 */
+  Store.prototype.setDeco = function (childId, slot, id) {
+    var p = this.getPlayer(childId);
+    if (!DECO_SLOTS[slot]) return false;
+    if (id !== null && (decoSlot(id) !== slot || p.restoDeco.own.indexOf(id) < 0)) return false;
+    p.restoDeco.on[slot] = id; this.save(); return true;
+  };
   /** 火島沿路短句看過了：同一輪不再播（重置任務後會再播） */
   Store.prototype.markFireNote = function (childId, id) {
     var f = this.getPlayer(childId).fire;
@@ -2556,7 +2606,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

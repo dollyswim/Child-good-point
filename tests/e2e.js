@@ -2133,6 +2133,26 @@ async function main() {
       assert.equal(await q.locator('#resto .rs-ord.done').count(), 2, '兩張訂單都完成');
       await shot('done');
       await talkDone();
+      // 試營運成功送 1 樣裝飾（家長 12-12）
+      await q.waitForSelector('.rs-room');
+      assert.match(await q.textContent('.rs-room [data-a=tip]'), /小莉送你一樣裝飾/, '送 1 樣裝飾');
+      assert.equal(await q.locator('.rs-room .rs-good.gift').count(), 3, '每一款都免費可以挑');
+      await q.click('.rs-room [data-tab=garland]'); await q.click('.rs-room [data-good=flags]');
+      assert.equal(await q.locator('.rs-room .rs-deco[data-deco=garland]').count(), 1, '彩旗掛上去了');
+      assert.equal(await q.locator('.rs-room .rs-good.gift').count(), 0, '只送 1 樣');
+      await q.click('.rs-room [data-good=lights]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /島幣還差 20 元/, '其他的要用島幣買');
+      await q.click('.rs-room [data-a=exit]');
+      await q.waitForSelector('#resto-menu:not([hidden])');
+      // 我的餐廳試玩：有 40 元，買 2 樣就沒錢
+      await q.click('#resto-menu [data-go=room]'); await q.waitForSelector('.rs-room');
+      assert.match(await q.textContent('.rs-room [data-a=coin]'), /40 元/);
+      await q.click('.rs-room [data-good=cactus]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /要花 20 元島幣買「開花仙人掌」嗎/);
+      await q.click('.rs-room [data-buy=""]'); assert.match(await q.textContent('.rs-room [data-a=coin]'), /40 元/, '先不要：沒扣錢');
+      await q.click('.rs-room [data-good=cactus]'); await q.click('.rs-room [data-buy=cactus]');
+      assert.match(await q.textContent('.rs-room [data-a=coin]'), /20 元/, '買了扣 20 元');
+      assert.equal(await q.locator('.rs-room .rs-deco[data-deco=plant] img[src*=cactus]').count(), 1, '買了直接擺上去');
+      await q.click('.rs-room [data-good=cactus]'); assert.equal(await q.locator('.rs-room .rs-deco[data-deco=plant]').count(), 0, '再點一下拿下來');
+      await q.click('.rs-room [data-a=exit]');
       await q.waitForSelector('#resto-menu:not([hidden])');
       await q.click('#resto-menu [data-go=exit]');
       assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
@@ -2192,7 +2212,24 @@ async function main() {
       await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.resto3, kid, { timeout: 10000 });
       const s3 = await rst();
       assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.resto], [95, 3, null], '第 3 天 ⭐3、清掉進度');
-      console.log('✔ 土島第 5 批：第 95 格小莉的土島餐廳（試玩＋主線）：準備清單 7 項（沒做完不能勾、不能跳、下次再做）、桌椅／餐具放錯提示、廚房掛工具（不顯示食譜）、備料 3 步、菜單只顯示做得出來的蔬菜湯、掛招牌（店名）、找 3 個小問題（燈、椅子、果皮）、試營運點餐（訂單卡）、煮一鍋盛兩碗（滿了提示）、送到點餐的客人（送錯提示）、收拾、擦桌子；主線開頭卡片、叫孩子名字、中途離開記住、第 2 天 ⭐3＋神奇骰子、第 3 天從收拾接著做 ⭐3');
+      // 試營運成功：送 1 樣裝飾（存檔）→ 主畫面「我的餐廳」→ 用島幣買、換
+      await q.waitForSelector('.rs-room');
+      await q.click('.rs-room [data-good=monstera]');
+      const dk = () => q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return { coins: p.coins, d: p.restoDeco }; }, kid);
+      assert.deepEqual((await dk()).d, { on: { plant: 'monstera', wall: null, garland: null }, own: ['monstera'], gift: true }, '送的裝飾存起來、擺上去');
+      await q.click('.rs-room [data-a=exit]'); await q.waitForFunction(() => !document.querySelector('.rs-room'));
+      await q.evaluate((cid) => window.__cgpStore.addCoins(cid, 30), kid);
+      await q.goto(url + '#adventure-' + kid); await q.reload(); await q.waitForSelector('[data-testid=my-resto]');
+      assert.match(await q.textContent('[data-testid=my-resto]'), /島幣 30 元/, '主畫面：我的餐廳＋島幣');
+      await q.click('[data-testid=my-resto]'); await q.waitForSelector('.rs-room');
+      assert.equal(await q.locator('.rs-room .rs-deco[data-deco=plant] img[src*=monstera]').count(), 1, '我的餐廳：擺著送的龜背芋');
+      await q.click('.rs-room [data-tab=wall]'); await q.click('.rs-room [data-good=clock]'); await q.click('.rs-room [data-buy=clock]');
+      await q.click('.rs-room [data-good=wreath]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /島幣還差 10 元/, '剩 10 元買不起');
+      assert.deepEqual(await dk(), { coins: 10, d: { on: { plant: 'monstera', wall: 'clock', garland: null }, own: ['monstera', 'clock'], gift: true } }, '買太陽掛鐘扣 20 元、擺上去');
+      await q.click('.rs-room [data-tab=plant]'); await q.click('.rs-room [data-good=monstera]');
+      assert.equal((await dk()).d.on.plant, null, '拿下來也記住');
+      await q.click('.rs-room [data-a=exit]'); await q.waitForFunction(() => !document.querySelector('.rs-room'));
+      console.log('✔ 土島第 5 批：第 95 格小莉的土島餐廳（試玩＋主線）：準備清單 7 項（沒做完不能勾、不能跳、下次再做）、桌椅／餐具放錯提示、廚房掛工具（不顯示食譜）、備料 3 步、菜單只顯示做得出來的蔬菜湯、掛招牌（店名）、找 3 個小問題（燈、椅子、果皮）、試營運點餐（訂單卡）、煮一鍋盛兩碗（滿了提示）、送到點餐的客人（送錯提示）、收拾、擦桌子；主線開頭卡片、叫孩子名字、中途離開記住、第 2 天 ⭐3＋神奇骰子、第 3 天從收拾接著做 ⭐3；試營運成功送 1 樣裝飾、我的餐廳用島幣買、換裝飾');
     }
     await c.close();
     console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做；拆 2 天（開頭／完成卡片、第 1 天到切菜 ⭐3＋劇情日、隔天下鍋到清潔 ⭐3）');

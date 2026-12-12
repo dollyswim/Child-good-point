@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.12-429';
+  var APP_VERSION = '2026.12.12-430';
   var store;
   try {
     store = new CGP.Store();
@@ -1015,6 +1015,7 @@
           (x ? '<a class="btn primary map-cta" href="#map-' + h(child.id) + '">開始冒險 ›</a>'
             : '<button class="btn primary map-cta" disabled>開始冒險 ›</button>')) + '</div>' +
       '<span class="compass" aria-hidden="true">🧭</span></section>' +
+      (store.getPlayer(child.id).story.resto3 ? '<button type="button" class="btn my-resto" data-action="my-resto" data-testid="my-resto">🍽️ 我的餐廳<small>🪙 島幣 ' + store.getPlayer(child.id).coins + ' 元' + (store.getPlayer(child.id).restoDeco.gift ? '' : '・🎁 有一樣裝飾可以領') + '</small></button>' : '') +   // 2026-12-12 第 95 格做完才有
       '<div class="island-dots" aria-label="五座島">' + ISLANDS.map(function (is) {
         return '<span class="dot ' + (is.id === isl.id ? 'active' : '') + '" data-island="' + is.id + '" style="--d:' + is.color + '" title="' + is.name + '"></span>';
       }).join('') + '</div>';
@@ -2065,10 +2066,23 @@
   // ---------- 土島小莉的料理教室在 js/kitchen.js（2026-12-09 第 4 批，試玩 #kitchen-test＋第 78 格）----------
   var KITCHEN = window.CGPKitchen({ COOK: GAME.COOK, toast: toast, h: h, talkSeq: WATER.talkSeq, kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; } });
   // ---------- 土島第 95 格小莉的土島餐廳在 js/resto.js（2026-12-11 第 5 批，試玩 #resto-test）----------
-  var RESTO = window.CGPResto({ RESTO: GAME.RESTO, KITCHEN: KITCHEN, toast: toast, h: h, talkSeq: WATER.talkSeq });
+  var RESTO = window.CGPResto({ RESTO: GAME.RESTO, DECO: GAME.DECO, KITCHEN: KITCHEN, toast: toast, h: h, talkSeq: WATER.talkSeq });
+  /** 2026-12-12「我的餐廳」（家長）：看餐廳、換裝飾、用島嶼幣買裝飾；第 95 格試營運成功送的 1 樣也在這裡領 */
+  function openMyResto(childId) {
+    var c = store.getChild(childId), p = store.getPlayer(childId);
+    if (!c || !p.story.resto3) return Promise.resolve();
+    return preloadImages(RESTO.decoAssets().concat(RESTO.assets().slice(0, 7))).catch(function () {}).then(function () {
+      return RESTO.room(c, {
+        deco: p.restoDeco, coins: p.coins, canGift: !p.restoDeco.gift,
+        onGift: function (id) { return store.giftDeco(childId, id); },
+        onBuy: function (id) { return store.buyDeco(childId, id); },
+        onSet: function (slot, id) { return store.setDeco(childId, slot, id); }
+      });
+    });
+  }
   // ---------- 土島劇情在 js/earth.js（2026-12-06 第 0 批骨架＋第一、二章）----------
   var EARTH = window.CGPEarth({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE, ACADEMY: ACADEMY, MARKET: MARKET, KITCHEN: KITCHEN, RESTO: RESTO,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, EBASE: EBASE, ACADEMY: ACADEMY, MARKET: MARKET, KITCHEN: KITCHEN, RESTO: RESTO, MYRESTO: openMyResto,
     kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; },
     get reduceMotion() { return reduceMotion; }
   });
@@ -5074,6 +5088,7 @@
           break;
         }
         case 'show-summary': showSummary(childId, false); break;
+        case 'my-resto': openMyResto(childId).then(function () { render(); }); break;
         case 'open-achievements': ui.achOpen = id; ui.achScroll = true; go('#child-' + id); break;
         case 'ach-info': {
           var ach = store.getAchievements(childId).concat(store.getHabitBadges ? store.getHabitBadges(childId) : []).find(function (a) { return a.id === id; });

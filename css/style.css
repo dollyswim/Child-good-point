@@ -3278,3 +3278,7 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .feed-fish.few .feed-one { width: calc((100% - 16px) / 5); }
 /* 2026-12-09 家長：對話頭像大小一致。小莉、尼尼的圖是窄長的全身圖，原本寬度撐滿會被放大裁切（看起來特別大），改成整張放進頭像框、靠底對齊，和萊莫一樣大 */
 .we-portrait img[src*="images/earth/npc/xiaoli_"], .we-portrait img[src*="images/earth/npc/nini_"] { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+
+/* 2026-12-12「我的餐廳」按鈕（第 95 格做完才出現；在地圖卡下面） */
+.btn.my-resto { display: flex; flex-direction: column; align-items: center; width: 100%; margin: 10px 0 0; padding: 10px 12px; border-radius: 16px; background: #fff3e0; color: #6b3d1c; font-size: 16px; }
+.btn.my-resto small { font-size: 12px; color: #9a6a3a; margin-top: 2px; }

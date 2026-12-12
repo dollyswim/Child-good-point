@@ -515,6 +515,11 @@
               Object.keys(src2).forEach(function (k) { o[k] = Math.max(0, toInt(src2[k], 0)); });
               return o;
             })(),
+            // 2026-12-12 補上：土島進度、小板板作品、島嶼幣、餐廳裝飾之前沒列在這裡，重新載入會被洗掉（內容由 game.js 的 getPlayer 再整理）
+            earth: p.earth && typeof p.earth === 'object' ? JSON.parse(JSON.stringify(p.earth)) : undefined,
+            boardArt: p.boardArt && typeof p.boardArt === 'object' ? JSON.parse(JSON.stringify(p.boardArt)) : undefined,
+            coins: Math.max(0, toInt(p.coins, 0)),
+            restoDeco: p.restoDeco && typeof p.restoDeco === 'object' ? JSON.parse(JSON.stringify(p.restoDeco)) : undefined,
             maxReached: Math.max(toInt(p.maxReached, 0), toInt(p.pos, 0)),   // 曾經到過最遠的格子（成就用）
             starterGift: !!p.starterGift,
             starterBuy: !!p.starterBuy,   // 新手任務「去商店買 1 顆 6 面骰」已完成（送過 1 顆）

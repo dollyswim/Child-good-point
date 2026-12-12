@@ -4574,3 +4574,49 @@ test('土島第 5 批（2026-12-11，預覽）：第 95 格小莉的土島餐廳
     assert.equal(store.fireRestToday(a.id), false);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
+
+test('島嶼幣與餐廳裝飾（2026-12-12）：3 個位置 × 3 款、每樣 20 元；第 95 格做完才能領送的 1 樣、買、換；重置任務不清掉', () => {
+  assert.deepEqual([G.DECO.PRICE, G.COIN_RATE, Object.keys(G.DECO.SLOTS), G.DECO.SLOTS.plant.length], [20, 2, ['plant', 'wall', 'garland'], 3]);
+  assert.deepEqual(G.DECO.clean({ on: { plant: 'cactus', wall: 'flags', garland: 'lights' }, own: ['cactus', 'cactus', 'lights', '亂寫'], gift: 1 }),
+    { on: { plant: 'cactus', wall: null, garland: 'lights' }, own: ['cactus', 'lights'], gift: true }, '存檔清乾淨：位置對不上、沒買過的不算');
+  const { store, a, storage } = p3Store();
+  const p = store.getPlayer(a.id);
+  delete p.coins; delete p.restoDeco;
+  const q = store.getPlayer(a.id);
+  assert.deepEqual([q.coins, q.restoDeco], [0, { on: { plant: null, wall: null, garland: null }, own: [], gift: false }], '舊存檔補預設值');
+  assert.equal(store.giftDeco(a.id, 'monstera'), false, '第 95 格還沒做完不能領');
+  assert.deepEqual(store.buyDeco(a.id, 'monstera'), { ok: false, why: 'locked' });
+  q.story.resto3 = '2026-12-12';
+  assert.equal(store.giftDeco(a.id, '亂寫'), false);
+  assert.equal(store.giftDeco(a.id, 'monstera'), true, '領送的 1 樣');
+  assert.equal(store.giftDeco(a.id, 'cactus'), false, '只送 1 樣');
+  assert.deepEqual(q.restoDeco, { on: { plant: 'monstera', wall: null, garland: null }, own: ['monstera'], gift: true });
+  assert.deepEqual(store.buyDeco(a.id, 'lights'), { ok: false, why: 'coins' }, '島幣不夠');
+  assert.equal(store.addCoins(a.id, -1), false, '不能扣到負的');
+  assert.equal(store.addCoins(a.id, 45), true);
+  assert.deepEqual(store.buyDeco(a.id, 'monstera'), { ok: false, why: 'own' }, '已經有了');
+  assert.deepEqual(store.buyDeco(a.id, 'lights'), { ok: true });
+  assert.deepEqual(store.buyDeco(a.id, 'cactus'), { ok: true });
+  assert.equal(q.coins, 5, '買 2 樣扣 40 元');
+  assert.equal(q.restoDeco.on.plant, 'cactus', '買了直接擺上去');
+  assert.equal(store.setDeco(a.id, 'plant', 'monstera'), true, '換回有的款式');
+  assert.equal(store.setDeco(a.id, 'plant', 'sunflower'), false, '沒買過不能擺');
+  assert.equal(store.setDeco(a.id, 'wall', 'lights'), false, '位置不對');
+  assert.equal(store.setDeco(a.id, 'garland', null), true, '拿下來');
+  assert.deepEqual(q.restoDeco.on, { plant: 'monstera', wall: null, garland: null });
+  // 存檔讀回來還在
+  const s2 = new Store({ storage, seed: false, now: () => new Date('2026-11-06T12:00:00') });
+  const r = s2.getPlayer(a.id);
+  assert.deepEqual([r.coins, r.restoDeco.own], [5, ['monstera', 'lights', 'cactus']], '存檔讀回來還在');
+});
+
+test('重新載入存檔（2026-12-12 修正）：土島進度、萊莫的小板板作品不會被洗掉', () => {
+  const { store, a, storage } = p3Store();
+  const p = store.getPlayer(a.id);
+  p.earth.intro = true; p.earth.base = true; p.earth.resto = { done: 3, t: 2 }; p.earth.restDate = '2026-11-06';
+  store.setBoardArt(a.id, 1, { d: '', s: [[1, 10, 20]] });
+  store.save();
+  const q = new Store({ storage, seed: false, now: () => new Date('2026-11-06T12:00:00') }).getPlayer(a.id);
+  assert.deepEqual([q.earth.intro, q.earth.base, q.earth.resto, q.earth.restDate], [true, true, { done: 3, t: 2 }, '2026-11-06']);
+  assert.deepEqual(q.boardArt[1].s, [[1, 10, 20]]);
+});

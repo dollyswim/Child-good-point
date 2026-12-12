@@ -230,9 +230,12 @@
      */
     async function resto(child, id) {
       if (store.waterTaskHere(child.id) !== id || !A.RESTO) return false;
-      var r = await A.RESTO.play(child, { day: DAYS[id].day, resto: store.getPlayer(child.id).earth.resto, onSave: function (st) { store.setEarthResto(child.id, st); }, exit: true });
+      var r = await A.RESTO.play(child, { day: DAYS[id].day, resto: store.getPlayer(child.id).earth.resto, deco: store.getPlayer(child.id).restoDeco.on, onSave: function (st) { store.setEarthResto(child.id, st); }, exit: true });
       if (!r || !r.done) { toast('做到哪裡都幫你記下來了，下次走到這裡（或點小莉）接著做！'); return false; }
-      return dayDone(child, id);
+      var ok = await dayDone(child, id);
+      // 2026-12-12 家長：試營運成功送 1 樣裝飾（沒領完離開，之後在主畫面「我的餐廳」領）
+      if (id === 'resto3' && A.MYRESTO && !store.getPlayer(child.id).restoDeco.gift) await A.MYRESTO(child.id);
+      return ok;
     }
     /** 第 45 格：學院外遇見萊莫（原稿八（一）；家長 12-07：走到就停）。一定要保留尼尼用學院教的方法提醒萊莫。 */
     /**
