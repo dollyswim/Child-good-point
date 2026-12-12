@@ -62,7 +62,8 @@
       '#resto .rs-o.tilt{rotate:18deg}',
       // 2026-12-11：家具站在地上——腳下加一圈影子
       '#resto .rs-o.floor::after{content:"";position:absolute;left:12%;right:12%;bottom:-2%;height:9%;border-radius:50%;background:#3a1e0e55;filter:blur(3px);z-index:-1}',
-      '#resto .rs-shadow{filter:brightness(0) opacity(.28) !important}',
+      '#resto .rs-shadow{filter:brightness(0) invert(1) drop-shadow(0 0 3px #fff) !important;animation:rsGhost 1.6s ease-in-out infinite}',   // 家長 12-12：深色影子和櫃子的陰影混在一起 → 改淡色剪影、慢慢閃
+      '@keyframes rsGhost{0%,100%{opacity:.45}50%{opacity:.8}}',
       '#resto .rs-t{position:absolute;z-index:4;transform:translate(-50%,-50%);border:3px dashed #ffffffcc;border-radius:14px;background:#ffffff1a;padding:0;font:inherit}',
       '#resto .rs-t.ghost{border-color:transparent;background:none}',
       '#resto .rs-t.ghost.pulse{border-color:#fff;border-radius:50%;animation:rsPulse 1.1s ease-in-out infinite}',
