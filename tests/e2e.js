@@ -1337,7 +1337,7 @@ async function main() {
       for (const z of zones) {
         await q.click(`#market [data-zone=${z}]`, { force: true });
         await q.waitForSelector('#market .mk-cu');
-        for (const id of ['carrot', 'milk', 'toothpaste']) if (await q.$(`#market [data-zi=${id}]:not(.got)`)) await q.click(`#market [data-zi=${id}]`);
+        for (const id of ['carrot', 'milk', 'toothpaste']) if (await q.$(`#market [data-zi=${id}]:not(.got):not(.gone)`)) await q.click(`#market [data-zi=${id}]`);
         if (await q.$('#market [data-zi=close]')) await q.click('#market [data-zi=close]');
       }
       await q.waitForFunction(() => !document.querySelector('#market .mk-list'));
@@ -1808,8 +1808,42 @@ async function main() {
       assert.match(await q.textContent('#market [data-testid=job-pay]'), /島嶼幣 \+6 元/, '發薪水');
       await q.click('#market [data-testid=job-pay] [data-a=take]');
     };
-    await q.click('#market-menu [data-part=job][data-job=shelf]');
-    await jobStart('整理貨架'); await stockAll(); await tidyAll(); await takePay();
+    // 2026-12-12 整理貨架每次不同：補貨後隨機一個小狀況（試玩可以指定）
+    const evDo = async (ev) => {
+      if (ev === 'diary') {
+        await talkUntil('#water-talk .btn:has-text("放到貨架上賣")');
+        await q.click('#water-talk .btn:has-text("放到貨架上賣")');
+        await q.waitForFunction(() => /不能賣/.test(document.querySelector('#water-talk')?.textContent || ''));
+      } else if (ev === 'sign') {
+        await talkUntil('#market .mk-tray.cards [data-drag]');
+        const zid = await q.$eval('#market .mk-sign:not(.done)', (e) => e.getAttribute('data-sign'));
+        const other = await q.$eval(`#market .mk-tray.cards [data-drag]:not([data-drag=${zid}])`, (e) => e.getAttribute('data-drag'));
+        await q.click(`#market .mk-tray [data-drag=${other}]`); await q.click('#market .mk-sign:not(.done)', { force: true });
+        assert.match(await q.textContent('#market [data-a=tip]'), /再看看/, '標籤貼錯：提示');
+        await q.click(`#market .mk-tray [data-drag=${zid}]`); await q.click('#market .mk-sign:not(.done)', { force: true });
+        await q.waitForFunction(() => !document.querySelector('#market .mk-sign:not(.done)'));
+      } else if (ev === 'tilt') {
+        await talkUntil('#market .mk-hintbar [data-a=hint]');
+        assert.equal(await q.locator('#market .mk-it.tilt').count(), 3, '3 樣倒了');
+        for (let i = 0; i < 3; i++) await q.click('#market .mk-it.tilt', { force: true });
+        assert.equal(await q.locator('#market .mk-it.tilt').count(), 0, '都扶正了');
+      } else {
+        for (let i = 0; i < 2; i++) {
+          await talkUntil('#market [data-a=stage][data-ask]');
+          const zid = await q.getAttribute('#market [data-a=stage]', 'data-ask');
+          const wrongZ = ['cold', 'veg', 'fruit', 'grain', 'home'].find((z) => z !== zid);
+          await q.dispatchEvent(`#market [data-zone=${wrongZ}]`, 'click');
+          assert.match(await q.textContent('#market [data-a=tip]'), /看看標籤再找找/, '問路點錯：提示');
+          await q.dispatchEvent(`#market [data-zone=${zid}]`, 'click');
+          await q.waitForFunction(() => !document.querySelector('#market [data-a=stage][data-ask]'));
+        }
+      }
+    };
+    for (const ev of ['diary', 'sign', 'tilt', 'ask']) {
+      await q.click(`#market-menu [data-part=job][data-job=shelf][data-ev=${ev}]`);
+      await jobStart('整理貨架'); await stockAll(); await evDo(ev); await tidyAll(); await takePay();
+      await talkUntil('#market-menu:not([hidden])');
+    }
     await talkUntil('#market-menu:not([hidden])');
     await q.click('#market-menu [data-part=exit]');
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
@@ -1843,7 +1877,17 @@ async function main() {
     if (kind === 'clerk') {   // 小店員：前 2 位客人固定（陸龜奶奶＋土撥鼠爸爸）
       await q.click('#market [data-testid=job-card] [data-a=go]'); await pair1();
     } else {
-      await jobStart('整理貨架'); await stockAll(); await tidyAll();
+      await jobStart('整理貨架'); await stockAll();
+      // 小狀況是隨機的：看畫面上出現哪一種
+      for (let i = 0; i < 300; i++) {
+        if (await q.$('#water-talk .btn:has-text("放到貨架上賣")')) { await evDo('diary'); break; }
+        if (await q.$('#market .mk-tray.cards [data-drag]')) { await evDo('sign'); break; }
+        if (await q.$('#market .mk-it.tilt')) { await evDo('tilt'); break; }
+        if (await q.$('#market [data-a=stage][data-ask]')) { await evDo('ask'); break; }
+        if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child');
+        await q.waitForTimeout(60);
+      }
+      await tidyAll();
     }
     await takePay();
     for (let i = 0; i < 200 && await q.$('#market'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
@@ -1858,7 +1902,7 @@ async function main() {
     await q.waitForTimeout(1500);
     assert.ok(!/要不要在超市打工/.test(await q.evaluate(() => document.querySelector('#water-talk')?.textContent || '')), '今天打過工：不再問');
     await c.close();
-    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩整理貨架＝補貨上架＋整理放錯；主線停在超市格才問、下次再說、隨機指派、6 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
+    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩整理貨架＝補貨上架＋4 種小狀況（日記、標籤掉了、商品倒了、客人問路）＋整理放錯；主線停在超市格才問、下次再說、隨機指派、6 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
   }
   // ---------- 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（試玩 #kitchen-test 與主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、到錯的地方提示、左右滑洗菜、沿虛線切 3 刀、下鍋、煮（還沒好提醒再等一下）、自己關火、盛 3 杓（空湯杓提示）、清潔歸位（影子放錯提示）；主線中途離開記住第幾步 ----------
   {

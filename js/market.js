@@ -190,6 +190,10 @@
       '#market .cu-it{position:relative;z-index:1;width:84%;aspect-ratio:1;margin-bottom:calc(var(--u) * 2);border:none;background:none;padding:0;font:inherit}',
       '#market .cu-it img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #0005);pointer-events:none}',
       '#market .cu-it.got img{filter:drop-shadow(0 0 7px #fff36b) drop-shadow(0 0 3px #fff)}',
+      // 2026-12-12 家長：找東西時找到的商品從貨架上消失（亮一下、變大、淡掉），比較清楚還剩哪些
+      '#market .cu-it.got{pointer-events:none;animation:mkGone .7s ease-in forwards}#market .cu-it.gone{visibility:hidden;pointer-events:none}',
+      '@keyframes mkGone{0%{transform:scale(1);opacity:1}35%{transform:scale(1.18);opacity:1}100%{transform:scale(.6) translateY(-30%);opacity:0}}',
+      '#market .mk-it.gone{opacity:0;transition:opacity .6s}',
       '#market .cu-it.enough img{opacity:.35;filter:grayscale(.5)}',
       '#market .mk-fly{position:fixed;z-index:90;pointer-events:none;transition:left .55s cubic-bezier(.4,-.3,.6,1),top .55s cubic-bezier(.4,-.4,.7,1),width .55s,opacity .2s .5s}',
       '#market .mk-fly img{width:100%;display:block;filter:drop-shadow(0 3px 3px #0005)}',
@@ -359,8 +363,10 @@
       '@keyframes mkJob{0%{transform:rotateY(90deg) scale(.7)}100%{transform:none}}',
       '#market .mk-pay{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:6px 10px calc(env(safe-area-inset-bottom,0px) + 10px);padding:10px;border-radius:16px;background:#fff8ec;--cb:46px}',
       '#market .mk-pay>b{font-size:20px;color:#7a4a22}',
+      '#market .mk-it.tilt{pointer-events:auto;cursor:pointer;animation:mkWobble 1.1s ease-in-out infinite}',
+      '@keyframes mkWobble{0%,100%{transform:translate(-50%,-88%) rotate(var(--r))}50%{transform:translate(-50%,-88%) rotate(calc(var(--r) * .8))}}',
       '#market-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
-      '#market-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;color:#4a2d1c}',
+      '#market-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;max-height:100%;overflow:auto;color:#4a2d1c}',
       '#market-menu h2{margin:0 0 4px}#market-menu p{margin:0 0 12px;font-size:14px}#market-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}'
     ].join('\n');
     function style() { if (document.getElementById('market-css')) return; var s = document.createElement('style'); s.id = 'market-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -713,7 +719,7 @@
             style = (style ? style + ';' : '') + 'transform-origin:' + (big ? '50% 50%' : '50% 100%') + ';transform:translate(' + (Z ? -50 : 0) + '%,' + (Z ? dy : 0) + '%) rotate(' + r + 'deg)';
           }
           var row = cu.mode === 'shop' && st && SL.row(st, id), enough = row && (st.basket[id] || 0) >= row.need;   // 2026-12-09 家長：拿夠了，架上變淡（放回去就恢復）
-          return '<button type="button" class="cu-it' + (cu.got && cu.got[id] ? ' got' : '') + (enough ? ' enough' : '') + '" data-zi="' + id + '" aria-label="' + itemOf(id).name + '"' + (style ? ' style="' + style + '"' : '') + '>' + pic(id) + '</button>';
+          return '<button type="button" class="cu-it' + (cu.got && cu.got[id] ? ' gone' : '') + (enough ? ' enough' : '') + '" data-zi="' + id + '" aria-label="' + itemOf(id).name + '"' + (style ? ' style="' + style + '"' : '') + '>' + pic(id) + '</button>';
         }
         function labHtml(id, style) {
           var st = style ? ' style="' + style + '"' : '';
@@ -853,7 +859,7 @@
               if (FIND.indexOf(id) < 0) { tip('這是' + itemOf(id).name + '，不是要找的東西。', true); shake(zi); return; }
               if (got[id]) return;
               got[id] = true; zi.classList.add('got');
-              $('[data-find="' + id + '"]').classList.add('got'); itemEl(id).classList.add('found');
+              $('[data-find="' + id + '"]').classList.add('got'); itemEl(id).classList.add('gone');
               var n = Object.keys(got).length;
               if (n < FIND.length) { tip('找到' + itemOf(id).name + '了！（' + n + '／3）'); return; }
               var sec = Math.max(1, Math.round((Date.now() - t0) / 1000));
@@ -1816,7 +1822,7 @@
         }).then(function () {
           tip('看區域標籤，把貨箱裡的東西放進對的區。');
           return stageSort(ids, { chip: true, head: '<p><img src="' + h(M + 'cargo_box_open.webp') + '" alt="">貨箱打開了！把 ' + ids.length + ' 樣東西放進對的區：</p>' });
-        }).then(function () { return talkSeq([L(lemo('wave'), '全部上架了！'), L(lemo('surprised'), '咦？有幾樣東西跑錯家了！幫我找出來放回去！')]); });
+        }).then(function () { return talkSeq([L(lemo('wave'), '全部上架了！貨架又滿滿的了！')]); });
       }
       /** 整理放錯的商品：n 樣商品被放到別區的空格，找出來拖回原本的家 */
       function jobTidy(R, ids) {
@@ -1828,7 +1834,10 @@
           var w = opts[Math.floor(R() * opts.length)]; used[w.zone + w.slot] = true;
           put(id, { zone: w.zone, slot: w.slot, r: Math.round(R() * 16 - 8) }); itemEl(id).classList.add('wrong');
         });
-        return stageFix(ids).then(function () { return talkSeq([L(lemo('wave'), '每樣東西都回家了！客人一下子就找得到！')]); });
+        step('小小職人｜整理放錯的商品');
+        return talkSeq([L(lemoS('surprised'), '咦？剛剛客人多，有幾樣東西跑錯家了！'), L(lemoS('list'), '幫我找出來，放回原本的家！')])
+          .then(function () { return stageFix(ids); })
+          .then(function () { return talkSeq([L(lemo('wave'), '每樣東西都回家了！客人一下子就找得到！')]); });
       }
       /** 發薪水：萊莫遞上島嶼幣（真的加錢在 earth.js 的 store.payJob） */
       function payDay() {
@@ -1845,16 +1854,114 @@
           return talkSeq([L(lemo('list'), '明天也歡迎再來幫忙喔！')]);
         }).then(function () { if (opt.test) toast('🧑‍🍳 小小職人完成：主線會得到島嶼幣 ' + pay + ' 元（試玩，不會存檔）', 'pos'); });
       }
+      // ---------- 2026-12-12 家長：整理貨架每次不同——補貨後隨機一個小狀況（都用現有的圖；opt.event 可以指定，試玩用） ----------
+      var EVENTS = ['diary', 'sign', 'tilt', 'ask'];
+      /** 箱底有萊莫的日記：不是商品的東西，要先問問看是誰的 */
+      function evDiary() {
+        step('小小職人｜箱底還有東西？');
+        var BOOK = { who: '', img: M + 'diary.webp' };
+        return talkSeq([L(BOOK, '（貨箱底下，還有一本紫色的小本子……）'),
+          L(BOOK, '這不是超市的商品耶，要怎麼辦呢？', { choices: [{ label: '放到貨架上賣', val: 'sell' }, { label: '交給萊莫問問看', val: 'ask' }] })])
+          .then(function (v) {
+            return talkSeq((v === 'sell' ? [L(lemoS('surprised'), '等一下！這不是商品，不能賣喔！')] : [])
+              .concat([L(lemo('surprised'), '這是我的日記！我找了好久，原來掉進貨箱裡了！'),
+                L(lemo('wave'), '謝謝你，' + (child ? child.name : '小幫手') + '！不知道是誰的東西，先問問看就對了。')]));
+          });
+      }
+      /** 一塊區域標籤掉了：看那一區放什麼，從 3 張標籤選對的貼回去 */
+      function evSign(R) {
+        var z = ZONES[Math.floor(R() * ZONES.length)], s = stage.querySelector('[data-sign="' + z.id + '"]');
+        s.innerHTML = ''; s.classList.remove('done');
+        var opts = shuffleR(shuffleR(ZONES.filter(function (x) { return x.id !== z.id; }), R).slice(0, 2).concat([z]), R);
+        step('小小職人｜標籤掉了');
+        return talkSeq([L(lemoS('surprised'), '哎呀！有一塊區域標籤掉下來了！'), L(lemoS('list'), '看看那一區放的是什麼，把對的標籤貼回去！')]).then(function () {
+          return new Promise(function (resolve) {
+            bottom.innerHTML = '<div class="mk-tray cards">' + opts.map(function (x) { return '<button type="button" class="ti" data-drag="' + x.id + '" aria-label="' + x.name + '標籤">' + card(x) + '</button>'; }).join('') + '</div>';
+            el.classList.add('signs');
+            tip('哪一塊木牌空空的？把對的標籤貼上去！');
+            function signs() { return [].slice.call(stage.querySelectorAll('.mk-sign:not(.done)')); }
+            var k = dnd({
+              root: bottom, targets: signs, ghost: function (id) { return card(zoneOf(id)); }, cardGhost: true,
+              pickTip: function () { return '好，現在點空空的木牌。'; },
+              drop: function (id, t) {
+                if (!t) { tip('要貼到空空的木牌上喔！', true); return; }
+                if (id !== z.id) {
+                  var ids = Object.keys(where).filter(function (x) { return where[x] === z.id; });
+                  tip('這塊木牌下面放的是' + ids.map(function (x) { return itemOf(x).name; }).join('、') + '，是「' + zoneOf(id).name + '」嗎？再看看！', true); shake(t); return;
+                }
+                hang(z.id); k.off(); el.classList.remove('signs'); bottom.innerHTML = ''; tip(z.name + '的標籤貼回去了！');
+                setTimeout(resolve, 700);
+              }
+            });
+          });
+        }).then(function () { return talkSeq([L(lemo('wave'), '標籤回來了！客人又看得懂了！')]); });
+      }
+      /** 3 樣商品倒了：點一下扶正（skip＝等一下要放錯的，不選） */
+      function evTilt(R, skip) {
+        var ids = shuffleR(ITEMS.map(function (it) { return it.id; }).filter(function (id) { return skip.indexOf(id) < 0; }), R).slice(0, 3);
+        ids.forEach(function (id) { var it = itemOf(id); put(id, { zone: it.zone, slot: it.slot, r: R() < 0.5 ? -82 : 82 }); itemEl(id).classList.add('tilt'); });
+        step('小小職人｜商品倒了');
+        return talkSeq([L(lemoS('surprised'), '哎呀，剛剛有人撞到貨架，有 3 樣東西倒了！'), L(lemoS('list'), '找到倒下來的東西，點一下把它扶正！')]).then(function () {
+          return new Promise(function (resolve) {
+            var left = ids.length;
+            tip('哪些東西倒下來了？點一下把它扶正！');
+            bottom.innerHTML = '<div class="mk-hintbar"><button type="button" class="btn" data-a="hint">💡 提示：哪些倒了？</button></div>';
+            bottom.querySelector('[data-a=hint]').addEventListener('click', function () {
+              stage.querySelectorAll('.mk-it.tilt').forEach(function (e) { e.classList.add('hint'); });
+              tip('閃閃的就是倒下來的東西！');
+            });
+            function onTap(e) {
+              var t = e.target.closest('.mk-it.tilt'); if (!t) return;
+              var id = t.getAttribute('data-it'); t.classList.remove('tilt', 'hint'); home(id); left--;
+              tip(itemOf(id).name + '扶好了！（' + (ids.length - left) + '／' + ids.length + '）');
+              if (!left) { stage.removeEventListener('click', onTap); bottom.innerHTML = ''; setTimeout(resolve, 700); }
+            }
+            stage.addEventListener('click', onTap);
+          });
+        }).then(function () { return talkSeq([L(lemo('wave'), '都站好了！排得整整齊齊！')]); });
+      }
+      /** 客人問路：問 2 樣東西在哪一區，點對的區 */
+      function evAsk(R) {
+        var gk = ['tortoise', 'armadillo', 'marmot'][Math.floor(R() * 3)], g = GUESTS[gk];
+        var ids = shuffleR(ITEMS.map(function (it) { return it.id; }), R).slice(0, 2);
+        step('小小職人｜客人問路');
+        function one(i) {
+          var it = itemOf(ids[i]), miss = 0;
+          return talkSeq([L({ who: g.who, img: g.ask }, (i ? '還有，' : '不好意思，請問') + it.name + '放在哪一區呢？')]).then(function () {
+            return new Promise(function (resolve) {
+              stage.setAttribute('data-ask', it.zone);   // 自動測試看答案用
+              zoneEls().forEach(function (z) { z.classList.add('pickme'); });
+              tip(it.name + '在哪一區？看看標籤，點那一區！');
+              function onZone(e) {
+                var z = e.target.closest('.mk-zone'); if (!z) return;
+                if (z.getAttribute('data-zone') !== it.zone) {
+                  miss++; shake(z);
+                  if (miss > 1) { want(it.zone); tip(zoneOf(it.zone).hint(it.name), true); } else tip('那一區沒有' + it.name + '喔，看看標籤再找找！', true);
+                  return;
+                }
+                stage.removeEventListener('click', onZone); stage.removeAttribute('data-ask'); want(null);
+                zoneEls().forEach(function (x) { x.classList.remove('pickme'); });
+                tip(it.name + '在' + zoneOf(it.zone).name + '！'); setTimeout(resolve, 500);
+              }
+              stage.addEventListener('click', onZone);
+            });
+          });
+        }
+        return one(0).then(function () { return one(1); })
+          .then(function () { return talkSeq([L({ who: g.who, img: g.ok }, '有標籤真好找！謝謝你喔！'), L(lemo('wave'), '你回答得好清楚！')]); });
+      }
+      function jobEvent(R, ev, skip) { return ev === 'diary' ? evDiary() : ev === 'sign' ? evSign(R) : ev === 'tilt' ? evTilt(R, skip) : evAsk(R); }
       function job() {
         var kind = JOBS[opt.job] ? opt.job : 'shelf', J = JOBS[kind], R = seeded(String(opt.seed || Date.now()));
         // 整理貨架：補貨 5 樣＋放錯 3 樣（不重複），長度和小店員差不多
         var all = shuffleR(ITEMS.map(function (it) { return it.id; }), R), box = all.slice(0, 5), wrong = all.slice(5, 8);
+        var ev = EVENTS.indexOf(opt.event) >= 0 ? opt.event : EVENTS[Math.floor(R() * EVENTS.length)];
         setup65();
         step('小小職人｜' + J.name);
         return talkSeq([L(lemo('wave'), (child ? child.name + '，' : '') + '今天來超市幫忙吧！'), L(lemo('list'), '今天的工作是──')])
           .then(function () { return jobCard(J); })
           .then(function () { return talkSeq([L(lemo('list'), J.say)]); })
-          .then(function () { return kind === 'shelf' ? jobStock(R, box).then(function () { return jobTidy(R, wrong); }) : clerk(true); })
+          .then(function () { return kind === 'shelf' ? jobStock(R, box).then(function () { return jobEvent(R, ev, wrong); }).then(function () { return jobTidy(R, wrong); }) : clerk(true); })
           .then(function () { step('小小職人｜發薪水'); return payDay(); });
       }
       function tile65() {
@@ -1980,7 +2087,12 @@
           '<button type="button" class="btn" data-part="55">2️⃣ 只玩第 55 格（第 50 格已整理好）</button>' +
           '<button type="button" class="btn" data-part="65">3️⃣ 第 65 格：萊莫的購物清單（第 1＋2 天連著玩）</button>' +
           '<button type="button" class="btn" data-part="granny">4️⃣ 只玩第 65 格第 2 天的結帳：陸龜奶奶</button>' +
-          '<button type="button" class="btn" data-part="job" data-job="shelf">🧑‍🍳 小小職人打工：📦 整理貨架（補貨上架＋整理放錯）</button>' +
+          '<button type="button" class="btn" data-part="job" data-job="shelf">🧑‍🍳 小小職人打工：📦 整理貨架（補貨＋隨機小狀況＋整理放錯）</button>' +
+          '<p style="margin:4px 0 0">整理貨架指定小狀況：</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 6px">' +
+          '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="diary">📔 箱底的日記</button>' +
+          '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="sign">🪧 標籤掉了</button>' +
+          '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="tilt">🥫 商品倒了</button>' +
+          '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="ask">🐢 客人問路</button></div>' +
           '<button type="button" class="btn" data-part="job" data-job="clerk">🧑‍🍳 小小職人打工：🧑‍💼 超市小店員（隨機 2 位客人）</button>' +
           '<button type="button" class="btn" data-part="clerk" data-g="tortoise,marmot">🧑‍💼 小店員：陸龜奶奶＋土撥鼠爸爸</button>' +
           '<button type="button" class="btn" data-part="clerk" data-g="armadillo,meerkat">🧑‍💼 小店員：犰狳阿姨＋狐獴小弟</button>' +
@@ -1991,7 +2103,7 @@
           if (part === 'exit') { el.remove(); resolve(); return; }
           el.hidden = true;
           var gs = b.getAttribute('data-g');
-          var r = await play(null, { part: part, findLog: last, test: true, guests: gs ? gs.split(',') : null, clerkN: gs ? 0 : 4, job: b.getAttribute('data-job') });
+          var r = await play(null, { part: part, findLog: last, test: true, guests: gs ? gs.split(',') : null, clerkN: gs ? 0 : 4, job: b.getAttribute('data-job'), event: b.getAttribute('data-ev') });
           if (r && r.findLog) last = r.findLog;
           el.hidden = false;
         });
