@@ -3174,6 +3174,16 @@ body:has(#fv-mid:not(:empty)) .water-talk .we-portrait { display: none; }   /* 2
 .fs5-check button.on { background: #dcf6dc; color: #245b2c; }
 .fs5-check button i { font-style: normal; }
 .fs5-pad { width: 100%; }
+/* 2026-12-12 土島第 97 格四島之旅第 1 天：口袋裡的古老石門碎片發光（點了以後光圈從碎片擴散） */
+.trip-day1 .fs5-ring { left: 50%; top: 50%; }
+.trip-shard { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; background: radial-gradient(circle, rgba(255, 240, 180, .95) 0 30%, rgba(255, 220, 120, .45) 55%, rgba(255, 220, 120, 0) 70%); border-radius: 50%; animation: tripShard 1.4s ease-in-out infinite; cursor: pointer; }
+.trip-shard img { width: 70%; height: 70%; object-fit: contain; margin: 15%; filter: drop-shadow(0 0 10px #ffe08a); }
+@keyframes tripShard { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.08); } }
+/* 開幕大餐清單卡片（小莉；開幕食材打勾） */
+.trip-list { list-style: none; margin: 8px 0; padding: 0; text-align: left; }
+.trip-list li { padding: 6px 10px; border-bottom: 1px dashed #d8c9a8; font-weight: 700; }
+.trip-list li.on { color: #2f7d32; }
+@media (prefers-reduced-motion: reduce) { .trip-shard { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .fs5-go, .fs5-remote, .fs5-pipe.bad, .fs5-gate, .fs5-lamp, .fs5-check button:not(.on), .fs5-flash.on { animation: none; } .fs5-ring.grow, .fs5-ring.fade, .fs5-tape, .fs5-gear { transition: none; } }
 /* 無人機遙控器（每天 1 局）：倒數、扣分、結算 */
 .fire-claw.drone .fcw-count.hurry { color: #ff5a4a; }

@@ -2495,6 +2495,88 @@ async function main() {
     await c.close();
     console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做；拆 2 天（開頭／完成卡片、第 1 天到切菜 ⭐3＋劇情日、隔天下鍋到清潔 ⭐3）');
   }
+  // ---------- 2026-12-12 土島第 97 格四島之旅第 1 天：試玩 #trip-test 不寫存檔；主線走到就停 → 開頭卡片 → 小莉的開幕清單 → 碎片發光 → 火島祖傳石門 → 夾 3 塊火山岩板（夾錯提示放回）→ 完成 ⭐3＋開幕食材；中途離開記住存檔點；同一天不能演下一天 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const lines = [];
+    const shot = async (n) => { if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, n + '.png') }); };
+    const tsay = () => q.evaluate(() => { const w = document.querySelector('#water-talk'); return w ? (w.querySelector('.we-who')?.textContent || '') + '：' + (w.querySelector('.we-line')?.textContent || '') : ''; });
+    const claw = async () => q.evaluate(() => { const r = document.querySelector('[data-testid=fcl-aim]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    async function flyTo(x, y) { const [cx, cy] = await claw(); await q.mouse.move(cx, cy); await q.mouse.down(); await q.mouse.move(x, y, { steps: 6 }); await q.mouse.up(); }
+    async function press(id, re) { await q.click('[data-testid=' + id + ']'); await q.waitForFunction((src) => new RegExp(src).test(document.querySelector('#fcl-say').textContent), re.source, { timeout: 6000 }); }
+    /** 一路往下演：卡片按確定、對話按繼續、碎片點一下、娃娃機夾 3 塊（stop＝遇到這個選擇器就停） */
+    async function play(stop) {
+      for (let i = 0; i < 600; i++) {
+        if (stop && await q.$(stop)) return;
+        if (await q.$('#earth-day')) { lines.push('卡片：' + (await q.textContent('#earth-day h2'))); await q.click('#earth-day [data-a=ok]'); await q.waitForTimeout(80); continue; }
+        if (await q.$('#water-talk [data-talk]')) { const t = await tsay(); if (lines[lines.length - 1] !== t) lines.push(t); await q.click('#water-talk [data-talk]:last-child').catch(() => {}); await q.waitForTimeout(60); continue; }
+        if (await q.$('[data-testid=trip-shard]')) { await shot('trip-shard'); await q.click('[data-testid=trip-shard]', { force: true }); continue; }
+        if (await q.$('#fire-claw:not(.teach)') && await q.$('[data-testid=fcl-grab]:not([disabled])')) {
+          assert.equal(await q.textContent('#fcl-count'), '岩板 0 / 3');
+          assert.deepEqual(await q.$$eval('[data-testid=fcl-piece]', (a) => a.map((x) => x.getAttribute('data-kind')).sort()), ['round_stone', 'slab_cracked', 'slab_flat', 'slab_flat', 'slab_flat', 'volcanic_rock'], '平的岩板 3 塊＋干擾物 3 個');
+          await shot('trip-claw');
+          for (const [k, re] of [['slab_cracked', /裂開/], ['volcanic_rock', /好多洞/]]) {
+            const bb = await q.locator(`[data-testid=fcl-piece][data-kind=${k}]`).boundingBox();
+            await flyTo(bb.x + bb.width / 2, bb.y + bb.height / 2); await press('fcl-grab', re);
+            await q.waitForFunction(() => !document.querySelector('#fcl-grab').disabled, null, { timeout: 5000 });
+          }
+          for (let k = 0; k < 3; k++) {
+            const pb = await q.locator('[data-testid=fcl-piece]:not(.got):not([data-bad])').first().boundingBox();
+            await flyTo(pb.x + pb.width / 2, pb.y + pb.height / 2); await press('fcl-grab', /夾到了/);
+            const bb = await q.locator('[data-testid=fcl-bed]').boundingBox();
+            await flyTo(bb.x + bb.width / 2, bb.y + bb.height / 2); await press('fcl-drop', k < 2 ? /放進車斗了/ : /3 塊火山岩板都放進車斗/);
+          }
+          await q.click('[data-testid=fcl-done]'); continue;
+        }
+        if (!stop && !(await q.$('#fire-s5, #fire-claw, #earth-day, #water-talk'))) { await q.waitForTimeout(400); if (!(await q.$('#fire-s5, #fire-claw, #earth-day, #water-talk'))) return; }
+        await q.waitForTimeout(80);
+      }
+      throw new Error('四島之旅沒演完：' + lines.slice(-3).join('｜'));
+    }
+    // 試玩：不寫存檔
+    const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
+    await q.goto(url + '#trip-test');
+    await q.waitForSelector('#earth-day', { timeout: 15000 });
+    await play();
+    await q.waitForFunction(() => location.hash === '#home', null, { timeout: 10000 });
+    assert.ok(lines.includes('卡片：🌋 四島之旅・第 1 天') && lines.includes('卡片：📝 開幕大餐清單') && lines.includes('卡片：🪨 拿到火山岩板！'), '試玩：開頭、清單、結尾卡片（' + lines.filter((t) => /^卡片/.test(t)).join('、') + '）');
+    assert.ok(lines.includes('伊格尼：小朋友！你怎麼來了？我還在修導航呢！'), '伊格尼叫孩子的名字');
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
+    // 主線
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小旅' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass', 'resto1', 'resto2', 'resto3'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {}, split: true };
+      for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      p.restoDeco = { gift: 'plant_cactus', own: ['plant_cactus'], on: {} };
+      p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 95); s.save(); return a.id; });
+    const tst = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, done: !!p.story.trip1, step: p.earth.tripStep, food: p.earth.food, stars: s.getStarBalance(cid), wait: s.tripWait(cid) }; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.evaluate(() => { const seq = [1.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#earth-day [data-a=ok]', { timeout: 15000 });
+    assert.equal((await tst()).pos, 97, '第 97 格走到就停');
+    lines.length = 0;
+    await play('[data-testid=fcl-grab]:not([disabled])');   // 演到娃娃機就離開（重新整理）
+    assert.equal((await tst()).step, 1, '到火島了：存檔點 1');
+    const st0 = (await tst()).stars;
+    await q.goto(url + '#child-' + kid); await q.reload(); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.click('.dice-btn.d6');   // 停在關卡格：按擲骰就接著演
+    lines.length = 0;
+    await q.waitForSelector('#fire-s5', { timeout: 15000 });
+    await play();
+    assert.ok(!lines.includes('卡片：🌋 四島之旅・第 1 天'), '接著玩：不再跳開頭卡片');
+    assert.equal(lines[0], '伊格尼：小旅，我們接著夾火山岩板吧！', '從娃娃機接著玩');
+    const t1 = await tst();
+    assert.deepEqual([t1.done, t1.step, t1.food, t1.stars - st0, t1.wait], [true, 0, { slab: 1 }, 3, true], '完成：⭐3、火山岩板、今天不能再出發');
+    assert.ok(lines.some((t) => /第 1 天完成/.test(t)), '完成卡片');
+    await shot('trip-done');
+    console.log('✔ 土島第 97 格四島之旅第 1 天：試玩不寫存檔；主線走到就停、開頭卡片、小莉的開幕清單、碎片發光、火島祖傳石門、伊格尼叫孩子名字、夾 3 塊火山岩板（裂開、有洞的提示放回）、中途離開記住存檔點接著玩、完成 ⭐3＋開幕食材、同一天不能演下一天');
+    await c.close();
+  }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });

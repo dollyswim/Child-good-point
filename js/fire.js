@@ -679,11 +679,25 @@
      * 計時 3 分鐘；黑塊收完或時間到就結算。回傳分數（任務版不回傳）。
      */
     var DRONE_GAME = { blocks: 10, stones: 5, crops: 5, secs: 180, block: 10, crop: 20, pass: 30 };
+    /**
+     * 2026-12-12 土島第 97 格四島之旅第 1 天：夾火山岩板版（opts.slab）。平平的岩板 3 塊（夾到放進車斗）、
+     * 干擾物 3 個（裂開的岩板、有洞的火山石、圓石頭；夾到提示、放回，不扣分）。岩板圖是暫代圖（_v0），正式圖到了換檔名。
+     */
+    var SLAB = {
+      need: 3, good: 'slab_flat', bad: ['slab_cracked', 'volcanic_rock', 'round_stone'],
+      art: { slab_flat: 'images/earth/trip/slab_flat_v0.webp', slab_cracked: 'images/earth/trip/slab_cracked_v0.webp' },
+      why: { slab_cracked: '這塊裂開了，一烤就會斷掉！放回去，找沒有裂痕的。', volcanic_rock: '這塊石頭有好多洞，放肉會漏下去！放回去，找平平的岩板。', round_stone: '圓圓的石頭放不住肉，會滾來滾去！放回去，找平平的岩板。' }
+    };
+    function pieceSrc(kind) { return SLAB.art[kind] || I + kind + '.webp'; }
     function clawGame(child, opts) {
-      var drone = !!(opts && opts.drone);
+      var drone = !!(opts && opts.drone), slab = !!(opts && opts.slab);
       var pieces = [], tries = 0, kinds = CLAW.kinds.slice(), stones = CLAW.stones.slice().sort(function () { return Math.random() - .5; });
-      var need = drone ? DRONE_GAME.blocks : CLAW.count, gap = drone ? 9.5 : 13, size = drone ? 9 : 11, score = 0;
-      if (drone) {
+      var need = drone ? DRONE_GAME.blocks : slab ? SLAB.need : CLAW.count, gap = drone ? 9.5 : 13, size = drone ? 9 : slab ? 18 : 11, score = 0;
+      if (slab) {
+        kinds = [];
+        for (var s0 = 0; s0 < SLAB.need; s0++) kinds.push(SLAB.good);
+        kinds = kinds.concat(SLAB.bad);
+      } else if (drone) {
         kinds = [];
         for (var d0 = 0; d0 < DRONE_GAME.blocks; d0++) kinds.push('black_block');
         for (var d1 = 0; d1 < DRONE_GAME.stones; d1++) kinds.push(CLAW.stones[d1 % CLAW.stones.length]);
@@ -698,25 +712,26 @@
         pieces = []; tries = 0;
         while (pieces.length < kinds.length && tries++ < 4000) {
         var r = CLAW.field[Math.random() * total < area[0] ? 0 : 1], x = r[0] + Math.random() * (r[1] - r[0]), y = r[2] + Math.random() * (r[3] - r[2]);
-        if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.8) > gap; })) pieces.push({ x: x, y: y, kind: kinds[pieces.length], bad: kinds[pieces.length] === CLAW.crop ? 'crop' : CLAW.stones.indexOf(kinds[pieces.length]) >= 0 ? 'stone' : '', rot: Math.round(Math.random() * 50 - 25), got: false });
+        if (pieces.every(function (q) { return Math.hypot(q.x - x, (q.y - y) * 0.8) > gap; })) pieces.push({ x: x, y: y, kind: kinds[pieces.length], bad: slab ? (kinds[pieces.length] === SLAB.good ? '' : 'slab') : kinds[pieces.length] === CLAW.crop ? 'crop' : CLAW.stones.indexOf(kinds[pieces.length]) >= 0 ? 'stone' : '', rot: Math.round(Math.random() * 50 - 25), got: false });
         }
       }
-      function headText() { return drone ? '⭐ ' + score + ' 分・⏱ ' + Math.floor(secs / 60) + ':' + ('0' + secs % 60).slice(-2) : '回收 ' + got + ' / ' + CLAW.count; }
+      function headText() { return drone ? '⭐ ' + score + ' 分・⏱ ' + Math.floor(secs / 60) + ':' + ('0' + secs % 60).slice(-2) : slab ? '岩板 ' + got + ' / ' + need : '回收 ' + got + ' / ' + CLAW.count; }
       var secs = window.__cgpDroneSecs || DRONE_GAME.secs;
       var el = document.createElement('div');
-      el.className = 'fire-claw'; el.id = 'fire-claw'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', drone ? '無人機回收垃圾' : '飛行夾爪回收碎片');
+      el.className = 'fire-claw'; el.id = 'fire-claw'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', drone ? '無人機回收垃圾' : slab ? '飛行夾爪夾火山岩板' : '飛行夾爪回收碎片');
+      if (slab) el.classList.add('slab');
       if (drone) el.classList.add('drone');
-      el.innerHTML = '<div class="fcw-head"><b>' + (drone ? '🚁 無人機回收垃圾' : '🚁 飛行夾爪回收碎片') + '</b><span class="fcw-count" id="fcl-count" data-testid="fcl-count">' + (drone ? '⭐ 0 分' : '回收 0 / ' + CLAW.count) + '</span></div>' +
+      el.innerHTML = '<div class="fcw-head"><b>' + (drone ? '🚁 無人機回收垃圾' : slab ? '🪨 夾火山岩板' : '🚁 飛行夾爪回收碎片') + '</b><span class="fcw-count" id="fcl-count" data-testid="fcl-count">' + (drone ? '⭐ 0 分' : slab ? '岩板 0 / ' + SLAB.need : '回收 0 / ' + CLAW.count) + '</span></div>' +
         '<div class="fcw-stage" id="fcw-stage" data-testid="fcl-art"><img class="fcw-bg" src="' + CORE.clawBg + '" alt="" draggable="false">' +
-        pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece"' + (q.bad ? ' data-bad="' + q.bad + '"' : '') + ' src="' + I + q.kind + '.webp" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;width:' + (size * depthScale(q.y)).toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
+        pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece"' + (q.bad ? ' data-bad="' + q.bad + '"' : '') + ' data-kind="' + q.kind + '" src="' + pieceSrc(q.kind) + '" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;width:' + (size * depthScale(q.y)).toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
         '<div class="fcw-truck" style="left:' + CLAW.truck.x + '%;top:' + CLAW.truck.y + '%;width:' + CLAW.truck.w + '%"><img src="' + CORE.cart + '" alt="裝載車" draggable="false">' +
         '<span class="fcw-bed" id="fcl-bed" data-testid="fcl-bed" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
         '<span class="fcw-pile" id="fcl-pile" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
         '<span class="fcw-tag truck">裝載車</span></div>' +
-        '<i class="fcw-beam" id="fcw-beam"></i><i class="fcw-aim" id="fcl-aim" data-testid="fcl-aim"><span class="fcw-tag aimtag" id="fcw-aimtag">對準廢料</span></i>' +
+        '<i class="fcw-beam" id="fcw-beam"></i><i class="fcw-aim" id="fcl-aim" data-testid="fcl-aim"><span class="fcw-tag aimtag" id="fcw-aimtag">' + (slab ? '對準岩板' : '對準廢料') + '</span></i>' +
         '<i class="fcw-cable" id="fcw-cable"></i><span class="fcw-claw" id="fcw-claw"><img class="fcw-held" id="fcw-held" alt="" hidden draggable="false"><img class="fcw-clawimg" id="fcw-clawimg" src="' + CORE.clawOpen + '" alt="" draggable="false"></span>' +
         '<img class="fcw-body" id="fcl-drone" data-testid="fcl-drone" src="' + CORE.body + '" alt="飛行夾爪" draggable="false"></div>' +
-        '<p class="fcw-say" id="fcl-say" aria-live="polite">用方向鍵移動夾爪，對準廢料！</p>' +
+        '<p class="fcw-say" id="fcl-say" aria-live="polite">' + (slab ? '用方向鍵移動夾爪，對準平平的岩板！' : '用方向鍵移動夾爪，對準廢料！') + '</p>' +
         '<div class="fcw-ctrl"><div class="fcl-pad"><button type="button" data-mv="0,-1" class="up" aria-label="往前">▲</button><button type="button" data-mv="-1,0" class="lf" aria-label="往左">◀</button>' +
         '<button type="button" data-mv="1,0" class="rt" aria-label="往右">▶</button><button type="button" data-mv="0,1" class="dn" aria-label="往後">▼</button></div>' +
         '<div class="fcw-btns"><button type="button" class="fcw-grab" id="fcl-grab" data-testid="fcl-grab">🦾 抓取</button><button type="button" class="fcw-drop" id="fcl-drop" data-testid="fcl-drop" disabled>📦 放下</button></div></div>';
@@ -749,7 +764,7 @@
       function hold(k) {   // 夾爪抓著 k（黑塊用抓住黑塊的圖；其他零件、干擾物：夾爪收窄、東西夾在爪尖）
         if (k < 0) { clawImg.src = CORE.clawOpen; claw.classList.remove('shut', 'part'); held.hidden = true; return; }
         if (pieces[k].kind === 'black_block') { clawImg.src = CORE.clawShut; claw.classList.add('shut'); }
-        else { clawImg.src = CORE.clawOpen; claw.classList.add('part'); held.src = I + pieces[k].kind + '.webp'; held.hidden = false; }
+        else { clawImg.src = CORE.clawOpen; claw.classList.add('part'); held.src = pieceSrc(pieces[k].kind); held.hidden = false; }
       }
       function overBed() {
         var r = bed.getBoundingClientRect(), a = aim.getBoundingClientRect(), px = a.x + a.width / 2, py = a.y + a.height / 2;
@@ -762,6 +777,8 @@
           el.classList.add('teach');
           busy = true; sync();
           if (drone) await talkSeq([line(WHO.igni('calm', true), '今天也拜託你了！小心別碰到作物喔！')]);   // 2026-12-02 家長：常態版開場一句
+          else if (slab) await talkSeq([line(WHO.igni('calm', true), '烤肉要用平平整整、沒有洞、也沒有裂痕的火山岩板。'),
+            line(WHO.igni('calm', true), '用方向鍵把圈圈移到岩板上，按「抓取」，再移到裝載車上按「放下」。我們要 ' + SLAB.need + ' 塊！')]);
           else await talkSeq([line(WHO.igni('calm', true), '看到地上的圈圈了嗎？用方向鍵把它移到廢料上，按「抓取」。'),
             line(WHO.igni('calm', true), '抓起來以後，移到裝載車的車斗上，按「放下」就好了！')]);
           el.classList.remove('teach');   // 開始操作：只留「裝載車」
@@ -815,7 +832,7 @@
             await animDrop(0, 650);   // 拉上來
             if (pieces[best].bad) {   // 干擾物：提示、放回田裡（任務版不扣分；無人機版夾到農作物扣 20 分）
               if (drone && pieces[best].bad === 'crop') { score = Math.max(0, score - DRONE_GAME.crop); cnt.textContent = headText(); cnt.classList.remove('minus'); void cnt.offsetWidth; cnt.classList.add('minus'); }
-              say.textContent = pieces[best].bad === 'crop' ? (drone ? '🌱 碰到作物了！扣 ' + DRONE_GAME.crop + ' 分，輕輕放回去。' : '🌱 那是農作物！不能破壞農作物，輕輕放回去。') : (drone ? '🪨 這不是垃圾喔！放回去，找黑黑的黑塊。' : '🪨 這不是火箭碎片喔！放回去，再找找黑黑的零件。');
+              say.textContent = pieces[best].bad === 'slab' ? '🪨 ' + SLAB.why[pieces[best].kind] : pieces[best].bad === 'crop' ? (drone ? '🌱 碰到作物了！扣 ' + DRONE_GAME.crop + ' 分，輕輕放回去。' : '🌱 那是農作物！不能破壞農作物，輕輕放回去。') : (drone ? '🪨 這不是垃圾喔！放回去，找黑黑的黑塊。' : '🪨 這不是火箭碎片喔！放回去，再找找黑黑的零件。');
               await sleep(A.reduceMotion ? 200 : 900);
               await animDrop(1, 550); hold(-1); pel.classList.remove('got'); await animDrop(0, 450);
             } else {
@@ -831,7 +848,7 @@
           busy = true; sync();
           var k = holding;
           await animDrop(0.45, 350);
-          var fall = document.createElement('img'); fall.className = 'fcw-fall'; fall.src = I + pieces[k].kind + '.webp'; fall.alt = '';
+          var fall = document.createElement('img'); fall.className = 'fcw-fall'; fall.src = pieceSrc(pieces[k].kind); fall.alt = '';
           var cr = claw.getBoundingClientRect(), sr = stage.getBoundingClientRect();
           fall.style.left = (cr.x + cr.width / 2 - sr.x) + 'px'; fall.style.top = (cr.y + cr.height * 0.8 - sr.y) + 'px';
           stage.appendChild(fall); hold(-1);
@@ -840,16 +857,16 @@
           await sleep(A.reduceMotion ? 60 : 420);
           fall.remove();
           var slot = got, cols = drone ? 5 : 4;   // 車斗裡一格一格排好（任務版 4 × 2、無人機版 5 × 2）
-          pile.insertAdjacentHTML('beforeend', '<img src="' + I + pieces[k].kind + '.webp" alt="" draggable="false" style="left:' + (drone ? 12 + (slot % cols) * 19 : 16 + (slot % cols) * 22) + '%;top:' + (38 + Math.floor(slot / cols) * 30) + '%">');
+          pile.insertAdjacentHTML('beforeend', '<img src="' + pieceSrc(pieces[k].kind) + '" alt="" draggable="false" style="left:' + (drone ? 12 + (slot % cols) * 19 : 16 + (slot % cols) * 22) + '%;top:' + (38 + Math.floor(slot / cols) * 30) + '%">');
           holding = -1; got++;
           if (drone && !over) score += DRONE_GAME.block;
           cnt.textContent = headText();
           await animDrop(0, 300);
           busy = false; sync();
           if (drone) { if (got >= need) finishGame('all'); else if (!over) say.textContent = '+10 分！' + (score >= DRONE_GAME.pass ? '已經過關了，繼續加油！' : '還差 ' + (DRONE_GAME.pass - score) + ' 分過關。'); return; }
-          if (got < CLAW.count) { say.textContent = '放進車斗了！還有 ' + (CLAW.count - got) + ' 塊。'; return; }
-          say.textContent = '8 塊碎片都回收了！';
-          el.querySelector('.fcw-ctrl').innerHTML = '<button type="button" class="btn primary block" id="fcl-done" data-testid="fcl-done">🎉 全部回收了！</button>';
+          if (got < need) { say.textContent = '放進車斗了！還有 ' + (need - got) + ' 塊。'; return; }
+          say.textContent = slab ? need + ' 塊火山岩板都放進車斗了！' : '8 塊碎片都回收了！';
+          el.querySelector('.fcw-ctrl').innerHTML = '<button type="button" class="btn primary block" id="fcl-done" data-testid="fcl-done">' + (slab ? '🎉 岩板夾好了！' : '🎉 全部回收了！') + '</button>';
           el.querySelector('#fcl-done').onclick = function () { window.removeEventListener('resize', place); el.remove(); resolve(); };
         };
       });
@@ -1688,6 +1705,46 @@
       });
     }
 
+    /**
+     * 2026-12-12 土島第 97 格四島之旅第 1 天（docs/earth/EARTH_TRIP_FINALE_SPEC.md 第二節）：
+     * 古老石門碎片發光 → 光圈轉場到火島祖傳石門 → 奧提斯、伊格尼 → 娃娃機夾 3 塊火山岩板 → 伊格尼說明天開潛水艇。
+     * 小莉拿出清單那段在 js/earth.js。o.step＝從第幾個存檔點開始（0 開頭、1 已經到火島、2 已經夾完）；o.onStep(n) 存檔；o.fromBg＝出發時的背景。
+     */
+    async function tripDay1(child, o) {
+      o = o || {};
+      var me = WHO.me(child), ig = WHO.igni, otis = WHO.otis, step = o.step || 0;
+      var narr = function (text) { return line({ who: '', img: '' }, text); };
+      var V = sceneStage(step === 0 && o.fromBg ? o.fromBg : B5.gateGlow, '四島之旅第 1 天：火島');
+      V.el.classList.add('trip-day1');
+      function talk(arr) { return standTalk(V, arr); }
+      function setStep(n) { step = n; if (o.onStep) o.onStep(n); }
+      try {
+        if (step === 0) {
+          // 口袋裡的碎片亮起來 → 點碎片 → 光圈轉場
+          await new Promise(function (r) {
+            V.say('👆 碎片在發光！點點看！');
+            V.play.innerHTML = '<button type="button" class="trip-shard" data-testid="trip-shard" aria-label="發光的古老石門碎片"><img src="' + B6.shard + '" alt="" draggable="false"></button>';
+            V.play.querySelector('button').onclick = function () { V.play.innerHTML = ''; V.say(''); r(); };
+          });
+          await ringWarp(V, function () { V.bg(B5.gateGlow); });
+          await talk([narr('（光圈越轉越大……一眨眼，我站在火島的祖傳石門前）'), line(otis('Smile'), '哎呀，是你！碎片帶你回來了！'),
+            line(ig('calm', true), child.name + '！你怎麼來了？我還在修導航呢！'), line(me, '土島要開餐廳，我們需要火島的火山岩板，用來做石板烤肉！'),
+            line(ig('calm', true), '火山岩耐熱，拿來烤肉最適合了！走，我帶你去！')]);
+          setStep(1);
+        } else if (step === 1) await talk([line(ig('calm', true), child.name + '，我們接著夾火山岩板吧！')]);
+        if (step === 1) {
+          V.el.hidden = true;   // 娃娃機是全螢幕的，場景先藏起來
+          await clawGame(child, { slab: true });
+          V.el.hidden = false;
+          setStep(2);
+        }
+        await talk([line(ig('calm', true), '平平的、沒有裂痕，這幾塊最棒！'), line(me, '下一樣是……深海的章魚！可是要怎麼去深海呢？'),
+          line(ig('calm', true), '嘿嘿，我正好有一艘潛水艇！明天載你去！')]);
+        return true;
+      } finally { V.close(); }
+    }
+    /** 四島之旅第 1 天會用到的火島圖（土島第 97 格附近先下載；不放 SHELL） */
+    function tripAssets() { return [B5.gateIdle, B5.gateGlow, B5.otisSmile, B5.otisTalk, B6.shard, IGNI.calm, CORE.clawBg, CORE.cart, CORE.body, CORE.clawOpen, CORE.clawShut, SLAB.art.slab_flat, SLAB.art.slab_cracked, I + 'volcanic_rock.webp', I + 'round_stone.webp']; }
     /** 無人機遙控器（2026-12-03 第 5 批）：每天 1 局「無人機回收垃圾」，3 分鐘、達到 30 分過關 */
     async function droneGame(child) {
       if (document.getElementById('fire-claw')) return;
@@ -1701,6 +1758,6 @@
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripDay1: tripDay1, tripAssets: tripAssets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();

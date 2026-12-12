@@ -430,7 +430,13 @@
     // 2026-12-10 長關卡拆天：restDate＝劇情日、oneDay＝{list, cook} 演完過（重玩連著演）
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.earth.restDate || '')) delete p.earth.restDate;
     var od = p.earth.oneDay && typeof p.earth.oneDay === 'object' ? p.earth.oneDay : {};
-    p.earth.oneDay = { list: !!od.list, cook: !!od.cook, resto: !!od.resto };
+    p.earth.oneDay = { list: !!od.list, cook: !!od.cook, resto: !!od.resto, trip: !!od.trip };
+    // 2026-12-12 第 97 格四島之旅（docs/earth/EARTH_TRIP_FINALE_SPEC.md）：tripDate＝最後演完一天的日期（一個遊玩日只演一天，不算劇情日）、
+    // tripStep＝今天這一天做到第幾個存檔點、food＝開幕食材（紀念品，重置任務不清）
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.earth.tripDate || '')) p.earth.tripDate = '';
+    p.earth.tripStep = Math.max(0, Math.min(9, Math.floor(Number(p.earth.tripStep)) || 0));
+    var fd = p.earth.food && typeof p.earth.food === 'object' ? p.earth.food : {};
+    p.earth.food = {}; TRIP.FOOD.forEach(function (f) { if (fd[f.id]) p.earth.food[f.id] = 1; });
     p.earth.resto = restoClean(p.earth.resto);   // 2026-12-11 第 95 格餐廳進度（中途離開接著做；沒有＝null）
     p.coins = Math.max(0, Math.floor(Number(p.coins)) || 0);   // 2026-12-12 島嶼幣（土島超市、餐廳用；不能和能量星星互換）
     p.restoDeco = decoClean(p.restoDeco);   // 2026-12-12 餐廳裝飾（重置任務不清掉）
@@ -1824,7 +1830,16 @@
     // 拆 3 天：第 1 天開幕準備 1～4 項、第 2 天 5～7 項（＋神奇骰子）、第 3 天試營運；每天 ⭐3，第 1、2 天是劇情日
     resto1: { island: 'earth', tile: 95, name: '綠洲餐廳（第 1 天）', gate: true },
     resto2: { island: 'earth', tile: 95, name: '綠洲餐廳（第 2 天）', gate: true },
-    resto3: { island: 'earth', tile: 95, name: '綠洲餐廳（第 3 天）', gate: true }
+    resto3: { island: 'earth', tile: 95, name: '綠洲餐廳（第 3 天）', gate: true },
+    // 2026-12-12 第 97 格四島之旅（docs/earth/EARTH_TRIP_FINALE_SPEC.md）：一格 5 天（火 → 水 → 木 → 金 → 回土島做珍珠奶茶），每天 ⭐3、不算劇情日、一個遊玩日只演一天。
+    // 第 1 批只有第 1 天（火島火山岩板）；第 2～5 天之後一批一批加（同一格、gate）
+    trip1: { island: 'earth', tile: 97, name: '四島之旅（第 1 天）：火山岩板', gate: true }
+  };
+  /** 2026-12-12 第 97 格四島之旅：開幕食材（背包「開幕食材」紀念品；day＝第幾天拿到） */
+  var TRIP = {
+    FOOD: [{ id: 'slab', icon: '🪨', name: '火山岩板', day: 1 }, { id: 'octo', icon: '🐙', name: '深海章魚', day: 2 }, { id: 'nut', icon: '🌰', name: '榛果', day: 3 },
+      { id: 'pearl', icon: '🫖', name: '金礦紅茶包和黃金珍珠', day: 4 }, { id: 'tea', icon: '🧋', name: '黃金珍珠奶茶', day: 5 }],
+    SLABS: 3   // 第 1 天娃娃機要夾幾塊平平的火山岩板
   };
   /**
    * 第 65 格購物清單（2026-12-08 第 3 批，原稿十一）：小莉要的 5 樣食材和數量（第一版暫定任務資料），做清單時從 8 樣食材裡挑。
@@ -2016,7 +2031,7 @@
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
       if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
       if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;
-      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, resto: null, clerk: p.earth.clerk || { n: 0, day: '' }, oneDay: p.earth.oneDay || {}, split: true };   // oneDay：拆天的關卡演完過，重玩時連著演   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, resto: null, clerk: p.earth.clerk || { n: 0, day: '' }, oneDay: p.earth.oneDay || {}, split: true, tripDate: '', tripStep: 0, food: p.earth.food || {} };   // oneDay：拆天的關卡演完過，重玩時連著演   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -2302,7 +2317,7 @@
    * @returns {{first: boolean, pass: boolean, diary: boolean}} first＝第一次完成（有給星）；pass＝這次拿到學員證；diary＝這次拿到日記
    */
   Store.prototype.finishEarthStory = function (childId, id, opt) {
-    if (['flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass', 'resto1', 'resto2', 'resto3'].indexOf(id) < 0) throw new Error('沒有這個土島任務');
+    if (['flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass', 'resto1', 'resto2', 'resto3'].indexOf(id) < 0 && !/^trip[1-5]$/.test(id)) throw new Error('沒有這個土島任務');
     if (this.waterTaskHere(childId) !== id) throw new Error('現在不在這一關');
     var p = this.getPlayer(childId), pass = false, diary = false, board2 = false, rest = false;
     if (!p.earth.oneDay || typeof p.earth.oneDay !== 'object') p.earth.oneDay = {};
@@ -2325,6 +2340,15 @@
       if (!p.earth.oneDay.resto) { p.earth.restDate = this.today(); rest = !this.isTester(childId); }
     }
     if (id === 'resto3') { p.earth.resto = null; p.earth.oneDay.resto = true; }
+    // 2026-12-12 第 97 格四島之旅：拿到那天的開幕食材、記下今天演過（不算劇情日；第二次以上、測試孩子不用等隔天）
+    var tm = /^trip([1-5])$/.exec(id), food = null;
+    if (tm) {
+      var dn = Number(tm[1]);
+      TRIP.FOOD.forEach(function (f) { if (f.day === dn && !p.earth.food[f.id]) { p.earth.food[f.id] = 1; food = f.id; } });
+      p.earth.tripStep = 0;
+      if (!p.earth.oneDay.trip) p.earth.tripDate = this.today();
+      if (dn === 5) p.earth.oneDay.trip = true;
+    }
     if (id === 'flight3' && !(p.bag.flightPass > 0)) {
       p.bag.flightPass = 1; pass = true;
       this._logItem(childId, 'grant', 'flightPass', 1, '劇情', '第 40 格：土島飛行學院的飛行學員證');
@@ -2342,8 +2366,25 @@
     if (id === 'resto2' && first) { p.bag.magicDice = (p.bag.magicDice || 0) + 1; dice = true; this._logItem(childId, 'grant', 'magicDice', 1, '劇情', '第 95 格第 2 天完成'); this.save(); }
     var r = { first: first, pass: pass, diary: diary, board2: board2 };
     if (dice) r.dice = true;
+    if (food) r.food = food;
     if (rest) r.rest = true;
     return r;
+  };
+  /**
+   * 2026-12-12 第 97 格四島之旅：今天還能不能出發。一個遊玩日只演一天（tripDate＝今天就等明天）；
+   * 測試孩子、第二次以上（任務重置後，oneDay.trip）不用等。 @returns {boolean} true＝今天已經演過一天，要等明天
+   */
+  Store.prototype.tripWait = function (childId) {
+    var p = this.getPlayer(childId);
+    return !this.isTester(childId) && !p.earth.oneDay.trip && p.earth.tripDate === this.today();
+  };
+  /** 第 97 格：存今天這一天做到第幾個存檔點（中途離開下次接著玩）；只在停在第 97 格時存 */
+  Store.prototype.setTripStep = function (childId, n) {
+    var w = this.waterTaskHere(childId);
+    if (!w || !/^trip[1-5]$/.test(w)) return false;
+    this.getPlayer(childId).earth.tripStep = Math.max(0, Math.min(9, Math.floor(Number(n)) || 0));
+    this.save();
+    return true;
   };
   /** 第 65 格：存購物清單進度（中途離開，下次接著做）；只在停在第 65 格時存 */
   Store.prototype.setEarthList = function (childId, st) {
@@ -2645,7 +2686,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -29,7 +29,7 @@
 
     /** 土島的圖提前下載：第 0 格附近先下載降落過場、前進基地、尼尼（每張都很小） */
     var preloaded = false;
-    var caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false, kitchenLoaded = false, restoLoaded = false;
+    var tripLoaded = false, caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false, kitchenLoaded = false, restoLoaded = false;
     function earthPreload(board, player) {
       if (!board || board.id !== 'earth') return;
       if (!lemoLoaded && player.pos >= 30) { lemoLoaded = true; A.preloadImages(['box', 'wave', 'surprised', 'list', 'confused', 'awkward'].map(LEMO_IMG), 20000); }   // 第 45 格萊莫（不放 SHELL）
@@ -37,6 +37,7 @@
       if (!academyLoaded && player.pos >= 5 && player.pos <= 22 && A.ACADEMY && A.ACADEMY.assets) { academyLoaded = true; A.preloadImages(A.ACADEMY.assets(), 20000); }   // 2026-12-08 第 20 格訓練一正式圖（不放 SHELL）
       if (!marketLoaded && player.pos >= 40 && player.pos <= 66 && A.MARKET) { marketLoaded = true; A.preloadImages(A.MARKET.assets(), 20000); }   // 2026-12-08 第 50、55 格超市（不放 SHELL）
       if (!kitchenLoaded && player.pos >= 66 && player.pos <= 79 && A.KITCHEN) { kitchenLoaded = true; A.preloadImages(A.KITCHEN.assets(), 20000); }   // 2026-12-09 第 78 格料理教室（不放 SHELL）
+      if (!tripLoaded && player.pos >= 92 && player.pos <= 97 && A.FIRE && A.FIRE.tripAssets) { tripLoaded = true; A.preloadImages(A.FIRE.tripAssets().concat(['hope', 'smile'].map(function (k) { return 'images/earth/npc/xiaoli_' + k + '.webp'; })), 20000); }   // 2026-12-12 第 97 格四島之旅第 1 天（火島的圖，不放 SHELL）
       if (!restoLoaded && player.pos >= 85 && player.pos <= 96 && A.RESTO) { restoLoaded = true; A.preloadImages(A.RESTO.assets(), 20000); }   // 2026-12-11 第 95 格餐廳（不放 SHELL）
       if (!caravanLoaded) { caravanLoaded = true; A.preloadImages(['images/earth/caravan.webp'], 20000); }   // 2026-12-07 機會卡駱駝商隊（不放 SHELL）
     }
@@ -126,11 +127,12 @@
       if (/^flight[123]$/.test(id)) return academy(child, id);
       if (id === 'market50' || id === 'market55') return market(child, id);
       if (id === 'list65' || id === 'market65' || id === 'cookPrep' || id === 'cookClass' || /^resto[123]$/.test(id)) return splitDays(child, id);
+      if (/^trip[1-5]$/.test(id)) return tripDay(child, id);
     }
 
     /** 完成一關：⭐3、學員證、成就（中途離開不算，下次走到或點 NPC 再來） */
     function earthDone(child, id, opt) {
-      var r = store.finishEarthStory(child.id, id, opt);
+      var r = store.finishEarthStory(child.id, id, opt);   // 第 97 格四島之旅的開幕食材（r.food）在 tripDay 的完成卡片顯示
       if (r.first) toast('⭐ 完成任務「' + GAME.STORIES[id].name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
       if (r.pass) setTimeout(function () { toast('🪪 飛行學員證放進背包了！', 'pos'); }, 1600);
       if (r.diary) setTimeout(function () { toast('📋 萊莫的小板板放進背包了！', 'pos'); }, 1600);
@@ -236,6 +238,47 @@
       // 2026-12-12 家長：試營運成功送 1 樣裝飾（沒領完離開，之後在主畫面「我的餐廳」領）
       if (id === 'resto3' && A.MYRESTO && !store.getPlayer(child.id).restoDeco.gift) await A.MYRESTO(child.id);
       return ok;
+    }
+    /**
+     * 2026-12-12 第 97 格四島之旅（docs/earth/EARTH_TRIP_FINALE_SPEC.md）：一格 5 天，每天 ⭐3，不算劇情日（反正沒做完也走不過去），一個遊玩日只演一天。
+     * 第 1 天：小莉拿出開幕大餐清單 → 碎片發光 → 火島（js/fire.js tripDay1）夾火山岩板。中途離開記住存檔點（earth.tripStep）。
+     * 家長試玩 #trip-test（不存檔）。
+     */
+    var TRIP_DAYS = {
+      trip1: { day: 1, title: '🌋 四島之旅・第 1 天', today: '今天：回火島找火山岩板（石板烤肉用）', got: '🪨 拿到火山岩板！', next: '下次出發：搭伊格尼的潛水艇去水島深海' }
+    };
+    var XL = function (k) { return { who: '小莉', img: 'images/earth/npc/xiaoli_' + (k || 'talk') + '.webp' }; };
+    /** 小莉的開幕大餐清單（前 4 天的食材；拿到的打勾） */
+    function tripListCard(child, head, btn) {
+      var food = child.preview ? {} : store.getPlayer(child.id).earth.food || {};
+      var items = GAME.TRIP.FOOD.filter(function (f) { return f.day <= 4; });
+      return dayCard(head + '<ul class="trip-list" data-testid="trip-list">' + items.map(function (f) { return '<li' + (food[f.id] ? ' class="on"' : '') + '>' + (food[f.id] ? '✅ ' : '⬜ ') + f.icon + ' ' + h(f.name) + '</li>'; }).join('') + '</ul>', btn);
+    }
+    async function tripDay(child, id) {
+      var T = TRIP_DAYS[id];
+      if (!T || !A.FIRE || !A.FIRE.tripDay1) { toast('這一天還在準備中，請等下一版！'); return; }
+      if (!child.preview && store.waterTaskHere(child.id) !== id) return;
+      if (!child.preview && store.tripWait(child.id)) { toast('今天的四島之旅已經出發過了，明天再繼續喔！'); return; }
+      var step = child.preview ? 0 : store.getPlayer(child.id).earth.tripStep || 0, one = !child.preview && store.earthOneDay(child.id, 'trip');
+      if (step === 0) {
+        if (!one) await dayCard('<h2>' + h(T.title) + '</h2><p>' + h(T.today) + '</p>');
+        if (A.preloadImages && A.FIRE.tripAssets) A.preloadImages(A.FIRE.tripAssets(), 20000);
+        var me = WHO.me(child);
+        await talkSeq([line(XL('hope'), '試營運好成功！開幕那天，我想做一桌特別的大餐。'), line(XL('smile'), '我把需要的特殊食材寫成清單了，你看！')]);
+        await tripListCard(child, '<h2>📝 開幕大餐清單</h2><p class="muted small">小莉寫的特殊食材</p>', '看好了');
+        await talkSeq([line(WHO.lemo('list'), '有清單就不會忘記！……可是這些食材，土島都買不到耶。'), line(WHO.narr(), '（我口袋裡的古老石門碎片，忽然亮了起來！）'),
+          line(me, '我的碎片發光了！奧提斯爺爺說，它會在需要的時候發光！')]);
+      }
+      var ok = await A.FIRE.tripDay1(child, { step: step, fromBg: 'images/earth/resto/resto_bg.webp', onStep: function (n) { if (!child.preview) store.setTripStep(child.id, n); } });
+      if (!ok) return;
+      if (child.preview) { await dayCard('<h2>' + h(T.got) + '</h2><p class="muted small">' + h(T.next) + '</p><p class="muted small">（試玩，不會存檔）</p>', '好！'); return; }
+      var r = earthDone(child, id);
+      await dayCard('<h2>⭐ 第 ' + T.day + ' 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p>' + h(T.got) + '</p>' + (r.food ? '<p class="muted small">放進背包的「開幕食材」了</p>' : '') + '<p class="muted small">' + h(T.next) + '</p>', '好！');
+    }
+    /** 家長試玩 #trip-test（不存檔）：第 1 天 */
+    function tripTest() {
+      var kid = { id: 'preview', preview: true, name: '小朋友', avatar: GAME.CHARACTERS[0].id };
+      return tripDay(kid, 'trip1');
     }
     /** 第 45 格：學院外遇見萊莫（原稿八（一）；家長 12-07：走到就停）。一定要保留尼尼用學院教的方法提醒萊莫。 */
     /**
@@ -393,6 +436,6 @@
     }
 
     style();
-    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES };
+    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES, tripTest: tripTest };
   };
 })();
