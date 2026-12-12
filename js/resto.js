@@ -199,6 +199,7 @@
       '#resto .rs-pane .q{flex:1 1 100%;font-size:15px}#resto .rs-pane .btn{padding:6px 12px;font-size:15px}#resto .rs-pane .btn:not(.primary){flex:1;color:#4a2d1c;background:#fff8ec;font-size:17px}',
       '#resto .rs-pane .co{display:inline-flex;align-items:center;justify-content:center;position:relative;width:40px;height:40px;border:none;border-radius:50%;background:none;padding:0;font:inherit}',
       '#resto .rs-pane .co img{width:100%;height:100%;object-fit:contain;pointer-events:none}#resto .rs-pane .co b{position:absolute;inset:auto 0 -2px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}',
+      '#resto .rs-pane .cx{display:inline-flex;align-items:center;gap:1px}#resto .rs-pane .cx em{font-style:normal;font-size:16px;font-weight:900;color:#fff8ec;margin-right:4px}',
       '#resto .rs-pane .chg{display:inline-flex;align-items:center;gap:2px;min-width:90px;min-height:44px;padding:0 6px;border:2px dashed #fff9;border-radius:12px;background:#ffffff14}',
       '#resto .rs-pane .pad{flex:1;display:flex;flex-direction:column;align-items:center;border:none;border-radius:12px;background:#fff8ec;color:#4a2d1c;font:inherit;font-size:14px;padding:4px}#resto .rs-pane .pad i{font-style:normal;font-size:18px;letter-spacing:-4px}',
       '#resto .rs-cab{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 4px;color:#ffe9cf;font-style:normal;font-size:12px;writing-mode:vertical-rl}',
@@ -312,12 +313,12 @@
         S.walk = false;
         // 打工：門口等帶位的客人、追出去還東西的客人、椅子上忘了的紙袋
         S.door.forEach(function (gid, k) {
-          var q = [59 + k * 14, 58, 19];
+          var q = [59 + k * 14, 64, 21];   // 腳踩在門口前面的地板上（家長 12-12：原本 58 浮在牆上）
           s += o(GUESTS[gid].face, q, 'floor', ';z-index:2');
           if (S.want === 'seat') s += '<button type="button" class="rs-t ghost pulse" data-drag="g:' + gid + '" data-src="' + GUESTS[gid].face + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:14%;height:15%;z-index:5" aria-label="' + GUESTS[gid].name + '"></button>';
         });
         if (S.want === 'seat') ['L', 'R'].forEach(function (sd) { if (!S.seat[sd]) s += '<button type="button" class="rs-t round" data-seat="' + sd + '" style="left:' + P['chair' + sd][0] + '%;top:' + P['chair' + sd][1] + '%;width:17%;height:18%" aria-label="' + (sd === 'L' ? '左邊' : '右邊') + '的椅子"></button>'; });
-        if (S.doorG) s += o(GUESTS[S.doorG].thanks || GUESTS[S.doorG].face, [DOOR[0], 58, 19], 'floor walk', ';z-index:2');
+        if (S.doorG) s += o(GUESTS[S.doorG].thanks || GUESTS[S.doorG].face, [DOOR[0], 64, 21], 'floor walk', ';z-index:2');
         if (S.bag) {
           var bq = [P['chair' + S.bag][0], 80, 9];
           s += o(M + 'paper_bag.webp', bq, '', ';z-index:4');
@@ -376,7 +377,7 @@
                 (grab ? '<button type="button" class="rs-t ghost pulse" data-drag="' + k + '" data-src="' + R + 'bowl_used.webp" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + (p[2] + 2) + '%;height:8%;z-index:5" aria-label="' + nm + '的髒碗"></button>' : '');
             }
             if (b) s += bowl('bowl' + side, P['bowl' + side]) + (S.nb[side] > 1 ? bowl('bowl' + side + '2', P['bowl' + side + '2']) : '');
-            if (b && !S.sunk['spoon' + side] && !S.noSpoon[side]) s += o(R + 'resto_spoon.webp', P['spoon' + side], '', ';z-index:4;rotate:' + (side === 'L' ? -25 : 25) + 'deg') +
+            if (b && !S.sunk['spoon' + side] && !S.noSpoon[side]) s += o(R + 'resto_spoon.webp', P['spoon' + side], '', ';z-index:4;rotate:' + (side === 'L' ? '-25deg;scale:-1 1' : '25deg')) +   // 左邊＝右邊的鏡像（家長 12-12：原本勺子垂到桌外）
               (grab ? '<button type="button" class="rs-t ghost pulse" data-drag="spoon' + side + '" data-src="' + R + 'resto_spoon.webp" style="left:' + P['spoon' + side][0] + '%;top:' + P['spoon' + side][1] + '%;width:9%;height:6%;z-index:6" aria-label="' + nm + '的湯匙"></button>' : '');
             if (S.napkin[side]) s += o(R + 'resto_napkin.webp', [P['bowl' + side][0] + (side === 'L' ? -7 : 7), P['bowl' + side][1] + 4, 6], 'new', ';z-index:4');
             if (b === 'new') S.bowls[side] = 'full';
@@ -967,14 +968,17 @@
             trayFn = function () {
               return '<div class="rs-pane" data-testid="change"><span class="q">💰 客人給 ' + paid + ' 元，蔬菜湯 ' + total + ' 元，要找多少？從錢盒拿硬幣：</span>' +
                 '<em class="rs-cab">錢盒</em>' + [1, 5, 10].map(function (v) { return coinImg(v, ' data-coin="' + v + '"'); }).join('') +
-                '<span class="chg" data-a="chg" aria-label="找給客人的錢">' + (back.length ? back.map(function (v, i) { return coinImg(v, ' data-back="' + i + '"'); }).join('') : '找的錢放這裡') + '</span>' +
+                '<span class="chg" data-a="chg" aria-label="找給客人的錢">' + (back.length ? [10, 5, 1].map(function (v) {   // 同一種硬幣疊成一個＋「×幾」（家長 12-12：5 個 1 元排一排會換行）
+                  var n = back.filter(function (x) { return x === v; }).length;
+                  return n ? '<span class="cx">' + coinImg(v, ' data-back="' + v + '"') + (n > 1 ? '<em>×' + n + '</em>' : '') + '</span>' : '';
+                }).join('') : '找的錢放這裡') + '</span>' +
                 '<button type="button" class="btn primary" data-a="chgok">找好了（' + sum() + ' 元）</button></div>';
             };
             drawTray(); tip('客人給 ' + paid + ' 元，蔬菜湯 ' + total + ' 元。點錢盒的硬幣，把要找的錢放好，再按「找好了」。');
             tray.onclick = function (e) {
               var c = e.target.closest('[data-coin]'), bk = e.target.closest('[data-back]'), ok = e.target.closest('[data-a=chgok]');
               if (c) { back.push(+c.getAttribute('data-coin')); drawTray(); return; }
-              if (bk) { back.splice(+bk.getAttribute('data-back'), 1); drawTray(); return; }
+              if (bk) { back.splice(back.indexOf(+bk.getAttribute('data-back')), 1); drawTray(); return; }   // 點一下放回錢盒一個
               if (!ok) return;
               var v = sum();
               if (v !== change) { tip(v < change ? '還不夠喔！' + paid + ' 元－' + total + ' 元，要找幾元？' : '找太多了！點下面的硬幣可以放回錢盒。', true); shake(ok); return; }

@@ -2403,7 +2403,7 @@ async function main() {
               assert.match(await q.textContent('#resto [data-a=tip]'), /還不夠/, '找的錢不夠：提示');
               await q.click('#resto [data-coin="10"]'); await q.click('#resto [data-coin="10"]'); await q.click('#resto [data-a=chgok]');
               assert.match(await q.textContent('#resto [data-a=tip]'), /找太多了/, '找太多：提示');
-              await q.click('#resto [data-back="0"]'); await q.click('#resto [data-back="0"]');
+              assert.match(await q.textContent('#resto [data-a=chg]'), /×2/, '同一種硬幣疊起來顯示×2'); await q.click('#resto [data-back="10"]'); await q.click('#resto [data-back="10"]');
             }
             for (const v of [10, 5, 1]) while (c >= v) { await q.click(`#resto [data-testid=change] [data-coin="${v}"]`); c -= v; }
             await q.click('#resto [data-testid=change] [data-a=chgok]'); seen.change = true; continue;
