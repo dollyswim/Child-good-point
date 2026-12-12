@@ -141,5 +141,6 @@ Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy high
 
 > 交件放 `images/earth/resto/`，白底沒關係（我會只去和外框相連的白底）。圖到之前，打工客人先用尼尼、阿翔。
 >
-> **2026-12-12 已交件、審查通過**：原圖 `art_inbox/earth/resto_sit/`（2000×2000）；去背後 `images/earth/resto/{tortoise,marmot,armadillo,meerkat}_sit.webp`（高 640，寬 478～496）。去背：外框白底＋椅背直條間被圍住的白縫（家長同意）；椅子底下影子全部去掉（家長決定）；眼睛高光、門牙、眼鏡保留。尚未接進程式（綠洲餐廳打工第 1 批再接，放 `assets()`，不進 SHELL）。
+> **2026-12-12 已交件、審查通過（第 2 版）**：第 1 版椅子畫成直條椅背，和 `resto_chair`（整片木板椅背）不同，家長再請 Gemini「只換椅子」（上傳成品＋`resto_chair`＋`nini_sit` 當角度參考）。原圖 `art_inbox/earth/resto_sit/{名}_sit.png`（第 1 版留作 `_v1_spindle.png`）；去背後 `images/earth/resto/{tortoise,marmot,armadillo,meerkat}_sit.webp`（高 640，寬 426～459）。去背：外框白底＋椅子範圍內被圍住的白縫（椅背和坐墊之間）＋陸龜奶奶右邊鏡片透出的白底；影子全部去掉；眼白、眼睛高光、門牙保留。
+> **椅子高度**：顯示寬度約 **22%**（陸龜 22.2、土撥鼠 22.1、犰狳 22.0、狐獴 21.9）時，椅子高度＝原本空椅子（寬 15%）的高度 19.8；新椅子坐墊略寬約一成，可接受。尚未接進程式（綠洲餐廳打工第 1 批再接，放 `assets()`，不進 SHELL）。
 
