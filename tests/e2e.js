@@ -2126,7 +2126,7 @@ async function main() {
       await q.waitForFunction(() => /好好喝/.test(document.querySelector('#water-talk .we-line')?.textContent || '')); await shot('eat');
       await talkDone(); await talkDone();
       assert.match(await q.textContent('#resto .rs-orders'), /待收拾/, '訂單：待收拾');
-      assert.equal(await q.locator('#resto .rs-o img[src*=bowl_dirty]').count(), 2, '吃完變髒碗');
+      assert.equal(await q.locator('#resto .rs-o img[src*=bowl_used]').count(), 2, '吃完變髒碗');
       assert.equal(await q.locator('#resto .rs-t.pulse').count(), 4, '要收的碗、湯匙一閃一閃');
       await cleanUp();
       await q.waitForFunction(() => /試營運成功/.test(document.querySelector('#water-talk .we-line')?.textContent || ''));

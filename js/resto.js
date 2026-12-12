@@ -265,8 +265,8 @@
           });
           ['nini', 'axiang'].forEach(function (w) {
             var b = S.bowls[w], side = w === 'nini' ? 'L' : 'R';
-            if (b && !S.sunk['bowl' + side]) s += (b === 'empty' ? o(R + 'bowl_dirty.webp', P['bowl' + side], '', ';z-index:4') : o(K + 'bowl_soup.webp', P['bowl' + side], b === 'new' ? 'new' : '', ';z-index:4')) +   // 送上去是一碗湯，吃完才是髒碗（家長 12-12）
-              (b === 'empty' ? '<button type="button" class="rs-t ghost pulse" data-drag="bowl' + side + '" data-src="' + R + 'bowl_dirty.webp" style="left:' + P['bowl' + side][0] + '%;top:' + P['bowl' + side][1] + '%;width:12%;height:8%;z-index:5" aria-label="' + (w === 'nini' ? '尼尼' : '阿翔') + '的髒碗"></button>' : '');
+            if (b && !S.sunk['bowl' + side]) s += (b === 'empty' ? o(R + 'bowl_used.webp', P['bowl' + side], '', ';z-index:4') : o(K + 'bowl_soup.webp', P['bowl' + side], b === 'new' ? 'new' : '', ';z-index:4')) +   // 送上去是一碗湯，吃完才是髒碗（家長 12-12）
+              (b === 'empty' ? '<button type="button" class="rs-t ghost pulse" data-drag="bowl' + side + '" data-src="' + R + 'bowl_used.webp" style="left:' + P['bowl' + side][0] + '%;top:' + P['bowl' + side][1] + '%;width:12%;height:8%;z-index:5" aria-label="' + (w === 'nini' ? '尼尼' : '阿翔') + '的髒碗"></button>' : '');
             if (b && !S.sunk['spoon' + side]) s += o(R + 'resto_spoon.webp', P['spoon' + side], '', ';z-index:4;rotate:' + (side === 'L' ? -25 : 25) + 'deg') +
               (b === 'empty' ? '<button type="button" class="rs-t ghost pulse" data-drag="spoon' + side + '" data-src="' + R + 'resto_spoon.webp" style="left:' + P['spoon' + side][0] + '%;top:' + P['spoon' + side][1] + '%;width:9%;height:6%;z-index:6" aria-label="' + (w === 'nini' ? '尼尼' : '阿翔') + '的湯匙"></button>' : '');
             if (b === 'new') S.bowls[w] = 'full';
@@ -697,7 +697,7 @@
 
     /** 第 95 格要用的圖（不在 SHELL；走近時先下載）＋料理教室的圖 */
     function assets() {
-      return ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'bowl_dirty', 'nini_sit', 'axiang_sit']   // 4 張菜卡（dish_*）12-12 起不顯示，留給之後
+      return ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'bowl_used', 'nini_sit', 'axiang_sit']   // 4 張菜卡（dish_*）12-12 起不顯示，留給之後
         .map(function (n) { return R + n + '.webp'; })
         .concat([K + 'bowl_soup.webp', 'images/gold/pilot2.webp', NPC + 'nini_happy.webp', NPC + 'lemo_list.webp', NPC + 'lemo_wave.webp'])
         .concat(A.KITCHEN ? A.KITCHEN.assets() : []);
