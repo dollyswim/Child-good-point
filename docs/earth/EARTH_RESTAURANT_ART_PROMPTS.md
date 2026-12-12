@@ -125,3 +125,19 @@ Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy high
 | `deco_garland_leaves` | `one long garland of green leaves with small cream and pink paper flowers, hanging on a thin rope` | 綠葉小花花環 |
 
 > 都不要有字、不要影子；白底。生好傳給我審查，我只去除與外框相連的白底（盆栽葉子、花圈中間、彩旗之間被圍住的白色空隙，審圖時跟你確認後再去）。
+
+---
+
+## 六、打工客人：超市 4 位客人的坐姿（2026-12-12 家長決定；4 張）
+綠洲餐廳打工（`LITTLE_PRO_PLAN.md` 第 8 節）的客人。用上面「共用風格（角色類）」那段，主體換成下表。**全部面向右**（坐右邊椅子時程式左右翻）。
+每張都上傳那位客人在超市的圖當參考，另外上傳 `images/earth/resto/resto_chair.webp`，加 `same chair as the attached image`；第 2 張起再附第 1 張成品，加 `same style and size scale as the attached image`。
+
+| 檔名 | 主體（英文） | 參考圖 | 中文 |
+|---|---|---|---|
+| `tortoise_sit` | `the attached kind old grandma tortoise character (same face, same shell, same glasses and clothes), facing RIGHT, gentle warm smile` | `images/earth/market/guest_tortoise_ask.webp` | 陸龜奶奶 |
+| `marmot_sit` | `the attached marmot dad character (same face, same clothes), facing RIGHT, cheerful big smile` | `images/earth/market/guest_marmot_ask.webp` | 土撥鼠爸爸 |
+| `armadillo_sit` | `the attached armadillo auntie character (same face, same shell bands, same clothes), facing RIGHT, friendly smile` | `images/earth/market/guest_armadillo_ask.webp` | 犰狳阿姨 |
+| `meerkat_sit` | `the attached little meerkat boy character (same face, same clothes), facing RIGHT, excited happy expression, sitting up tall because he is small` | `images/earth/market/guest_meerkat_ask.webp` | 狐獴小弟 |
+
+> 交件放 `images/earth/resto/`，白底沒關係（我會只去和外框相連的白底）。圖到之前，打工客人先用尼尼、阿翔。
+
