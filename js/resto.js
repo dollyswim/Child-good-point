@@ -79,13 +79,15 @@
     }
     function gname(id) { return GUESTS[id] ? GUESTS[id].name : ''; }
     function gwho(id, thanks) { var g = GUESTS[id]; return { who: g.name, img: thanks && g.thanks || g.face }; }
-    /** 打工的工作（第 1 批：外場服務生、收拾清潔；廚房幫手第 2 批） */
+    /** 打工的工作（第 1 批：外場服務生、收拾清潔；第 2 批：廚房幫手） */
     var JOB_INFO = {
       waiter: { icon: '🍽️', name: '外場服務生', say: '今天幫我招呼客人：帶位、點餐、送餐，最後結帳找錢！', steps: [['🪑', '帶位'], ['📝', '點餐'], ['🍲', '送餐'], ['🪙', '結帳']] },
+      kitchen: { icon: '🍲', name: '廚房幫手', say: '今天在廚房幫我煮蔬菜湯：洗菜、切菜、煮湯，再照客人點的碗數盛湯、端出去！', steps: [['💧', '洗菜'], ['🔪', '切菜'], ['🔥', '煮湯'], ['🥣', '盛湯'], ['🍽️', '送餐']] },
       clean: { icon: '🧽', name: '收拾清潔', say: '客人吃完以後，幫我收碗、擦桌子，再把洗好的餐具放回櫃子！', steps: [['🥣', '收碗'], ['🧽', '擦桌子'], ['🗄️', '放回櫃子']] }
     };
     /** 5 種小狀況（家長 12-12）：湯撒了要擦、客人忘了東西、少給了湯匙、客人要再來一碗、客人要紙巾 */
     var JOB_EVENTS = ['spill', 'forgot', 'spoon', 'more', 'napkin'];
+    var EVENT_TEST = { spill: 'kitchen', forgot: 'clean', spoon: 'waiter', more: 'waiter', napkin: 'kitchen' };   // 試玩選單：每個小狀況配一種工作
     var EVENT_NAME = { spill: '🥣 湯撒了要擦', forgot: '🎒 客人忘了東西', spoon: '🥄 少給了湯匙', more: '🍲 客人要再來一碗', napkin: '🧻 客人要紙巾' };
     var DOOR = [66.3, 55, 21, 24];   // 門口（背景圖的木門）
     var XL = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + (k === 'cook' ? 'cook2' : k) + '.webp' }; };
@@ -917,10 +919,10 @@
           stage.addEventListener('click', onBub);
         });
       }
-      function wServe() {
-        jobSteps(2); step('小小職人｜送餐');
+      function wServe(si, say) {
+        jobSteps(si); step('小小職人｜送餐');
         S.orders.forEach(function (od) { od.st = 2; od.fresh = true; }); draw();
-        return talkSeq([L(XL('cook'), '點餐卡收到了！' + (JN.L + JN.R) + ' 碗蔬菜湯……盛好了！照點餐卡，送到客人面前！')]).then(function () {
+        return talkSeq([L(XL('cook'), say || '點餐卡收到了！' + (JN.L + JN.R) + ' 碗蔬菜湯……盛好了！照點餐卡，送到客人面前！')]).then(function () {
           if (JOBEV === 'spoon') S.noSpoon[EVS] = true;   // 小狀況：這位客人少給了湯匙
           S.orders.forEach(function (od) { od.st = 3; od.fresh = true; }); S.want = 'serve'; draw();
           var got = { L: 0, R: 0 }, all = JN.L + JN.R;
@@ -986,10 +988,31 @@
         return payOne('L').then(function () { return payOne('R'); });
       }
       function waiterFlow() {
-        return wSeat().then(wOrder).then(wServe).then(midEvent).then(function () { return eat(); })
+        return wSeat().then(wOrder).then(function () { return wServe(2); }).then(midEvent).then(function () { return eat(); })
           .then(function () { return JOBEV === 'more' ? evMore() : null; })
           .then(wCheckout).then(leave)
           .then(function () { return JOBEV === 'forgot' ? evForgot() : null; });
+      }
+
+      // ---------- 🍲 廚房幫手：客人點好餐 → 到廚房洗菜、切菜、下鍋煮、盛湯（4 個碗只盛點的碗數）→ 端出去 →（小狀況）→ 吃完走了 ----------
+      function kitchenFlow() {
+        var all = JN.L + JN.R;
+        S.seat = { L: JG[0], R: JG[1] }; S.walk = true;
+        S.orders = ['L', 'R'].map(function (sd) { return { who: S.seat[sd], side: sd, st: 1, n: JN[sd], fresh: true }; });
+        draw(); drawList();
+        return talkSeq([L(XL('talk'), gname(JG[0]) + '和' + gname(JG[1]) + '點好餐了！看上面的點餐卡：一共 ' + all + ' 碗蔬菜湯。'), L(XL('cook'), '食材我從冰箱拿出來了，我們去廚房，從洗菜開始！')])
+          .then(function () {
+            jobSteps(0); step('小小職人｜在廚房');
+            S.orders.forEach(function (od) { od.st = 2; od.fresh = true; }); draw();
+            // 沿用料理教室第 2～6 步（清洗、切菜、下鍋、煮湯、盛湯）；做完一步打勾，同時更新打工清單
+            var MAP = { 2: 1, 3: 2, 5: 3, 6: 4 };
+            return kitchen({ cook: { done: 1 }, until: 6, show: [1, 6], bowls: all, spare: 4, onSave: function (st) { if (MAP[st.done]) jobSteps(MAP[st.done]); },
+              openLines: [L(XL('cook'), '客人點了 ' + all + ' 碗。食譜在下面，做完一步就打勾！')], endLines: [L(XL('smile'), all + ' 碗蔬菜湯盛好了！端出去給客人吧！')] });
+          })
+          .then(function () { return wServe(4, '照點餐卡，把蔬菜湯送到客人面前！'); })
+          .then(midEvent).then(function () { return eat(); })
+          .then(function () { return JOBEV === 'more' ? evMore() : null; })
+          .then(leave);
       }
 
       // ---------- 🧽 收拾清潔：客人在吃 →（小狀況）→ 走了 → 收碗到水槽 → 擦桌子 → 洗好的碗、湯匙放回櫃子 ----------
@@ -1052,9 +1075,11 @@
         var Rn = seeded(String(opt.seed || Date.now()));
         var a = Math.floor(Rn() * 4), b = (a + 1 + Math.floor(Rn() * 3)) % 4;
         JG = [JOB_GUESTS[a], JOB_GUESTS[b]];
-        JOBEV = JOB_EVENTS.indexOf(opt.event) >= 0 ? opt.event : JOB_EVENTS[Math.floor(Rn() * JOB_EVENTS.length)];
+        var POOL = JOBK === 'kitchen' ? JOB_EVENTS.filter(function (e) { return e !== 'forgot'; }) : JOB_EVENTS;   // 廚房幫手不收拾，沒有「客人忘了東西」
+        JOBEV = POOL.indexOf(opt.event) >= 0 ? opt.event : POOL[Math.floor(Rn() * POOL.length)];
         var two = Rn() < 0.5 ? 'L' : 'R';
         if (JOBK === 'waiter' && Rn() < 0.6) JN[two] = 2;   // 有時候一位客人點兩碗
+        if (JOBK === 'kitchen' && Rn() < 0.5) JN[two] = 2;   // 廚房幫手：一共 2～3 碗
         EVS = JN.L === JN.R ? (Rn() < 0.5 ? 'L' : 'R') : JN.L === 1 ? 'L' : 'R';   // 小狀況發生在點一碗的客人
         JPAY = { L: Rn() < 0.5 ? 10 : 20, R: Rn() < 0.5 ? 10 : 20 };
         el.setAttribute('data-job', JOBK + ',' + JOBEV + ',' + JN.L + ',' + JN.R);   // 給測試看
@@ -1063,7 +1088,7 @@
         return talkSeq([L(XL('smile'), hi(child, '今天來餐廳幫忙吧！')), L(XL('talk'), '今天的工作是──')])
           .then(jobCard)
           .then(function () { return talkSeq([L(XL('cook'), J.say)]); })
-          .then(JOBK === 'waiter' ? waiterFlow : cleanFlow)
+          .then(JOBK === 'waiter' ? waiterFlow : JOBK === 'kitchen' ? kitchenFlow : cleanFlow)
           .then(jobPay);
       }
 
@@ -1220,7 +1245,7 @@
           '<button type="button" class="btn" data-go="room">🪴 我的餐廳（試玩：有 48 元島幣）</button>' +
           '<p style="margin:12px 0 0">🧑‍🍳 小小職人打工（第 95 格三天做完後，停在第 95 格時小莉會問）：</p>' +
           Object.keys(JOB_INFO).map(function (k) { return '<button type="button" class="btn" data-go="job,' + k + '">' + JOB_INFO[k].icon + ' 打工：' + JOB_INFO[k].name + '（小狀況隨機）</button>'; }).join('') +
-          JOB_EVENTS.map(function (ev, i) { var k = i % 2 ? 'clean' : 'waiter'; return '<button type="button" class="btn" data-go="job,' + k + ',' + ev + '">' + EVENT_NAME[ev] + '（' + JOB_INFO[k].name + '）</button>'; }).join('') +
+          JOB_EVENTS.map(function (ev) { var k = EVENT_TEST[ev]; return '<button type="button" class="btn" data-go="job,' + k + ',' + ev + '">' + EVENT_NAME[ev] + '（' + JOB_INFO[k].name + '）</button>'; }).join('') +
           '<button type="button" class="btn primary" data-go="exit" style="text-align:center">離開</button></div>';
         el.addEventListener('click', async function (e) {
           var b = e.target.closest('[data-go]'); if (!b) return;

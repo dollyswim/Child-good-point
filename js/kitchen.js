@@ -260,10 +260,13 @@
       style();
       var saved = A.COOK.clean(opt.cook), cur = saved ? saved.done : 0, ready = false, S = base(cur);
       // 2026-12-11 第 95 格試營運：煮一鍋、盛兩碗（opt.bowls＝2；每碗 3 杓）
-      var HANG = opt.mode === 'hang', NB = opt.bowls > 1 ? 2 : 1, BOWLS = NB > 1 ? [[79, 58, 19], [92, 62, 17]] : [P.bowl];
+      // 2026-12-12 小小職人廚房幫手：opt.spare＝檯上放 4 個空碗，只盛客人點的 opt.bowls 碗（2～3，孩子自己數）
+      var HANG = opt.mode === 'hang', SPARE = opt.spare > 0, NB = SPARE ? Math.max(1, Math.min(3, opt.bowls | 0)) : opt.bowls > 1 ? 2 : 1,
+        BOWLS = SPARE ? [[78.5, 56, 13.5], [92, 56, 13.5], [79.5, 63.5, 15], [93, 63.5, 15]] : NB > 1 ? [[79, 58, 19], [92, 62, 17]] : [P.bowl];
       S.sc = BOWLS.map(function () { return S.scoops; });
       var el = document.createElement('div');
       el.id = 'kitchen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '小莉的料理教室');
+      if (SPARE) el.setAttribute('data-need', NB);   // 給測試看：要盛幾碗
       el.innerHTML = '<div class="kc-top"><h2>' + h(opt.title || '🍲 料理教室') + '</h2><span class="kc-step" data-a="step"></span>' +
         (opt.exit ? '<button type="button" class="btn kc-exit" data-a="exit">離開</button>' : '') + '</div>' +
         '<div class="kc-stage" data-a="stage"></div>' +
@@ -296,7 +299,7 @@
         function () { return '還有食材沒切好，回到備料檯切一切！'; },
         function () { var m = NEED.filter(function (id) { return !S.inPot[id]; }).map(function (id) { return FOOD[id].name; }); return m.length ? '鍋子裡還少了' + m.join('、') + '，確認一下補上！' : '還沒加高湯喔！'; },
         function () { return S.heat < 1 ? '湯還沒煮好，耐心等一下下！' : !(S.salt && S.pepper) ? '還沒加鹽和胡椒調味喔！' : '湯煮好了，記得先把爐火關掉，再打勾喔！'; },
-        function () { return NB > 1 ? '兩個湯碗都要盛 3 杓喔！' : '湯碗還沒盛好喔！'; },
+        function () { return SPARE ? '要盛 ' + NB + ' 碗，每碗 3 杓喔！' : NB > 1 ? '兩個湯碗都要盛 3 杓喔！' : '湯碗還沒盛好喔！'; },
         function () { return '還有工具沒洗好、沒放回原位喔！'; }
       ];
       // 2026-12-11 第 95 格餐廳：opt.show＝[從第幾步, 到第幾步]，食譜只列這一段（備料 1～3 步、試營運 4～6 步）
@@ -409,7 +412,7 @@
         if (sceneName === 'prep' && !S.toolsOut) return [57, 57, 1.45];
         if (sceneName === 'prep') return [50, 28, 1.5];   // 工具歸位：拉近掛勾
         if (sceneName === 'stove' && cur < 5) return [42, 54, 1.8];
-        if (sceneName === 'stove' && cur === 5) return NB > 1 ? [66, 60, 1.25] : [62, 62, 1.35];
+        if (sceneName === 'stove' && cur === 5) return NB > 1 || SPARE ? [66, 60, 1.25] : [62, 62, 1.35];
         return [50, 50, 1];
       }
       function draw() {
@@ -462,7 +465,7 @@
           }
           if (cur >= 5) BOWLS.forEach(function (bp, k) {
             o += bowlHtml(bp, S.sc[k], S.newScoop === k + 1);
-            o += '<button type="button" class="kc-t" data-t="bowl" data-bowl="' + k + '" style="left:' + bp[0] + '%;top:' + bp[1] + '%;width:' + (bp[2] * 0.9) + '%;height:' + (bp[2] * 0.6) + '%" aria-label="湯碗' + (NB > 1 ? (k + 1) : '') + '"></button>';
+            o += '<button type="button" class="kc-t" data-t="bowl" data-bowl="' + k + '" style="left:' + bp[0] + '%;top:' + bp[1] + '%;width:' + (bp[2] * 0.9) + '%;height:' + (bp[2] * 0.6) + '%" aria-label="湯碗' + (NB > 1 || SPARE ? (k + 1) : '') + '"></button>';
           });
           if (cur >= 5) S.newScoop = false;
         }
@@ -881,7 +884,7 @@
       }
       // 6 盛湯：湯杓到鍋子舀湯 → 倒進湯碗，盛 3 杓（湯底＋紅蘿蔔、馬鈴薯、番茄疊上去）
       function stepServe() {
-        return talkSeq([L(XLs('smile'), NB > 1 ? '好香喔！用湯杓盛兩碗，尼尼一碗、阿翔一碗！' : '好香喔！用湯杓把湯盛進湯碗吧！')])
+        return talkSeq([L(XLs('smile'), SPARE ? '好香喔！客人一共點了 ' + NB + ' 碗。檯子上有 4 個碗，只要盛 ' + NB + ' 碗就好！' : NB > 1 ? '好香喔！用湯杓盛兩碗，尼尼一碗、阿翔一碗！' : '好香喔！用湯杓把湯盛進湯碗吧！')])
           .then(function () { return goTo('stove', '點一下瓦斯爐。'); })
           .then(function () {
             draw(); drawTray(); tip('點湯杓拿起來，到鍋子舀湯，再倒進湯碗。');
@@ -897,10 +900,12 @@
                 if (w === 'pot') { if (S.full) { tip('湯杓已經裝滿了，倒進湯碗吧！', true); return; } S.full = true; hold.el.classList.add('full'); drawTray(); tip('舀到湯了！倒進湯碗。'); return; }
                 if (!S.full) { tip('湯杓是空的，先到鍋子裡舀湯喔！', true); return; }
                 if (S.sc[bk] >= 3) { tip('這碗已經滿了（3 杓），盛到另一碗吧！', true); return; }
+                if (SPARE && !S.sc[bk] && S.sc.filter(function (v) { return v > 0; }).length >= NB) { tip('客人只點了 ' + NB + ' 碗，這碗不用盛喔！把盛了一半的碗盛滿。', true); return; }
                 S.full = false; hold.el.classList.remove('full'); S.sc[bk]++; S.scoops++; S.newScoop = bk + 1;
                 if (S.scoops >= 3 * NB) S.potDirty = true;
                 draw(); drawTray();
-                if (S.scoops < 3 * NB) { tip(NB > 1 ? (S.sc[bk] < 3 ? '再盛一杓！（這碗 ' + S.sc[bk] + '／3）' : '這碗盛好了！再盛另一碗。') : '再盛一杓！（' + S.scoops + '／3）'); return; }
+                var nd = S.sc.filter(function (v) { return v >= 3; }).length;
+                if (S.scoops < 3 * NB) { tip(NB > 1 ? (S.sc[bk] < 3 ? '再盛一杓！（這碗 ' + S.sc[bk] + '／3）' : SPARE ? '這碗盛好了！（' + nd + '／' + NB + ' 碗）' : '這碗盛好了！再盛另一碗。') : '再盛一杓！（' + S.scoops + '／3）'); return; }
                 tray.removeEventListener('pointerdown', pick); holdDrop(); draw(); resolve();
               }
               function pick(e) {

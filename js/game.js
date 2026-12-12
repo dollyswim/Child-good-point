@@ -1935,12 +1935,12 @@
    * kinds（家長 12-12 定成 2 種）：shelf 整理貨架（補貨上架＋整理放錯的商品，連著做）、clerk 小店員（接 2 位客人：拿貨＋結帳找錢；原本道具列的「超市小店員」併進來）。
    */
   // 薪水（家長 12-12）：做 1 天買得起一鍋蔬菜湯的材料（紅蘿蔔 2＋馬鈴薯 2＋番茄 3＝7 元）、做 3 天買得起一樣裝飾；超市 8 元，餐廳打工 10 元
-  // 綠洲餐廳打工（家長 12-12；docs/earth/LITTLE_PRO_PLAN.md 第 8 節）：第 1 批先有外場服務生、收拾清潔，廚房幫手第 2 批再加進 kinds
+  // 綠洲餐廳打工（家長 12-12；docs/earth/LITTLE_PRO_PLAN.md 第 8 節）：外場服務生、廚房幫手（第 2 批）、收拾清潔
   var JOB = { PAY: 8, PAY_RESTO: 10, PLACES: {
     market: { name: '萊莫超市', pay: 8, island: 'earth', tiles: [50, 55, 65], after: 'market65', kinds: ['shelf', 'clerk'] },
-    resto: { name: '綠洲餐廳', pay: 10, island: 'earth', tiles: [95], after: 'resto3', kinds: ['waiter', 'clean'] }
+    resto: { name: '綠洲餐廳', pay: 10, island: 'earth', tiles: [95], after: 'resto3', kinds: ['waiter', 'kitchen', 'clean'] }
   },
-    KIND_NAME: { shelf: '整理貨架', clerk: '超市小店員', waiter: '外場服務生', clean: '收拾清潔' } };
+    KIND_NAME: { shelf: '整理貨架', clerk: '超市小店員', waiter: '外場服務生', kitchen: '廚房幫手', clean: '收拾清潔' } };
   function jobClean(v) {
     v = v && typeof v === 'object' ? v : {};
     var place = JOB.PLACES[v.place] ? v.place : '';

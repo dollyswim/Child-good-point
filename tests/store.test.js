@@ -4544,10 +4544,10 @@ test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停
   assert.equal(store.getPlayer(a.id).job, null, '壞掉的值清掉');
 });
 
-test('小小職人：綠洲餐廳打工（2026-12-12）：第 95 格三天做完、停在第 95 格才開放；和超市合起來每天 1 次；小莉隨機指派（外場服務生、收拾清潔）；做完 10 元島嶼幣', () => {
+test('小小職人：綠洲餐廳打工（2026-12-12）：第 95 格三天做完、停在第 95 格才開放；和超市合起來每天 1 次；小莉隨機指派（外場服務生、廚房幫手、收拾清潔）；做完 10 元島嶼幣', () => {
   const { store, a, big, setDate } = p3Store();
   const p = store.getPlayer(a.id);
-  assert.deepEqual([G.JOB.PLACES.resto.pay, G.JOB.PLACES.resto.tiles, G.JOB.PLACES.resto.after, G.JOB.PLACES.resto.kinds], [10, [95], 'resto3', ['waiter', 'clean']]);
+  assert.deepEqual([G.JOB.PLACES.resto.pay, G.JOB.PLACES.resto.tiles, G.JOB.PLACES.resto.after, G.JOB.PLACES.resto.kinds], [10, [95], 'resto3', ['waiter', 'kitchen', 'clean']]);
   assert.deepEqual([G.JOB.KIND_NAME.waiter, G.JOB.KIND_NAME.clean], ['外場服務生', '收拾清潔']);
   const at = (n) => { p.pos = n; p.tileId = ''; };
   if (!G.BOARDS.earth) G.registerBoard('earth', G.buildEarth());
@@ -4558,7 +4558,7 @@ test('小小職人：綠洲餐廳打工（2026-12-12）：第 95 格三天做完
   assert.deepEqual(store.jobState(a.id, 'resto'), { open: true, here: true, done: false, kind: null, pay: 10, coins: 0 });
   assert.equal(store.jobState(a.id, 'market').here, false, '第 95 格不是超市格');
   const kind = store.startJob(a.id, 'resto');
-  assert.ok(['waiter', 'clean'].includes(kind));
+  assert.ok(['waiter', 'kitchen', 'clean'].includes(kind));
   assert.equal(store.startJob(a.id, 'resto'), kind, '同一天再打開：工作不會換');
   assert.deepEqual(store.payJob(a.id), { pay: 10, coins: 10, kind }, '做完：島嶼幣 +10');
   assert.equal(store.getPlayer(a.id).jobCount.resto, 1);
@@ -4570,7 +4570,9 @@ test('小小職人：綠洲餐廳打工（2026-12-12）：第 95 格三天做完
   at(95);
   assert.equal(store.jobState(a.id, 'resto').done, false, '隔天又可以打工');
   p.job = { date: '2026-11-07', place: 'resto', kind: 'kitchen' };
-  assert.equal(store.getPlayer(a.id).job, null, '還沒開放的工作（廚房幫手第 2 批）清掉');
+  assert.equal(store.getPlayer(a.id).job.kind, 'kitchen', '廚房幫手（第 2 批）是合法的工作');
+  p.job = { date: '2026-11-07', place: 'resto', kind: 'cook' };
+  assert.equal(store.getPlayer(a.id).job, null, '不認得的工作清掉');
 });
 
 test('土島第 5 批（2026-12-11，預覽）：第 95 格綠洲餐廳拆 3 天——準備清單 1～4、5～7 項、試營運；每天 ⭐3、第 1、2 天劇情日、第 2 天神奇骰子 ×1；進度可以存；重玩連著演', () => {

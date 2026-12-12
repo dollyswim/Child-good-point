@@ -2347,13 +2347,28 @@ async function main() {
       /** 打工從工作卡做到收下薪水：看畫面需要什麼就做什麼；第一次遇到的地方先故意做錯一次，確認有提示。回傳看到的小狀況 */
       const jobPlay = async (pay) => {
         await talkUntil('#resto [data-testid=job-card]');
-        assert.match(await q.textContent('#resto [data-testid=job-card]'), /今天的工作.*(外場服務生|收拾清潔)/, '工作卡');
+        assert.match(await q.textContent('#resto [data-testid=job-card]'), /今天的工作.*(外場服務生|廚房幫手|收拾清潔)/, '工作卡');
         await q.click('#resto [data-testid=job-card] [data-a=go]');
         const [kind, ev] = (await q.getAttribute('#resto', 'data-job')).split(',');
         const seen = {}, wrong = {};
         const gs = () => q.$$eval('#resto [data-guest]', (a) => a.map((x) => [x.getAttribute('data-guest'), x.getAttribute('aria-label')]));
         for (let n = 0; n < 1500; n++) {
           if (!(await q.$('#resto'))) break;
+          if (await q.$('#kitchen')) {   // 廚房幫手：沿用料理教室第 2～6 步；4 個碗只盛點的碗數
+            const need = +(await q.getAttribute('#kitchen', 'data-need'));
+            assert.equal(need, (await q.getAttribute('#resto', 'data-job')).split(',').slice(2).reduce((a, v) => a + +v, 0), '要盛的碗數＝點餐卡加起來');
+            await talkDone(); await doWash(); await doCut(false); await doPot(); await doBoil();
+            await intro(); await q.waitForTimeout(600);
+            assert.equal(await q.locator('#kitchen [data-t=bowl]').count(), 4, '檯上有 4 個空碗');
+            const scoop = async (k) => { await give('ladle', '[data-t=pot]'); await give('ladle', `[data-bowl="${k}"]`); };
+            for (let k = 0; k < need; k++) await scoop(k);
+            await give('ladle', '[data-t=pot]'); await give('ladle', `[data-bowl="${need}"]`);
+            assert.match(await tip(), new RegExp('客人只點了 ' + need + ' 碗'), '盛太多碗：提示只要點的碗數');
+            await give('ladle', '[data-bowl="0"]');
+            for (let k = 0; k < need; k++) for (let i = k ? 1 : 2; i < 3; i++) await scoop(k);
+            await check(5); await shot('job-kitchen');
+            await talkDone(); await q.waitForSelector('#kitchen', { state: 'detached' }); seen.kitchen = need; continue;
+          }
           if (await q.$('#resto [data-testid=job-pay]')) {
             assert.match(await q.textContent('#resto [data-testid=job-pay]'), new RegExp('島嶼幣 \\+' + pay + ' 元'), '發薪水');
             await q.click('#resto [data-testid=job-pay] [data-a=take]'); seen.pay = true; continue;
@@ -2426,13 +2441,14 @@ async function main() {
         }
         assert.ok(seen.pay, '有發薪水（卡在：' + (await q.$('#resto') ? await q.textContent('#resto [data-a=tip]') + '｜' + await q.getAttribute('#resto', 'data-job') : '離開了') + '）');
         if (kind === 'waiter') assert.ok(seen.seat && seen.order && seen.serve && seen.bill, '外場服務生：帶位、點餐、送餐、結帳');
+        else if (kind === 'kitchen') assert.ok(seen.kitchen >= 2 && seen.kitchen <= 3 && seen.serve, '廚房幫手：煮湯、盛 2～3 碗、送餐');
         else assert.ok(seen.sink && seen.wipe && seen.shelf, '收拾清潔：收碗、擦桌子、放回櫃子');
         assert.ok(seen[ev] || (ev === 'forgot' && seen.bag), '小狀況：' + ev);
         return { kind, ev };
       };
       await q.goto(url + '#resto-test'); await q.reload(); await q.waitForSelector('#resto-menu');
       const before2 = await q.evaluate(() => localStorage.getItem('cgp-data'));
-      for (const [k, ev] of [['waiter', 'spill'], ['clean', 'forgot'], ['waiter', 'spoon'], ['clean', 'more'], ['waiter', 'napkin']]) {
+      for (const [k, ev] of [['kitchen', 'spill'], ['clean', 'forgot'], ['waiter', 'spoon'], ['waiter', 'more'], ['kitchen', 'napkin']]) {
         await q.click(`#resto-menu [data-go="job,${k},${ev}"]`);
         const r = await jobPlay(10);
         assert.deepEqual([r.kind, r.ev], [k, ev], '試玩指定工作和小狀況');
@@ -2472,7 +2488,7 @@ async function main() {
       await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 95, kid, { timeout: 15000 });
       await q.waitForTimeout(1500);
       assert.ok(!/要不要來餐廳幫忙/.test(await jsay()), '今天打過工：不再問');
-      console.log('✔ 小小職人：綠洲餐廳打工（試玩外場服務生、收拾清潔＋5 種小狀況：湯撒了要擦、客人忘了東西、少給了湯匙、客人要再來一碗、客人要紙巾；點餐記錯、算錯、找錢不夠／太多、送太多、拿錯餐具、櫃子放錯都有提示；主線停在第 95 格小莉問、下次再說、隨機指派、10 元島嶼幣、每天 1 次）');
+      console.log('✔ 小小職人：綠洲餐廳打工（試玩外場服務生、廚房幫手（洗菜、切菜、煮湯、4 個碗只盛點的 2～3 碗）、收拾清潔＋5 種小狀況：湯撒了要擦、客人忘了東西、少給了湯匙、客人要再來一碗、客人要紙巾；點餐記錯、算錯、找錢不夠／太多、送太多、拿錯餐具、櫃子放錯都有提示；主線停在第 95 格小莉問、下次再說、隨機指派、10 元島嶼幣、每天 1 次）');
     }
     await c.close();
     console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做；拆 2 天（開頭／完成卡片、第 1 天到切菜 ⭐3＋劇情日、隔天下鍋到清潔 ⭐3）');
