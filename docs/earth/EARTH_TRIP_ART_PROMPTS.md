@@ -15,8 +15,8 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 
 ---
 
-## 第 1 天｜火島：火山岩板（2 張）
-娃娃機田地上會同時出現：平平的岩板 ×3（要夾的）、裂開的岩板、有洞的火山石（沿用 `volcanic_rock`）、圓石頭（沿用 `round_stone`）。孩子要一眼看出「平平整整、沒有洞、沒有裂痕」的才是烤肉用的岩板。
+## 第 1 天｜火島：火山岩板（3 張）
+娃娃機的空地上會同時出現：平平的岩板 ×3（要夾的）、裂開的岩板、有洞的火山石（沿用 `volcanic_rock`）、圓石頭（沿用 `round_stone`）。孩子要一眼看出「平平整整、沒有洞、沒有裂痕」的才是烤肉用的岩板。
 現在用的是程式畫的暫代圖（`slab_flat_v0`、`slab_cracked_v0`）；正式圖到了用新檔名 `slab_flat.webp`、`slab_cracked.webp`。
 
 ### 1. 平平的火山岩板 `slab_flat`（1:1）
@@ -33,3 +33,25 @@ The SAME flat dark grey volcanic basalt slab as the attached image, but with one
 中文：跟第 1 張**同一塊**岩板（大小、顏色、角度一樣），但有一條大大的鋸齒狀裂痕從一邊裂到另一邊，兩半稍微分開，一個角缺了一小塊——一看就知道是壞的。
 
 > 如果畫成很厚的石塊：補 `IMPORTANT: it is a THIN flat slab like a tile, not a thick rock.`
+
+### 3. 娃娃機背景：火山腳下的岩漿原 `lava_claw_bg`（直式 4:5，例如 1080×1350；完整場景，不是白底）
+> 家長 12-12：火山岩板要在靠近火山和岩漿的地方找到，不要沿用火島田地。
+> **請附火島現有的 `images/fire/task/field_claw.webp` 當構圖參考**，加 `same camera angle, same composition and layout as the attached image, but a completely different place`。
+> 版面一定要跟原本的田地圖一樣，程式才能沿用同一套位置：
+> - 畫面**上方約 1/3**：遠景（火山、岩漿）。
+> - 畫面**中段到下方（約 40%～80% 高）**：一大片平坦、可以撒岩板的空地，不要放大東西、**不要有岩漿**（岩板會撒在這裡）。
+> - **右下角**：一條通往空地邊緣的石子小路（之後要停裝載車）。
+
+```
+Matte clay-textured 3D children's game scene, portrait view looking forward from slightly above the ground, with depth, same camera angle and layout as the attached image. Far at the top: a big friendly volcano gently puffing orange-red glow and a soft grey plume, with a bright orange lava river flowing slowly down its side and across the far background from left to right, glowing warmly, clearly far away behind a low ridge of black rocks. Middle and lower half: a large FLAT open plain of cooled dark grey and black volcanic ground (hardened lava rock, smooth and walkable) with a few small cracks glowing faint orange only near the far edges, a few tiny pebbles and small steam puffs; keep the middle and lower part completely open with NO lava, NO big rocks, NO objects (stone slabs will be placed there later). A small gravel path at the bottom right leading to the edge of the plain (a truck will park there later). Warm orange-and-purple dusk lighting, cozy and safe-looking, not scary. No characters, no machines, no vehicles, no stone slabs, no text, no letters, no numbers. Portrait 1080x1350.
+```
+中文：
+- 跟原本田地圖**一樣的角度和構圖**，但換成火山腳下。
+- **上方遠處**：一座可愛的大火山，冒著橘紅色的光和灰色的煙；一條明亮的橘色岩漿河從山腰慢慢流下來，從左到右橫過遠景，前面隔著一排低低的黑色岩石，看得出**離得很遠**。
+- **中段到下方**：一大片平平的、已經冷掉的深灰黑色火山岩地面（可以走），只有靠遠處邊緣有幾條發出淡淡橘光的裂縫、幾顆小碎石、幾小團蒸氣；**中間和下面完全空著，不要岩漿、不要大石頭**（之後在這裡撒岩板）。
+- **右下角**：一條石子小路通到空地邊緣（停裝載車）。
+- 溫暖的橘紫色黃昏光線，看起來安全、不可怕。沒有人物、機器、車子、岩板、文字。
+
+> 如果岩漿流到下半部：補 `IMPORTANT: the lava is ONLY far away at the top; the whole lower half is cooled solid black ground with no lava.`
+> 如果畫得太暗太可怕：補 `bright, cheerful, child-friendly colors`。
+> 收到後我會確認岩板撒的範圍、裝載車的位置對不對，再改 `js/fire.js` 讓夾岩板版用這張（火島原本的娃娃機、無人機照舊用田地圖）。
