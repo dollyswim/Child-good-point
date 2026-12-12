@@ -1790,8 +1790,7 @@
       // ---------- 2026-12-12 小小職人：萊莫超市打工（docs/earth/LITTLE_PRO_PLAN.md）----------
       // opt.job＝今天的工作（store.startJob 指派）、opt.seed＝日期＋孩子（同一天重來內容一樣）、opt.pay＝薪水
       var JOBS = {
-        stock: { icon: '📦', name: '補貨上架', say: '倉庫送來一箱新貨，幫我把它們放回貨架吧！' },
-        tidy: { icon: '🧹', name: '整理放錯的商品', say: '剛剛好多客人來買東西，有些商品被放錯地方了，幫我找出來放回去！' },
+        shelf: { icon: '📦', name: '整理貨架', say: '倉庫送來一箱新貨，先幫我上架；剛剛客人多，有些商品被放錯地方了，等一下也要放回去！' },
         clerk: { icon: '🧑‍💼', name: '超市小店員', say: '今天客人很多，幫我招呼客人：拿東西、結帳找錢！' }
       };
       function seeded(str) {
@@ -1807,9 +1806,8 @@
           c.querySelector('[data-a=go]').addEventListener('click', function () { c.remove(); resolve(); });
         });
       }
-      /** 補貨上架：6 樣商品不在貨架上，打開貨箱一樣一樣放回對的區 */
-      function jobStock(R) {
-        var ids = shuffleR(ITEMS.map(function (it) { return it.id; }), R).slice(0, 6);
+      /** 補貨上架：n 樣商品不在貨架上，打開貨箱一樣一樣放回對的區 */
+      function jobStock(R, ids) {
         ids.forEach(function (id) { var e = itemEl(id); if (e) e.remove(); delete where[id]; });
         return new Promise(function (resolve) {
           bottom.innerHTML = '<div class="mk-tray"><button type="button" class="box" data-a="box"><img src="' + h(M + 'cargo_box_closed.webp') + '" alt="">點一下，打開貨箱！</button></div>';
@@ -1817,14 +1815,13 @@
           bottom.querySelector('[data-a=box]').addEventListener('click', resolve);
         }).then(function () {
           tip('看區域標籤，把貨箱裡的東西放進對的區。');
-          return stageSort(ids, { chip: true, head: '<p><img src="' + h(M + 'cargo_box_open.webp') + '" alt="">貨箱打開了！把 6 樣東西放進對的區：</p>' });
-        }).then(function () { return talkSeq([L(lemo('wave'), '全部上架了！貨架又滿滿的了！')]); });
+          return stageSort(ids, { chip: true, head: '<p><img src="' + h(M + 'cargo_box_open.webp') + '" alt="">貨箱打開了！把 ' + ids.length + ' 樣東西放進對的區：</p>' });
+        }).then(function () { return talkSeq([L(lemo('wave'), '全部上架了！'), L(lemo('surprised'), '咦？有幾樣東西跑錯家了！幫我找出來放回去！')]); });
       }
-      /** 整理放錯的商品：4 樣商品被放到別區的空格，找出來拖回原本的家 */
-      function jobTidy(R) {
+      /** 整理放錯的商品：n 樣商品被放到別區的空格，找出來拖回原本的家 */
+      function jobTidy(R, ids) {
         var used = {};
         ITEMS.forEach(function (it) { used[it.zone + it.slot] = true; });
-        var ids = shuffleR(ITEMS.map(function (it) { return it.id; }), R).slice(0, 4);
         ids.forEach(function (id) {
           var own = itemOf(id).zone, opts = [];
           ZONES.forEach(function (z) { if (z.id === own) return; for (var sl = 0; sl < 6; sl++) if (!used[z.id + sl]) opts.push({ zone: z.id, slot: sl }); });
@@ -1849,13 +1846,15 @@
         }).then(function () { if (opt.test) toast('🧑‍🍳 小小職人完成：主線會得到島嶼幣 ' + pay + ' 元（試玩，不會存檔）', 'pos'); });
       }
       function job() {
-        var kind = JOBS[opt.job] ? opt.job : 'stock', J = JOBS[kind], R = seeded(String(opt.seed || Date.now()));
+        var kind = JOBS[opt.job] ? opt.job : 'shelf', J = JOBS[kind], R = seeded(String(opt.seed || Date.now()));
+        // 整理貨架：補貨 5 樣＋放錯 3 樣（不重複），長度和小店員差不多
+        var all = shuffleR(ITEMS.map(function (it) { return it.id; }), R), box = all.slice(0, 5), wrong = all.slice(5, 8);
         setup65();
         step('小小職人｜' + J.name);
         return talkSeq([L(lemo('wave'), (child ? child.name + '，' : '') + '今天來超市幫忙吧！'), L(lemo('list'), '今天的工作是──')])
           .then(function () { return jobCard(J); })
           .then(function () { return talkSeq([L(lemo('list'), J.say)]); })
-          .then(function () { return kind === 'stock' ? jobStock(R) : kind === 'tidy' ? jobTidy(R) : clerk(true); })
+          .then(function () { return kind === 'shelf' ? jobStock(R, box).then(function () { return jobTidy(R, wrong); }) : clerk(true); })
           .then(function () { step('小小職人｜發薪水'); return payDay(); });
       }
       function tile65() {
@@ -1981,8 +1980,7 @@
           '<button type="button" class="btn" data-part="55">2️⃣ 只玩第 55 格（第 50 格已整理好）</button>' +
           '<button type="button" class="btn" data-part="65">3️⃣ 第 65 格：萊莫的購物清單（第 1＋2 天連著玩）</button>' +
           '<button type="button" class="btn" data-part="granny">4️⃣ 只玩第 65 格第 2 天的結帳：陸龜奶奶</button>' +
-          '<button type="button" class="btn" data-part="job" data-job="stock">🧑‍🍳 小小職人打工：📦 補貨上架</button>' +
-          '<button type="button" class="btn" data-part="job" data-job="tidy">🧑‍🍳 小小職人打工：🧹 整理放錯的商品</button>' +
+          '<button type="button" class="btn" data-part="job" data-job="shelf">🧑‍🍳 小小職人打工：📦 整理貨架（補貨上架＋整理放錯）</button>' +
           '<button type="button" class="btn" data-part="job" data-job="clerk">🧑‍🍳 小小職人打工：🧑‍💼 超市小店員（隨機 2 位客人）</button>' +
           '<button type="button" class="btn" data-part="clerk" data-g="tortoise,marmot">🧑‍💼 小店員：陸龜奶奶＋土撥鼠爸爸</button>' +
           '<button type="button" class="btn" data-part="clerk" data-g="armadillo,meerkat">🧑‍💼 小店員：犰狳阿姨＋狐獴小弟</button>' +

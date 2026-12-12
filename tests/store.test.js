@@ -4501,13 +4501,13 @@ test('土島第 4 批（2026-12-09，預覽；12-10 拆 2 天）：第 78 格第
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
 
-test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停在超市格才開放；所有職業每天 1 次、萊莫隨機指派、做完 6 元島嶼幣；重新載入還在；小店員不再給星', () => {
+test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停在超市格才開放；所有職業每天 1 次、萊莫隨機指派 2 種（整理貨架、小店員）、做完 6 元島嶼幣；重新載入還在；小店員不再給星', () => {
   const { store, a, big, setDate, storage } = p3Store();
   const p = store.getPlayer(a.id);
   assert.equal(typeof store.finishClerk, 'undefined', '超市小店員併進打工（不再有 ⭐5）');
   delete p.job; delete p.jobCount;
   assert.deepEqual([store.getPlayer(a.id).job, store.getPlayer(a.id).jobCount], [null, { market: 0 }], '舊存檔補上預設');
-  assert.deepEqual([G.JOB.PAY, G.JOB.PLACES.market.tiles, G.JOB.PLACES.market.kinds], [6, [50, 55, 65], ['stock', 'tidy', 'clerk']]);
+  assert.deepEqual([G.JOB.PAY, G.JOB.PLACES.market.tiles, G.JOB.PLACES.market.kinds], [6, [50, 55, 65], ['shelf', 'clerk']]);
   const at = (n) => { p.pos = n; p.tileId = ''; };
   if (!G.BOARDS.earth) G.registerBoard('earth', G.buildEarth());
   p.island = 'earth'; at(55);
@@ -4521,7 +4521,7 @@ test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停
   at(65);
   assert.throws(() => store.payJob(a.id), /還沒開始打工/);
   const kind = store.startJob(a.id, 'market');
-  assert.ok(['stock', 'tidy', 'clerk'].includes(kind));
+  assert.ok(['shelf', 'clerk'].includes(kind));
   assert.equal(store.startJob(a.id, 'market'), kind, '同一天再打開：工作不會換');
   assert.equal(store.jobState(a.id, 'market').kind, kind);
   const s0 = store.getStarBalance(a.id), n0 = p.earth.clerk.n;
@@ -4538,7 +4538,9 @@ test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停
   assert.equal(store.jobState(a.id, 'market').done, false, '隔天又可以打工');
   store.startJob(a.id, 'market'); store.payJob(a.id);
   assert.deepEqual([store.getPlayer(a.id).coins, store.getPlayer(a.id).jobCount.market], [12, 2]);
-  p.job = { date: '2026-11-07', place: 'mars', kind: 'stock' };
+  p.job = { date: '2026-11-07', place: 'market', kind: 'tidy', paid: true };
+  assert.equal(store.getPlayer(a.id).job.kind, 'shelf', '版本 432 的整理放錯 → 整理貨架');
+  p.job = { date: '2026-11-07', place: 'mars', kind: 'shelf' };
   assert.equal(store.getPlayer(a.id).job, null, '壞掉的值清掉');
 });
 

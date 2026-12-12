@@ -1784,20 +1784,20 @@ async function main() {
     };
     const stockAll = async () => {
       await talkUntil('#market [data-a=box]'); await q.click('#market [data-a=box]');
-      assert.equal(await q.locator('#market .mk-tray [data-drag]').count(), 6, '貨箱 6 樣');
+      assert.equal(await q.locator('#market .mk-tray [data-drag]').count(), 5, '貨箱 5 樣');
       const first = await q.getAttribute('#market .mk-tray [data-drag]', 'data-drag');
       const wrongZ = ['cold', 'veg', 'fruit', 'grain', 'home'].find((z) => z !== ZONE[first]);
       await q.click(`#market .mk-tray [data-drag=${first}]`); await q.click(`#market [data-zone=${wrongZ}]`, { force: true });
       assert.equal(await q.locator(`#market .mk-tray [data-drag=${first}].used`).count(), 0, '放錯不算');
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 5; i++) {
         const id = await q.getAttribute('#market .mk-tray [data-drag]:not(.used)', 'data-drag');
         await q.click(`#market .mk-tray [data-drag=${id}]`); await q.click(`#market [data-zone=${ZONE[id]}]`, { force: true });
       }
     };
     const tidyAll = async () => {
       await talkUntil('#market .mk-it[data-drag]');
-      assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 4, '4 樣放錯');
-      for (let i = 0; i < 4; i++) {
+      assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 3, '3 樣放錯');
+      for (let i = 0; i < 3; i++) {
         const id = await q.getAttribute('#market .mk-it[data-drag]', 'data-drag');
         await q.click(`#market .mk-it[data-drag=${id}]`, { force: true }); await q.dispatchEvent(`#market [data-zone=${ZONE[id]}]`, 'click');   // 區域中間可能剛好有別的放錯商品
       }
@@ -1808,11 +1808,8 @@ async function main() {
       assert.match(await q.textContent('#market [data-testid=job-pay]'), /島嶼幣 \+6 元/, '發薪水');
       await q.click('#market [data-testid=job-pay] [data-a=take]');
     };
-    await q.click('#market-menu [data-part=job][data-job=stock]');
-    await jobStart('補貨上架'); await stockAll(); await takePay();
-    await talkUntil('#market-menu:not([hidden])');
-    await q.click('#market-menu [data-part=job][data-job=tidy]');
-    await jobStart('整理放錯的商品'); await tidyAll(); await takePay();
+    await q.click('#market-menu [data-part=job][data-job=shelf]');
+    await jobStart('整理貨架'); await stockAll(); await tidyAll(); await takePay();
     await talkUntil('#market-menu:not([hidden])');
     await q.click('#market-menu [data-part=exit]');
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
@@ -1842,12 +1839,11 @@ async function main() {
     await q.waitForSelector('#market', { timeout: 15000 });
     await talkUntil('#market [data-testid=job-card]');
     const kind = (await js()).job.kind;
-    assert.ok(['stock', 'tidy', 'clerk'].includes(kind), '萊莫隨機指派');
+    assert.ok(['shelf', 'clerk'].includes(kind), '萊莫隨機指派');
     if (kind === 'clerk') {   // 小店員：前 2 位客人固定（陸龜奶奶＋土撥鼠爸爸）
       await q.click('#market [data-testid=job-card] [data-a=go]'); await pair1();
     } else {
-      await jobStart(kind === 'stock' ? '補貨上架' : '整理放錯的商品');
-      if (kind === 'stock') await stockAll(); else await tidyAll();
+      await jobStart('整理貨架'); await stockAll(); await tidyAll();
     }
     await takePay();
     for (let i = 0; i < 200 && await q.$('#market'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
@@ -1862,7 +1858,7 @@ async function main() {
     await q.waitForTimeout(1500);
     assert.ok(!/要不要在超市打工/.test(await q.evaluate(() => document.querySelector('#water-talk')?.textContent || '')), '今天打過工：不再問');
     await c.close();
-    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩補貨上架、整理放錯；主線停在超市格才問、下次再說、隨機指派、6 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
+    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩整理貨架＝補貨上架＋整理放錯；主線停在超市格才問、下次再說、隨機指派、6 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
   }
   // ---------- 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（試玩 #kitchen-test 與主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、到錯的地方提示、左右滑洗菜、沿虛線切 3 刀、下鍋、煮（還沒好提醒再等一下）、自己關火、盛 3 杓（空湯杓提示）、清潔歸位（影子放錯提示）；主線中途離開記住第幾步 ----------
   {

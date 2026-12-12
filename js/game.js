@@ -1932,14 +1932,15 @@
    * 2026-12-12 家長：小小職人（打工賺島嶼幣，docs/earth/LITTLE_PRO_PLAN.md）。
    * 先做萊莫超市：第 65 格做完後，停在超市格（第 50、55、65 格）問要不要打工；所有職業合起來每天 1 次、做完固定 6 元。
    * 今天做哪一種工作由萊莫隨機指派（當天第一次打開就決定並存起來，重開 App 不會換）。
-   * kinds：stock 補貨上架、tidy 整理放錯的商品、clerk 小店員（接 2 位客人：拿貨＋結帳找錢；原本道具列的「超市小店員」併進來）。
+   * kinds（家長 12-12 定成 2 種）：shelf 整理貨架（補貨上架＋整理放錯的商品，連著做）、clerk 小店員（接 2 位客人：拿貨＋結帳找錢；原本道具列的「超市小店員」併進來）。
    */
-  var JOB = { PAY: 6, PLACES: { market: { name: '萊莫超市', island: 'earth', tiles: [50, 55, 65], after: 'market65', kinds: ['stock', 'tidy', 'clerk'] } },
-    KIND_NAME: { stock: '補貨上架', tidy: '整理放錯的商品', clerk: '超市小店員' } };
+  var JOB = { PAY: 6, PLACES: { market: { name: '萊莫超市', island: 'earth', tiles: [50, 55, 65], after: 'market65', kinds: ['shelf', 'clerk'] } },
+    KIND_NAME: { shelf: '整理貨架', clerk: '超市小店員' } };
   function jobClean(v) {
     v = v && typeof v === 'object' ? v : {};
     var place = JOB.PLACES[v.place] ? v.place : '';
-    var kind = place && JOB.PLACES[place].kinds.indexOf(v.kind) >= 0 ? v.kind : '';
+    var k0 = v.kind === 'stock' || v.kind === 'tidy' ? 'shelf' : v.kind;   // 版本 432 的補貨上架、整理放錯 → 整理貨架
+    var kind = place && JOB.PLACES[place].kinds.indexOf(k0) >= 0 ? k0 : '';
     if (!place || !kind || !/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) return null;
     return { date: v.date, place: place, kind: kind, paid: !!v.paid };
   }
