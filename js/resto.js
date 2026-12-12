@@ -790,7 +790,7 @@
           '<button type="button" class="btn" data-go="3,7">3️⃣ 第 3 天：試營運</button>' +
           ITEMS.map(function (r, i) { return i === 0 || i === 4 ? '' : '<button type="button" class="btn" data-go="' + (i < 4 ? 1 : 2) + ',' + i + '">' + r.icon + ' 從第 ' + (i + 1) + ' 項「' + r.name + '」開始</button>'; }).join('') +
           '<button type="button" class="btn" data-go="3,7,0,2">🍲 從試營運「送餐」開始</button>' +
-          '<button type="button" class="btn" data-go="room">🪴 我的餐廳（試玩：有 40 元島幣）</button>' +
+          '<button type="button" class="btn" data-go="room">🪴 我的餐廳（試玩：有 48 元島幣）</button>' +
           '<button type="button" class="btn primary" data-go="exit" style="text-align:center">離開</button></div>';
         el.addEventListener('click', async function (e) {
           var b = e.target.closest('[data-go]'); if (!b) return;
@@ -798,7 +798,7 @@
           if (g === 'exit') { el.remove(); resolve(); return; }
           var a = g.split(',').map(Number);
           el.hidden = true;
-          if (g === 'room') { await room(null, { test: true, coins: 40, deco: null }); el.hidden = false; return; }
+          if (g === 'room') { await room(null, { test: true, coins: 48, deco: null }); el.hidden = false; return; }
           var r = await play(null, { day: a[0], resto: { done: a[1], t: a[3] || 0 }, to: a[2] || a[0], test: true, exit: true });
           if (r && r.done && (a[2] || a[0]) >= 3) await room(null, { test: true, canGift: true, coins: 0, deco: null });   // 試營運成功送 1 樣
           el.hidden = false;

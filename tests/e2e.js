@@ -1805,7 +1805,7 @@ async function main() {
     };
     const takePay = async () => {
       await talkUntil('#market [data-testid=job-pay]');
-      assert.match(await q.textContent('#market [data-testid=job-pay]'), /島嶼幣 \+6 元/, '發薪水');
+      assert.match(await q.textContent('#market [data-testid=job-pay]'), /島嶼幣 \+8 元/, '發薪水');
       await q.click('#market [data-testid=job-pay] [data-a=take]');
     };
     // 2026-12-12 整理貨架每次不同：補貨後隨機一個小狀況（試玩可以指定）
@@ -1847,7 +1847,7 @@ async function main() {
     await talkUntil('#market-menu:not([hidden])');
     await q.click('#market-menu [data-part=exit]');
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
-    // 主線：小小職人——第 65 格做完、停在超市格，萊莫問要不要打工；做完 6 元島嶼幣、每天 1 次；道具列不再有「超市小店員」
+    // 主線：小小職人——第 65 格做完、停在超市格，萊莫問要不要打工；做完 8 元島嶼幣、每天 1 次；道具列不再有「超市小店員」
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小店' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
       ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65'].forEach((k) => { p.story[k] = s.today(); });
@@ -1891,9 +1891,9 @@ async function main() {
     }
     await takePay();
     for (let i = 0; i < 200 && await q.$('#market'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
-    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).coins === 6, kid, { timeout: 10000 });
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).coins === 8, kid, { timeout: 10000 });
     const j1 = await js();
-    assert.deepEqual([j1.coins, j1.job.paid, j1.n], [6, true, 1], '做完：島嶼幣 6 元、今天打過工');
+    assert.deepEqual([j1.coins, j1.job.paid, j1.n], [8, true, 1], '做完：島嶼幣 8 元、今天打過工');
     await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 62); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
     await q.evaluate(() => { const seq = [2.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
@@ -1902,7 +1902,7 @@ async function main() {
     await q.waitForTimeout(1500);
     assert.ok(!/要不要在超市打工/.test(await q.evaluate(() => document.querySelector('#water-talk')?.textContent || '')), '今天打過工：不再問');
     await c.close();
-    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩整理貨架＝補貨上架＋4 種小狀況（小被被、標籤掉了、商品倒了、客人問路）＋整理放錯；主線停在超市格才問、下次再說、隨機指派、6 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
+    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩整理貨架＝補貨上架＋4 種小狀況（小被被、標籤掉了、商品倒了、客人問路）＋整理放錯；主線停在超市格才問、下次再說、隨機指派、8 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
   }
   // ---------- 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（試玩 #kitchen-test 與主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、到錯的地方提示、左右滑洗菜、沿虛線切 3 刀、下鍋、煮（還沒好提醒再等一下）、自己關火、盛 3 杓（空湯杓提示）、清潔歸位（影子放錯提示）；主線中途離開記住第幾步 ----------
   {
@@ -2241,16 +2241,16 @@ async function main() {
       await q.click('.rs-room [data-tab=garland]'); await q.click('.rs-room [data-good=flags]');
       assert.equal(await q.locator('.rs-room .rs-deco[data-deco=garland]').count(), 1, '彩旗掛上去了');
       assert.equal(await q.locator('.rs-room .rs-good.gift').count(), 0, '只送 1 樣');
-      await q.click('.rs-room [data-good=lights]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /島幣還差 20 元/, '其他的要用島幣買');
+      await q.click('.rs-room [data-good=lights]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /島幣還差 24 元/, '其他的要用島幣買');
       await q.click('.rs-room [data-a=exit]');
       await q.waitForSelector('#resto-menu:not([hidden])');
-      // 我的餐廳試玩：有 40 元，買 2 樣就沒錢
+      // 我的餐廳試玩：有 48 元，買 2 樣就沒錢
       await q.click('#resto-menu [data-go=room]'); await q.waitForSelector('.rs-room');
-      assert.match(await q.textContent('.rs-room [data-a=coin]'), /40 元/);
-      await q.click('.rs-room [data-good=cactus]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /要花 20 元島幣買「開花仙人掌」嗎/);
-      await q.click('.rs-room [data-buy=""]'); assert.match(await q.textContent('.rs-room [data-a=coin]'), /40 元/, '先不要：沒扣錢');
+      assert.match(await q.textContent('.rs-room [data-a=coin]'), /48 元/);
+      await q.click('.rs-room [data-good=cactus]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /要花 24 元島幣買「開花仙人掌」嗎/);
+      await q.click('.rs-room [data-buy=""]'); assert.match(await q.textContent('.rs-room [data-a=coin]'), /48 元/, '先不要：沒扣錢');
       await q.click('.rs-room [data-good=cactus]'); await q.click('.rs-room [data-buy=cactus]');
-      assert.match(await q.textContent('.rs-room [data-a=coin]'), /20 元/, '買了扣 20 元');
+      assert.match(await q.textContent('.rs-room [data-a=coin]'), /24 元/, '買了扣 24 元');
       assert.equal(await q.locator('.rs-room .rs-deco[data-deco=plant] img[src*=cactus]').count(), 1, '買了直接擺上去');
       await q.click('.rs-room [data-good=cactus]'); assert.equal(await q.locator('.rs-room .rs-deco[data-deco=plant]').count(), 0, '再點一下拿下來');
       await q.click('.rs-room [data-a=exit]');
@@ -2325,8 +2325,8 @@ async function main() {
       await q.click('[data-testid=my-resto]'); await q.waitForSelector('.rs-room');
       assert.equal(await q.locator('.rs-room .rs-deco[data-deco=plant] img[src*=monstera]').count(), 1, '我的餐廳：擺著送的龜背芋');
       await q.click('.rs-room [data-tab=wall]'); await q.click('.rs-room [data-good=clock]'); await q.click('.rs-room [data-buy=clock]');
-      await q.click('.rs-room [data-good=wreath]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /島幣還差 10 元/, '剩 10 元買不起');
-      assert.deepEqual(await dk(), { coins: 10, d: { on: { plant: 'monstera', wall: 'clock', garland: null }, own: ['monstera', 'clock'], gift: true } }, '買太陽掛鐘扣 20 元、擺上去');
+      await q.click('.rs-room [data-good=wreath]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /島幣還差 18 元/, '剩 6 元買不起');
+      assert.deepEqual(await dk(), { coins: 6, d: { on: { plant: 'monstera', wall: 'clock', garland: null }, own: ['monstera', 'clock'], gift: true } }, '買太陽掛鐘扣 24 元、擺上去');
       await q.click('.rs-room [data-tab=plant]'); await q.click('.rs-room [data-good=monstera]');
       assert.equal((await dk()).d.on.plant, null, '拿下來也記住');
       await q.click('.rs-room [data-a=exit]'); await q.waitForFunction(() => !document.querySelector('.rs-room'));

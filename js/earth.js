@@ -251,19 +251,19 @@
     /**
      * 2026-12-12 小小職人：萊莫超市打工（docs/earth/LITTLE_PRO_PLAN.md）。
      * 五島全通前要走到才能打工：停在超市格（第 50、55、65 格）、第 65 格做完、今天還沒打工 → 萊莫問要不要打工。
-     * 做完固定島嶼幣 6 元（store.payJob）；中途離開不算，今天停在超市格還可以再來（同一種工作從頭做）。
+     * 做完島嶼幣 8 元（store.payJob；家長 12-12 從 6 元調高）；中途離開不算，今天停在超市格還可以再來（同一種工作從頭做）。
      */
     function jobHere(child) { var st = store.jobState(child.id, 'market'); return !!(A.MARKET && st.open && st.here && !st.done); }
     async function marketJob(child, ask) {
       if (!jobHere(child)) return;
       if (ask) {
-        var v = await talkSeq([line(WHO.lemo('wave'), child.name + '！今天要不要在超市打工？做完有島嶼幣 ' + GAME.JOB.PAY + ' 元喔！', { choices: [{ label: '🧑‍🍳 好，我來幫忙！', val: 'go', primary: true }, { label: '下次再說', val: 'no' }] })]);
+        var v = await talkSeq([line(WHO.lemo('wave'), child.name + '！今天要不要在超市打工？做完有島嶼幣 ' + GAME.JOB.PLACES.market.pay + ' 元喔！', { choices: [{ label: '🧑‍🍳 好，我來幫忙！', val: 'go', primary: true }, { label: '下次再說', val: 'no' }] })]);
         if (v !== 'go') { toast('下次停在超市，還可以來打工喔！'); return; }
       }
       var kind;
       try { kind = store.startJob(child.id, 'market'); } catch (e) { toast(e.message, 'neg'); return; }
       await Promise.race([A.preloadImages(A.MARKET.assets(), 6000), sleep(6000)]);
-      var r = await A.MARKET.play(child, { part: 'job', job: kind, seed: store.today() + '|' + child.id, pay: GAME.JOB.PAY, clerkN: store.getPlayer(child.id).earth.clerk.n, exit: true });
+      var r = await A.MARKET.play(child, { part: 'job', job: kind, seed: store.today() + '|' + child.id, pay: GAME.JOB.PLACES.market.pay, clerkN: store.getPlayer(child.id).earth.clerk.n, exit: true });
       if (!r || !r.done) { toast('今天停在超市，還可以再來打工！'); return; }
       try {
         var pay = store.payJob(child.id);

@@ -4501,17 +4501,17 @@ test('土島第 4 批（2026-12-09，預覽；12-10 拆 2 天）：第 78 格第
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
 
-test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停在超市格才開放；所有職業每天 1 次、萊莫隨機指派 2 種（整理貨架、小店員）、做完 6 元島嶼幣；重新載入還在；小店員不再給星', () => {
+test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停在超市格才開放；所有職業每天 1 次、萊莫隨機指派 2 種（整理貨架、小店員）、做完 8 元島嶼幣；重新載入還在；小店員不再給星', () => {
   const { store, a, big, setDate, storage } = p3Store();
   const p = store.getPlayer(a.id);
   assert.equal(typeof store.finishClerk, 'undefined', '超市小店員併進打工（不再有 ⭐5）');
   delete p.job; delete p.jobCount;
   assert.deepEqual([store.getPlayer(a.id).job, store.getPlayer(a.id).jobCount], [null, { market: 0 }], '舊存檔補上預設');
-  assert.deepEqual([G.JOB.PAY, G.JOB.PLACES.market.tiles, G.JOB.PLACES.market.kinds], [6, [50, 55, 65], ['shelf', 'clerk']]);
+  assert.deepEqual([G.JOB.PLACES.market.pay, G.JOB.PLACES.market.tiles, G.JOB.PLACES.market.kinds], [8, [50, 55, 65], ['shelf', 'clerk']]);
   const at = (n) => { p.pos = n; p.tileId = ''; };
   if (!G.BOARDS.earth) G.registerBoard('earth', G.buildEarth());
   p.island = 'earth'; at(55);
-  assert.deepEqual(store.jobState(a.id, 'market'), { open: false, here: true, done: false, kind: null, pay: 6, coins: 0 }, '第 65 格還沒做完：不開放');
+  assert.deepEqual(store.jobState(a.id, 'market'), { open: false, here: true, done: false, kind: null, pay: 8, coins: 0 }, '第 65 格還沒做完：不開放');
   assert.throws(() => store.startJob(a.id, 'market'), /還不能在萊莫超市打工/);
   p.story.market65 = '2026-11-01';
   p.island = 'fire';
@@ -4525,19 +4525,19 @@ test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停
   assert.equal(store.startJob(a.id, 'market'), kind, '同一天再打開：工作不會換');
   assert.equal(store.jobState(a.id, 'market').kind, kind);
   const s0 = store.getStarBalance(a.id), n0 = p.earth.clerk.n;
-  assert.deepEqual(store.payJob(a.id), { pay: 6, coins: 6, kind }, '做完：島嶼幣 +6');
+  assert.deepEqual(store.payJob(a.id), { pay: 8, coins: 8, kind }, '做完：島嶼幣 +8');
   assert.equal(store.getStarBalance(a.id), s0, '不給星星');
   assert.equal(p.earth.clerk.n, n0 + (kind === 'clerk' ? 2 : 0), '小店員：接過幾位客人照記');
   assert.throws(() => store.payJob(a.id), /已經領過/);
   assert.throws(() => store.startJob(a.id, 'market'), /今天打過工了/);
   assert.equal(store.jobState(a.id, 'market').done, true);
   const q = new Store({ storage, seed: false, now: () => new Date('2026-11-06T12:00:00') }).getPlayer(a.id);
-  assert.deepEqual([q.coins, q.job.paid, q.job.kind, q.jobCount.market], [6, true, kind, 1], '存檔讀回來還在');
+  assert.deepEqual([q.coins, q.job.paid, q.job.kind, q.jobCount.market], [8, true, kind, 1], '存檔讀回來還在');
   setDate('2026-11-07T10:00:00');
   store.recordItem(a.id, big.id); store.settleToday(a.id);
   assert.equal(store.jobState(a.id, 'market').done, false, '隔天又可以打工');
   store.startJob(a.id, 'market'); store.payJob(a.id);
-  assert.deepEqual([store.getPlayer(a.id).coins, store.getPlayer(a.id).jobCount.market], [12, 2]);
+  assert.deepEqual([store.getPlayer(a.id).coins, store.getPlayer(a.id).jobCount.market], [16, 2]);
   p.job = { date: '2026-11-07', place: 'market', kind: 'tidy', paid: true };
   assert.equal(store.getPlayer(a.id).job.kind, 'shelf', '版本 432 的整理放錯 → 整理貨架');
   p.job = { date: '2026-11-07', place: 'mars', kind: 'shelf' };
@@ -4593,8 +4593,8 @@ test('土島第 5 批（2026-12-11，預覽）：第 95 格綠洲餐廳拆 3 天
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
 
-test('島嶼幣與餐廳裝飾（2026-12-12）：3 個位置 × 3 款、每樣 20 元；第 95 格做完才能領送的 1 樣、買、換；重置任務不清掉', () => {
-  assert.deepEqual([G.DECO.PRICE, G.COIN_RATE, Object.keys(G.DECO.SLOTS), G.DECO.SLOTS.plant.length], [20, 2, ['plant', 'wall', 'garland'], 3]);
+test('島嶼幣與餐廳裝飾（2026-12-12）：3 個位置 × 3 款、每樣 24 元；第 95 格做完才能領送的 1 樣、買、換；重置任務不清掉', () => {
+  assert.deepEqual([G.DECO.PRICE, G.COIN_RATE, Object.keys(G.DECO.SLOTS), G.DECO.SLOTS.plant.length], [24, 2, ['plant', 'wall', 'garland'], 3]);
   assert.deepEqual(G.DECO.clean({ on: { plant: 'cactus', wall: 'flags', garland: 'lights' }, own: ['cactus', 'cactus', 'lights', '亂寫'], gift: 1 }),
     { on: { plant: 'cactus', wall: null, garland: 'lights' }, own: ['cactus', 'lights'], gift: true }, '存檔清乾淨：位置對不上、沒買過的不算');
   const { store, a, storage } = p3Store();
@@ -4611,11 +4611,11 @@ test('島嶼幣與餐廳裝飾（2026-12-12）：3 個位置 × 3 款、每樣 2
   assert.deepEqual(q.restoDeco, { on: { plant: 'monstera', wall: null, garland: null }, own: ['monstera'], gift: true });
   assert.deepEqual(store.buyDeco(a.id, 'lights'), { ok: false, why: 'coins' }, '島幣不夠');
   assert.equal(store.addCoins(a.id, -1), false, '不能扣到負的');
-  assert.equal(store.addCoins(a.id, 45), true);
+  assert.equal(store.addCoins(a.id, 50), true);
   assert.deepEqual(store.buyDeco(a.id, 'monstera'), { ok: false, why: 'own' }, '已經有了');
   assert.deepEqual(store.buyDeco(a.id, 'lights'), { ok: true });
   assert.deepEqual(store.buyDeco(a.id, 'cactus'), { ok: true });
-  assert.equal(q.coins, 5, '買 2 樣扣 40 元');
+  assert.equal(q.coins, 2, '買 2 樣扣 48 元');
   assert.equal(q.restoDeco.on.plant, 'cactus', '買了直接擺上去');
   assert.equal(store.setDeco(a.id, 'plant', 'monstera'), true, '換回有的款式');
   assert.equal(store.setDeco(a.id, 'plant', 'sunflower'), false, '沒買過不能擺');
@@ -4625,7 +4625,7 @@ test('島嶼幣與餐廳裝飾（2026-12-12）：3 個位置 × 3 款、每樣 2
   // 存檔讀回來還在
   const s2 = new Store({ storage, seed: false, now: () => new Date('2026-11-06T12:00:00') });
   const r = s2.getPlayer(a.id);
-  assert.deepEqual([r.coins, r.restoDeco.own], [5, ['monstera', 'lights', 'cactus']], '存檔讀回來還在');
+  assert.deepEqual([r.coins, r.restoDeco.own], [2, ['monstera', 'lights', 'cactus']], '存檔讀回來還在');
 });
 
 test('重新載入存檔（2026-12-12 修正）：土島進度、萊莫的小板板作品不會被洗掉', () => {

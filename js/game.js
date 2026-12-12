@@ -1927,14 +1927,15 @@
     Object.keys(DECO_SLOTS).forEach(function (k) { var id = v.on && v.on[k]; on[k] = id && decoSlot(id) === k && own.indexOf(id) >= 0 ? id : null; });
     return { on: on, own: own, gift: !!v.gift };
   }
-  var DECO = { SLOTS: DECO_SLOTS, PRICE: 20, slot: decoSlot, clean: decoClean };
+  var DECO = { SLOTS: DECO_SLOTS, PRICE: 24, slot: decoSlot, clean: decoClean };   // 家長 12-12：超市打工 3 天（8×3）買得起一樣
   /**
    * 2026-12-12 家長：小小職人（打工賺島嶼幣，docs/earth/LITTLE_PRO_PLAN.md）。
    * 先做萊莫超市：第 65 格做完後，停在超市格（第 50、55、65 格）問要不要打工；所有職業合起來每天 1 次、做完固定 6 元。
    * 今天做哪一種工作由萊莫隨機指派（當天第一次打開就決定並存起來，重開 App 不會換）。
    * kinds（家長 12-12 定成 2 種）：shelf 整理貨架（補貨上架＋整理放錯的商品，連著做）、clerk 小店員（接 2 位客人：拿貨＋結帳找錢；原本道具列的「超市小店員」併進來）。
    */
-  var JOB = { PAY: 6, PLACES: { market: { name: '萊莫超市', island: 'earth', tiles: [50, 55, 65], after: 'market65', kinds: ['shelf', 'clerk'] } },
+  // 薪水（家長 12-12）：做 1 天買得起一鍋蔬菜湯的材料（紅蘿蔔 2＋馬鈴薯 2＋番茄 3＝7 元）、做 3 天買得起一樣裝飾；超市 8 元，餐廳打工（還沒做）10 元
+  var JOB = { PAY: 8, PAY_RESTO: 10, PLACES: { market: { name: '萊莫超市', pay: 8, island: 'earth', tiles: [50, 55, 65], after: 'market65', kinds: ['shelf', 'clerk'] } },
     KIND_NAME: { shelf: '整理貨架', clerk: '超市小店員' } };
   function jobClean(v) {
     v = v && typeof v === 'object' ? v : {};
@@ -2390,7 +2391,7 @@
   Store.prototype.jobState = function (childId, place) {
     var P = JOB.PLACES[place], p = this.getPlayer(childId), j = p.job && p.job.date === this.today() ? p.job : null;
     return { open: !!(P && p.story[P.after] && p.island === P.island), here: !!(P && P.tiles.indexOf(p.pos) >= 0),
-      done: !!(j && j.paid), kind: j && j.place === place ? j.kind : null, pay: JOB.PAY, coins: p.coins };
+      done: !!(j && j.paid), kind: j && j.place === place ? j.kind : null, pay: P ? P.pay : JOB.PAY, coins: p.coins };
   };
   /** 開始打工：今天第一次打開就隨機指派一種（存起來）；打過了不能再打 @returns {string} kind */
   Store.prototype.startJob = function (childId, place) {
@@ -2404,16 +2405,17 @@
     this.save();
     return kind;
   };
-  /** 打工做完：發薪水（固定 6 元島嶼幣），只發一次 @returns {{pay, coins, kind}} */
+  /** 打工做完：發薪水（照職業：超市 8 元島嶼幣），只發一次 @returns {{pay, coins, kind}} */
   Store.prototype.payJob = function (childId) {
     this._requirePlay(childId);
     var p = this.getPlayer(childId), j = p.job;
     if (!j || j.date !== this.today()) throw new Error('今天還沒開始打工喔！');
     if (j.paid) throw new Error('今天的薪水已經領過了！');
-    j.paid = true; p.coins += JOB.PAY; p.jobCount[j.place] = (p.jobCount[j.place] || 0) + 1;
+    var pay = JOB.PLACES[j.place].pay || JOB.PAY;
+    j.paid = true; p.coins += pay; p.jobCount[j.place] = (p.jobCount[j.place] || 0) + 1;
     if (j.kind === 'clerk') p.earth.clerk.n += 2;   // 小店員：前 4 位客人依序
     this.save();
-    return { pay: JOB.PAY, coins: p.coins, kind: j.kind };
+    return { pay: pay, coins: p.coins, kind: j.kind };
   };
   Store.prototype.addCoins = function (childId, n) {
     var p = this.getPlayer(childId); n = Math.floor(Number(n)) || 0;

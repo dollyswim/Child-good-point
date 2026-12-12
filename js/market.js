@@ -1842,7 +1842,7 @@
       }
       /** 發薪水：萊莫遞上島嶼幣（真的加錢在 earth.js 的 store.payJob） */
       function payDay() {
-        var pay = opt.pay || 6;
+        var pay = opt.pay || 8;
         return talkSeq([L(lemo('wave'), '辛苦了！工作完成！這是今天的薪水：島嶼幣 ' + pay + ' 元！')]).then(function () {
           return new Promise(function (resolve) {
             var coins = []; for (var v = pay; v > 0;) { var c = v >= 10 ? 10 : v >= 5 ? 5 : 1; coins.push(c); v -= c; }
