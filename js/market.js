@@ -34,24 +34,24 @@
       { id: 'home', name: '生活用品區', place: '左下的木架', color: '#8a5cc9', rep: 'tissue', box: [12, 61, 38, 28], sign: [33, 66],
         hint: function (n) { return n + '不是吃的，是生活用品喔！'; } }
     ];
-    /** 16 樣商品：s＝總覽上的寬度（場景寬 %）；slot＝固定的家（那區的第幾格：2 層 × 3 格，0～2 上層、3～5 下層；總覽位置查 OVER） */
+    /** 16 樣商品（p＝價格，家長 12-12 定的商品價格表，元；結帳、之後餐廳買菜共用）：s＝總覽上的寬度（場景寬 %）；slot＝固定的家（那區的第幾格：2 層 × 3 格，0～2 上層、3～5 下層；總覽位置查 OVER） */
     var ITEMS = [
-      { id: 'milk', name: '牛奶', zone: 'cold', s: 7, slot: 0 },
-      { id: 'egg', name: '雞蛋', zone: 'cold', s: 4.5, slot: 1 },
-      { id: 'chicken', name: '雞肉', zone: 'cold', s: 8, slot: 3 },
-      { id: 'carrot', name: '紅蘿蔔', zone: 'veg', s: 9, slot: 0 },
-      { id: 'potato', name: '馬鈴薯', zone: 'veg', s: 8, slot: 1 },
-      { id: 'tomato', name: '番茄', zone: 'veg', s: 8, slot: 2 },
-      { id: 'broccoli', name: '花椰菜', zone: 'veg', s: 9, slot: 3 },
-      { id: 'mushroom', name: '蘑菇', zone: 'veg', s: 8, slot: 4 },
-      { id: 'apple', name: '蘋果', zone: 'fruit', s: 8, slot: 0 },
-      { id: 'banana', name: '香蕉', zone: 'fruit', s: 9, slot: 1 },
-      { id: 'orange', name: '橘子', zone: 'fruit', s: 8, slot: 2 },
-      { id: 'rice', name: '白米', zone: 'grain', s: 9, slot: 0 },
-      { id: 'toast', name: '吐司', zone: 'grain', s: 10, slot: 1 },
-      { id: 'tissue', name: '衛生紙', zone: 'home', s: 10, slot: 0 },
-      { id: 'soap', name: '肥皂', zone: 'home', s: 8, slot: 1 },
-      { id: 'toothpaste', name: '牙膏', zone: 'home', s: 9, slot: 2 }
+      { id: 'milk', name: '牛奶', zone: 'cold', s: 7, slot: 0, p: 3 },
+      { id: 'egg', name: '雞蛋', zone: 'cold', s: 4.5, slot: 1, p: 6 },
+      { id: 'chicken', name: '雞肉', zone: 'cold', s: 8, slot: 3, p: 7 },
+      { id: 'carrot', name: '紅蘿蔔', zone: 'veg', s: 9, slot: 0, p: 2 },
+      { id: 'potato', name: '馬鈴薯', zone: 'veg', s: 8, slot: 1, p: 2 },
+      { id: 'tomato', name: '番茄', zone: 'veg', s: 8, slot: 2, p: 3 },
+      { id: 'broccoli', name: '花椰菜', zone: 'veg', s: 9, slot: 3, p: 4 },
+      { id: 'mushroom', name: '蘑菇', zone: 'veg', s: 8, slot: 4, p: 3 },
+      { id: 'apple', name: '蘋果', zone: 'fruit', s: 8, slot: 0, p: 3 },
+      { id: 'banana', name: '香蕉', zone: 'fruit', s: 9, slot: 1, p: 4 },
+      { id: 'orange', name: '橘子', zone: 'fruit', s: 8, slot: 2, p: 4 },
+      { id: 'rice', name: '白米', zone: 'grain', s: 9, slot: 0, p: 7 },
+      { id: 'toast', name: '吐司', zone: 'grain', s: 10, slot: 1, p: 5 },
+      { id: 'tissue', name: '衛生紙', zone: 'home', s: 10, slot: 0, p: 6 },
+      { id: 'soap', name: '肥皂', zone: 'home', s: 8, slot: 1, p: 4 },
+      { id: 'toothpaste', name: '牙膏', zone: 'home', s: 9, slot: 2, p: 5 }
     ];
     /**
      * 正面特寫正式圖（家長 12-07 交件，1080×1340，不放 SHELL）：sign＝木牌中心；cols＝3 格的 x；rows＝兩層商品底部的 y；lab＝兩層小標籤的 y；w＝商品寬（%）
@@ -106,7 +106,7 @@
     function img(id) { return M + 'item_' + id + '.webp'; }
     function pic(id) { return '<img src="' + h(img(id)) + '" alt="" draggable="false">'; }
     function card(z) { return '<span class="mk-card" style="--c:' + z.color + '">' + pic(z.rep) + '<b>' + z.name + '</b></span>'; }
-    function chip(it) { return '<span class="mk-chip" style="--c:' + zoneOf(it.zone).color + '">' + pic(it.id) + '<i>' + it.name + '</i></span>'; }
+    function chip(it, price) { return '<span class="mk-chip" style="--c:' + zoneOf(it.zone).color + '">' + pic(it.id) + '<i>' + it.name + '</i>' + (price ? '<b class="mk-price">' + it.p + '元</b>' : '') + '</span>'; }   // price：貨架上的小標籤加價格（家長 12-12）
 
     // 萊莫的小板板（2026-12-08 家長提供正式圖 lemo_board：左邊手繪小圖、右邊空白，3 句話由程式寫在右邊）
     var BOARD = ['發現自己分心時，<br>想想原本要做的事。', '東西都有<br>自己的家。', '使用圖案和<br>文字標籤。'], BOARD_Y = [30.1, 47.4, 63.8];   // <br> 讓斷行在詞中間不會怪怪的；2026-12-09 換加長板子後重新對齊
@@ -221,6 +221,7 @@
       '#market .mk-lslot.hot{background:#ffd23f88 !important}',
       '#market .mk-chip{display:inline-flex;align-items:center;gap:calc(var(--u) * .5);padding:calc(var(--u) * .3) calc(var(--u) * 1) calc(var(--u) * .3) calc(var(--u) * .4);border-radius:calc(var(--u) * 1.6);background:#fffdf6;border:calc(var(--u) * .5) solid var(--c);box-shadow:0 1px 2px #0005;white-space:nowrap}',
       '#market .mk-chip img{width:calc(var(--u) * 3.6);height:calc(var(--u) * 3.6);object-fit:contain}',
+      '#market .mk-chip{position:relative}#market .mk-chip .mk-price{position:absolute;right:calc(var(--u) * -1.2);top:calc(var(--u) * -2.6);padding:calc(var(--u) * .2) calc(var(--u) * .8);border-radius:calc(var(--u) * 1.2);background:#ffd23f;color:#5a2f14;font-size:calc(var(--u) * 2.4);line-height:1.1;box-shadow:0 1px 2px #0005}',
       '#market .mk-chip i{font-style:normal;font-size:calc(var(--u) * 3);line-height:1;color:#3a2a1e}',
       '#market .mk-lslot .mk-chip{animation:mkPop .4s ease-out}',
       '#market .mk-guest{position:absolute;z-index:8;left:50%;top:70%;width:30%;transform:translate(-50%,-50%) scaleX(var(--fx,1));transition:left .9s ease-in-out,top .9s ease-in-out;pointer-events:none}',
@@ -723,7 +724,7 @@
         }
         function labHtml(id, style) {
           var st = style ? ' style="' + style + '"' : '';
-          if (labeled[id]) return '<span class="cu-lab"' + st + '>' + chip(itemOf(id)) + '</span>';
+          if (labeled[id]) return '<span class="cu-lab"' + st + '>' + chip(itemOf(id), true) + '</span>';
           if (cu.mode === 'chips' && FIRST.indexOf(id) >= 0) return '<span class="cu-lab mk-lslot" data-lslot="' + id + '" aria-label="' + itemOf(id).name + '的標籤位置"' + st + '></span>';
           return '';
         }
@@ -743,7 +744,7 @@
           var id = Object.keys(where).filter(function (x) { return where[x] === cu.zid && slotOf[x] === i; })[0], inner = '';
           if (id) {
             inner = itBtn(id, '');
-            if (labeled[id]) inner += '<span class="cu-lab">' + chip(itemOf(id)) + '</span>';
+            if (labeled[id]) inner += '<span class="cu-lab">' + chip(itemOf(id), true) + '</span>';
             else if (cu.mode === 'chips' && FIRST.indexOf(id) >= 0) inner += '<span class="cu-lab mk-lslot" data-lslot="' + id + '" aria-label="' + itemOf(id).name + '的標籤位置"></span>';
           }
           return '<div class="cu-slot" data-cs="' + i + '">' + inner + '</div>';
@@ -1705,11 +1706,11 @@
       function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
       function sum(rows) { return rows.reduce(function (s, r) { return s + r.n * r.p; }, 0); }
       function clone(rows) { return rows.map(function (r) { return { id: r.id, n: r.n, p: r.p }; }); }
-      /** 隨機：kinds 樣、每樣最多 maxN 個、單價 2～7 元；總價 6～19 元（不要剛好 10 元） */
+      /** 隨機：kinds 樣、每樣最多 maxN 個、照價格表；總價 6～19 元（不要剛好 10 元） */
       function genRows(kinds, maxN, not) {
         for (var t = 0; t < 200; t++) {
           var rows = shuffle(ITEMS.map(function (it) { return it.id; }).filter(function (id) { return (not || []).indexOf(id) < 0; })).slice(0, kinds)
-            .map(function (id) { return { id: id, n: 1 + rnd(maxN), p: 2 + rnd(6) }; });
+            .map(function (id) { return { id: id, n: 1 + rnd(maxN), p: itemOf(id).p }; });
           var T = sum(rows);
           if (T >= 6 && T <= 19 && T !== 10) return rows;
         }
@@ -1742,7 +1743,7 @@
         // 狐獴小弟：3 樣各 1 個，總共 11～15 元（超過 10 元）
         if (fixed) return { rows: clone(FIXED.meerkat) };
         for (var u = 0; u < 200; u++) {
-          var m = shuffle(ITEMS.map(function (it) { return it.id; })).slice(0, 3).map(function (id) { return { id: id, n: 1, p: 3 + rnd(4) }; }), S = sum(m);
+          var m = shuffle(ITEMS.map(function (it) { return it.id; })).slice(0, 3).map(function (id) { return { id: id, n: 1, p: itemOf(id).p }; }), S = sum(m);
           if (S >= 11 && S <= 15) return { rows: m };
         }
         return { rows: clone(FIXED.meerkat) };
@@ -1855,16 +1856,16 @@
         }).then(function () { if (opt.test) toast('🧑‍🍳 小小職人完成：主線會得到島嶼幣 ' + pay + ' 元（試玩，不會存檔）', 'pos'); });
       }
       // ---------- 2026-12-12 家長：整理貨架每次不同——補貨後隨機一個小狀況（都用現有的圖；opt.event 可以指定，試玩用） ----------
-      var EVENTS = ['diary', 'sign', 'tilt', 'ask'];
-      /** 箱底有萊莫的日記：不是商品的東西，要先問問看是誰的 */
-      function evDiary() {
+      var EVENTS = ['blanket', 'sign', 'tilt', 'ask'];
+      /** 箱底有萊莫的小被被（家長 12-12：從水島帶來的那條，圖沿用 images/water/items/blanket.webp）：不是商品的東西，要先問問看是誰的 */
+      function evBlanket() {
         step('小小職人｜箱底還有東西？');
-        var BOOK = { who: '', img: M + 'diary.webp' };
-        return talkSeq([L(BOOK, '（貨箱底下，還有一本紫色的小本子……）'),
-          L(BOOK, '這不是超市的商品耶，要怎麼辦呢？', { choices: [{ label: '放到貨架上賣', val: 'sell' }, { label: '交給萊莫問問看', val: 'ask' }] })])
+        var BB = { who: '', img: 'images/water/items/blanket.webp' };
+        return talkSeq([L(BB, '（貨箱底下，還有一條軟軟的、有黃色星星的小被被……）'),
+          L(BB, '這不是超市的商品耶，要怎麼辦呢？', { choices: [{ label: '放到貨架上賣', val: 'sell' }, { label: '交給萊莫問問看', val: 'ask' }] })])
           .then(function (v) {
-            return talkSeq((v === 'sell' ? [L(lemoS('surprised'), '等一下！這不是商品，不能賣喔！')] : [])
-              .concat([L(lemo('surprised'), '這是我的日記！我找了好久，原來掉進貨箱裡了！'),
+            return talkSeq((v === 'sell' ? [L(lemoS('surprised'), '等一下！這不是商品，不能賣！')] : [])
+              .concat([L(lemo('surprised'), '天啊……我的小被被！你怎麼在這裡？'),
                 L(lemo('wave'), '謝謝你，' + (child ? child.name : '小幫手') + '！不知道是誰的東西，先問問看就對了。')]));
           });
       }
@@ -1950,7 +1951,7 @@
         return one(0).then(function () { return one(1); })
           .then(function () { return talkSeq([L({ who: g.who, img: g.ok }, '有標籤真好找！謝謝你喔！'), L(lemo('wave'), '你回答得好清楚！')]); });
       }
-      function jobEvent(R, ev, skip) { return ev === 'diary' ? evDiary() : ev === 'sign' ? evSign(R) : ev === 'tilt' ? evTilt(R, skip) : evAsk(R); }
+      function jobEvent(R, ev, skip) { return ev === 'blanket' ? evBlanket() : ev === 'sign' ? evSign(R) : ev === 'tilt' ? evTilt(R, skip) : evAsk(R); }
       function job() {
         var kind = JOBS[opt.job] ? opt.job : 'shelf', J = JOBS[kind], R = seeded(String(opt.seed || Date.now()));
         // 整理貨架：補貨 5 樣＋放錯 3 樣（不重複），長度和小店員差不多
@@ -2089,7 +2090,7 @@
           '<button type="button" class="btn" data-part="granny">4️⃣ 只玩第 65 格第 2 天的結帳：陸龜奶奶</button>' +
           '<button type="button" class="btn" data-part="job" data-job="shelf">🧑‍🍳 小小職人打工：📦 整理貨架（補貨＋隨機小狀況＋整理放錯）</button>' +
           '<p style="margin:4px 0 0">整理貨架指定小狀況：</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 6px">' +
-          '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="diary">📔 箱底的日記</button>' +
+          '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="blanket">🧸 箱底的小被被</button>' +
           '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="sign">🪧 標籤掉了</button>' +
           '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="tilt">🥫 商品倒了</button>' +
           '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="ask">🐢 客人問路</button></div>' +
@@ -2115,7 +2116,7 @@
     function assets() {
       return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks', 'guest_meerkat_coins', 'guest_meerkat_think', 'guest_marmot_ask', 'guest_marmot_oops', 'guest_marmot_thanks', 'guest_armadillo_ask', 'guest_armadillo_forgot', 'guest_armadillo_thanks', 'checkout_bg', 'barcode_scanner', 'barcode_scanner_back', 'paper_bag', 'cash_drawer', 'coin_1', 'coin_5', 'coin_10']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
-        .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp']);
+        .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp', 'images/water/items/blanket.webp']);   // 小被被：打工小狀況
     }
 
     return { boardHtml: boardHtml, decorate: decorate, boardPng: boardPng, showBoard: showBoard, STICKERS: STICKERS, CHARS: CHARS, play: play, testMenu: testMenu, assets: assets, ZONES: ZONES, ITEMS: ITEMS };

@@ -1810,7 +1810,7 @@ async function main() {
     };
     // 2026-12-12 整理貨架每次不同：補貨後隨機一個小狀況（試玩可以指定）
     const evDo = async (ev) => {
-      if (ev === 'diary') {
+      if (ev === 'blanket') {
         await talkUntil('#water-talk .btn:has-text("放到貨架上賣")');
         await q.click('#water-talk .btn:has-text("放到貨架上賣")');
         await q.waitForFunction(() => /不能賣/.test(document.querySelector('#water-talk')?.textContent || ''));
@@ -1839,7 +1839,7 @@ async function main() {
         }
       }
     };
-    for (const ev of ['diary', 'sign', 'tilt', 'ask']) {
+    for (const ev of ['blanket', 'sign', 'tilt', 'ask']) {
       await q.click(`#market-menu [data-part=job][data-job=shelf][data-ev=${ev}]`);
       await jobStart('整理貨架'); await stockAll(); await evDo(ev); await tidyAll(); await takePay();
       await talkUntil('#market-menu:not([hidden])');
@@ -1880,7 +1880,7 @@ async function main() {
       await jobStart('整理貨架'); await stockAll();
       // 小狀況是隨機的：看畫面上出現哪一種
       for (let i = 0; i < 300; i++) {
-        if (await q.$('#water-talk .btn:has-text("放到貨架上賣")')) { await evDo('diary'); break; }
+        if (await q.$('#water-talk .btn:has-text("放到貨架上賣")')) { await evDo('blanket'); break; }
         if (await q.$('#market .mk-tray.cards [data-drag]')) { await evDo('sign'); break; }
         if (await q.$('#market .mk-it.tilt')) { await evDo('tilt'); break; }
         if (await q.$('#market [data-a=stage][data-ask]')) { await evDo('ask'); break; }
@@ -1902,7 +1902,7 @@ async function main() {
     await q.waitForTimeout(1500);
     assert.ok(!/要不要在超市打工/.test(await q.evaluate(() => document.querySelector('#water-talk')?.textContent || '')), '今天打過工：不再問');
     await c.close();
-    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩整理貨架＝補貨上架＋4 種小狀況（日記、標籤掉了、商品倒了、客人問路）＋整理放錯；主線停在超市格才問、下次再說、隨機指派、6 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
+    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩整理貨架＝補貨上架＋4 種小狀況（小被被、標籤掉了、商品倒了、客人問路）＋整理放錯；主線停在超市格才問、下次再說、隨機指派、6 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
   }
   // ---------- 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（試玩 #kitchen-test 與主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、到錯的地方提示、左右滑洗菜、沿虛線切 3 刀、下鍋、煮（還沒好提醒再等一下）、自己關火、盛 3 杓（空湯杓提示）、清潔歸位（影子放錯提示）；主線中途離開記住第幾步 ----------
   {
