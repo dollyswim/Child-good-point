@@ -1847,24 +1847,27 @@
   };
   /**
    * 2026-12-13 開幕大餐尋寶書（docs/earth/EARTH_TRIP_BOOK_SPEC.md）：第 97 格的四島之旅改成書上的小地圖。
-   * 4 頁（火、水、木、金），每頁 15 格＋起點第 0 格，只能用每天 3 次的 6 面骰；第 8 格目標食材（走過一定停）、第 15 格終點（超過就停在終點、換島）。
+   * 4 頁（火、水、木、金），每頁 15 格＋起點第 0 格，只能用每天 3 次的 6 面骰；目標食材格（每頁不同，走過一定停）、第 15 格終點（超過就停在終點、換島）。
    * coin＝撿到島嶼幣 1～2 枚、back＝退後 2 格（防護罩擋得住）、mg＝小遊戲（算每天 1 次）；其他格是沿路短句。
    * story＝這一頁的目標食材劇情（STORIES 裡還沒有＝這一頁還沒做好，尋寶書先不打開、第 97 格照舊）；arrive＝翻到這一頁要先演開場（火島：碎片傳送；木島：爬樹洞）。
    */
   var BOOK = {
-    TARGET: 8, END: 15,
+    END: 15,
+    // 2026-12-13 家長：格子沿整條路平均排，目標食材改成最靠近圖上紅圈的那一格（火、金第 10 格，水第 8 格，木第 7 格）
     PAGES: [
-      { id: 'fire', story: 'trip1', game: 'lava', coin: [2, 10], back: [6, 11], mg: 13, arrive: true },
-      { id: 'water', story: 'trip2', game: 'fish', coin: [3, 11], back: [5, 12], mg: 14, arrive: false },
-      { id: 'wood', story: 'trip3', game: 'leaf', coin: [1, 9], back: [4, 13], mg: 12, arrive: true },
-      { id: 'gold', story: 'trip4', game: 'stars', coin: [2, 12], back: [5, 10], mg: 14, arrive: true }
+      { id: 'fire', story: 'trip1', game: 'lava', target: 10, coin: [2, 8], back: [6, 12], mg: 13, arrive: true },
+      { id: 'water', story: 'trip2', game: 'fish', target: 8, coin: [3, 11], back: [5, 12], mg: 14, arrive: false },
+      { id: 'wood', story: 'trip3', game: 'leaf', target: 7, coin: [1, 9], back: [4, 13], mg: 12, arrive: true },
+      { id: 'gold', story: 'trip4', game: 'stars', target: 10, coin: [2, 12], back: [5, 11], mg: 14, arrive: true }
     ],
+    /** 第幾頁的目標食材格 */
+    targetOf: function (page) { return BOOK.PAGES[page] ? BOOK.PAGES[page].target : -1; },
     /** 第 n 格是什麼：start／coin／back／mg／target／end／line */
     tileType: function (page, n) {
       var P = BOOK.PAGES[page];
       if (!P) return 'line';
       if (n === 0) return 'start';
-      if (n === BOOK.TARGET) return 'target';
+      if (n === P.target) return 'target';
       if (n >= BOOK.END) return 'end';
       if (P.coin.indexOf(n) >= 0) return 'coin';
       if (P.back.indexOf(n) >= 0) return 'back';
@@ -2460,7 +2463,7 @@
   };
   /**
    * 尋寶書擲骰：只用每天 3 次的 6 面骰（額外次數也可以；12 面骰、神奇骰子、前進道具、傳送門都不行）。
-   * 走過第 8 格（目標食材還沒拿到）一定停在第 8 格；超過第 15 格停在終點。
+   * 走過目標食材格（還沒拿到）一定停在那一格；超過第 15 格停在終點。
    * @returns {{ value, from, to, path, event, rollsLeft }}
    */
   Store.prototype.bookRoll = function (childId) {
@@ -2472,7 +2475,7 @@
     this._requireNoStoryRest(childId);
     if (b.arr < bp) throw new Error('先看完這一頁的開場喔！');
     if (b.pos >= BOOK.END) throw new Error('這一頁走完了，翻到下一頁吧！');
-    if (b.pos === BOOK.TARGET && !p.story[P.story]) throw new Error('先完成這一格的目標食材喔！');
+    if (b.pos === P.target && !p.story[P.story]) throw new Error('先完成這一格的目標食材喔！');
     var kind = 'base', diceLim = this.getLimits(childId).dice;
     if (this.getRollsToday(childId) >= diceLim) {
       if (this.getBonusQuota(childId).rolls > 0) kind = 'bonus';
@@ -2484,7 +2487,7 @@
     if (kind === 'bonus') this._useBonus(childId, 'rolls');
     p.bag.d6--;
     var from = b.pos, to = Math.min(BOOK.END, from + value);
-    if (!p.story[P.story] && from < BOOK.TARGET && to > BOOK.TARGET) to = BOOK.TARGET;   // 目標食材格：走過一定停
+    if (!p.story[P.story] && from < P.target && to > P.target) to = P.target;   // 目標食材格：走過一定停
     var path = [];
     for (var i = from + 1; i <= to; i++) path.push(i);
     b.pos = to;

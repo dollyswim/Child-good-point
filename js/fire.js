@@ -1754,8 +1754,8 @@
       light: 0.2 };   // 探照燈照亮的半徑＝畫面寬度的 20%
     /**
      * 2026-12-13 開幕大餐尋寶書（docs/earth/EARTH_TRIP_BOOK_SPEC.md）：書上走到哪一格，演哪一段（原本的第 1、2 天拆開）。
-     * part：fireArrive 碎片發光 → 傳送到奧提斯家的祖傳石門／fireTarget 第 8 格娃娃機夾火山岩板／
-     *       fireEnd 第 15 格港口的潛水艇 → 下潛 → 圓窗外越來越暗 → 深海／waterTarget 第 8 格探照燈抓 2 隻章魚／waterEnd 第 15 格浮出水面（水島第 0 格岸邊）
+     * part：fireArrive 碎片發光 → 傳送到奧提斯家的祖傳石門／fireTarget 目標食材格娃娃機夾火山岩板／
+     *       fireEnd 第 15 格港口的潛水艇 → 下潛 → 圓窗外越來越暗 → 深海／waterTarget 目標食材格探照燈抓 2 隻章魚／waterEnd 第 15 格浮出水面（水島第 0 格岸邊）
      * o.fromBg＝出發時的背景（fireArrive 用）。回傳 true＝演完。
      */
     async function tripPart(child, part, o) {

@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-13｜App 版本 `2026.12.13-447`｜Service Worker 快取 `cgp-shell-v457`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-13｜App 版本 `2026.12.13-448`｜Service Worker 快取 `cgp-shell-v458`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v457`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.13-447`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v458`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.13-448`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 210 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -42,12 +42,18 @@
 - `js/water.js`：餵魚視窗抽成 `feedPanel(n)`（第 34 格 10 條、每天餵魚用這次的條數）；新增 `feedDaily`。`js/app.js` 的 `feed-beluga` 改呼叫它。
 - 規則不變（`store.feedBeluga`）：一次最多 5 條、每天 1 次、每 10 次送一般寶箱；按下就先記帳，再開視窗。
 
+### 2026-12-13：尋寶書格子平均排開、目標食材格每頁不同（版本 2026.12.13-448）
+- 家長：格子有些地方太擠。原本目標都在第 8 格，目標到終點那一段路短、7 格擠在一起（火、金間距約 6，前半約 10；木島直式格子大，前半會疊）。
+- 改成 16 格沿整條路平均排，目標格前後兩段、第 14→15 段各多留一點（權重 1.45／1.25），大格子不會疊；目標食材格＝最靠近圖上紅圈的那一格：`BOOK.PAGES[i].target`（火 10、水 8、木 7、金 10），`BOOK.targetOf(page)`，拿掉 `BOOK.TARGET`。火島 🎁 2、8／↩️ 6、12；金島 ↩️ 5、11；水、木不變。
+- 格子縮小一點：一般 7% → 6.5%、目標 12% → 10%、終點 10% → 9%（木島直式 8.5%／13%／11.5%）。木島「松鼠和榛果」手寫標記移到左邊的空白木牌。
+- 舊存檔：書上的 `pos` 不變（走到第幾格還是第幾格），只是目標格號換了；停在舊的第 8 格、火島目標還沒拿的孩子，下次擲骰會在第 10 格停。
+
 ### 2026-12-13：尋寶書金島頁換成阿翔的專機（版本 2026.12.13-447）
 - 家長用 Gemini 只換飛機（原稿 `art_inbox/earth/trip/book_gold_v2.jpg`），其他地方沒變，格子座標沿用。新檔名 `images/earth/book/book_gold2.webp`（同檔名換圖孩子要開第二次才看到），舊的 `book_gold.webp` 刪掉；`js/book.js` 改用新檔。
 
 ### 2026-12-13：第 97 格「開幕大餐尋寶書」火島頁、水島頁（版本 2026.12.13-446）
 - 規格 `docs/earth/EARTH_TRIP_BOOK_SPEC.md`：四島之旅改成書上的小地圖，4 頁（火、水、木、金），每頁 15 格＋起點，只能用每天 3 次的 6 面骰（額外次數可以；12 面骰、神奇骰子、前進道具、傳送門都不行：「尋寶書上只能用 6 面骰喔！」）。第 8 格目標食材走過一定停，做完再走過去不停；超過第 15 格停在終點、演換島，下一次擲骰從下一頁第 0 格開始。天數不固定（每天 3 次，自然最多兩頁）。
-- `js/game.js`：`BOOK`（`TARGET` 8、`END` 15、`PAGES` 各頁的 story／小遊戲／🎁／↩️／🎮 格、`tileType`）；存檔 `p.earth.book = {page, pos, arr}`（`arr`＝演過開場的最後一頁，-1＝還沒拿到書；`bookClean` 就地清理，因為 `getPlayer` 每次都會跑 migrate）。舊存檔：做完的天數直接算翻過去的頁（只做完第 1 天 → 水島頁第 0 格），`tripStep` 歸零。土島任務重置時書回到第 0 頁。`bookPage`（停在第 97 格、這一頁的劇情 `trip1`～`trip4` 有在 `STORIES` 才算；**木島頁 trip3 還沒做 → 書不打開，第 97 格照舊往前走**）、`bookState`、`bookArrive`、`bookRoll`（照 `prepareRoll` 的每日次數檢查、扣 6 面骰、記一筆 `book` 擲骰；🎁 島嶼幣 1～2、↩️ 退後 2 格不觸發落腳格、防護罩擋得住、🎮 開該島小遊戲算每天 1 次，玩過了只說一句話）、`bookEnd`（翻頁；下一頁有開場的 `arr` 留在前一頁）。`waterTaskHere` 在書還沒走完時一直回傳這一頁的 story（目標做完也是），所以第 97 格的關卡會留著。
+- `js/game.js`：`BOOK`（`END` 15、目標格見 v448、`PAGES` 各頁的 story／小遊戲／🎁／↩️／🎮 格、`tileType`）；存檔 `p.earth.book = {page, pos, arr}`（`arr`＝演過開場的最後一頁，-1＝還沒拿到書；`bookClean` 就地清理，因為 `getPlayer` 每次都會跑 migrate）。舊存檔：做完的天數直接算翻過去的頁（只做完第 1 天 → 水島頁第 0 格），`tripStep` 歸零。土島任務重置時書回到第 0 頁。`bookPage`（停在第 97 格、這一頁的劇情 `trip1`～`trip4` 有在 `STORIES` 才算；**木島頁 trip3 還沒做 → 書不打開，第 97 格照舊往前走**）、`bookState`、`bookArrive`、`bookRoll`（照 `prepareRoll` 的每日次數檢查、扣 6 面骰、記一筆 `book` 擲骰；🎁 島嶼幣 1～2、↩️ 退後 2 格不觸發落腳格、防護罩擋得住、🎮 開該島小遊戲算每天 1 次，玩過了只說一句話）、`bookEnd`（翻頁；下一頁有開場的 `arr` 留在前一頁）。`waterTaskHere` 在書還沒走完時一直回傳這一頁的 story（目標做完也是），所以第 97 格的關卡會留著。
 - `js/book.js`（新，`window.CGPBook`）：書的畫面（頁面圖＋程式畫的格子、目標格放大＋食材圖示、終點交通圖示、手寫標記、孩子的棋子、書上的骰子、`data-busy` 給測試用）；第一次打開：小莉送書（封面卡）→ 萊莫「可是都在別的島上，要怎麼去呢？」→ 碎片發光 → `FIRE.tripPart('fireArrive')`。第 8 格 → `tripPart(…Target)` → `o.done`（earth.js `earthDone`：⭐3＋開幕食材）；第 15 格 → `tripPart(…End)` → `bookEnd` → 翻頁或闔上書（下一頁還在準備中）。停在第 8 格或第 15 格中途離開，下次打開接著演。小遊戲格：按鈕變「🎮 開始小遊戲」，先闔上書再開。背包「📖 開幕大餐尋寶書」`BOOK.view` 看封面和 4 頁（還沒翻到的頁顯示鎖）。`#trip-test` 選火島頁或水島頁，在 book.js 裡模擬（不存檔，`window.__cgpBookDice` 給測試指定點數）。
 - `js/fire.js`：原本的 `tripDay1`／`tripDay2` 拆成 `tripPart(child, part)`：`fireArrive`（碎片 → 祖傳石門）、`fireTarget`（娃娃機夾火山岩板）、`fireEnd`（港口潛水艇 → `sub_dive` 下潛＋泡泡 → `sub_window` 圓窗外由程式變暗 `.tp2-win` → 深海）、`waterTarget`（`octoHunt` 抓 2 隻）、`waterEnd`（浮出水面停在水島第 0 格岸邊）。
 - `js/app.js`：第 97 格擲骰按鈕變「📖 打開尋寶書」（`data-action=open-book`）；地圖提示；背包項目 `tripBook`；家長試玩按鈕改名。`js/earth.js` `tripDay` 改成打開書，舊的 `TRIP_DAYS`、清單卡拿掉。

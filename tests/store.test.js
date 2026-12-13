@@ -4628,8 +4628,9 @@ test('土島第 97 格開幕大餐尋寶書（2026-12-13）：只用 6 面骰、
   const push = (...v) => { store.random = () => (v.length ? v.shift() : 0); };
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
   try {
-    assert.deepEqual([G.BOOK.TARGET, G.BOOK.END, G.BOOK.PAGES.map((q) => q.story)], [8, 15, ['trip1', 'trip2', 'trip3', 'trip4']]);
-    assert.deepEqual([0, 2, 6, 8, 10, 11, 13, 15, 4].map((n) => G.BOOK.tileType(0, n)), ['start', 'coin', 'back', 'target', 'coin', 'back', 'mg', 'end', 'line'], '火島頁的格子');
+    assert.deepEqual([G.BOOK.END, G.BOOK.PAGES.map((q) => q.story), G.BOOK.PAGES.map((q) => q.target), [0, 1, 2, 3].map(G.BOOK.targetOf)], [15, ['trip1', 'trip2', 'trip3', 'trip4'], [10, 8, 7, 10], [10, 8, 7, 10]], '目標食材格：最靠近圖上紅圈的那一格');
+    assert.deepEqual([0, 2, 6, 8, 10, 12, 13, 15, 4].map((n) => G.BOOK.tileType(0, n)), ['start', 'coin', 'back', 'coin', 'target', 'back', 'mg', 'end', 'line'], '火島頁的格子');
+    assert.deepEqual([8, 10, 11].map((n) => G.BOOK.tileType(3, n)), ['line', 'target', 'back'], '金島頁的格子');
     const p = store.getPlayer(a.id);
     p.island = 'earth'; p.bag.d6 = 20; p.bag.shield = 0;
     ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass', 'resto1', 'resto2', 'resto3'].forEach((k) => { p.story[k] = '2026-11-01'; });
@@ -4652,31 +4653,34 @@ test('土島第 97 格開幕大餐尋寶書（2026-12-13）：只用 6 面骰、
     assert.equal(store.getRollsLeft(a.id), 0, '今天 3 次用完');
     assert.throws(() => store.bookRoll(a.id), /今天已經擲了 3 次骰子/);
     setDate('2026-11-07T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    push(face(5)); r = store.bookRoll(a.id);
+    assert.deepEqual([r.to, r.event], [9, { type: 'line', n: 9 }], '第 9 格：沿路短句');
     push(face(6)); r = store.bookRoll(a.id);
-    assert.deepEqual([r.to, r.path, r.event.type], [8, [5, 6, 7, 8], 'target'], '走過第 8 格一定停（4＋6＝10 → 停在 8）');
+    assert.deepEqual([r.to, r.path, r.event.type], [10, [10], 'target'], '走過第 10 格一定停（9＋6＝15 → 停在 10）');
     assert.throws(() => store.bookRoll(a.id), /先完成這一格的目標食材/);
     const s0 = store.getStarBalance(a.id);
     assert.deepEqual(store.finishEarthStory(a.id, 'trip1'), { first: true, pass: false, diary: false, board2: false, food: 'slab' });
     assert.deepEqual([store.getStarBalance(a.id) - s0, p.earth.food, store.waterTaskHere(a.id), store.bookState(a.id).target], [3, { slab: 1 }, 'trip1', true], '⭐3、火山岩板；這一頁還沒走完，還在第 97 格');
     p.bag.shield = 1;
-    push(face(3)); r = store.bookRoll(a.id);
-    assert.deepEqual([r.to, r.event, p.bag.shield, store.bookState(a.id).pos], [11, { type: 'back', n: 11, shield: true }, 0, 11], '第 11 格：防護罩擋住退後');
     push(face(2)); r = store.bookRoll(a.id);
+    assert.deepEqual([r.to, r.event, p.bag.shield, store.bookState(a.id).pos], [12, { type: 'back', n: 12, shield: true }, 0, 12], '第 12 格：防護罩擋住退後');
+    setDate('2026-11-08T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    push(face(1)); r = store.bookRoll(a.id);
     assert.deepEqual([r.to, r.event.type, r.event.minigame.game, store.getPendingMinigame(a.id).game, store.getPendingMinigame(a.id).book], [13, 'mg', 'lava', 'lava', 0], '第 13 格：熔岩跳跳路（算今天的小遊戲）');
     assert.throws(() => store.bookEnd(a.id), /這一頁還沒走完/);
-    setDate('2026-11-08T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
     push(face(6)); r = store.bookRoll(a.id);
     assert.deepEqual([r.to, r.path, r.event], [15, [14, 15], { type: 'end', n: 15 }], '超過第 15 格停在終點');
     assert.throws(() => store.bookRoll(a.id), /這一頁走完了/);
     assert.deepEqual(store.bookEnd(a.id), { page: 1, done: false });
     assert.deepEqual([store.bookState(a.id).page, store.bookState(a.id).pos, store.bookState(a.id).arr, store.waterTaskHere(a.id)], [1, 0, 1, 'trip2'], '翻到水島頁（開場就是火島的終點，直接可以擲）');
-    // 水島頁：今天的小遊戲玩過了 → 第 14 格只說一句話
+    // 水島頁
+    setDate('2026-11-09T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
     store.data.adventure.minigames.push({ id: 'x', childId: a.id, date: store.today(), tile: 1, status: 'done', caught: 0, stars: 0, ts: 0 });
     push(face(6)); store.bookRoll(a.id);
     push(face(6)); r = store.bookRoll(a.id);
     assert.equal(r.event.type, 'target', '水島頁第 8 格：深海章魚');
     store.finishEarthStory(a.id, 'trip2');
-    setDate('2026-11-09T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    setDate('2026-11-10T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
     push(face(6)); r = store.bookRoll(a.id);
     assert.deepEqual([r.to, r.event.type], [14, 'mg'], '新的一天可以玩撈魚');
     store.data.adventure.minigames.forEach((m) => { if (m.date === store.today()) m.status = 'done'; });
@@ -4687,7 +4691,7 @@ test('土島第 97 格開幕大餐尋寶書（2026-12-13）：只用 6 面骰、
     assert.deepEqual(store.bookEnd(a.id), { page: 2, done: false });
     // 木島頁（trip3）還沒做好：尋寶書先不打開，第 97 格照舊往前走
     assert.deepEqual([store.bookPage(a.id), store.waterTaskHere(a.id), p.earth.food], [-1, null, { slab: 1, octo: 1 }]);
-    setDate('2026-11-10T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    setDate('2026-11-11T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
     push(face(1)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 98, '可以離開第 97 格');
     // 舊存檔（尋寶書之前）：做完的天數直接算翻過去的頁

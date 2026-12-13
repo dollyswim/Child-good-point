@@ -2495,7 +2495,7 @@ async function main() {
     await c.close();
     console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做；拆 2 天（開頭／完成卡片、第 1 天到切菜 ⭐3＋劇情日、隔天下鍋到清潔 ⭐3）');
   }
-  // ---------- 2026-12-13 土島第 97 格「開幕大餐尋寶書」（js/book.js）：試玩 #trip-test 不寫存檔（火島頁走完翻到水島頁）；主線走到第 97 格打開書 → 小莉送書 → 碎片傳送 → 書上擲 6 面骰（只能用 6 面骰）→ 第 8 格一定停、夾火山岩板 ⭐3 → 小遊戲格 → 第 15 格潛水艇下潛（圓窗變暗）→ 翻到水島頁 → 抓章魚 → 浮出水面 → 木島頁還沒做好，第 97 格照舊往前；背包看尋寶書 ----------
+  // ---------- 2026-12-13 土島第 97 格「開幕大餐尋寶書」（js/book.js）：試玩 #trip-test 不寫存檔（火島頁走完翻到水島頁）；主線走到第 97 格打開書 → 小莉送書 → 碎片傳送 → 書上擲 6 面骰（只能用 6 面骰）→ 目標食材格（火島第 10 格）一定停、夾火山岩板 ⭐3 → 小遊戲格 → 第 15 格潛水艇下潛（圓窗變暗）→ 翻到水島頁 → 抓章魚 → 浮出水面 → 木島頁還沒做好，第 97 格照舊往前；背包看尋寶書 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
@@ -2576,7 +2576,7 @@ async function main() {
     await q.goto(url + '#trip-test');
     await q.waitForSelector('[data-testid=trip-pick]', { timeout: 15000 });
     assert.equal(await q.locator('[data-testid=trip-pick] [data-page]').count(), 2, '試玩：選火島頁、水島頁');
-    await q.evaluate(() => { window.__cgpBookDice = [6, 6, 6, 6, 6, 6, 6, 6]; });   // 0→6（退到 4）→8（一定停）→14→15｜水島頁 0→6→8→14→15
+    await q.evaluate(() => { window.__cgpBookDice = [6, 6, 6, 6, 6, 6, 6, 6]; });   // 火島頁 0→6（退到 4）→10（目標）→15｜水島頁 0→6→8（一定停）→14→15
     await q.click('[data-page="0"]');
     await play();
     await q.waitForFunction(() => location.hash === '#home', null, { timeout: 10000 });
@@ -2600,29 +2600,38 @@ async function main() {
     const openBook = async () => { await q.click('[data-testid=open-book]'); await q.waitForSelector('#book, #fire-s5, #water-talk', { state: 'attached', timeout: 10000 }); };   // 地圖鏡頭移過去後才打開書
     const reopen = async () => { await q.goto(url + '#child-' + kid); await q.reload(); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn'); };
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
-    await dice(1.5 / 6, 1.5 / 6, 0.75, 5.5 / 6);   // 主地圖 2 → 第 97 格｜書上 2（第 2 格撿到 2 枚島嶼幣）｜6 → 一定停在第 8 格
+    await dice(1.5 / 6, 1.5 / 6, 0.75, 5.5 / 6, 0);   // 主地圖 2 → 第 97 格｜書上 2（第 2 格撿到 2 枚島嶼幣）｜6 → 第 8 格（撿到 1 枚）
     await q.click('.dice-btn.d6');
     await q.waitForSelector('#water-talk', { timeout: 15000 });
     assert.equal((await tst()).pos, 97, '第 97 格走到就停');
     const c0 = (await tst()).coins, st0 = (await tst()).stars;
     lines.length = 0; hunts = 0; rolled = 0;
-    await play('[data-testid=fcl-grab]:not([disabled])');   // 演到娃娃機就離開（重新整理）
+    await play();
     let t = await tst();
     assert.ok(lines.includes('書卡：📖 開幕大餐尋寶書'), '小莉送尋寶書');
-    assert.deepEqual([rolled, t.book.pos, t.book.arr, t.coins - c0, t.left, t.done], [2, 8, 0, 2, 0, false], '書上擲 2 次：撿到 2 枚島嶼幣、停在第 8 格；今天 3 次用完');
+    assert.deepEqual([rolled, t.book.pos, t.book.arr, t.coins - c0, t.left, t.done], [2, 8, 0, 3, 0, false], '書上擲 2 次：撿到 2＋1 枚島嶼幣、走到第 8 格；今天 3 次用完');
+    assert.match(await q.textContent('[data-testid=bk-left]'), /今天的骰子用完了/);
     await reopen();
     assert.equal(await q.locator('[data-testid=open-book]').count(), 1, '第 97 格：擲骰按鈕變成「打開尋寶書」');
     assert.match(await q.textContent('.map-hint'), /開幕大餐尋寶書/);
     assert.equal(await q.evaluate((cid) => { try { window.__cgpStore.prepareRoll(cid, 'd12'); return 'ok'; } catch (e) { return e.message; } }, kid), '尋寶書上只能用 6 面骰喔！', '12 面骰不能用');
+    // 隔天：8 → 擲 6 走過第 10 格一定停 → 娃娃機（演到一半離開）
+    await newDay(); await reopen(); await dice(5.5 / 6);
     lines.length = 0;
     await openBook();
-    await play();   // 打開書：停在第 8 格還沒拿到 → 接著演娃娃機
+    await play('[data-testid=fcl-grab]:not([disabled])');   // 演到娃娃機就離開（重新整理）
     t = await tst();
-    assert.deepEqual([t.done, t.food, t.stars - st0, t.book.pos], [true, { slab: 1 }, 3, 8], '夾完：⭐3、火山岩板');
+    assert.deepEqual([t.book.pos, t.done], [10, false], '走過第 10 格一定停（8＋6 → 10）');
+    await reopen();
+    lines.length = 0; rollBook = false;   // 今天還剩 2 次，先不擲
+    await openBook();
+    await play();   // 打開書：停在第 10 格還沒拿到 → 接著演娃娃機
+    rollBook = true;
+    t = await tst();
+    assert.deepEqual([t.done, t.food, t.stars - st0, t.book.pos], [true, { slab: 1 }, 3, 10], '夾完：⭐3、火山岩板');
     assert.ok(lines.includes('書卡：🪨 拿到火山岩板！') && !lines.includes('書卡：📖 開幕大餐尋寶書'), '接著演，不再送一次書');
-    // 隔天：8 → 13 小遊戲格（熔岩跳跳路，算今天的小遊戲）
-    await newDay(); await reopen();
-    await dice(4.5 / 6);
+    // 10 → 13 小遊戲格（熔岩跳跳路，算今天的小遊戲）
+    await reopen(); await dice(2.5 / 6);
     await openBook();
     await q.waitForSelector('#book [data-testid=bk-roll]:not([disabled])', { timeout: 10000 });
     assert.equal(await play(), 'mg', '小遊戲格：按鈕變成「開始小遊戲」');
@@ -2636,7 +2645,7 @@ async function main() {
     // 13 → 15 終點：港口潛水艇 → 下潛 → 圓窗變暗 → 深海 → 翻到水島頁
     await reopen(); await dice(5.5 / 6);
     await openBook();
-    lines.length = 0; winSeen = false; rollBook = false;   // 翻頁後今天還剩 1 次，先不擲
+    lines.length = 0; winSeen = false; rollBook = false;   // 擲 1 次就好
     await q.click('#book [data-testid=bk-roll]:not([disabled])');
     await play();
     rollBook = true;
@@ -2652,7 +2661,7 @@ async function main() {
     await openBook();
     await play();
     t = await tst();
-    assert.deepEqual([t.done2, t.food, t.stars - st2, t.book.pos, hunts], [true, { slab: 1, octo: 1 }, 3, 14, 4], '水島頁第 8 格：抓 2 隻章魚 ⭐3，再走到第 14 格');
+    assert.deepEqual([t.done2, t.food, t.stars - st2, t.book.pos, hunts], [true, { slab: 1, octo: 1 }, 3, 14, 4], '水島頁第 8 格（目標）：抓 2 隻章魚 ⭐3，再走到第 14 格');
     assert.match(await q.textContent('[data-testid=bk-say]'), /今天的小遊戲已經玩過了/, '今天的小遊戲玩過了：小遊戲格只說一句話');
     await newDay(); await reopen(); await dice(0);
     await openBook();
@@ -2670,7 +2679,7 @@ async function main() {
     assert.match(await q.textContent('#book-view .bk-island'), /火島頁 ✅/);
     await shot('book-view');
     await q.click('#book-view [data-a=x]');
-    console.log('✔ 土島第 97 格開幕大餐尋寶書：試玩不寫存檔（火島頁翻到水島頁）；主線走到第 97 格、小莉送書、萊莫擔心、碎片傳送、書上只能用 6 面骰（12 面骰提醒）、撿島嶼幣、第 8 格一定停、中途離開接著演、火山岩板 ⭐3、小遊戲格算今天的小遊戲、第 15 格潛水艇下潛＋圓窗變暗、翻到水島頁、抓章魚 ⭐3、浮出水面、木島頁還沒做好照舊往前、背包看尋寶書');
+    console.log('✔ 土島第 97 格開幕大餐尋寶書：試玩不寫存檔（火島頁翻到水島頁）；主線走到第 97 格、小莉送書、萊莫擔心、碎片傳送、書上只能用 6 面骰（12 面骰提醒）、撿島嶼幣、目標食材格一定停、中途離開接著演、火山岩板 ⭐3、小遊戲格算今天的小遊戲、第 15 格潛水艇下潛＋圓窗變暗、翻到水島頁、抓章魚 ⭐3、浮出水面、木島頁還沒做好照舊往前、背包看尋寶書');
     await c.close();
   }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
