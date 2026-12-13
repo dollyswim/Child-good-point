@@ -319,7 +319,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Close-up of a s
 ### B. 爬樹洞小遊戲（5 張）
 
 #### 2. 樹洞直井（直的長背景）`climb_shaft`（直式 9:16，1080×1920，滿版）
-**附 `images/wood/ending/tunnel1.webp`**，加 `same art style, wood texture, glowing flowers and mushrooms as the attached image`。程式會從下往上捲動這張圖，8 層平台由程式放上去，所以**圖上不要畫平台**。
+**附 `images/wood/ending/tunnel1.webp`**，加 `same art style, wood texture, glowing flowers and mushrooms as the attached image`。程式會從下往上捲動這張圖，12 層平台由程式放上去，所以**圖上不要畫平台**。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. A tall vertical shaft inside a giant hollow tree, seen from the front like a cutaway, going straight UP. Smooth warm brown wood walls on the left and right with curvy tree roots and wood grain, little glowing mushrooms, tiny hanging glowing bell flowers and a few green vines on the walls. The middle of the shaft is OPEN EMPTY space (wide, about 70% of the width) with no ledges, no steps, no ladders. The very bottom shows tangled roots and a soft blue light from the beach below; the very top ends in a bright round opening with green leaves and warm sunlight shining in. Gentle light dust floating. No people, no animals, no text, no letters, no numbers. Portrait 9:16, full bleed.
 ```
@@ -450,6 +450,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Near the end of
 ✅ 2026-12-13 交件通過（原稿在 `art_inbox/earth/trip/`，白底只去除與外框相連的部分）：
 - `hazelnuts`、`squirrel_hazel`、`hazel_nest`、`magic_stick`（第 2 版，去掉綠光；發光由程式加）。
 - 平台只用一張 `ledge`（寬約為高的 2.2 倍，圓圓的蘑菇形），程式依每層寬度左右拉長／壓窄，**`ledge_mid`、`ledge_small` 不用生**。
-- 還沒交：`wood_hole`（附 `magic_stick` 第 2 版，插在沙地上的要是同一支、不發光）、`climb_shaft`。
+- `climb_shaft` 交件通過（1530×2720 → 900×1600）。
+- 還沒交：`wood_hole`（附 `magic_stick` 第 2 版，插在沙地上的要是同一支、不發光）。
 
 建議順序：1 → 6（木棍跟第 1 張同一支）；3 → 4 → 5（平台同一個對話）；2 單獨；7 → 8 → 9；10 → 11 → 12-1～12-5（寶箱改好再生隧道）。
