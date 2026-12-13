@@ -227,6 +227,12 @@ Keep everything exactly the same as the attached image (the path, the volcano, t
 ```
 中文：金島的水晶礦谷（照大地圖第二區 `region02` 畫，小齒家就在這一區）。左邊是木頭框的礦坑入口，洞裡透出金光，前面有木頭平台和箱子（起點）；小路是沙土路，經過灰色岩石、發光的金色和藍色水晶、裝滿金礦的礦車和彎彎的鐵軌、木頭吊桶架和小瀑布；**正中間**是路旁草地上屋頂有大齒輪的圓圓小屋（小齒家，跟 `house.webp` 同一間），後面太陽剛升起（目標）；右邊是小機場，停著一架可愛的小專機（終點）。
 
+⚠️ 2026-12-13 第 1 版（`art_inbox/earth/trip/book_gold.jpg`）：小齒家、礦坑入口、礦車、吊桶、水晶、瀑布都對，小路從礦坑平台開始。只有飛機畫成白咖啡色雙翼機，跟阿翔的專機不一樣。在同一個對話附第 1 版＋`images/items/airplane.webp`（12-13 傳給家長的 `ref_airplane.png`），貼：
+```
+Keep everything exactly the same as the first attached image, only replace the small biplane next to the runway on the right with the airplane from the second attached image: a cute rounded single-wing plane, white and light blue body, blue wings and tail with a yellow star, a yellow propeller and a round cockpit window. Same size and same spot as the old plane, drawn in the same hand-painted map style.
+```
+中文：其他都不變，只把右邊跑道旁的雙翼飛機換成阿翔的專機（圓圓的單翼小飛機、白色和淺藍色機身、藍色機翼、尾翼有黃色星星、黃色螺旋槳），位置和大小一樣，畫風跟地圖一致。
+
 ### 5. 封面：五島路線圖 `book_cover`（橫式 4:3，1200×900）
 附第 1 張成品
 ```
