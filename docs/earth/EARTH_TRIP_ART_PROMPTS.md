@@ -392,40 +392,40 @@ The SAME scene as the attached image, but the huge chest lid is now wide OPEN an
 中文：**同一個畫面、同一個角度**，寶箱蓋子**打開**、金鎖掛開；箱子裡沒有寶物，而是一段**往下的金色石頭階梯**，底下發出亮亮的金光，金色星光和魔法粒子往上飄。
 
 ### E. 換島：金色魔法隧道穿越圖（5 張，家長 12-13 改）
-像木島結尾的樹根隧道 5 張（`images/wood/ending/tunnel1～5.webp`，直式 3:4、一張接一張播），從**走進寶箱、下階梯**開始，最後一張接金島礦洞（從礦洞走出來那張放金島那一批）。
-- 5 張都是**直式 3:4（1080×1440）、滿版**，同一個對話連續生，第 2 張起附上一張成品，加 `next scene of the same journey, same art style, colors and lighting as the attached image`。
-- 第 1 張附 `canopy_open`（寶箱和階梯的樣子）和 `images/wood/ending/tunnel1.webp`（穿越圖的構圖），加 `the chest and stairs look like the first attached image, the composition and style like the second attached image`。
+一張接一張播（像木島結尾的樹根隧道 5 張），從**走進寶箱、下階梯**開始，最後一片白金光接金島礦洞（從礦洞走出來那張放金島那一批）。
+- 風格（家長 12-13 再改）：**佈滿黃金、金塊和各種顏色的寶石，牆上有星星花紋，空中飄著星光，盡頭是白金色的亮光**；**不要齒輪、不要樹洞風格**（不附樹根隧道參考圖）。
+- 5 張都是**直式 3:4（1080×1440）、滿版**，同一個對話連續生。第 1 張附 `canopy_open`，加 `the chest and stairs look like the attached image`；第 2 張起附上一張成品，加 `next scene of the same journey, same art style, colors and lighting as the attached image`。
 - 往前走的感覺（畫面放大、粒子往後飄、最後一片白光）由程式做。
 
 #### 12-1. 走進寶箱，往下看階梯 `gold_tunnel1`（直式 3:4，1080×1440）
 ```
-Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view standing at the top of a staircase INSIDE a huge open wooden treasure chest, looking DOWN: the chest's warm brown wooden walls with golden metal corners and rivets frame the top and sides of the picture, the open lid edge visible at the very top with blue sky and green leaves peeking over it. A golden stone staircase goes straight down into the chest floor, the steps getting smaller as they go down, glowing bright gold from below, golden star sparkles and magic dust floating up toward the viewer. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
+Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view standing at the top of a staircase INSIDE a huge open treasure chest, looking DOWN: the chest's inner walls frame the top and sides of the picture, the open lid edge visible at the very top with blue sky peeking over it. A golden staircase goes straight down, the steps getting smaller as they go down; below, the walls, ceiling and arches are completely covered in shining gold and gold nuggets, studded with many sparkling colorful gemstones (rubies, sapphires, emeralds, amethysts, topaz), with carved little star patterns on the walls, golden starlight sparkles floating in the air, glowing bright gold from below. No gears, no machines, no wood, no tree roots, no plants. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
 ```
-中文：站在打開的寶箱裡往下看：上面和兩邊是寶箱的木頭箱壁（金色包角、鉚釘），最上面看得到箱蓋邊緣、藍天和樹葉。一段金色石頭階梯往下延伸，越往下越小，底下發金光，星光往上飄。
+中文：站在打開的寶箱裡往下看。最上面看得到箱蓋邊緣和藍天，一段金色階梯往下延伸，越往下越小。下面開始是滿滿的黃金和各色寶石，牆上有星星花紋，底下發金光。
 
 #### 12-2. 走到階梯一半 `gold_tunnel2`（直式 3:4，1080×1440）
 ```
-Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view halfway down a golden stone staircase going down: the wooden chest is gone, now the walls on both sides are smooth shining gold stone with soft carved swirls and little star patterns, a few small golden lanterns glowing on the walls. The steps continue down toward a glowing golden archway at the bottom. Floating golden sparkles and magic particles. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
+Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view halfway down a golden staircase going down: the walls, ceiling and arches are completely covered in shining gold and gold nuggets, studded with many sparkling colorful gemstones (rubies, sapphires, emeralds, amethysts, topaz), with carved little star patterns on the walls, golden starlight sparkles floating in the air. The steps continue down toward a glowing golden archway at the bottom. No gears, no machines, no wood, no tree roots, no plants. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
 ```
-中文：走到階梯一半：木頭箱壁不見了，兩邊變成金光閃閃的石牆（淺淺漩渦和小星星花紋、幾盞小金燈）。階梯繼續往下，通到底下一個發光的金色拱門。
+中文：走到階梯一半。兩邊和天花板全是黃金、金塊和紅藍綠紫黃各色寶石，牆上有星星花紋，空中飄著星光。階梯通到底下一個發光的金色拱門。
 
 #### 12-3. 階梯底的拱門，隧道開始 `gold_tunnel3`（直式 3:4，1080×1440）
 ```
-Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view at the bottom of the staircase standing in front of a grand round golden archway decorated with carved stars and tiny gears. Through the archway a long magical golden tunnel stretches far forward into the distance with a smooth golden floor path in the middle, light orbs floating in the air, the far end glowing softly. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
+Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view at the bottom of the staircase standing in front of a grand round golden archway encrusted with big colorful gemstones and carved stars. Through the archway a long magical treasure tunnel stretches far forward: the walls, ceiling and arches are completely covered in shining gold and gold nuggets, studded with many sparkling colorful gemstones (rubies, sapphires, emeralds, amethysts, topaz), with carved little star patterns on the walls, golden starlight sparkles floating in the air, a smooth golden floor path in the middle, the far end glowing softly white-gold. No gears, no machines, no wood, no tree roots, no plants. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
 ```
-中文：到了階梯底，前面是一個圓圓的金色大拱門（刻著星星和小齒輪）。拱門裡面是一條往前延伸到遠方的金色隧道，中間是平滑的金色地面，空中飄著光球。
+中文：走到階梯底，前面是鑲滿大顆彩色寶石、刻著星星的金色拱門。拱門裡是一條往前延伸的寶藏隧道，盡頭有淡淡的白金光。
 
-#### 12-4. 在金色隧道裡往前走 `gold_tunnel4`（直式 3:4，1080×1440）
+#### 12-4. 在寶藏隧道裡往前走 `gold_tunnel4`（直式 3:4，1080×1440）
 ```
-Cute 3D game scene, soft clay-toy style, children's mobile game. Looking straight down a long magical tunnel going far forward: smooth curved walls of shining gold with soft carved swirls, little star patterns and small embedded golden gears, a smooth golden floor path in the middle, many floating golden star sparkles, tiny glowing magic particles and soft light orbs streaming past, the far end glowing brighter white-gold. Grand and glittering but warm and friendly. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
+Cute 3D game scene, soft clay-toy style, children's mobile game. Looking straight down a long magical treasure tunnel going far forward: the walls, ceiling and arches are completely covered in shining gold and gold nuggets, studded with many sparkling colorful gemstones (rubies, sapphires, emeralds, amethysts, topaz), with carved little star patterns on the walls, golden starlight sparkles floating in the air, a smooth golden floor path in the middle, many star sparkles and tiny glowing magic particles streaming past, the far end glowing brighter white-gold. Grand and glittering but warm and friendly. No gears, no machines, no wood, no tree roots, no plants. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
 ```
-中文：在金色隧道裡往前走（構圖跟木島樹根隧道一樣）：牆上有漩渦、星星和嵌著的小齒輪，空中很多星光和光球往後飄，盡頭的白金光更亮。
+中文：在隧道裡往前走：滿滿的黃金和彩色寶石、星星花紋，很多星光往後飄，盡頭的白金光更亮。
 
-#### 12-5. 隧道盡頭，快到金島礦洞 `gold_tunnel5`（直式 3:4，1080×1440）
+#### 12-5. 隧道盡頭的白金光 `gold_tunnel5`（直式 3:4，1080×1440）
 ```
-Cute 3D game scene, soft clay-toy style, children's mobile game. Near the end of the magical tunnel: the golden walls slowly change into rough grey mine rock with shiny yellow gold crystals and a few wooden mine support beams, a little mine-cart rail track begins on the floor and leads forward. At the end a big round opening is filled with VERY bright warm white-gold light that fills most of the center of the picture, sparkles everywhere. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
+Cute 3D game scene, soft clay-toy style, children's mobile game. Near the end of the magical treasure tunnel: the walls, ceiling and arches are completely covered in shining gold and gold nuggets, studded with many sparkling colorful gemstones (rubies, sapphires, emeralds, amethysts, topaz), with carved little star patterns on the walls, golden starlight sparkles floating in the air. At the end a big round opening is filled with VERY bright warm white-gold light that fills most of the center of the picture, the gems around it reflecting the light, sparkles everywhere. No gears, no machines, no wood, no tree roots, no plants. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
 ```
-中文：快到隧道盡頭：金色牆壁慢慢變成灰色礦坑岩石，有黃色金礦水晶和幾根木頭支架，地上開始出現礦車軌道往前延伸。盡頭的大洞口是非常亮的白金色光，幾乎佔滿畫面中間（接著就從金島礦洞走出來）。
+中文：快到隧道盡頭：一樣滿滿黃金和寶石，盡頭的大洞口是非常亮的白金色光，幾乎佔滿畫面中間，旁邊的寶石反射光芒。
 
 ## 第 3 天總表
 | # | 檔名 | 內容 | 比例 | 白底 | 參考圖 |
@@ -441,6 +441,6 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Near the end of
 | 9 | `hazelnuts` | 一小堆榛果 | 1:1 | 是 | — |
 | 10 | `canopy_chest` | 樹冠頂層的巨型寶箱（關著、發光） | 4:3 | 否 | `book_wood` |
 | 11 | `canopy_open` | 同一張，寶箱打開、往下的階梯 | 4:3 | 否 | 第 10 張 |
-| 12-1～5 | `gold_tunnel1`～`gold_tunnel5` | 金色魔法隧道穿越圖：寶箱裡往下看 → 階梯一半 → 拱門 → 隧道 → 盡頭礦洞白光 | **3:4 直式** | 否 | `canopy_open`、`wood/ending/tunnel1`、上一張 |
+| 12-1～5 | `gold_tunnel1`～`gold_tunnel5` | 金色魔法隧道穿越圖：寶箱裡往下看 → 階梯一半 → 拱門 → 隧道 → 盡頭白金光（黃金＋彩色寶石，不要齒輪、不要樹洞風格） | **3:4 直式** | 否 | `canopy_open`、上一張 |
 
 建議順序：1 → 6（木棍跟第 1 張同一支）；3 → 4 → 5（平台同一個對話）；2 單獨；7 → 8 → 9；10 → 11 → 12-1～12-5（寶箱改好再生隧道）。
