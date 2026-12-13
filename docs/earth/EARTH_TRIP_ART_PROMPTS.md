@@ -447,4 +447,9 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Near the end of
 | 11 | `canopy_open` | 同一張，寶箱打開、往下的階梯 | 4:3 | 否 | 第 10 張 |
 | 12-1～5 | `gold_tunnel1`～`gold_tunnel5` | 金色魔法隧道穿越圖：寶箱裡往下看 → 階梯一半 → 拱門 → 隧道 → 盡頭白金光（黃金＋彩色寶石，不要齒輪、不要樹洞風格） | **3:4 直式** | 否 | `canopy_open`、上一張 |
 
+✅ 2026-12-13 交件通過（原稿在 `art_inbox/earth/trip/`，白底只去除與外框相連的部分）：
+- `hazelnuts`、`squirrel_hazel`、`hazel_nest`、`magic_stick`（第 2 版，去掉綠光；發光由程式加）。
+- 平台只用一張 `ledge`（寬約為高的 2.2 倍，圓圓的蘑菇形），程式依每層寬度左右拉長／壓窄，**`ledge_mid`、`ledge_small` 不用生**。
+- 還沒交：`wood_hole`（附 `magic_stick` 第 2 版，插在沙地上的要是同一支、不發光）、`climb_shaft`。
+
 建議順序：1 → 6（木棍跟第 1 張同一支）；3 → 4 → 5（平台同一個對話）；2 單獨；7 → 8 → 9；10 → 11 → 12-1～12-5（寶箱改好再生隧道）。
