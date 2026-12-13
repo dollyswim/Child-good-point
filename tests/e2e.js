@@ -2508,6 +2508,16 @@ async function main() {
     const claw = async () => q.evaluate(() => { const r = document.querySelector('[data-testid=fcl-aim]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
     async function flyTo(x, y) { const [cx, cy] = await claw(); await q.mouse.move(cx, cy); await q.mouse.down(); await q.mouse.move(x, y, { steps: 6 }); await q.mouse.up(); }
     async function press(id, re) { await q.click('[data-testid=' + id + ']'); await q.waitForFunction((src) => new RegExp(src).test(document.querySelector('#fcl-say').textContent), re.source, { timeout: 6000 }); }
+    /** 岩板停住時，挑一塊在畫面中間（10%～85%，避開右下角裝載車）的 */
+    async function pick(sel) {
+      let k = null;
+      for (let i = 0; i < 60 && k === null; i++) {   // 沒有就讓岩漿流一下，等它漂過來
+        k = await q.$$eval(sel, (a) => { const e = a.find((x) => { const v = parseFloat(x.style.left); return v > 10 && v < (parseFloat(x.style.top) > 60 ? 55 : 85); }); return e ? e.getAttribute('data-k') : null; });
+        if (k === null) { await q.evaluate(() => { window.__cgpLavaSpeed = 1; }); await q.waitForTimeout(300); await q.evaluate(() => { window.__cgpLavaSpeed = 0; }); await q.waitForTimeout(50); }
+      }
+      assert.ok(k !== null, '畫面中間有 ' + sel);
+      return q.locator(`[data-testid=fcl-piece][data-k="${k}"]`).boundingBox();
+    }
     /** 一路往下演：卡片按確定、對話按繼續、碎片點一下、娃娃機夾 3 塊（stop＝遇到這個選擇器就停） */
     async function play(stop) {
       for (let i = 0; i < 600; i++) {
@@ -2517,19 +2527,25 @@ async function main() {
         if (await q.$('[data-testid=trip-shard]')) { await shot('trip-shard'); await q.click('[data-testid=trip-shard]', { force: true }); continue; }
         if (await q.$('#fire-claw:not(.teach)') && await q.$('[data-testid=fcl-grab]:not([disabled])')) {
           assert.equal(await q.textContent('#fcl-count'), '岩板 0 / 3');
-          assert.deepEqual(await q.$$eval('[data-testid=fcl-piece]', (a) => a.map((x) => x.getAttribute('data-kind')).sort()), ['round_stone', 'slab_cracked', 'slab_flat', 'slab_flat', 'slab_flat', 'volcanic_rock'], '平的岩板 3 塊＋干擾物 3 個');
+          assert.equal(await q.locator('.fcw-lava').count(), 3, '3 排岩漿河');
+          const lx = () => q.$$eval('[data-testid=fcl-piece]', (a) => a.map((e) => parseFloat(e.style.left)));
+          const x0 = await lx(); await q.waitForTimeout(700); const x1 = await lx();
+          assert.ok(x0.every((v, i) => Math.abs(x1[i] - v) > 1), '岩板跟著岩漿漂');
+          await q.evaluate(() => { window.__cgpLavaSpeed = 0; }); await q.waitForTimeout(100);   // 測試時停住，才對得準
+          assert.deepEqual(await q.$$eval('[data-testid=fcl-piece]', (a) => a.map((x) => x.getAttribute('data-kind')).sort()), ['round_stone', 'slab_cracked', 'slab_cracked', 'slab_flat', 'slab_flat', 'slab_flat', 'slab_flat', 'slab_flat', 'volcanic_rock'], '平的岩板 5 塊＋干擾物 4 個');
           await shot('trip-claw');
           for (const [k, re] of [['slab_cracked', /裂開/], ['volcanic_rock', /好多洞/]]) {
-            const bb = await q.locator(`[data-testid=fcl-piece][data-kind=${k}]`).boundingBox();
+            const bb = await pick(`[data-testid=fcl-piece][data-kind=${k}]`);
             await flyTo(bb.x + bb.width / 2, bb.y + bb.height / 2); await press('fcl-grab', re);
             await q.waitForFunction(() => !document.querySelector('#fcl-grab').disabled, null, { timeout: 5000 });
           }
           for (let k = 0; k < 3; k++) {
-            const pb = await q.locator('[data-testid=fcl-piece]:not(.got):not([data-bad])').first().boundingBox();
+            const pb = await pick('[data-testid=fcl-piece]:not(.got):not([data-bad])');
             await flyTo(pb.x + pb.width / 2, pb.y + pb.height / 2); await press('fcl-grab', /夾到了/);
             const bb = await q.locator('[data-testid=fcl-bed]').boundingBox();
             await flyTo(bb.x + bb.width / 2, bb.y + bb.height / 2); await press('fcl-drop', k < 2 ? /放進車斗了/ : /3 塊火山岩板都放進車斗/);
           }
+          await q.evaluate(() => { delete window.__cgpLavaSpeed; });
           await q.click('[data-testid=fcl-done]'); continue;
         }
         if (!stop && !(await q.$('#fire-s5, #fire-claw, #earth-day, #water-talk'))) { await q.waitForTimeout(400); if (!(await q.$('#fire-s5, #fire-claw, #earth-day, #water-talk'))) return; }
@@ -2574,7 +2590,7 @@ async function main() {
     assert.deepEqual([t1.done, t1.step, t1.food, t1.stars - st0, t1.wait], [true, 0, { slab: 1 }, 3, true], '完成：⭐3、火山岩板、今天不能再出發');
     assert.ok(lines.some((t) => /第 1 天完成/.test(t)), '完成卡片');
     await shot('trip-done');
-    console.log('✔ 土島第 97 格四島之旅第 1 天：試玩不寫存檔；主線走到就停、開頭卡片、小莉的開幕清單、碎片發光、火島祖傳石門、伊格尼叫孩子名字、夾 3 塊火山岩板（裂開、有洞的提示放回）、中途離開記住存檔點接著玩、完成 ⭐3＋開幕食材、同一天不能演下一天');
+    console.log('✔ 土島第 97 格四島之旅第 1 天：試玩不寫存檔；主線走到就停、開頭卡片、小莉的開幕清單、碎片發光、火島祖傳石門、伊格尼叫孩子名字、夾 3 塊漂在岩漿河上的火山岩板（裂開、有洞的提示放回）、中途離開記住存檔點接著玩、完成 ⭐3＋開幕食材、同一天不能演下一天');
     await c.close();
   }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------

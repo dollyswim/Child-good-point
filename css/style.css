@@ -3076,6 +3076,12 @@ body:has(#fv-mid:not(:empty)) .water-talk .we-portrait { display: none; }   /* 2
 .fcw-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .fcw-piece { position: absolute; width: 11%; height: auto; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); pointer-events: none; filter: drop-shadow(0 3px 2px rgba(40, 15, 5, .5)); }
 .fcw-piece.got { display: none; }
+/* 2026-12-13 四島之旅第 1 天：岩漿河（程式畫；岩板浮在上面漂） */
+.fcw-lava { position: absolute; left: 0; right: 0; transform: translateY(-50%); border-radius: 40% / 50%; background: repeating-linear-gradient(90deg, #ff7a1a 0 18px, #ffb52e 18px 30px, #ff5a14 30px 52px); background-size: 52px 100%; box-shadow: 0 0 14px 6px rgba(255, 120, 30, .55), inset 0 2px 6px rgba(255, 240, 160, .7); opacity: .95; animation: fcwLava 2.4s linear infinite; pointer-events: none; }
+.fcw-lava.left { animation-direction: reverse; }
+@keyframes fcwLava { from { background-position: 0 0; } to { background-position: 52px 0; } }
+.fire-claw.slab .fcw-piece { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .fcw-lava { animation: none; } }
 .fcw-truck { position: absolute; aspect-ratio: 1; transform: translate(-50%, -100%); pointer-events: none; z-index: 2; }
 .fcw-truck > img { width: 100%; height: auto; filter: drop-shadow(0 4px 4px rgba(30, 15, 5, .45)); }
 .fcw-bed, .fcw-pile { position: absolute; }

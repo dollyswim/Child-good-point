@@ -54,7 +54,8 @@ Matte clay-textured 3D children's game scene, portrait view looking forward from
 
 > 如果岩漿流到下半部：補 `IMPORTANT: the lava is ONLY far away at the top; the whole lower half is cooled solid black ground with no lava.`
 > 如果畫得太暗太可怕：補 `bright, cheerful, child-friendly colors`。
-> 收到後我會確認岩板撒的範圍、裝載車的位置對不對，再改 `js/fire.js` 讓夾岩板版用這張（火島原本的娃娃機、無人機照舊用田地圖）。
+> 家長 12-13 改玩法：岩板浮在 3 排岩漿河上漂（像熔岩跳跳路）。**3 排岩漿河由程式畫**（約畫面 44%、54%、64% 高，橫過整個畫面），所以背景的中下段照樣畫成平平的冷卻岩地就好，不要自己畫岩漿。
+> 收到後我會確認岩漿河、裝載車的位置對不對，再改 `js/fire.js` 讓夾岩板版用這張（火島原本的娃娃機、無人機照舊用田地圖）。
 
 ---
 

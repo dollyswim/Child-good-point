@@ -685,6 +685,11 @@
      */
     var SLAB = {
       need: 3, good: 'slab_flat', bad: ['slab_cracked', 'volcanic_rock', 'round_stone'],
+      // 2026-12-13 家長：岩板浮在岩漿河上漂（像熔岩跳跳路）；不會失敗：漂出畫面再從另一邊漂回來、不計時。
+      // 3 排岩漿（y＝畫面高度 %），一排往左、一排往右；每排 3 樣等距排開（平的岩板 5 塊＋干擾物 4 個，平的永遠夠 3 塊）；speed＝每秒走畫面寬度的幾 %
+      rows: [{ y: 44, dir: 1, speed: 6, kinds: ['slab_flat', 'volcanic_rock', 'slab_flat'] }, { y: 54, dir: -1, speed: 7.5, kinds: ['slab_cracked', 'slab_flat', 'round_stone'] },
+        { y: 64, dir: 1, speed: 5, kinds: ['slab_flat', 'slab_cracked', 'slab_flat'] }],
+      span: [-8, 108],   // 漂到右邊 108% 就從左邊 -8% 再出現（反方向同理）
       art: { slab_flat: 'images/earth/trip/slab_flat_v0.webp', slab_cracked: 'images/earth/trip/slab_cracked_v0.webp' },
       why: { slab_cracked: '這塊裂開了，一烤就會斷掉！放回去，找沒有裂痕的。', volcanic_rock: '這塊石頭有好多洞，放肉會漏下去！放回去，找平平的岩板。', round_stone: '圓圓的石頭放不住肉，會滾來滾去！放回去，找平平的岩板。' }
     };
@@ -693,11 +698,8 @@
       var drone = !!(opts && opts.drone), slab = !!(opts && opts.slab);
       var pieces = [], tries = 0, kinds = CLAW.kinds.slice(), stones = CLAW.stones.slice().sort(function () { return Math.random() - .5; });
       var need = drone ? DRONE_GAME.blocks : slab ? SLAB.need : CLAW.count, gap = drone ? 9.5 : 13, size = drone ? 9 : slab ? 18 : 11, score = 0;
-      if (slab) {
-        kinds = [];
-        for (var s0 = 0; s0 < SLAB.need; s0++) kinds.push(SLAB.good);
-        kinds = kinds.concat(SLAB.bad);
-      } else if (drone) {
+      if (slab) kinds = [];   // 岩板版：照 SLAB.rows 排（下面）
+      else if (drone) {
         kinds = [];
         for (var d0 = 0; d0 < DRONE_GAME.blocks; d0++) kinds.push('black_block');
         for (var d1 = 0; d1 < DRONE_GAME.stones; d1++) kinds.push(CLAW.stones[d1 % CLAW.stones.length]);
@@ -706,9 +708,17 @@
         kinds.push(CLAW.crop);
         for (var b0 = Math.floor(Math.random() * 3); b0 > 0; b0--) kinds.push(stones.pop());   // 干擾物共 1～3 個
       }
+      if (slab) {
+        var L = SLAB.span[1] - SLAB.span[0];
+        SLAB.rows.forEach(function (R, ri) {
+          R.kinds.forEach(function (kd, j) {
+            pieces.push({ x: SLAB.span[0] + L * (j + (ri % 2) * 0.5) / R.kinds.length, y: R.y, row: ri, kind: kd, bad: kd === SLAB.good ? '' : 'slab', rot: Math.round(Math.random() * 16 - 8), got: false });
+          });
+        });
+      }
       for (var i = kinds.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t0 = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t0; }
       var area = CLAW.field.map(function (r) { return (r[1] - r[0]) * (r[3] - r[2]); }), total = area[0] + area[1];
-      for (var att = 0; att < 30 && pieces.length < kinds.length; att++) {   // 無人機版東西多：放不下就整盤重來
+      for (var att = 0; !slab && att < 30 && pieces.length < kinds.length; att++) {   // 無人機版東西多：放不下就整盤重來
         pieces = []; tries = 0;
         while (pieces.length < kinds.length && tries++ < 4000) {
         var r = CLAW.field[Math.random() * total < area[0] ? 0 : 1], x = r[0] + Math.random() * (r[1] - r[0]), y = r[2] + Math.random() * (r[3] - r[2]);
@@ -723,6 +733,7 @@
       if (drone) el.classList.add('drone');
       el.innerHTML = '<div class="fcw-head"><b>' + (drone ? '🚁 無人機回收垃圾' : slab ? '🪨 夾火山岩板' : '🚁 飛行夾爪回收碎片') + '</b><span class="fcw-count" id="fcl-count" data-testid="fcl-count">' + (drone ? '⭐ 0 分' : slab ? '岩板 0 / ' + SLAB.need : '回收 0 / ' + CLAW.count) + '</span></div>' +
         '<div class="fcw-stage" id="fcw-stage" data-testid="fcl-art"><img class="fcw-bg" src="' + CORE.clawBg + '" alt="" draggable="false">' +
+        (slab ? SLAB.rows.map(function (R) { return '<i class="fcw-lava' + (R.dir < 0 ? ' left' : '') + '" style="top:' + R.y + '%;height:' + (7.5 * depthScale(R.y)).toFixed(1) + '%"></i>'; }).join('') : '') +   // 岩漿河（程式畫）
         pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece"' + (q.bad ? ' data-bad="' + q.bad + '"' : '') + ' data-kind="' + q.kind + '" src="' + pieceSrc(q.kind) + '" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;width:' + (size * depthScale(q.y)).toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
         '<div class="fcw-truck" style="left:' + CLAW.truck.x + '%;top:' + CLAW.truck.y + '%;width:' + CLAW.truck.w + '%"><img src="' + CORE.cart + '" alt="裝載車" draggable="false">' +
         '<span class="fcw-bed" id="fcl-bed" data-testid="fcl-bed" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
@@ -731,7 +742,7 @@
         '<i class="fcw-beam" id="fcw-beam"></i><i class="fcw-aim" id="fcl-aim" data-testid="fcl-aim"><span class="fcw-tag aimtag" id="fcw-aimtag">' + (slab ? '對準岩板' : '對準廢料') + '</span></i>' +
         '<i class="fcw-cable" id="fcw-cable"></i><span class="fcw-claw" id="fcw-claw"><img class="fcw-held" id="fcw-held" alt="" hidden draggable="false"><img class="fcw-clawimg" id="fcw-clawimg" src="' + CORE.clawOpen + '" alt="" draggable="false"></span>' +
         '<img class="fcw-body" id="fcl-drone" data-testid="fcl-drone" src="' + CORE.body + '" alt="飛行夾爪" draggable="false"></div>' +
-        '<p class="fcw-say" id="fcl-say" aria-live="polite">' + (slab ? '用方向鍵移動夾爪，對準平平的岩板！' : '用方向鍵移動夾爪，對準廢料！') + '</p>' +
+        '<p class="fcw-say" id="fcl-say" aria-live="polite">' + (slab ? '把圈圈移到岩漿河上，等平的岩板漂過來再抓！' : '用方向鍵移動夾爪，對準廢料！') + '</p>' +
         '<div class="fcw-ctrl"><div class="fcl-pad"><button type="button" data-mv="0,-1" class="up" aria-label="往前">▲</button><button type="button" data-mv="-1,0" class="lf" aria-label="往左">◀</button>' +
         '<button type="button" data-mv="1,0" class="rt" aria-label="往右">▶</button><button type="button" data-mv="0,1" class="dn" aria-label="往後">▼</button></div>' +
         '<div class="fcw-btns"><button type="button" class="fcw-grab" id="fcl-grab" data-testid="fcl-grab">🦾 抓取</button><button type="button" class="fcw-drop" id="fcl-drop" data-testid="fcl-drop" disabled>📦 放下</button></div></div>';
@@ -754,6 +765,25 @@
       }
       place();
       window.addEventListener('resize', place);
+      // 2026-12-13 岩板版：岩板和干擾物在岩漿河上漂（漂出畫面從另一邊回來）；自動測試可以用 window.__cgpLavaSpeed＝0 停住
+      var floatT = performance.now();
+      function floatStep(now) {
+        if (!el.isConnected) return;
+        var dt = Math.min(0.1, Math.max(0, (now - floatT) / 1000)), L = SLAB.span[1] - SLAB.span[0];
+        var k = window.__cgpLavaSpeed == null ? 1 : Number(window.__cgpLavaSpeed) || 0;
+        floatT = now;
+        if (!document.hidden) pieces.forEach(function (q, i) {
+          if (q.got || q.hold) return;
+          var R = SLAB.rows[q.row];
+          q.x += R.dir * R.speed * dt * k * (A.reduceMotion ? 0.6 : 1);
+          if (q.x > SLAB.span[1]) q.x -= L;
+          if (q.x < SLAB.span[0]) q.x += L;
+          var pe = stage.querySelector('.fcw-piece[data-k="' + i + '"]');
+          if (pe) pe.style.left = q.x.toFixed(2) + '%';
+        });
+        requestAnimationFrame(floatStep);
+      }
+      if (slab) requestAnimationFrame(floatStep);
       function animDrop(to, ms) {
         return new Promise(function (res) {
           if (A.reduceMotion) { drop0 = to; place(); res(); return; }
@@ -778,7 +808,8 @@
           busy = true; sync();
           if (drone) await talkSeq([line(WHO.igni('calm', true), '今天也拜託你了！小心別碰到作物喔！')]);   // 2026-12-02 家長：常態版開場一句
           else if (slab) await talkSeq([line(WHO.igni('calm', true), '烤肉要用平平整整、沒有洞、也沒有裂痕的火山岩板。'),
-            line(WHO.igni('calm', true), '用方向鍵把圈圈移到岩板上，按「抓取」，再移到裝載車上按「放下」。我們要 ' + SLAB.need + ' 塊！')]);
+            line(WHO.igni('calm', true), '岩板會跟著岩漿漂！把圈圈移到岩漿河上，等平的岩板漂過來再按「抓取」。'),
+            line(WHO.igni('calm', true), '夾起來以後，移到裝載車上按「放下」。我們要 ' + SLAB.need + ' 塊！沒夾到也沒關係，它們會再漂回來。')]);
           else await talkSeq([line(WHO.igni('calm', true), '看到地上的圈圈了嗎？用方向鍵把它移到廢料上，按「抓取」。'),
             line(WHO.igni('calm', true), '抓起來以後，移到裝載車的車斗上，按「放下」就好了！')]);
           el.classList.remove('teach');   // 開始操作：只留「裝載車」
@@ -820,13 +851,17 @@
           var W = stage.clientWidth, H = stage.clientHeight, best = -1, bd = 1e9;
           pieces.forEach(function (q, k) { if (q.got) return; var d = Math.hypot((q.x - tx) / 100 * W, (q.y - ty) / 100 * H); if (d < bd) { bd = d; best = k; } });
           await animDrop(1, 650);   // 鋼索放下去
+          if (slab) {   // 岩板會漂：夾爪放到底的那一刻，看看夾到哪一塊
+            best = -1; bd = 1e9;
+            pieces.forEach(function (q, k) { if (q.got || q.hold) return; var d = Math.hypot((q.x - tx) / 100 * W, (q.y - ty) / 100 * H); if (d < bd) { bd = d; best = k; } });
+          }
           if (best < 0 || bd > W * CLAW.reach * depthScale(pieces[best].y)) {   // 遠的碎片比較小，抓得到的距離也跟著縮
             claw.classList.add('miss'); await sleep(A.reduceMotion ? 50 : 250); claw.classList.remove('miss');
             await animDrop(0, 550);
             say.textContent = '沒夾到，再對準一點！';
           } else {
             var pel = stage.querySelector('.fcw-piece[data-k="' + best + '"]');
-            pel.classList.add('got');
+            pel.classList.add('got'); pieces[best].hold = true;   // 夾在爪子上的不跟著岩漿漂
             hold(best);
             await sleep(A.reduceMotion ? 50 : 250);
             await animDrop(0, 650);   // 拉上來
@@ -834,7 +869,9 @@
               if (drone && pieces[best].bad === 'crop') { score = Math.max(0, score - DRONE_GAME.crop); cnt.textContent = headText(); cnt.classList.remove('minus'); void cnt.offsetWidth; cnt.classList.add('minus'); }
               say.textContent = pieces[best].bad === 'slab' ? '🪨 ' + SLAB.why[pieces[best].kind] : pieces[best].bad === 'crop' ? (drone ? '🌱 碰到作物了！扣 ' + DRONE_GAME.crop + ' 分，輕輕放回去。' : '🌱 那是農作物！不能破壞農作物，輕輕放回去。') : (drone ? '🪨 這不是垃圾喔！放回去，找黑黑的黑塊。' : '🪨 這不是火箭碎片喔！放回去，再找找黑黑的零件。');
               await sleep(A.reduceMotion ? 200 : 900);
-              await animDrop(1, 550); hold(-1); pel.classList.remove('got'); await animDrop(0, 450);
+              await animDrop(1, 550); hold(-1);
+              if (slab) { pieces[best].x = tx; pel.style.left = tx.toFixed(2) + '%'; }   // 放回岩漿河上，從夾爪的位置接著漂
+              pieces[best].hold = false; pel.classList.remove('got'); await animDrop(0, 450);
             } else {
               holding = best; pieces[best].got = true;
               say.textContent = '夾到了！移到裝載車的車斗上，按「放下」！';
