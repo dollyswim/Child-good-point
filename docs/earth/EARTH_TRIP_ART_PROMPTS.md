@@ -182,11 +182,11 @@ Illustrated treasure map page from a child's adventure book, cute hand-painted s
 中文：木島森林。下方中間是大樹洞溜滑梯的出口和小沙灘（起點）；小路是森林泥土路，經過圓圓的樹、蘑菇、灌木，樹枝上有松鼠；**正中間**是一棵巨大的老榛果樹，樹幹有大樹洞，樹枝上掛滿榛果（目標）；最上方中間是高高的樹冠，樹葉裡藏著發金光的大寶箱（終點）。
 
 ### 4. 金島頁 `book_gold`（4:5，1080×1350）
-附第 1 張成品＋`images/gold/gear-house/house.webp`
+附第 1 張成品＋`images/gold/region02.webp`（金島第二區「水晶礦谷」，小齒家就在這一區，對面有礦坑入口）＋`images/gold/gear-house/house.webp`，加 `use the colors, mine entrance, mine cart, rails and crystals of the second attached image; the house must look like the third attached image`
 ```
-[共用風格] Page 4: the gold island town. At the bottom center (start) the entrance of a gold mine tunnel with a small mine cart on rails. The path is a light cobblestone road winding past golden rocks, gears and small workshops. In the exact center of the page, a cute round house with a big gear on the roof and a little garden, morning sun rising behind it (treasure spot, make it stand out, same house as the second attached image). At the top center (end) a small airfield with a cute little private airplane. Gold, warm yellow and soft brown colors.
+[共用風格] Page 4: the gold island town. This is the crystal mine valley of the gold island. At the bottom center (start) a mine entrance with a wooden beam frame and warm golden light glowing inside, a small wooden platform and crates in front of it, like the mine entrance in the second attached image. The path is a sandy road winding past grey rocks, glowing gold and blue crystals, a mine cart full of gold ore on curved rails, a wooden crane with a hanging bucket and small waterfalls. In the exact center of the page, a cute round house with a big gear on the roof and a little garden on a grassy patch beside the path, morning sun rising behind it (treasure spot, make it stand out, same house as the third attached image). At the top center (end) a small airfield with a cute little private airplane. Gold, warm yellow and soft brown colors.
 ```
-中文：金島小鎮。下方中間是金礦洞口和小礦車（起點）；小路是淺色石板路，經過金色岩石、齒輪和小工坊；**正中間**是屋頂有大齒輪的圓圓小屋（小齒家，跟附圖同一間），後面太陽剛升起（目標）；最上方中間是小機場，停著一架可愛的小專機（終點）。
+中文：金島的水晶礦谷（照大地圖第二區 `region02` 畫，小齒家就在這一區）。下方中間是木頭框的礦坑入口，洞裡透出金光，前面有木頭平台和箱子（起點）；小路是沙土路，經過灰色岩石、發光的金色和藍色水晶、裝滿金礦的礦車和彎彎的鐵軌、木頭吊桶架和小瀑布；**正中間**是路旁草地上屋頂有大齒輪的圓圓小屋（小齒家，跟 `house.webp` 同一間），後面太陽剛升起（目標）；最上方中間是小機場，停著一架可愛的小專機（終點）。
 
 ### 5. 封面：五島路線圖 `book_cover`（4:5，1080×1350）
 附第 1 張成品
@@ -208,6 +208,6 @@ Illustrated treasure map page from a child's adventure book, cute hand-painted s
 | 1 | `book_fire` | 4:5 | 否 | `lava_claw_bg` |
 | 2 | `book_water` | 4:5 | 否 | 第 1 張、`deep_sea_bg` |
 | 3 | `book_wood` | 4:5 | 否 | 第 1 張、`wood/region01` |
-| 4 | `book_gold` | 4:5 | 否 | 第 1 張、`gear-house/house` |
+| 4 | `book_gold` | 4:5 | 否 | 第 1 張、`gold/region02`、`gear-house/house` |
 | 5 | `book_cover` | 4:5 | 否 | 第 1 張 |
 | 6 | `book_icon` | 1:1 | 是 | — |
