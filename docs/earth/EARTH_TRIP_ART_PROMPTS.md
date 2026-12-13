@@ -197,19 +197,26 @@ Keep everything exactly the same as the attached image (the path, the volcano, t
 ✅ 2026-12-13 交件通過（`art_inbox/earth/trip/book_water.jpg`）：家長改成右上角用「雲朵框」畫水島的珊瑚淺灘陸地，木碼頭和倒在沙灘上的樹洞（溜滑梯出口）都在陸地上，小路從海底經過碼頭接到樹洞。第 15 格放在樹洞口。
 
 ### 3. 木島頁 `book_wood`（**直式 3:4**，900×1200；家長 12-13 改）
-> 整頁是一棵巨樹，路**由下往上**走（其他頁是橫式、由左到右）。爬樹洞小遊戲在進這頁之前就玩完了，所以起點是巨樹下方的樹洞口。
-附火島頁第 3 版成品＋`images/wood/region01.webp`（木島配色）＋`images/wood/leaf_squirrel.webp`（松鼠造型），加 `same map style, same paper, same path width and same hand-drawn marks as the first attached image, use the colors of the second attached image, the squirrel must look like the third attached image`。
-共用風格照貼，但把 `read from left to right like a book ... ends at the middle of the RIGHT edge` 和最後的 `Landscape 4:3, 1200x900` 換成下面這段的路線和比例：
-```
-[共用風格] Page 3: the wood island. This page is PORTRAIT 3:4 (900x1200) and is read from the BOTTOM to the TOP. The whole page shows ONE gigantic old tree seen from the front, its huge trunk and thick branches filling the page, with green forest and sky peeking around it. ONE clear light-colored path of wooden planks and smooth bark starts at the bottom center at a glowing hollow opening at the base of the trunk, then zigzags upward along the trunk and across the thick branches (left, right, left, right) and ends at the top center. In the middle of the page, on a thick branch, a cozy squirrel nest hole with clusters of brown hazelnuts hanging around it and the cute squirrel from the third attached image holding a hazelnut (treasure spot, make it stand out). At the top center (end), inside the dense leafy canopy, a giant golden treasure chest glowing with warm magical light. Fresh green, warm brown and golden sunlight colors. Hand-drawn red marks: a red circle and a big red X next to the squirrel and hazelnuts, small curly arrows pointing up, little stars, a question mark, two small empty patches of plain paper for notes. One single path, no dead ends, no branches of the path. Absolutely no text, no letters, no numbers. Portrait 3:4, 900x1200, full bleed.
-```
-中文：木島頁是一棵巨樹的正面，粗大的樹幹和樹枝佔滿整頁，旁邊露出綠色森林和天空。小路是淺色的木板和光滑樹皮：
-- 起點在下方中間，是樹幹底部發光的樹洞口。
-- 小路沿著樹幹和粗樹枝左右左右往上爬。
-- 正中間的粗樹枝上有松鼠的樹洞窩，旁邊掛滿一串串咖啡色榛果，松鼠抱著一顆榛果（目標，畫紅圈和紅色大 X）。
-- 終點在最上方中間，茂密的樹冠裡藏著發金光的巨型寶箱。
+> 整頁由**下往上**走（其他頁是橫式、由左到右）：最下面是**水島岸邊的樹洞入口**，小路從那裡鑽進樹洞直井，一直往上延伸到木島的巨樹，最後到樹冠頂層。
+附 4 張參考圖：
+1. 火島頁第 3 版成品（書的風格）
+2. 水島樹洞出口特寫 `images/earth/trip/water_start.webp`（12-13 傳給家長的 `ref_water_treehole_exit.png`）
+3. `images/wood/region01.webp`（木島配色）
+4. `images/wood/leaf_squirrel.webp`（松鼠造型）
 
-小路只有一條，沒有岔路。
+加 `same map style, same paper, same path width and same hand-drawn marks as the first attached image; the bottom shore must look like the second attached image; use the colors of the third attached image for the tree and forest; the squirrel must look like the fourth attached image`。
+共用風格照貼，但把 `read from left to right like a book ... ends at the middle of the RIGHT edge` 和最後的 `Landscape 4:3, 1200x900` 換成下面這段：
+```
+[共用風格] Page 3: from the water island up to the wood island. This page is PORTRAIT 3:4 (900x1200) and is read from the BOTTOM to the TOP. At the bottom of the page, the sandy coral beach of the water island with turquoise water, a small wooden pier and the big fallen hollow log slide exit, exactly like the second attached image; next to the log there is a small round tree hole entrance. From that small tree hole, ONE clear light-colored path goes UP inside a cutaway view of a tall hollow tree-root tunnel (we can see inside it like a cross-section, with wooden walls, little glowing mushrooms and roots), the tunnel rises up through the ground and continues into the huge trunk of ONE gigantic old tree of the wood island that fills the upper half of the page. The path keeps zigzagging upward along the inside of the trunk and then across the thick branches, and ends at the top center. In the exact middle of the page, on a thick branch, a cozy squirrel nest hole with clusters of brown hazelnuts hanging around it and the cute squirrel from the fourth attached image holding a hazelnut (treasure spot, make it stand out). At the top center (end), inside the dense leafy canopy, a giant golden treasure chest glowing with warm magical light. Turquoise and sand colors at the bottom, warm brown inside the tunnel, fresh green and golden sunlight at the top. Hand-drawn red marks: a red circle and a big red X next to the squirrel and hazelnuts, small curly arrows pointing up, little stars, a question mark, two small empty patches of plain paper for notes. One single path from the small tree hole at the bottom to the chest at the top, no dead ends, no branches of the path. Absolutely no text, no letters, no numbers. Portrait 3:4, 900x1200, full bleed.
+```
+中文：由下往上看的一整頁。
+- **最下面**是水島的珊瑚沙灘、藍綠色海水、小木碼頭和倒在沙灘上的大樹洞（溜滑梯出口），跟水島頁雲朵框裡一樣。大樹洞旁邊有一個小小的圓樹洞入口（起點）。
+- 小路從小樹洞**鑽進一條往上的樹根隧道**，用剖面圖畫，看得到裡面的木頭牆、發光小蘑菇和樹根。隧道穿過地面往上，接進木島一棵巨樹的樹幹，巨樹佔滿上半頁。
+- 小路在樹幹裡、再沿著粗樹枝左右往上爬。
+- **正中間**的粗樹枝上是松鼠的樹洞窩，掛滿一串串榛果，松鼠抱著一顆榛果（目標，畫紅圈和紅色大 X）。
+- **最上方**茂密的樹冠裡有發金光的巨型寶箱（終點）。
+
+小路只有一條，從下面的小樹洞一路到上面的寶箱，沒有岔路。
 
 ### 4. 金島頁 `book_gold`（橫式 4:3，1200×900）
 附第 1 張成品＋`images/gold/region02.webp`（金島第二區「水晶礦谷」，小齒家就在這一區，對面有礦坑入口）＋`images/gold/gear-house/house.webp`，加 `use the colors, mine entrance, mine cart, rails and crystals of the second attached image; the house must look like the third attached image`
@@ -237,7 +244,7 @@ Keep everything exactly the same as the attached image (the path, the volcano, t
 |---|---|---|---|---|
 | 1 | `book_fire` | 4:3 | 否 | `lava_claw_bg`、`fire/task/gate_glow` |
 | 2 | `book_water` | 4:3 | 否 | 第 1 張、`deep_sea_bg` |
-| 3 | `book_wood` | **3:4 直式** | 否 | 火島頁、`wood/region01`、`leaf_squirrel` |
+| 3 | `book_wood` | **3:4 直式** | 否 | 火島頁、`water_start`、`wood/region01`、`leaf_squirrel` |
 | 4 | `book_gold` | 4:3 | 否 | 第 1 張、`gold/region02`、`gear-house/house` |
 | 5 | `book_cover` | 4:3 | 否 | 第 1 張 |
 | 6 | `book_icon` | 1:1 | 是 | — |
