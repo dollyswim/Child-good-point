@@ -1756,7 +1756,7 @@
     /** 2026-12-13 尋寶書木島頁的圖（docs/earth/EARTH_TRIP_ART_PROMPTS.md 第 3 天；不放 SHELL）。座標是場景圖的 % */
     var TP3 = { hole: 'images/earth/trip/wood_hole.webp', stick: 'images/earth/trip/magic_stick.webp', nest: 'images/earth/trip/hazel_nest.webp',
       sq: 'images/wood/leaf_squirrel.webp', sqNuts: 'images/earth/trip/squirrel_hazel.webp', nuts: 'images/earth/trip/hazelnuts.webp',
-      chest: 'images/earth/trip/canopy_chest.webp', open: 'images/earth/trip/canopy_open.webp', tree: 'images/wood/region01.webp',
+      chest: 'images/earth/trip/canopy_chest.webp', open: 'images/earth/trip/canopy_open.webp', tree: 'images/earth/trip/wood_exit.webp',   // 爬到樹洞頂：往上的樹根隧道（家長 12-13：照木島頁地圖，第 7 格隧道出口＝松鼠窩）
       tunnel: [1, 2, 3, 4, 5].map(function (n) { return 'images/earth/trip/gold_tunnel' + n + '.webp'; }),
       hang: [[14, 23], [43, 24], [85, 18], [93, 58]],   // 榛果樹窩：樹上一串一串的榛果
       LEVELS: 12, SAVE_AT: 6 };   // 爬樹洞故事版 12 層，第 6 層存檔（家長 12-13）
@@ -1877,7 +1877,7 @@
         firstFail: function (kind) { return kind === 'short' ? '太短了……沒關係，再試一次，長一點點！' : '太長了……沒關係，再試一次，短一點點！'; } });
       V.el.hidden = false;
       await V.bg(TP3.tree, 700);
-      await woodTalk(V, [narr('（鑽出樹洞，到了木島的大樹上）'), line(me, '到木島了！小莉說要做榛果點心，榛果應該就在樹上！')]);
+      await woodTalk(V, [narr('（爬上最上面的平台，前面是一條往上的樹根隧道）'), line(me, '隧道上面有光！榛果應該就在上面！')]);
       setStep(0);
     }
     /** 目標食材格（第 7 格）：松鼠的榛果樹窩，原來魔法木棍是松鼠放的；幫忙摘 4 串榛果 */
