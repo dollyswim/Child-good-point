@@ -27,21 +27,29 @@
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-  /** 排好每一層平台：x＝平台中心、y＝站的高度、w＝寬；平台左右交錯（偶爾同一邊），都在樹洞裡面 */
+  /**
+   * 排好每一層平台：x＝平台中心、y＝站的高度、w＝寬、side＝下一層在左（-1）還是右（1）。
+   * 保證下一層的近端一定在「我」的支點前面（gap 的距離），而且整塊在樹洞牆壁裡面（0.14～0.86）：
+   * 先試想要的那一邊，放不下換另一邊；兩邊都放不下，挑空間大的那邊、間距用最小、平台壓窄（2026-12-13 修：以前撞牆往回拉，平台會疊在正上方）。
+   */
   function layout(n) {
-    var L = [{ x: 0.5, y: 0.55, w: 0.34 }], side = Math.random() < 0.5 ? 1 : -1;
+    var L = [{ x: 0.5, y: 0.55, w: 0.34 }], side = Math.random() < 0.5 ? 1 : -1, WL = 0.14, WR = 0.86;
+    function pivotX(P, s) { return P.x + s * (P.w / 2 - 0.035); }   // 跟 pivotOf 一樣
     for (var k = 1; k <= n; k++) {
-      var prev = L[k - 1], w = CFG.width(k, n), d;
+      var prev = L[k - 1], w = CFG.width(k, n), d = rnd(CFG.gap[0], CFG.gap[1]), pick = null;
       if (Math.random() < 0.25) side = -side;
-      var pivot = prev.x + side * prev.w / 2;
-      d = rnd(CFG.gap[0], CFG.gap[1]);
-      var near = pivot + side * d, x = near + side * w / 2;
-      if (x + w / 2 > 0.86 || x - w / 2 < 0.14) {   // 會撞到牆：換另一邊
-        side = -side; pivot = prev.x + side * prev.w / 2; near = pivot + side * d; x = near + side * w / 2;
-        x = Math.max(0.14 + w / 2, Math.min(0.86 - w / 2, x));
+      [side, -side].some(function (s) {
+        var x = pivotX(prev, s) + s * (d + w / 2);
+        if (x - w / 2 >= WL && x + w / 2 <= WR) { pick = { s: s, x: x, w: w }; return true; }
+        return false;
+      });
+      if (!pick) {
+        var room = function (s) { var nr = pivotX(prev, s) + s * CFG.gap[0]; return s > 0 ? WR - nr : nr - WL; };
+        var s2 = room(1) >= room(-1) ? 1 : -1, w2 = Math.max(0.1, Math.min(w, room(s2)));
+        pick = { s: s2, w: w2, x: pivotX(prev, s2) + s2 * (CFG.gap[0] + w2 / 2) };
       }
-      L.push({ x: x, y: prev.y + rnd(CFG.dy[0], CFG.dy[1]), w: w, side: side });
-      side = -side;
+      L.push({ x: pick.x, y: prev.y + rnd(CFG.dy[0], CFG.dy[1]), w: pick.w, side: pick.s });
+      side = -pick.s;
     }
     return L;
   }
@@ -105,7 +113,7 @@
     function say(t) { sayEl.textContent = t || ''; }
     function hud() { lv.textContent = '🪵 第 ' + cur + ' / ' + n + ' 層'; el.setAttribute('data-level', cur); }
     /** 「我」站在第 k 層、朝下一層那一邊的邊上（支點） */
-    function pivotOf(k) { var P = L[k], N = L[k + 1], side = N ? (N.x >= P.x ? 1 : -1) : 1; return { x: P.x + side * (P.w / 2 - 0.035), y: P.y, side: side }; }
+    function pivotOf(k) { var P = L[k], N = L[k + 1], side = N ? (N.side || (N.x >= P.x ? 1 : -1)) : 1; return { x: P.x + side * (P.w / 2 - 0.035), y: P.y, side: side }; }
     /** 木棍長 len 會落在哪裡：倒到下一層的高度時，尖端的 x；搆不到那個高度＝-1 */
     function landing(k, len) {
       var p = pivotOf(k), N = L[k + 1], dy = N.y - p.y;

@@ -4767,3 +4767,22 @@ test('重新載入存檔（2026-12-12 修正）：土島進度、萊莫的小板
   assert.deepEqual([q.earth.intro, q.earth.base, q.earth.resto, q.earth.restDate], [true, true, { done: 3, t: 2 }, '2026-11-06']);
   assert.deepEqual(q.boardArt[1].s, [[1, 10, 20]]);
 });
+
+test('爬樹洞平台排版（js/climb.js layout）：每一層都搭得到——下一層近端在支點前面、不撞牆、有容錯', () => {
+  const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+  const ctx = { window: {}, Math };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/climb.js'), 'utf8'), ctx);
+  const C = ctx.window.CGPClimb;
+  for (let t = 0; t < 3000; t++) {
+    const L = C.layout(12);
+    assert.equal(L.length, 13);
+    for (let k = 0; k < 12; k++) {
+      const P = L[k], N = L[k + 1], s = N.side, px = P.x + s * (P.w / 2 - 0.035), dy = N.y - P.y;
+      const near = s > 0 ? N.x - N.w / 2 : N.x + N.w / 2, far = s > 0 ? N.x + N.w / 2 : N.x - N.w / 2;
+      assert.ok((near - px) * s >= C.CFG.gap[0] - 1e-9, '第 ' + k + ' 層：下一層近端在支點前面');
+      assert.ok(N.x - N.w / 2 >= 0.14 - 1e-9 && N.x + N.w / 2 <= 0.86 + 1e-9, '在樹洞牆壁裡面');
+      assert.ok(Math.hypot(dy, far - px) - Math.hypot(dy, near - px) > 0.03, '有容錯');
+      assert.ok(Math.hypot(dy, far - px) < C.CFG.max, '最長的木棍搆得到');
+    }
+  }
+});
