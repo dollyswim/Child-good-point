@@ -299,9 +299,9 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. View from insid
 
 ---
 
-## 第 3 天｜尋寶書木島頁：爬樹洞、榛果、神祕寶箱（12 張；2026-12-13）
+## 第 3 天｜尋寶書木島頁：爬樹洞、榛果、神祕寶箱（16 張；2026-12-13）
 > 規格：`docs/earth/EARTH_TRIP_FINALE_SPEC.md` 第四節、`docs/earth/EARTH_TRIP_BOOK_SPEC.md` 第三、七節。
-> 流程：水島頁終點浮出水面（`water_start`）→ 換島：滑梯太滑爬不上去，旁邊的小樹洞口插著一支發光的魔法木棍 → 木島頁第 0 格：**爬樹洞小遊戲**（木棍搭 8 層平台）→ 擲骰往上走 → 第 7 格：松鼠的樹洞窩和榛果，松鼠抱來一大把榛果，「吱！木棍好用吧？」→ 第 15 格：樹冠頂層的巨型神祕寶箱，打開露出往下的階梯 → 換島：走進金色魔法隧道（隧道盡頭的光由程式做，從金島礦洞走出來那張放金島那一批）。
+> 流程：水島頁終點浮出水面（`water_start`）→ 換島：滑梯太滑爬不上去，旁邊的小樹洞口插著一支發光的魔法木棍 → 木島頁第 0 格：**爬樹洞小遊戲**（木棍搭 8 層平台）→ 擲骰往上走 → 第 7 格：松鼠的樹洞窩和榛果，松鼠抱來一大把榛果，「吱！木棍好用吧？」→ 第 15 格：樹冠頂層的巨型神祕寶箱，打開露出往下的階梯 → 換島：走進寶箱、下階梯、穿過金色魔法隧道（5 張穿越圖；從金島礦洞走出來那張放金島那一批）。
 - **圖上不要有任何字、不要有人**；「我」、松鼠由程式疊上去（「我」用孩子選的角色圖，不另外畫爬木棍的姿勢）。
 - 物品類（白底）用最上面的「共用風格」；場景類（滿版）每張開頭貼 `Cute 3D game scene, soft clay-toy style, children's mobile game.`。
 - 收到後放 `images/earth/trip/`（不放 SHELL）。
@@ -391,14 +391,41 @@ The SAME scene as the attached image, but the huge chest lid is now wide OPEN an
 ```
 中文：**同一個畫面、同一個角度**，寶箱蓋子**打開**、金鎖掛開；箱子裡沒有寶物，而是一段**往下的金色石頭階梯**，底下發出亮亮的金光，金色星光和魔法粒子往上飄。
 
-### E. 換島：金色魔法隧道（1 張）
+### E. 換島：金色魔法隧道穿越圖（5 張，家長 12-13 改）
+像木島結尾的樹根隧道 5 張（`images/wood/ending/tunnel1～5.webp`，直式 3:4、一張接一張播），從**走進寶箱、下階梯**開始，最後一張接金島礦洞（從礦洞走出來那張放金島那一批）。
+- 5 張都是**直式 3:4（1080×1440）、滿版**，同一個對話連續生，第 2 張起附上一張成品，加 `next scene of the same journey, same art style, colors and lighting as the attached image`。
+- 第 1 張附 `canopy_open`（寶箱和階梯的樣子）和 `images/wood/ending/tunnel1.webp`（穿越圖的構圖），加 `the chest and stairs look like the first attached image, the composition and style like the second attached image`。
+- 往前走的感覺（畫面放大、粒子往後飄、最後一片白光）由程式做。
 
-#### 12. 金色魔法隧道 `gold_tunnel`（橫式 4:3，1200×900，滿版）
-**附 `images/wood/ending/tunnel1.webp`**（隧道往前延伸的構圖），加 `same tunnel perspective and composition as the attached image, but golden and magical`。往前走的動畫（粒子往後飄、金光漸亮）和「隧道盡頭的光」由程式做。
+#### 12-1. 走進寶箱，往下看階梯 `gold_tunnel1`（直式 3:4，1080×1440）
 ```
-Cute 3D game scene, soft clay-toy style, children's mobile game. Looking straight down a long magical tunnel that goes far forward into the distance: smooth curved walls of shining gold with soft carved swirls and little star patterns, a smooth golden floor path in the middle, floating golden star sparkles, tiny glowing magic particles and soft light orbs in the air, a bright warm white-gold light at the far end of the tunnel. Grand and glittering but warm and friendly. No people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
+Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view standing at the top of a staircase INSIDE a huge open wooden treasure chest, looking DOWN: the chest's warm brown wooden walls with golden metal corners and rivets frame the top and sides of the picture, the open lid edge visible at the very top with blue sky and green leaves peeking over it. A golden stone staircase goes straight down into the chest floor, the steps getting smaller as they go down, glowing bright gold from below, golden star sparkles and magic dust floating up toward the viewer. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
 ```
-中文：一條**往前延伸到遠方**的魔法隧道（跟木島樹根隧道同樣的透視）：金光閃閃的彎彎牆壁，上面有淺淺的漩渦和小星星花紋，中間是平滑的金色地面，空中飄著金色星光、小魔法粒子和光球，**隧道盡頭是溫暖的白金色亮光**。
+中文：站在打開的寶箱裡往下看：上面和兩邊是寶箱的木頭箱壁（金色包角、鉚釘），最上面看得到箱蓋邊緣、藍天和樹葉。一段金色石頭階梯往下延伸，越往下越小，底下發金光，星光往上飄。
+
+#### 12-2. 走到階梯一半 `gold_tunnel2`（直式 3:4，1080×1440）
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view halfway down a golden stone staircase going down: the wooden chest is gone, now the walls on both sides are smooth shining gold stone with soft carved swirls and little star patterns, a few small golden lanterns glowing on the walls. The steps continue down toward a glowing golden archway at the bottom. Floating golden sparkles and magic particles. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
+```
+中文：走到階梯一半：木頭箱壁不見了，兩邊變成金光閃閃的石牆（淺淺漩渦和小星星花紋、幾盞小金燈）。階梯繼續往下，通到底下一個發光的金色拱門。
+
+#### 12-3. 階梯底的拱門，隧道開始 `gold_tunnel3`（直式 3:4，1080×1440）
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view at the bottom of the staircase standing in front of a grand round golden archway decorated with carved stars and tiny gears. Through the archway a long magical golden tunnel stretches far forward into the distance with a smooth golden floor path in the middle, light orbs floating in the air, the far end glowing softly. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
+```
+中文：到了階梯底，前面是一個圓圓的金色大拱門（刻著星星和小齒輪）。拱門裡面是一條往前延伸到遠方的金色隧道，中間是平滑的金色地面，空中飄著光球。
+
+#### 12-4. 在金色隧道裡往前走 `gold_tunnel4`（直式 3:4，1080×1440）
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Looking straight down a long magical tunnel going far forward: smooth curved walls of shining gold with soft carved swirls, little star patterns and small embedded golden gears, a smooth golden floor path in the middle, many floating golden star sparkles, tiny glowing magic particles and soft light orbs streaming past, the far end glowing brighter white-gold. Grand and glittering but warm and friendly. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
+```
+中文：在金色隧道裡往前走（構圖跟木島樹根隧道一樣）：牆上有漩渦、星星和嵌著的小齒輪，空中很多星光和光球往後飄，盡頭的白金光更亮。
+
+#### 12-5. 隧道盡頭，快到金島礦洞 `gold_tunnel5`（直式 3:4，1080×1440）
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Near the end of the magical tunnel: the golden walls slowly change into rough grey mine rock with shiny yellow gold crystals and a few wooden mine support beams, a little mine-cart rail track begins on the floor and leads forward. At the end a big round opening is filled with VERY bright warm white-gold light that fills most of the center of the picture, sparkles everywhere. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
+```
+中文：快到隧道盡頭：金色牆壁慢慢變成灰色礦坑岩石，有黃色金礦水晶和幾根木頭支架，地上開始出現礦車軌道往前延伸。盡頭的大洞口是非常亮的白金色光，幾乎佔滿畫面中間（接著就從金島礦洞走出來）。
 
 ## 第 3 天總表
 | # | 檔名 | 內容 | 比例 | 白底 | 參考圖 |
@@ -414,6 +441,6 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Looking straigh
 | 9 | `hazelnuts` | 一小堆榛果 | 1:1 | 是 | — |
 | 10 | `canopy_chest` | 樹冠頂層的巨型寶箱（關著、發光） | 4:3 | 否 | `book_wood` |
 | 11 | `canopy_open` | 同一張，寶箱打開、往下的階梯 | 4:3 | 否 | 第 10 張 |
-| 12 | `gold_tunnel` | 金色魔法隧道 | 4:3 | 否 | `wood/ending/tunnel1` |
+| 12-1～5 | `gold_tunnel1`～`gold_tunnel5` | 金色魔法隧道穿越圖：寶箱裡往下看 → 階梯一半 → 拱門 → 隧道 → 盡頭礦洞白光 | **3:4 直式** | 否 | `canopy_open`、`wood/ending/tunnel1`、上一張 |
 
-建議順序：1 → 6（木棍跟第 1 張同一支）；3 → 4 → 5（平台同一個對話）；2 單獨；7 → 8 → 9；10 → 11；12 單獨。
+建議順序：1 → 6（木棍跟第 1 張同一支）；3 → 4 → 5（平台同一個對話）；2 單獨；7 → 8 → 9；10 → 11 → 12-1～12-5（寶箱改好再生隧道）。
