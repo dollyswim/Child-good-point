@@ -451,6 +451,6 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Near the end of
 - `hazelnuts`、`squirrel_hazel`、`hazel_nest`、`magic_stick`（第 2 版，去掉綠光；發光由程式加）。
 - 平台只用一張 `ledge`（寬約為高的 2.2 倍，圓圓的蘑菇形），程式依每層寬度左右拉長／壓窄，**`ledge_mid`、`ledge_small` 不用生**。
 - `climb_shaft` 交件通過（1530×2720 → 900×1600）。
-- 還沒交：`wood_hole`（附 `magic_stick` 第 2 版，插在沙地上的要是同一支、不發光）。
+- `wood_hole` 交件通過（2000×1500 → 1200×900）：小樹洞門在左（約 22%, 33%），沙地上的木棍在約 (33%, 42%)，滑梯樹洞在右。**木島這批美術全部到齊。**
 
 建議順序：1 → 6（木棍跟第 1 張同一支）；3 → 4 → 5（平台同一個對話）；2 單獨；7 → 8 → 9；10 → 11 → 12-1～12-5（寶箱改好再生隧道）。
