@@ -153,45 +153,46 @@ Matte clay-textured 3D children's game scene, portrait view of a small cozy harb
 > 規格：`docs/earth/EARTH_TRIP_BOOK_SPEC.md`。書裡每頁是一座島的小地圖，程式會在路線上畫 16 個格子圓圈，所以**圖上不要畫格子、數字、箭頭、文字**，只要一條清楚、空空的彎曲小路。
 > 1. 先生第 1 張（火島頁），滿意後同一個對話接著生第 2～4 張，每張都附第 1 張成品，加 `same map style, same paper, same path width and layout as the attached image`。
 > 2. 第 2～4 張另外附那座島現有的圖當配色參考（每張下面有寫附哪張），加 `use the colors and mood of the second attached image`。
-> 3. 版面要一樣：起點在**下方中間**，小路像 S 形往上彎，**正中間**有一個大地標（食材在那裡），終點在**最上方中間**（交通工具）。路寬大約畫面的 6%，路的兩旁要留空，程式要放格子圓圈。
+> 3. 版面要一樣（家長 12-13 改成像看書一樣**由左到右**）：起點在**左邊中間**，小路彎彎地往右走（上下起伏 2～3 次），**正中間**有一個大地標（食材在那裡），終點在**右邊中間**（交通工具）。路寬大約畫面高度的 7%，路的上下要留空，程式要放格子圓圈。
+> 4. 手寫標記（家長 12-13）：圖上畫**沒有字**的手繪標記，例如目標旁的紅色大 X、用紅筆圈起來的地標、彎彎的小箭頭、小星星、問號、小塗鴉。小莉的中文筆記（「岩板在這裡！」「小心岩漿！」）由程式用手寫風格的字疊上去，所以圖上要留幾塊空白的紙面。
 
 ### 共用風格（地圖頁，第 1～4 張貼在最前面）
 ```
-Illustrated treasure map page from a child's adventure book, cute hand-painted storybook style with soft watercolor textures and clean outlines, warm aged parchment paper edges with slightly torn corners, top-down bird's-eye view of one small island area, ONE clear winding empty path that starts at the bottom center, curves like a big S across the page and ends at the top center, the path is light colored, wide and easy to see, with open space on both sides of the path, no markers, no circles, no dots or footprints on the path, no arrows, no text, no letters, no numbers, no compass labels, children's mobile game, bright and friendly. Portrait 4:5, 1080x1350, full bleed.
+Illustrated treasure map page from a child's adventure book, cute hand-painted storybook style with soft watercolor textures and clean outlines, warm aged parchment paper edges with slightly torn corners, top-down bird's-eye view of one small island area, read from left to right like a book: ONE clear winding empty path that starts at the middle of the LEFT edge, gently waves up and down two or three times across the page and ends at the middle of the RIGHT edge, the path is light colored, wide and easy to see, with open space above and below the path, nothing drawn on the path itself (no circles, no dots, no footprints on the path). Add a few hand-drawn marks in red and brown ink like a kid's treasure map: a big red X next to the center landmark, a red hand-drawn circle around it, small curly arrows pointing along the way, little stars, a question mark and tiny doodles, plus two or three small empty patches of plain paper for notes. Absolutely no text, no letters, no numbers, no words, no compass labels. Children's mobile game, bright and friendly. Landscape 4:3, 1200x900, full bleed.
 ```
 
-### 1. 火島頁 `book_fire`（4:5，1080×1350）
+### 1. 火島頁 `book_fire`（橫式 4:3，1200×900）
 附 `images/earth/trip/lava_claw_bg.webp`
 ```
-[共用風格] Page 1: the fire island. At the bottom center (start) a small glowing ancient stone ring gate on black volcanic rock. The path winds through dark basalt ground with small glowing lava streams and steaming vents on the sides. In the exact center of the page, a wide flat lava plain at the foot of a smoking volcano with a few flat grey stone slabs lying beside a bright orange lava river (this is the treasure spot, make it stand out). At the top center (end) a small harbor pier on a dark sea with a cute round orange submarine docked at it. Warm orange, red and charcoal colors.
+[共用風格] Page 1: the fire island. At the left edge (start) a small glowing ancient stone ring gate on black volcanic rock. The path winds through dark basalt ground with small glowing lava streams and steaming vents on the sides. In the exact center of the page, a wide flat lava plain at the foot of a smoking volcano with a few flat grey stone slabs lying beside a bright orange lava river (this is the treasure spot, make it stand out). At the right edge (end) a small harbor pier on a dark sea with a cute round orange submarine docked at it. Warm orange, red and charcoal colors.
 ```
-中文：火島。下方中間是會發光的古老石門圈（起點）；小路穿過黑色玄武岩，兩旁有小岩漿河和冒煙的地洞；**正中間**是火山腳下的岩漿原，岩漿河邊放著幾塊平平的灰色岩板（目標，要明顯）；最上方中間是港口，停著圓圓的橘色潛水艇（終點）。
+中文：火島。左邊是會發光的古老石門圈（起點）；小路穿過黑色玄武岩，兩旁有小岩漿河和冒煙的地洞；**正中間**是火山腳下的岩漿原，岩漿河邊放著幾塊平平的灰色岩板（目標，要明顯）；右邊是港口，停著圓圓的橘色潛水艇（終點）。
 
-### 2. 水島頁 `book_water`（4:5，1080×1350）
+### 2. 水島頁 `book_water`（橫式 4:3，1200×900）
 附第 1 張成品＋`images/earth/trip/deep_sea_bg.webp`
 ```
-[共用風格] Page 2: the deep sea of the water island, seen from above like a sea-floor map. At the bottom center (start) the cute round orange submarine sinking from above with bubbles. The path is a pale sandy trail on the sea floor, winding past coral, seaweed and shells. In the exact center of the page, a dark rocky reef with caves and an old sunken ship where an octopus tentacle peeks out of a hole (treasure spot, make it stand out). At the top center (end) light shining down from the sea surface onto a wooden pier next to a big hollow tree trunk on the shore. Blue, teal and soft green colors.
+[共用風格] Page 2: the deep sea of the water island, seen from above like a sea-floor map. At the left edge (start) the cute round orange submarine sinking from above with bubbles. The path is a pale sandy trail on the sea floor, winding past coral, seaweed and shells. In the exact center of the page, a dark rocky reef with caves and an old sunken ship where an octopus tentacle peeks out of a hole (treasure spot, make it stand out). At the right edge (end) light shining down from the sea surface onto a wooden pier next to a big hollow tree trunk on the shore. Blue, teal and soft green colors.
 ```
-中文：水島深海，像海底地圖。下方中間是圓圓的橘色潛水艇冒泡往下沉（起點）；小路是海底淺色沙路，經過珊瑚、海草和貝殼；**正中間**是暗暗的礁岩洞和沉船，洞裡露出一隻章魚的觸手（目標）；最上方中間是海面的光照下來，照在岸邊木頭碼頭和大樹洞旁（終點）。
+中文：水島深海，像海底地圖。左邊是圓圓的橘色潛水艇冒泡往下沉（起點）；小路是海底淺色沙路，經過珊瑚、海草和貝殼；**正中間**是暗暗的礁岩洞和沉船，洞裡露出一隻章魚的觸手（目標）；右邊是海面的光照下來，照在岸邊木頭碼頭和大樹洞旁（終點）。
 
-### 3. 木島頁 `book_wood`（4:5，1080×1350）
+### 3. 木島頁 `book_wood`（橫式 4:3，1200×900）
 附第 1 張成品＋`images/wood/region01.webp`
 ```
-[共用風格] Page 3: the wood island forest. At the bottom center (start) the exit of a big hollow tree slide near a small beach. The path is a dirt forest trail winding between round trees, mushrooms and bushes, a cute squirrel on a branch. In the exact center of the page, one giant old hazelnut tree with a huge hollow trunk opening and clusters of hazelnuts on its branches (treasure spot, make it stand out). At the top center (end) the leafy crown of a tall tree with a big golden treasure chest glowing among the leaves. Fresh green, brown and warm sunlight colors.
+[共用風格] Page 3: the wood island forest. At the left edge (start) the exit of a big hollow tree slide near a small beach. The path is a dirt forest trail winding between round trees, mushrooms and bushes, a cute squirrel on a branch. In the exact center of the page, one giant old hazelnut tree with a huge hollow trunk opening and clusters of hazelnuts on its branches (treasure spot, make it stand out). At the right edge (end) the leafy crown of a tall tree with a big golden treasure chest glowing among the leaves. Fresh green, brown and warm sunlight colors.
 ```
-中文：木島森林。下方中間是大樹洞溜滑梯的出口和小沙灘（起點）；小路是森林泥土路，經過圓圓的樹、蘑菇、灌木，樹枝上有松鼠；**正中間**是一棵巨大的老榛果樹，樹幹有大樹洞，樹枝上掛滿榛果（目標）；最上方中間是高高的樹冠，樹葉裡藏著發金光的大寶箱（終點）。
+中文：木島森林。左邊是大樹洞溜滑梯的出口和小沙灘（起點）；小路是森林泥土路，經過圓圓的樹、蘑菇、灌木，樹枝上有松鼠；**正中間**是一棵巨大的老榛果樹，樹幹有大樹洞，樹枝上掛滿榛果（目標）；右邊是高高的樹冠，樹葉裡藏著發金光的大寶箱（終點）。
 
-### 4. 金島頁 `book_gold`（4:5，1080×1350）
+### 4. 金島頁 `book_gold`（橫式 4:3，1200×900）
 附第 1 張成品＋`images/gold/region02.webp`（金島第二區「水晶礦谷」，小齒家就在這一區，對面有礦坑入口）＋`images/gold/gear-house/house.webp`，加 `use the colors, mine entrance, mine cart, rails and crystals of the second attached image; the house must look like the third attached image`
 ```
-[共用風格] Page 4: the gold island town. This is the crystal mine valley of the gold island. At the bottom center (start) a mine entrance with a wooden beam frame and warm golden light glowing inside, a small wooden platform and crates in front of it, like the mine entrance in the second attached image. The path is a sandy road winding past grey rocks, glowing gold and blue crystals, a mine cart full of gold ore on curved rails, a wooden crane with a hanging bucket and small waterfalls. In the exact center of the page, a cute round house with a big gear on the roof and a little garden on a grassy patch beside the path, morning sun rising behind it (treasure spot, make it stand out, same house as the third attached image). At the top center (end) a small airfield with a cute little private airplane. Gold, warm yellow and soft brown colors.
+[共用風格] Page 4: the gold island town. This is the crystal mine valley of the gold island. At the left edge (start) a mine entrance with a wooden beam frame and warm golden light glowing inside, a small wooden platform and crates in front of it, like the mine entrance in the second attached image. The path is a sandy road winding past grey rocks, glowing gold and blue crystals, a mine cart full of gold ore on curved rails, a wooden crane with a hanging bucket and small waterfalls. In the exact center of the page, a cute round house with a big gear on the roof and a little garden on a grassy patch beside the path, morning sun rising behind it (treasure spot, make it stand out, same house as the third attached image). At the right edge (end) a small airfield with a cute little private airplane. Gold, warm yellow and soft brown colors.
 ```
-中文：金島的水晶礦谷（照大地圖第二區 `region02` 畫，小齒家就在這一區）。下方中間是木頭框的礦坑入口，洞裡透出金光，前面有木頭平台和箱子（起點）；小路是沙土路，經過灰色岩石、發光的金色和藍色水晶、裝滿金礦的礦車和彎彎的鐵軌、木頭吊桶架和小瀑布；**正中間**是路旁草地上屋頂有大齒輪的圓圓小屋（小齒家，跟 `house.webp` 同一間），後面太陽剛升起（目標）；最上方中間是小機場，停著一架可愛的小專機（終點）。
+中文：金島的水晶礦谷（照大地圖第二區 `region02` 畫，小齒家就在這一區）。左邊是木頭框的礦坑入口，洞裡透出金光，前面有木頭平台和箱子（起點）；小路是沙土路，經過灰色岩石、發光的金色和藍色水晶、裝滿金礦的礦車和彎彎的鐵軌、木頭吊桶架和小瀑布；**正中間**是路旁草地上屋頂有大齒輪的圓圓小屋（小齒家，跟 `house.webp` 同一間），後面太陽剛升起（目標）；右邊是小機場，停著一架可愛的小專機（終點）。
 
-### 5. 封面：五島路線圖 `book_cover`（4:5，1080×1350）
+### 5. 封面：五島路線圖 `book_cover`（橫式 4:3，1200×900）
 附第 1 張成品
 ```
-[共用風格 but replace the path sentence with this:] Cover page of the treasure book: a map of five small islands on a soft blue sea. The earth island (brown farmland with a small restaurant building) is in the center. Around it: the fire island with a volcano (top left), the water island with waves and a lighthouse (top right), the wood island with big green trees (bottom right), the gold island with golden rocks and gears (bottom left). A dotted red route line goes from the earth island to fire, then water, then wood, then gold, and back to the earth island. Small sparkles on each island. No text, no letters, no numbers.
+[共用風格 but replace the path sentence with this:] Cover page of the treasure book: a map of five small islands on a soft blue sea. The earth island (brown farmland with a small restaurant building) is in the center. Around it: the fire island with a volcano (top left), the water island with waves and a lighthouse (top right), the wood island with big green trees (bottom right), the gold island with golden rocks and gears (bottom left). A dotted red route line goes from the earth island to fire, then water, then wood, then gold, and back to the earth island. Small sparkles on each island, a few hand-drawn red circles and little stars like a kid's notes. No text, no letters, no numbers. Landscape 4:3.
 ```
 中文：封面是五座島的地圖。土島在中間（農田和小餐廳），四周是火島（左上，火山）、水島（右上，海浪和燈塔）、木島（右下，大樹）、金島（左下，金色岩石和齒輪）。紅色虛線從土島出發，依序連到火 → 水 → 木 → 金，最後回到土島。**這張可以有虛線路線**，但不要有字。
 
@@ -205,9 +206,9 @@ Illustrated treasure map page from a child's adventure book, cute hand-painted s
 ## 尋寶書總表
 | # | 檔名 | 比例 | 白底 | 參考圖 |
 |---|---|---|---|---|
-| 1 | `book_fire` | 4:5 | 否 | `lava_claw_bg` |
-| 2 | `book_water` | 4:5 | 否 | 第 1 張、`deep_sea_bg` |
-| 3 | `book_wood` | 4:5 | 否 | 第 1 張、`wood/region01` |
-| 4 | `book_gold` | 4:5 | 否 | 第 1 張、`gold/region02`、`gear-house/house` |
-| 5 | `book_cover` | 4:5 | 否 | 第 1 張 |
+| 1 | `book_fire` | 4:3 | 否 | `lava_claw_bg` |
+| 2 | `book_water` | 4:3 | 否 | 第 1 張、`deep_sea_bg` |
+| 3 | `book_wood` | 4:3 | 否 | 第 1 張、`wood/region01` |
+| 4 | `book_gold` | 4:3 | 否 | 第 1 張、`gold/region02`、`gear-house/house` |
+| 5 | `book_cover` | 4:3 | 否 | 第 1 張 |
 | 6 | `book_icon` | 1:1 | 是 | — |
