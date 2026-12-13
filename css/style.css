@@ -3193,7 +3193,14 @@ body:has(#fv-mid:not(:empty)) .water-talk .we-portrait { display: none; }   /* 2
 .trip-list li.on { color: #2f7d32; }
 /* 2026-12-13 第 97 格第 2 天：伊格尼的潛水艇、下潛、深海探照燈找章魚 */
 .tp2-sub { position: absolute; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
-.tp2-sub.dock { left: 3%; top: 22%; width: 30%; animation: tp2Bob 2.6s ease-in-out infinite; }
+.tp2-sub.dock { left: 2%; top: 32%; width: 27%; -webkit-mask-image: linear-gradient(#000 54%, rgba(0, 0, 0, .3) 60%, rgba(0, 0, 0, .12) 75%, transparent 90%); mask-image: linear-gradient(#000 54%, rgba(0, 0, 0, .3) 60%, rgba(0, 0, 0, .12) 75%, transparent 90%); animation: tp2Bob 2.6s ease-in-out infinite; }   /* 家長 12-13：潛水艇一半在水裡（下半截淡進水裡） */
+.tp2-wake { position: absolute; left: 15.5%; top: 53.6%; width: 29%; height: 2.2%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255, 255, 255, .55), rgba(255, 255, 255, .25) 55%, rgba(255, 255, 255, 0) 72%); animation: tp2Wake 2.6s ease-in-out infinite; pointer-events: none; }
+@keyframes tp2Wake { 50% { transform: translate(-50%, -50%) scaleX(1.08); opacity: .7; } }
+/* 家長 12-13：深海是暗的，只有潛水艇探照燈前面亮一塊 */
+.tp2-sub.deep { left: 24%; top: 54%; width: 24%; transform: translate(-50%, -50%); z-index: 2; filter: brightness(.8) drop-shadow(0 0 10px rgba(255, 230, 150, .35)); }
+.tp2-beam { position: absolute; inset: 0; z-index: 1; pointer-events: none; clip-path: polygon(33% 55%, 82% 26%, 82% 86%); background: linear-gradient(90deg, rgba(255, 244, 190, .32), rgba(255, 244, 190, 0) 70%); }
+.tp2-gloom { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 26% 32% at 56% 56%, rgba(4, 12, 34, 0) 0, rgba(4, 12, 34, .15) 45%, rgba(4, 12, 34, .7) 78%, rgba(4, 12, 34, .95) 100%); }
+.tp2-up .tp2-gloom, .tp2-up .tp2-beam, .tp2-up .tp2-sub.deep { opacity: 0; transition: opacity .9s ease-in; }
 .tp2-land .fs5-right { left: 30%; top: 49%; width: 27%; }   /* 浮出水面：伊格尼站在左側的沙地上（家長 12-13：不能站在水裡） */
 .tp2-sub.surface { left: 20%; top: 84%; width: 27%; transform: translate(-50%, -50%); animation: tp2Rise 1s ease-out both; }
 .tp2-sub.mid { left: 50%; top: 45%; width: 36%; transform: translate(-50%, -50%); }
@@ -3227,7 +3234,7 @@ body:has(#fv-mid:not(:empty)) .water-talk .we-portrait { display: none; }   /* 2
 @keyframes tp2Bub { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-120%); opacity: 0; } }
 @keyframes tp2Wig { 50% { transform: translate(-50%, -82%) rotate(4deg); } }
 @keyframes tp2Ink { 0% { transform: translate(-50%, -60%) scale(.3); opacity: 1; } 40% { transform: translate(-50%, -60%) scale(1.2); opacity: 1; } 100% { transform: translate(-50%, -60%) scale(1.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tp2-sub, .tp2-octo, .tp2-bub { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tp2-sub, .tp2-octo, .tp2-bub, .tp2-wake { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .trip-shard { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .fs5-go, .fs5-remote, .fs5-pipe.bad, .fs5-gate, .fs5-lamp, .fs5-check button:not(.on), .fs5-flash.on { animation: none; } .fs5-ring.grow, .fs5-ring.fade, .fs5-tape, .fs5-gear { transition: none; } }
 /* 無人機遙控器（每天 1 局）：倒數、扣分、結算 */

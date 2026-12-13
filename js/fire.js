@@ -1747,6 +1747,7 @@
     var TP2 = { sub: 'images/earth/trip/sub_big.webp', open: 'images/earth/trip/sub_claw_open.webp', shut: 'images/earth/trip/sub_claw_shut.webp',
       peek: 'images/earth/trip/octo_peek.webp', found: 'images/earth/trip/octo_found.webp', caught: 'images/earth/trip/octo_caught.webp', ink: 'images/earth/trip/ink_cloud.webp',
       sea: 'images/earth/trip/deep_sea_bg.webp', harbor: 'images/earth/trip/fire_harbor.webp',
+      lava: 'images/earth/trip/lava_river.webp',   // 家長 12-13：目標食材格已經離開奧提斯家，到岩漿河邊（娃娃機背景 lava_claw_bg 上半部裁切）
       dive: 'images/earth/trip/sub_dive.webp', window: 'images/earth/trip/sub_window.webp',   // 2026-12-13 火島 → 水島換島：潛水艇下潛、從圓窗看出去（窗外由程式變暗）
       exit: 'images/earth/trip/water_start.webp',   // 家長 12-13：浮出水面不能在樹洞裡 → 水島地圖第 0 格（樹洞滑梯出口的大木頭＋木棧板）裁切
       // 章魚躲的地方（深海背景的 %）：每隻 [第一次躲的地方, 噴墨後換的地方]；每局隨機挑 2 組
@@ -1771,7 +1772,7 @@
       o = o || {};
       var me = WHO.me(child), ig = WHO.igni, otis = WHO.otis;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
-      var BG = { fireArrive: o.fromBg || B5.gateGlow, fireTarget: B5.gateGlow, fireEnd: TP2.harbor, waterTarget: TP2.sea, waterEnd: TP2.sea,
+      var BG = { fireArrive: o.fromBg || B5.gateGlow, fireTarget: TP2.lava, fireEnd: TP2.harbor, waterTarget: TP2.sea, waterEnd: TP2.sea,
         woodArrive: TP3.hole, woodTarget: TP3.nest, woodEnd: TP3.chest };
       if (!BG[part]) return false;
       var V = sceneStage(BG[part], '開幕大餐尋寶書');
@@ -1779,7 +1780,9 @@
       if (part === 'fireArrive') V.el.classList.add('trip-day1');
       function talk(arr) { return standTalk(V, arr); }
       function seaTalk(arr) { V.right(null); return talkSeq(arr); }   // 家長 12-13：伊格尼在潛水艇裡，深海裡不站出來
-      function subAt(cls) { V.play.innerHTML = '<img class="tp2-sub ' + cls + '" data-testid="tp2-sub" src="' + TP2.sub + '" alt="潛水艇" draggable="false">'; }
+      function subAt(cls) { V.play.innerHTML = '<img class="tp2-sub ' + cls + '" data-testid="tp2-sub" src="' + TP2.sub + '" alt="潛水艇" draggable="false">' + (cls === 'dock' ? '<i class="tp2-wake"></i>' : ''); }   // 停在港口：下半截在水裡（水面波紋）
+      /** 家長 12-13：深海是暗的，只有潛水艇的探照燈照亮前面一小塊 */
+      function gloom() { V.play.innerHTML = '<img class="tp2-sub deep" src="' + TP2.sub + '" alt="潛水艇" draggable="false"><i class="tp2-beam"></i><i class="tp2-gloom" data-testid="tp2-gloom"></i>'; }
       try {
         if (part === 'fireArrive') {
           // 口袋裡的碎片亮起來 → 點碎片 → 光圈轉場
@@ -1812,16 +1815,21 @@
           var win = V.play.firstChild; void win.offsetWidth; win.classList.add('go');
           await sleep(A.reduceMotion ? 100 : 3200);
           await talkSeq([narr('（窗外越來越暗……什麼都看不見了）')]);
-          V.play.innerHTML = '';
+          gloom();   // 先蓋上黑暗，再換成深海背景
           await V.bg(TP2.sea, 900);
           await seaTalk([line(ig('calm', true), '到深海了！章魚就住在這附近。'), line(me, '好暗喔……要打開探照燈才找得到！')]);
         } else if (part === 'waterTarget') {
+          gloom();
           await seaTalk([line(ig('calm', true), child.name + '，打開探照燈！章魚很會躲，仔細找找看。')]);
           await octoHunt(V, child, 0);
+          gloom();
           await seaTalk([line(me, '抓到了！章魚燒的材料有了！'), line(ig('calm', true), '好，往上浮，回到水面去！')]);
         } else if (part === 'waterEnd') {
           // 浮出水面：停在水島第 0 格，木島樹洞滑梯出口旁邊的海面上
+          gloom(); void V.play.offsetWidth;
+          V.play.classList.add('tp2-up');   // 往上浮：黑暗慢慢退掉
           await V.bg(TP2.exit, 900);
+          V.play.classList.remove('tp2-up');
           subAt('surface'); V.el.classList.add('tp2-land');   // 伊格尼站在左側的沙地上（家長 12-13：不站在水裡）
           await talk([narr('（潛水艇浮出海面，停在一個熟悉的岸邊）'), line(me, '這裡是……我從木島溜滑梯下來的地方！'),
             line(ig('calm', true), '我要回火島繼續修導航了。開幕那天見！'), line(me, '一言為定！')]);
@@ -2039,7 +2047,7 @@
       });
     }
     /** 四島之旅第 1 天會用到的火島圖（土島第 97 格附近先下載；不放 SHELL） */
-    function tripAssets() { return [B5.gateIdle, B5.gateGlow, B5.otisSmile, B5.otisTalk, B6.shard, IGNI.calm, SLAB.bg, CORE.cart, CORE.body, CORE.clawOpen, CORE.clawShut, SLAB.art.slab_flat, SLAB.art.slab_cracked, I + 'volcanic_rock.webp', I + 'round_stone.webp']; }
+    function tripAssets() { return [B5.gateIdle, B5.gateGlow, B5.otisSmile, B5.otisTalk, B6.shard, IGNI.calm, SLAB.bg, CORE.cart, CORE.body, CORE.clawOpen, CORE.clawShut, TP2.lava, SLAB.art.slab_flat, SLAB.art.slab_cracked, I + 'volcanic_rock.webp', I + 'round_stone.webp']; }
     /** 四島之旅第 2 天的圖（潛水艇、章魚、深海；不放 SHELL） */
     /** 尋寶書木島頁的圖（樹洞口、松鼠、榛果、寶箱、金色隧道；爬樹洞的圖在 js/climb.js；不放 SHELL） */
     function trip3Assets() { return [TP3.hole, TP3.stick, TP3.nest, TP3.sq, TP3.sqNuts, TP3.chest, TP3.open, TP3.tree].concat(TP3.tunnel, window.CGPClimb ? window.CGPClimb.assets() : []); }
