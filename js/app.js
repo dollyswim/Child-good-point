@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.13-445';
+  var APP_VERSION = '2026.12.13-446';
   var store;
   try {
     store = new CGP.Store();
@@ -1959,6 +1959,7 @@
       : picking ? (ui.pickKind === 'shoes' ? '👟 魔法鞋：點地圖上發亮的格子（前後 3 格內）' : ui.pickKind === 'drone' ? '🚁 無人機載我：點地圖上發亮的格子（往前 1～3 格）' : ui.pickKind === 'sub' ? '🚤 潛水艇：點地圖上的格子選擇要開到哪裡（可以用 ◀ ▶ 換場景）' : '🚪 傳送門：點地圖上的格子選擇要去的地方')
       : store.fireRestToday(child.id) && player.island === 'earth' ? '🌙 今天的劇情冒險完成了！' + ({ market65: '下次出發：幫陸龜奶奶買東西、結帳', cookClass: '下次出發：下鍋煮蔬菜湯', resto2: '下次出發：設定菜單、掛招牌', resto3: '下次出發：餐廳試營運' }[store.waterTaskHere(child.id)] || '下次出發再繼續') + '（小遊戲、商店照常）'   // 2026-12-10 土島拆天的關卡
       : store.fireRestToday(child.id) ? (player.story.igniDay2 ? '🚪 今天的劇情冒險完成了！下次出發：穿過祖傳石門（小遊戲、商店、無人機遙控器照常）' : '🚙 今天的劇情冒險完成了！下次出發：搭火山隧道快車下山（小遊戲、商店照常）')
+      : store.bookPage(child.id) >= 0 ? '📖 第 97 格：打開「開幕大餐尋寶書」，在書上用 6 面骰走完這一頁（尋寶書上只能用 6 面骰）'
       : store.waterTaskHere(child.id) ? '⭐ 先完成「' + GAME.STORIES[store.waterTaskHere(child.id)].name + '」才能繼續前進：點擲骰或地圖上的角色開始'
       : atEnd ? (board.tiles[player.pos].type === 'end' ? '🏁 已抵達' + (board.goalName || '終點') + '、通關' + board.name + '！' + (store.flightReady(child.id) ? '飛行員阿翔在城堡旁等你，點他搭「飛行者」前往「' + store.flightReady(child.id).name + '」' : GAME.nextIsland(player.island) ? '下次出發前往「' + GAME.BOARDS[GAME.nextIsland(player.island)].name + '」' : '下次出發從起點開始新的一輪') : '🚪 已抵達目前開放區域的終點！下次出發從起點開始新的一輪')
         : noRolls ? '今天的 ' + limit + ' 次骰子用完了，明天再來！' + (lim.move && (bag.skates || bag.wings) ? '（前進道具今天還可以用 ' + lim.move + ' 次）' : '')
@@ -2014,7 +2015,8 @@
       (player.medalArmed ? '<p class="medal-on">🥇 好運金牌已啟用：下一個寶箱升級成神祕寶箱、機會格效果 2 次</p>' : '') +
       (canPlay && store.getPendingMinigame(child.id) ? '<button type="button" class="btn primary block mg-resume" data-action="play-minigame">🎮 今天的小遊戲還沒玩完，點這裡開始</button>' : '') +
       '<section class="dice-bar">' +
-      act('d6', '6 面骰', bag.d6, !canPlay || noRolls || !bag.d6 || !!pending || picking) +
+      (store.bookPage(child.id) >= 0 ? '<button class="dice-btn d6 book-open" data-action="open-book" data-testid="open-book"' + (!canPlay || !!pending || picking ? ' disabled' : '') + '><img class="dice-icon" src="images/earth/book/book_icon.webp" alt="" width="256" height="256"><b>📖 打開尋寶書</b><small>6 面骰 ×' + bag.d6 + '</small></button>'   // 2026-12-13 第 97 格：擲骰改成打開尋寶書
+        : act('d6', '6 面骰', bag.d6, !canPlay || noRolls || !bag.d6 || !!pending || picking)) +
       act('d12', '12 面骰', bag.d12, !canPlay || noRolls || !bag.d12 || !!pending || picking) +
       (board.id === 'water' ? belugaAct(child, player, !canPlay || !!pending || picking) : act('skates', '溜冰鞋 +3', bag.skates, !canPlay || !bag.skates || !lim.move || !!pending || picking, lim.move ? '' : '・今天已用完')) +
       '</section>' +
@@ -2086,9 +2088,15 @@
       });
     });
   }
+  // ---------- 2026-12-13 土島第 97 格「開幕大餐尋寶書」在 js/book.js ----------
+  var BOOK = window.CGPBook({
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, FIRE: FIRE, openMinigame: openMinigame,
+    kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; },
+    get reduceMotion() { return reduceMotion; }
+  });
   // ---------- 土島劇情在 js/earth.js（2026-12-06 第 0 批骨架＋第一、二章）----------
   var EARTH = window.CGPEarth({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, FIRE: FIRE, EBASE: EBASE, ACADEMY: ACADEMY, MARKET: MARKET, KITCHEN: KITCHEN, RESTO: RESTO, MYRESTO: openMyResto,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, FIRE: FIRE, BOOK: BOOK, EBASE: EBASE, ACADEMY: ACADEMY, MARKET: MARKET, KITCHEN: KITCHEN, RESTO: RESTO, MYRESTO: openMyResto,
     kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; },
     get reduceMotion() { return reduceMotion; }
   });
@@ -2482,6 +2490,7 @@
     if (kind !== 'door' && store.flightReady(childId)) { pilotTalk(child); return; }   // 金島終點：要去木島請找阿翔（不扣骰子、不算次數）
     var fromIsland = store.getPlayer(childId).island;   // 換島過場用：從哪座島出發
     var wt = kind !== 'door' && store.waterTaskHere(childId);   // 水島：停在還沒完成的關卡 → 先開任務（不擲骰、不扣次數）
+    if (wt && kind !== 'd6' && store.bookPage(childId) >= 0) { toast('尋寶書上只能用 6 面骰喔！'); return; }   // 2026-12-13 第 97 格尋寶書：12 面骰、神奇骰子、前進道具都不能用
     if (wt) { runStory(child, wt); return; }
     ui.sceneView = null;
     var isDie = kind === 'd6' || kind === 'd12' || kind === 'magic';
@@ -3862,6 +3871,7 @@
     if (bag.lemoDiary) btn('lemoDiary', 'item-info', '萊莫的小板板', '紀念品', false);
     if (bag.lemoBoard2) btn('lemoBoard2', 'item-info', '萊莫的小板板（二）', '紀念品', false);
     var food = player.earth && player.earth.food ? Object.keys(player.earth.food).length : 0;   // 2026-12-12 第 97 格四島之旅：開幕食材（紀念品）
+    if (player.earth && player.earth.book && (player.earth.book.arr >= 0 || player.earth.book.page > 0)) btn('tripBook', 'item-info', '開幕大餐尋寶書', '看封面和 4 頁・紀念品', false);   // 2026-12-13 第 97 格
     if (food) btn('tripFood', 'item-info', '開幕食材', food + '／' + GAME.TRIP.FOOD.length + '・紀念品', false);   // 2026-12-08 土島第 3 批：第 65 格購物清單完成   // 2026-12-08 土島第 2 批：第 55 格超市完成   // 2026-12-07 土島第 1 批：第 40 格訓練三完成   // 2026-12-04 火島第 6 批：奧提斯送的（沒有使用功能）
     if (player.island === 'fire' && player.fire && player.fire.block) btn('blackBlock', 'item-info', '奇怪的黑塊', '×3・故事物品', false);   // 2026-11-29 火島第 30 格撿到
     var games = st.quota.games ? '<p class="medal-on">🎮 再來 3 次：今天還有 ' + st.quota.rolls + ' 次擲骰、' + st.quota.games + ' 次小遊戲</p>' : '';
@@ -3930,6 +3940,7 @@
     flightPass: { name: '飛行學員證', icon: '🪪', note: '紀念品' },   // 2026-12-07 土島第 1 批（還沒有圖，先用圖示）
     lemoBoard2: { name: '萊莫的小板板（二）', icon: '📋', img: 'images/earth/market/lemo_board2.webp', note: '紀念品' },   // 2026-12-08 土島第 3 批；2026-12-09 換成配合第 4～6 頁的新圖 lemo_board2
     tripFood: { name: '開幕食材', icon: '🧺', note: '紀念品' },   // 2026-12-12 第 97 格四島之旅（還沒有圖，先用圖示）
+    tripBook: { name: '開幕大餐尋寶書', icon: '📖', img: 'images/earth/book/book_icon.webp', note: '紀念品' },   // 2026-12-13 第 97 格（圖不放 SHELL）
     lemoDiary: { name: '萊莫的小板板', icon: '📋', img: 'images/earth/market/lemo_board.webp', note: '紀念品' }   // 2026-12-08 土島第 2 批；家長 12-08 日記改成「萊莫的小板板」（存檔欄位名不變；正式圖 lemo_board 到了再加 img，圖不在 SHELL）
   };
 
@@ -4158,7 +4169,7 @@
     var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
       '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、第 50／55 格萊莫的超市、沿路短句；第 65 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
       // 2026-12-08 家長：試玩入口放進設定（不存檔、不給星星）
-      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">🌋 四島之旅試玩（第 97 格第 1、2 天）</a></div>' +
+      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁）</a></div>' +
       '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
       (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +
@@ -5184,6 +5195,7 @@
           if ((ik === 'lemoDiary' || ik === 'lemoBoard2') && childId && MARKET.showBoard) {   // 2026-12-09 小板板：看自己做的那塊＋下載＋再裝飾
             var bn = ik === 'lemoBoard2' ? 2 : 1;
             MARKET.showBoard(bn, { art: store.getPlayer(childId).boardArt[bn] || null, chars: store.boardChars(childId), info: ITEM_INFO[ik], onSave: function (art) { store.setBoardArt(childId, bn, art); } });
+          } else if (ik === 'tripBook' && childId) { BOOK.view(childId);   // 2026-12-13 看尋寶書的封面和 4 頁
           } else if (ik === 'tripFood' && childId) {   // 2026-12-12 四島之旅：列出拿到的開幕食材
             var fd = store.getPlayer(childId).earth.food || {};
             showInfo('道具說明', '🧺 開幕食材：四島之旅為綠洲餐廳開幕大餐找來的特殊食材。\n' + GAME.TRIP.FOOD.map(function (f) { return (fd[f.id] ? '✅ ' : '⬜ ') + f.icon + ' ' + f.name; }).join('\n'));
@@ -5192,6 +5204,7 @@
         }
         case 'open-shop': openShop(childId); coachNext(childId, 'shop'); break;
         case 'play-minigame': openMinigame(childId); break;
+        case 'open-book': { var bw = store.waterTaskHere(childId); if (bw) runStory(store.getChild(childId), bw); break; }   // 2026-12-13 第 97 格尋寶書
         case 'pick-character': openCharacterPicker(childId); break;
         case 'claim': {
           var cr = store.claimChallenge(childId, id);

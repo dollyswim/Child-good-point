@@ -1743,21 +1743,35 @@
       });
     }
 
+    /** 2026-12-12 第 97 格四島之旅：火島頁、水島頁會用到的圖（潛水艇、章魚、深海；不放 SHELL） */
+    var TP2 = { sub: 'images/earth/trip/sub_big.webp', open: 'images/earth/trip/sub_claw_open.webp', shut: 'images/earth/trip/sub_claw_shut.webp',
+      peek: 'images/earth/trip/octo_peek.webp', found: 'images/earth/trip/octo_found.webp', caught: 'images/earth/trip/octo_caught.webp', ink: 'images/earth/trip/ink_cloud.webp',
+      sea: 'images/earth/trip/deep_sea_bg.webp', harbor: 'images/earth/trip/fire_harbor.webp',
+      dive: 'images/earth/trip/sub_dive.webp', window: 'images/earth/trip/sub_window.webp',   // 2026-12-13 火島 → 水島換島：潛水艇下潛、從圓窗看出去（窗外由程式變暗）
+      exit: 'images/earth/trip/water_start.webp',   // 家長 12-13：浮出水面不能在樹洞裡 → 水島地圖第 0 格（樹洞滑梯出口的大木頭＋木棧板）裁切
+      // 章魚躲的地方（深海背景的 %）：每隻 [第一次躲的地方, 噴墨後換的地方]；每局隨機挑 2 組
+      pairs: [[[17, 56], [80, 61]], [[44, 63], [89, 88]], [[12, 26], [68, 60]], [[8, 75], [77, 49]]],
+      light: 0.2 };   // 探照燈照亮的半徑＝畫面寬度的 20%
     /**
-     * 2026-12-12 土島第 97 格四島之旅第 1 天（docs/earth/EARTH_TRIP_FINALE_SPEC.md 第二節）：
-     * 古老石門碎片發光 → 光圈轉場到火島祖傳石門 → 奧提斯、伊格尼 → 娃娃機夾 3 塊火山岩板 → 伊格尼說明天開潛水艇。
-     * 小莉拿出清單那段在 js/earth.js。o.step＝從第幾個存檔點開始（0 開頭、1 已經到火島、2 已經夾完）；o.onStep(n) 存檔；o.fromBg＝出發時的背景。
+     * 2026-12-13 開幕大餐尋寶書（docs/earth/EARTH_TRIP_BOOK_SPEC.md）：書上走到哪一格，演哪一段（原本的第 1、2 天拆開）。
+     * part：fireArrive 碎片發光 → 傳送到奧提斯家的祖傳石門／fireTarget 第 8 格娃娃機夾火山岩板／
+     *       fireEnd 第 15 格港口的潛水艇 → 下潛 → 圓窗外越來越暗 → 深海／waterTarget 第 8 格探照燈抓 2 隻章魚／waterEnd 第 15 格浮出水面（水島第 0 格岸邊）
+     * o.fromBg＝出發時的背景（fireArrive 用）。回傳 true＝演完。
      */
-    async function tripDay1(child, o) {
+    async function tripPart(child, part, o) {
       o = o || {};
-      var me = WHO.me(child), ig = WHO.igni, otis = WHO.otis, step = o.step || 0;
+      var me = WHO.me(child), ig = WHO.igni, otis = WHO.otis;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
-      var V = sceneStage(step === 0 && o.fromBg ? o.fromBg : B5.gateGlow, '四島之旅第 1 天：火島');
-      V.el.classList.add('trip-day1');
+      var BG = { fireArrive: o.fromBg || B5.gateGlow, fireTarget: B5.gateGlow, fireEnd: TP2.harbor, waterTarget: TP2.sea, waterEnd: TP2.sea };
+      if (!BG[part]) return false;
+      var V = sceneStage(BG[part], '開幕大餐尋寶書');
+      V.el.classList.add('trip-part', 'trip-' + part);
+      if (part === 'fireArrive') V.el.classList.add('trip-day1');
       function talk(arr) { return standTalk(V, arr); }
-      function setStep(n) { step = n; if (o.onStep) o.onStep(n); }
+      function seaTalk(arr) { V.right(null); return talkSeq(arr); }   // 家長 12-13：伊格尼在潛水艇裡，深海裡不站出來
+      function subAt(cls) { V.play.innerHTML = '<img class="tp2-sub ' + cls + '" data-testid="tp2-sub" src="' + TP2.sub + '" alt="潛水艇" draggable="false">'; }
       try {
-        if (step === 0) {
+        if (part === 'fireArrive') {
           // 口袋裡的碎片亮起來 → 點碎片 → 光圈轉場
           await new Promise(function (r) {
             V.say('👆 碎片在發光！點點看！');
@@ -1768,73 +1782,40 @@
           await talk([narr('（光圈越轉越大……一眨眼，我站在火島的祖傳石門前）'), line(otis('Smile'), '哎呀，是你！碎片帶你回來了！'),
             line(ig('calm', true), child.name + '！你怎麼來了？我還在修導航呢！'), line(me, '土島要開餐廳，我們需要火島的火山岩板，用來做石板烤肉！'),
             line(ig('calm', true), '火山岩耐熱，拿來烤肉最適合了！走，我帶你去！')]);
-          setStep(1);
-        } else if (step === 1) await talk([line(ig('calm', true), child.name + '，我們接著夾火山岩板吧！')]);
-        if (step === 1) {
+        } else if (part === 'fireTarget') {
+          await talk([line(ig('calm', true), child.name + '，火山岩板就漂在岩漿上，我們用娃娃機夾！')]);
           V.el.hidden = true;   // 娃娃機是全螢幕的，場景先藏起來
           await clawGame(child, { slab: true });
           V.el.hidden = false;
-          setStep(2);
-        }
-        await talk([line(ig('calm', true), '平平的、沒有裂痕，這幾塊最棒！'), line(me, '下一樣是……深海的章魚！可是要怎麼去深海呢？'),
-          line(ig('calm', true), '嘿嘿，我正好有一艘潛水艇！明天載你去！')]);
-        return true;
-      } finally { V.close(); }
-    }
-    /**
-     * 2026-12-13 土島第 97 格四島之旅第 2 天（docs/earth/EARTH_TRIP_FINALE_SPEC.md 第三節）：
-     * 碎片發光 → 火島港口，伊格尼的潛水艇 → 下潛（窗外越來越暗）→ 探照燈找章魚、機械夾子抓（每隻第一次噴墨躲開）→ 抓 2 隻 → 浮出水面，停在木島樹洞滑梯出口。
-     * o.step：0 開頭、1 已經潛到深海、2 抓到第 1 隻、3 抓完；o.onStep(n) 存檔；o.fromBg＝出發時的背景。
-     */
-    var TP2 = { sub: 'images/earth/trip/sub_big.webp', open: 'images/earth/trip/sub_claw_open.webp', shut: 'images/earth/trip/sub_claw_shut.webp',
-      peek: 'images/earth/trip/octo_peek.webp', found: 'images/earth/trip/octo_found.webp', caught: 'images/earth/trip/octo_caught.webp', ink: 'images/earth/trip/ink_cloud.webp',
-      sea: 'images/earth/trip/deep_sea_bg.webp', harbor: 'images/earth/trip/fire_harbor.webp',
-      exit: 'images/earth/trip/water_start.webp',   // 家長 12-13：浮出水面不能在樹洞裡 → 水島地圖第 0 格（樹洞滑梯出口的大木頭＋木棧板）裁切
-      // 章魚躲的地方（深海背景的 %）：每隻 [第一次躲的地方, 噴墨後換的地方]；每局隨機挑 2 組
-      pairs: [[[17, 56], [80, 61]], [[44, 63], [89, 88]], [[12, 26], [68, 60]], [[8, 75], [77, 49]]],
-      light: 0.2 };   // 探照燈照亮的半徑＝畫面寬度的 20%
-    async function tripDay2(child, o) {
-      o = o || {};
-      var me = WHO.me(child), ig = WHO.igni, step = o.step || 0;
-      var narr = function (text) { return line({ who: '', img: '' }, text); };
-      var V = sceneStage(step === 0 && o.fromBg ? o.fromBg : step === 3 ? TP2.exit : TP2.harbor, '四島之旅第 2 天：水島深海');
-      V.el.classList.add('trip-day2');
-      function talk(arr) { return standTalk(V, arr); }
-      function seaTalk(arr) { V.right(null); return talkSeq(arr); }   // 家長 12-13：伊格尼在潛水艇裡，深海裡不站出來
-      function setStep(n) { step = n; if (o.onStep) o.onStep(n); }
-      function subAt(cls) { V.play.innerHTML = '<img class="tp2-sub ' + cls + '" data-testid="tp2-sub" src="' + TP2.sub + '" alt="潛水艇" draggable="false">'; }
-      try {
-        if (step === 0) {
-          await new Promise(function (r) {
-            V.say('👆 碎片又在發光了！點點看！');
-            V.play.innerHTML = '<button type="button" class="trip-shard" data-testid="trip-shard" aria-label="發光的古老石門碎片"><img src="' + B6.shard + '" alt="" draggable="false"></button>';
-            V.play.querySelector('button').onclick = function () { V.play.innerHTML = ''; V.say(''); r(); };
-          });
-          await ringWarp(V, function () { V.bg(TP2.harbor); subAt('dock'); });
+          await talk([line(ig('calm', true), '平平的、沒有裂痕，這幾塊最棒！'), line(me, '下一樣是……深海的章魚！可是要怎麼去深海呢？'),
+            line(ig('calm', true), '嘿嘿，我正好有一艘潛水艇，停在港口！走到港口就出發！')]);
+        } else if (part === 'fireEnd') {
+          subAt('dock');
           await talk([line(ig('calm', true), '看！這就是我的潛水艇！'), line(me, '好酷！它可以潛到很深很深的地方嗎？'), line(ig('calm', true), '當然！下潛開始，抓穩囉！')]);
-          // 下潛：潛水艇往下沉、泡泡往上，窗外越來越暗
-          V.right(null);
-          V.play.innerHTML = '<div class="tp2-dive" data-testid="tp2-dive"><i class="tp2-bub"></i><i class="tp2-bub b2"></i><i class="tp2-bub b3"></i><img class="tp2-sub mid" src="' + TP2.sub + '" alt="" draggable="false"></div>';
-          var dive = V.play.firstChild; void dive.offsetWidth; dive.classList.add('go');
-          await sleep(A.reduceMotion ? 100 : 3200);
-          await talk([narr('（窗外越來越暗……什麼都看不見了）')]);
+          V.right(null); V.play.innerHTML = '';
+          await V.bg(TP2.dive, 700);
+          V.play.innerHTML = '<div class="tp2-bubs" data-testid="tp2-dive"><i class="tp2-bub"></i><i class="tp2-bub b2"></i><i class="tp2-bub b3"></i></div>';
+          await talkSeq([narr('（潛水艇咕嚕咕嚕，往海底沉下去……）')]);
           V.play.innerHTML = '';
-          setStep(1);
+          await V.bg(TP2.window, 700);
+          V.play.innerHTML = '<i class="tp2-win" data-testid="tp2-window"></i>';   // 圓窗外越來越暗（窗中心約在畫面 50%／50%）
+          var win = V.play.firstChild; void win.offsetWidth; win.classList.add('go');
+          await sleep(A.reduceMotion ? 100 : 3200);
+          await talkSeq([narr('（窗外越來越暗……什麼都看不見了）')]);
+          V.play.innerHTML = '';
+          await V.bg(TP2.sea, 900);
+          await seaTalk([line(ig('calm', true), '到深海了！章魚就住在這附近。'), line(me, '好暗喔……要打開探照燈才找得到！')]);
+        } else if (part === 'waterTarget') {
+          await seaTalk([line(ig('calm', true), child.name + '，打開探照燈！章魚很會躲，仔細找找看。')]);
+          await octoHunt(V, child, 0);
+          await seaTalk([line(me, '抓到了！章魚燒的材料有了！'), line(ig('calm', true), '好，往上浮，回到水面去！')]);
+        } else if (part === 'waterEnd') {
+          // 浮出水面：停在水島第 0 格，木島樹洞滑梯出口旁邊的海面上
+          await V.bg(TP2.exit, 900);
+          subAt('surface'); V.el.classList.add('tp2-land');   // 伊格尼站在左側的沙地上（家長 12-13：不站在水裡）
+          await talk([narr('（潛水艇浮出海面，停在一個熟悉的岸邊）'), line(me, '這裡是……我從木島溜滑梯下來的地方！'),
+            line(ig('calm', true), '我要回火島繼續修導航了。開幕那天見！'), line(me, '一言為定！')]);
         }
-        if (step === 1 || step === 2) {
-          V.bg(TP2.sea);
-          if (step === 1) await seaTalk([line(ig('calm', true), child.name + '，打開探照燈！章魚很會躲，仔細找找看。')]);
-          else await seaTalk([line(ig('calm', true), child.name + '，還差 1 隻章魚，我們接著找！')]);
-          await octoHunt(V, child, step === 2 ? 1 : 0, function () { setStep(2); });
-          await seaTalk([line(me, '抓到了！章魚燒的材料有了！')]);
-          setStep(3);
-        }
-        // 浮出水面：停在水島第 0 格，木島樹洞滑梯出口旁邊的海面上
-        V.play.innerHTML = '';
-        await V.bg(TP2.exit, 900);
-        subAt('surface'); V.el.classList.add('tp2-land');   // 伊格尼站在左側的沙地上（家長 12-13：不站在水裡）
-        await talk([narr('（潛水艇浮出海面，停在一個熟悉的岸邊）'), line(me, '這裡是……我從木島溜滑梯下來的地方！'),
-          line(ig('calm', true), '我要回火島繼續修導航了。開幕那天見！'), line(me, '一言為定！')]);
         return true;
       } finally { V.close(); }
     }
@@ -1949,7 +1930,7 @@
     /** 四島之旅第 1 天會用到的火島圖（土島第 97 格附近先下載；不放 SHELL） */
     function tripAssets() { return [B5.gateIdle, B5.gateGlow, B5.otisSmile, B5.otisTalk, B6.shard, IGNI.calm, SLAB.bg, CORE.cart, CORE.body, CORE.clawOpen, CORE.clawShut, SLAB.art.slab_flat, SLAB.art.slab_cracked, I + 'volcanic_rock.webp', I + 'round_stone.webp']; }
     /** 四島之旅第 2 天的圖（潛水艇、章魚、深海；不放 SHELL） */
-    function trip2Assets() { return [B6.shard, IGNI.calm, TP2.sub, TP2.open, TP2.shut, TP2.peek, TP2.found, TP2.caught, TP2.ink, TP2.sea, TP2.harbor, TP2.exit]; }
+    function trip2Assets() { return [B6.shard, IGNI.calm, TP2.sub, TP2.dive, TP2.window, TP2.open, TP2.shut, TP2.peek, TP2.found, TP2.caught, TP2.ink, TP2.sea, TP2.harbor, TP2.exit]; }
     /** 無人機遙控器（2026-12-03 第 5 批）：每天 1 局「無人機回收垃圾」，3 分鐘、達到 30 分過關 */
     async function droneGame(child) {
       if (document.getElementById('fire-claw')) return;
@@ -1963,6 +1944,6 @@
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripDay1: tripDay1, tripAssets: tripAssets, tripDay2: tripDay2, trip2Assets: trip2Assets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();

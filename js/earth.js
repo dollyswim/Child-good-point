@@ -37,7 +37,7 @@
       if (!academyLoaded && player.pos >= 5 && player.pos <= 22 && A.ACADEMY && A.ACADEMY.assets) { academyLoaded = true; A.preloadImages(A.ACADEMY.assets(), 20000); }   // 2026-12-08 第 20 格訓練一正式圖（不放 SHELL）
       if (!marketLoaded && player.pos >= 40 && player.pos <= 66 && A.MARKET) { marketLoaded = true; A.preloadImages(A.MARKET.assets(), 20000); }   // 2026-12-08 第 50、55 格超市（不放 SHELL）
       if (!kitchenLoaded && player.pos >= 66 && player.pos <= 79 && A.KITCHEN) { kitchenLoaded = true; A.preloadImages(A.KITCHEN.assets(), 20000); }   // 2026-12-09 第 78 格料理教室（不放 SHELL）
-      if (!tripLoaded && player.pos >= 92 && player.pos <= 97 && A.FIRE && A.FIRE.tripAssets) { tripLoaded = true; A.preloadImages(A.FIRE.tripAssets().concat(A.FIRE.trip2Assets ? A.FIRE.trip2Assets() : [], ['hope', 'smile'].map(function (k) { return 'images/earth/npc/xiaoli_' + k + '.webp'; })), 20000); }   // 2026-12-12 第 97 格四島之旅第 1 天（火島的圖，不放 SHELL）
+      if (!tripLoaded && player.pos >= 92 && player.pos <= 97 && A.FIRE && A.FIRE.tripAssets) { tripLoaded = true; A.preloadImages(A.FIRE.tripAssets().concat(A.FIRE.trip2Assets ? A.FIRE.trip2Assets() : [], ['hope', 'smile'].map(function (k) { return 'images/earth/npc/xiaoli_' + k + '.webp'; }), A.BOOK ? A.BOOK.assets() : []), 20000); }   // 2026-12-12 第 97 格四島之旅（火島的圖、2026-12-13 尋寶書的頁，不放 SHELL）
       if (!restoLoaded && player.pos >= 85 && player.pos <= 96 && A.RESTO) { restoLoaded = true; A.preloadImages(A.RESTO.assets(), 20000); }   // 2026-12-11 第 95 格餐廳（不放 SHELL）
       if (!caravanLoaded) { caravanLoaded = true; A.preloadImages(['images/earth/caravan.webp'], 20000); }   // 2026-12-07 機會卡駱駝商隊（不放 SHELL）
     }
@@ -240,62 +240,17 @@
       return ok;
     }
     /**
-     * 2026-12-12 第 97 格四島之旅（docs/earth/EARTH_TRIP_FINALE_SPEC.md）：一格 5 天，每天 ⭐3，不算劇情日（反正沒做完也走不過去），一個遊玩日只演一天。
-     * 第 1 天：小莉拿出開幕大餐清單 → 碎片發光 → 火島（js/fire.js tripDay1）夾火山岩板。第 2 天：碎片發光 → 火島港口潛水艇（tripDay2）深海抓章魚。中途離開記住存檔點（earth.tripStep）。
-     * 家長試玩 #trip-test（不存檔）。
+     * 2026-12-12 第 97 格四島之旅 → 2026-12-13 改成「開幕大餐尋寶書」（docs/earth/EARTH_TRIP_BOOK_SPEC.md；畫面在 js/book.js）：
+     * 停在第 97 格就打開尋寶書，在書上用 6 面骰走完一頁一座島；第 8 格目標食材完成 ⭐3＋開幕食材（earthDone）。家長試玩 #trip-test（不存檔）。
      */
-    var TRIP_DAYS = {
-      trip1: { day: 1, title: '🌋 四島之旅・第 1 天', today: '今天：回火島找火山岩板（石板烤肉用）', got: '🪨 拿到火山岩板！', next: '下次出發：搭伊格尼的潛水艇去水島深海' },
-      trip2: { day: 2, title: '🌊 四島之旅・第 2 天', today: '今天：搭伊格尼的潛水艇，去水島深海找章魚（章魚燒用）', got: '🐙 拿到深海章魚！', next: '下次出發：從樹洞爬回木島' }
-    };
-    var XL = function (k) { return { who: '小莉', img: 'images/earth/npc/xiaoli_' + (k || 'talk') + '.webp' }; };
-    /** 小莉的開幕大餐清單（前 4 天的食材；拿到的打勾） */
-    function tripListCard(child, head, btn, day) {   // day：試玩時，前面幾天的食材當作已經拿到
-      var food = child.preview ? {} : store.getPlayer(child.id).earth.food || {};
-      if (child.preview && day) GAME.TRIP.FOOD.forEach(function (f) { if (f.day < day) food[f.id] = 1; });
-      var items = GAME.TRIP.FOOD.filter(function (f) { return f.day <= 4; });
-      return dayCard(head + '<ul class="trip-list" data-testid="trip-list">' + items.map(function (f) { return '<li' + (food[f.id] ? ' class="on"' : '') + '>' + (food[f.id] ? '✅ ' : '⬜ ') + f.icon + ' ' + h(f.name) + '</li>'; }).join('') + '</ul>', btn);
-    }
     async function tripDay(child, id) {
-      var T = TRIP_DAYS[id];
-      var play = T && A.FIRE && (T.day === 1 ? A.FIRE.tripDay1 : T.day === 2 ? A.FIRE.tripDay2 : null);
-      if (!play) { toast('這一天還在準備中，請等下一版！'); return; }
+      if (!A.BOOK) { toast('這一段還在準備中，請等下一版！'); return; }
       if (!child.preview && store.waterTaskHere(child.id) !== id) return;
-      if (!child.preview && store.tripWait(child.id)) { toast('今天的四島之旅已經出發過了，明天再繼續喔！'); return; }
-      var step = child.preview ? 0 : store.getPlayer(child.id).earth.tripStep || 0, one = !child.preview && store.earthOneDay(child.id, 'trip');
-      if (step === 0) {
-        if (!one) await dayCard('<h2>' + h(T.title) + '</h2><p>' + h(T.today) + '</p>');
-        var me = WHO.me(child);
-        if (A.preloadImages) A.preloadImages(T.day === 1 ? A.FIRE.tripAssets() : A.FIRE.trip2Assets(), 20000);
-        if (T.day === 1) {
-          await talkSeq([line(XL('hope'), '試營運好成功！開幕那天，我想做一桌特別的大餐。'), line(XL('smile'), '我把需要的特殊食材寫成清單了，你看！')]);
-          await tripListCard(child, '<h2>📝 開幕大餐清單</h2><p class="muted small">小莉寫的特殊食材</p>', '看好了');
-          await talkSeq([line(WHO.lemo('list'), '有清單就不會忘記！……可是這些食材，土島都買不到耶。'), line(WHO.narr(), '（我口袋裡的古老石門碎片，忽然亮了起來！）'),
-            line(me, '我的碎片發光了！奧提斯爺爺說，它會在需要的時候發光！')]);
-        } else if (T.day === 2) {
-          await tripListCard(child, '<h2>📝 開幕大餐清單</h2><p class="muted small">拿到的打勾了</p>', '看好了', 2);
-          await talkSeq([line(XL('smile'), '火山岩板拿到了！下一樣是深海的章魚。'), line(me, '伊格尼說，今天要開潛水艇載我去！'),
-            line(WHO.narr(), '（口袋裡的古老石門碎片，又亮了起來！）')]);
-        }
-      }
-      var ok = await play(child, { step: step, fromBg: 'images/earth/resto/resto_bg.webp', onStep: function (n) { if (!child.preview) store.setTripStep(child.id, n); } });
-      if (!ok) return;
-      if (child.preview) { await dayCard('<h2>' + h(T.got) + '</h2><p class="muted small">' + h(T.next) + '</p><p class="muted small">（試玩，不會存檔）</p>', '好！'); return; }
-      var r = earthDone(child, id);
-      await dayCard('<h2>⭐ 第 ' + T.day + ' 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p>' + h(T.got) + '</p>' + (r.food ? '<p class="muted small">放進背包的「開幕食材」了</p>' : '') + '<p class="muted small">' + h(T.next) + '</p>', '好！');
+      style();
+      return A.BOOK.open(child, { done: function (sid) { return earthDone(child, sid); } });
     }
-    /** 家長試玩 #trip-test（不存檔）：先選第幾天 */
-    async function tripTest() {
-      var kid = { id: 'preview', preview: true, name: '小朋友', avatar: GAME.CHARACTERS[0].id };
-      var id = await new Promise(function (res) {
-        var d = document.createElement('div'); d.id = 'earth-day'; d.setAttribute('data-testid', 'trip-pick');
-        d.innerHTML = '<div class="ed-card"><h2>🧭 四島之旅試玩</h2><p class="muted small">選要玩第幾天（不會存檔）</p>' +
-          Object.keys(TRIP_DAYS).map(function (k) { return '<button type="button" class="btn primary block" data-day="' + k + '">' + h(TRIP_DAYS[k].title.replace(/^\S+\s/, '')) + '</button>'; }).join('') + '</div>';
-        document.body.appendChild(d);
-        d.addEventListener('click', function (e) { var b = e.target.closest('[data-day]'); if (b) { d.remove(); res(b.getAttribute('data-day')); } });
-      });
-      return tripDay(kid, id);
-    }
+    /** 家長試玩 #trip-test（不存檔） */
+    function tripTest() { style(); return A.BOOK ? A.BOOK.test() : Promise.resolve(); }
     /** 第 45 格：學院外遇見萊莫（原稿八（一）；家長 12-07：走到就停）。一定要保留尼尼用學院教的方法提醒萊莫。 */
     /**
      * 第 78 格：小莉的料理教室（2026-12-09 第 4 批，玩法在 js/kitchen.js，和 #kitchen-test 同一套）。

@@ -3337,3 +3337,52 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 /* 2026-12-12「我的餐廳」按鈕（第 95 格做完才出現；在地圖卡下面） */
 .btn.my-resto { display: flex; flex-direction: column; align-items: center; width: 100%; margin: 10px 0 0; padding: 10px 12px; border-radius: 16px; background: #fff3e0; color: #6b3d1c; font-size: 16px; }
 .btn.my-resto small { font-size: 12px; color: #9a6a3a; margin-top: 2px; }
+
+/* ---------- 2026-12-13 土島第 97 格「開幕大餐尋寶書」（js/book.js） ---------- */
+.book { position: fixed; inset: 0; z-index: 66; display: grid; justify-items: center; align-content: start; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 10px) 10px 16px; background: rgba(52, 34, 20, .86); }
+.book.flip .bk-map { animation: bkFlip .6s ease-out; }
+.bk-box { width: min(100%, 760px); padding: 10px; border-radius: 18px; background: #fbf1dc; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); color: #4a2d1c; }
+.bk-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.bk-head b { font-size: 1.05rem; }
+.bk-island { flex: 1; color: #8a5a2b; font-weight: 700; }
+.bk-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: #e9d6b4; font-size: 1.1rem; cursor: pointer; }
+.bk-page { display: grid; justify-items: center; }
+.bk-map { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #f3e6c8; }
+.bk-map.tall { aspect-ratio: 3 / 4; width: min(100%, calc((100dvh - 230px) * .75)); }
+.bk-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.bk-note { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-family: 'Comic Sans MS', 'Chalkboard SE', 'Kaiti TC', 'DFKai-SB', cursive; font-size: clamp(11px, 2.6vw, 17px); font-weight: 700; color: #6b3d1c; text-shadow: 0 0 3px #fff8e8, 0 0 6px #fff8e8; transform-origin: center; rotate: -4deg; pointer-events: none; }
+.bk-t { position: absolute; transform: translate(-50%, -50%); width: 7%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 2px solid #8a5a2b; background: rgba(255, 250, 236, .92); font-size: clamp(9px, 2.2vw, 15px); font-weight: 800; color: #6b3d1c; box-shadow: 0 2px 4px rgba(0, 0, 0, .3); }
+.bk-map.tall .bk-t { width: 9.5%; }
+.bk-t.bk-start { background: #ffe9a8; }
+.bk-t.bk-coin { background: #fff3c4; }
+.bk-t.bk-back { background: #ffd9cc; }
+.bk-t.bk-mg { background: #d8ecff; }
+.bk-t.bk-target { width: 12%; border: 3px solid #d14b2a; background: #fff4d6; font-size: clamp(16px, 4vw, 26px); animation: bkGlow 1.6s ease-in-out infinite; }
+.bk-map.tall .bk-t.bk-target { width: 16%; }
+.bk-t.bk-target.got { animation: none; border-color: #2f7d32; }
+.bk-t.bk-end { width: 10%; border: 3px solid #2a6fd1; background: #e4f0ff; font-size: clamp(14px, 3.4vw, 22px); }
+.bk-map.tall .bk-t.bk-end { width: 13%; }
+.bk-pawn { position: absolute; z-index: 2; width: 11%; transform: translate(-50%, -88%); transition: left .22s ease-out, top .22s ease-out; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); pointer-events: none; }
+.bk-map.tall .bk-pawn { width: 15%; }
+.bk-die { position: absolute; z-index: 3; left: 50%; top: 50%; width: 22%; max-width: 110px; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 18%; background: #fff; border: 3px solid #4a2d1c; font-size: clamp(28px, 8vw, 54px); font-weight: 900; box-shadow: 0 6px 14px rgba(0, 0, 0, .4); }
+.bk-die.spin { animation: bkSpin .3s linear infinite; }
+.bk-say { min-height: 2.6em; margin: 8px 4px; font-weight: 700; text-align: center; }
+.bk-bar { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.bk-left { color: #8a5a2b; font-size: .9rem; }
+.bk-bar .btn.primary { font-size: 1.1rem; padding: 10px 22px; }
+.bk-card { position: fixed; inset: 0; z-index: 72; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(42, 26, 16, .8); }
+.bk-card .ed-card { width: min(100%, 360px); padding: 20px 16px 16px; border-radius: 20px; background: #fff8ec; color: #4a2d1c; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.bk-card h2 { margin: 0 0 10px; font-size: 20px; }
+.bk-card p { margin: 0 0 8px; }
+.bk-cover { width: 100%; border-radius: 10px; margin-bottom: 8px; }
+.bk-cover.big { max-width: 560px; }
+.bk-map.locked .bk-art { filter: grayscale(.8) brightness(.8); }
+.bk-lock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 14px; border-radius: 12px; background: rgba(255, 248, 232, .92); font-weight: 800; }
+.dice-btn.book-open .dice-icon { object-fit: contain; }
+.fire-village.trip-fireEnd .tp2-win { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #040c22; opacity: 0; transition: opacity 3s ease-in; pointer-events: none; }
+.fire-village.trip-fireEnd .tp2-win.go { opacity: .9; }
+.tp2-bubs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+@keyframes bkGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 200, 80, .8); } 50% { box-shadow: 0 0 0 8px rgba(255, 200, 80, 0); } }
+@keyframes bkSpin { 0% { rotate: 0deg; } 100% { rotate: 360deg; } }
+@keyframes bkFlip { 0% { transform: perspective(900px) rotateY(-70deg); opacity: .3; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bk-t.bk-target, .bk-die.spin, .book.flip .bk-map { animation: none; } .bk-pawn { transition: none; } }
