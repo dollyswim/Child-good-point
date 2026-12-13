@@ -162,11 +162,18 @@ Illustrated treasure map page from a child's adventure book, cute hand-painted s
 ```
 
 ### 1. 火島頁 `book_fire`（橫式 4:3，1200×900）
-附 `images/earth/trip/lava_claw_bg.webp`
+附 `images/earth/trip/lava_claw_bg.webp`＋`images/fire/task/gate_glow.webp`（奧提斯家的祖傳石門，起點要畫成這一座）
 ```
-[共用風格] Page 1: the fire island. At the left edge (start) a small glowing ancient stone ring gate on black volcanic rock. The path winds through dark basalt ground with small glowing lava streams and steaming vents on the sides. In the exact center of the page, a wide flat lava plain at the foot of a smoking volcano with a few flat grey stone slabs lying beside a bright orange lava river (this is the treasure spot, make it stand out). At the right edge (end) a small harbor pier on a dark sea with a cute round orange submarine docked at it. Warm orange, red and charcoal colors.
+[共用風格] Page 1: the fire island. At the left edge (start) Otis's ancestral stone gate exactly like the second attached image: a light grey stone arch made of big rounded blocks with carved spiral symbols and green moss, glowing warm golden light inside, standing in a small backyard paved with stone tiles, next to a little white house with an orange tiled roof, a blue door, potted plants and a small wooden chair. The path winds through dark basalt ground with small glowing lava streams and steaming vents on the sides. In the exact center of the page, a wide flat lava plain at the foot of a smoking volcano with a few flat grey stone slabs lying beside a bright orange lava river (this is the treasure spot, make it stand out). At the right edge (end) a small harbor pier on a dark sea with a cute round orange submarine docked at it. Warm orange, red and charcoal colors.
 ```
-中文：火島。左邊是會發光的古老石門圈（起點）；小路穿過黑色玄武岩，兩旁有小岩漿河和冒煙的地洞；**正中間**是火山腳下的岩漿原，岩漿河邊放著幾塊平平的灰色岩板（目標，要明顯）；右邊是港口，停著圓圓的橘色潛水艇（終點）。
+中文：火島。左邊是**奧提斯家的祖傳石門**（起點，照 `gate_glow.webp`）：淺灰色大石塊拱門，刻螺旋紋、長青苔，裡面透出金光，立在鋪石板的小後院，旁邊是白牆、橘色屋瓦、藍色門的小屋，有盆栽和小木椅；小路穿過黑色玄武岩，兩旁有小岩漿河和冒煙的地洞；**正中間**是火山腳下的岩漿原，岩漿河邊放著幾塊平平的灰色岩板（目標，要明顯）；右邊是港口，停著圓圓的橘色潛水艇（終點）。
+
+#### 火島頁修改：起點換成奧提斯家的石門（2026-12-13 第 1 版交件後）
+第 1 版的石門是 Gemini 自己畫的，不是奧提斯家的。在**同一個對話**重生：附第 1 版火島頁成品＋`images/fire/task/gate_glow.webp`，貼這段：
+```
+Keep everything else the same as the first attached image, but change the stone gate at the left edge (start) to match the second attached image: a light grey stone arch made of big rounded blocks with carved spiral symbols and green moss, glowing warm golden light inside, standing in a small backyard paved with stone tiles, next to a little white house with an orange tiled roof, a blue door, potted plants and a small wooden chair.
+```
+中文：其他都跟第 1 版一樣，只把左邊的石門換成奧提斯家的（淺灰色大石塊拱門、螺旋紋、青苔、金光；鋪石板小後院；白牆、橘色屋瓦、藍色門的小屋、盆栽、小木椅）。第 1 版原稿在 `art_inbox/earth/trip/book_fire.jpg`。
 
 ### 2. 水島頁 `book_water`（橫式 4:3，1200×900）
 附第 1 張成品＋`images/earth/trip/deep_sea_bg.webp`
@@ -206,7 +213,7 @@ Illustrated treasure map page from a child's adventure book, cute hand-painted s
 ## 尋寶書總表
 | # | 檔名 | 比例 | 白底 | 參考圖 |
 |---|---|---|---|---|
-| 1 | `book_fire` | 4:3 | 否 | `lava_claw_bg` |
+| 1 | `book_fire` | 4:3 | 否 | `lava_claw_bg`、`fire/task/gate_glow` |
 | 2 | `book_water` | 4:3 | 否 | 第 1 張、`deep_sea_bg` |
 | 3 | `book_wood` | 4:3 | 否 | 第 1 張、`wood/region01` |
 | 4 | `book_gold` | 4:3 | 否 | 第 1 張、`gold/region02`、`gear-house/house` |
