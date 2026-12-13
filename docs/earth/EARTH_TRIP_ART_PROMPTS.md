@@ -431,17 +431,18 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Near the end of
 ```
 中文：快到隧道盡頭：一樣滿滿黃金和寶石，盡頭的大洞口是非常亮的白金色光，幾乎佔滿畫面中間，旁邊的寶石反射光芒。
 
-### F. 爬出樹洞：到了木島的大樹上（1 張；2026-12-13 家長補）
+### F. 爬出樹洞：到了木島的大樹下（1 張；2026-12-13 家長補，同日改版）
 
-> 爬樹洞 12 層爬到頂之後的那一幕（「鑽出樹洞，到了木島的大樹上」）。目前暫用木島大地圖第一區 `images/wood/region01.webp`，這張到了就換掉（程式 `js/fire.js` 的 `TP3.tree`）。
-> 注意：這裡還**不能出現松鼠和松鼠的樹洞窩**（第 7 格才揭曉），也不要跟 `hazel_nest` 太像。
+> 爬樹洞 12 層爬到頂之後的那一幕。目前暫用木島大地圖第一區 `images/wood/region01.webp`，這張到了就換掉（程式 `js/fire.js` 的 `TP3.tree`），旁白同時改成「（鑽出樹洞，到了木島的大樹下）」、「我」說「榛果應該就在這棵大樹上！」。
+> 家長 12-13：要跟木島頁地圖 `book_wood` **是同一棵樹**——從大樹根部的小樹洞鑽出來，站在草地上，眼前就是這棵巨樹，樹幹上那條彎彎的小路一路往上通到樹頂（不是從外面看另一棵樹）。
+> 注意：這裡還**不能出現松鼠和松鼠的樹洞窩**（第 7 格才揭曉）。
 
-#### 13. 樹洞頂端的出口 `wood_exit`（橫式 4:3，1200×900，滿版）
-**附 `climb_shaft.webp`（第 1 張，最上面的圓洞口）和 `images/wood/region01.webp`（第 2 張）**，加 `same art style and wood texture as the first attached image, colors and mood of the second attached image`。
+#### 13. 大樹腳下的樹洞出口 `wood_exit`（橫式 4:3，1200×900，滿版）
+**附 `images/earth/book/book_wood.webp`（第 1 張：哪一棵樹、構圖）和 `hazel_nest.webp`（第 2 張：同一棵樹在遊戲裡的畫風）**，加 `the same giant tree as the first attached image (the treasure map), art style and bark texture of the second attached image`。
 ```
-Cute 3D game scene, soft clay-toy style, children's mobile game. High up on the trunk of a giant tree on the wood island, seen from outside: on the left, a round tree hole opening in the thick trunk, the edge of the hole with smooth worn wood and soft moss, warm golden light glowing from inside the hole (a long shaft goes down inside). Right in front of the hole, a very thick wide horizontal tree branch like a wooden path going to the right, with small leafy twigs and a few tiny mushrooms. Beyond the branch, a wide sunny view: a big green forest canopy far below, a winding river, and in the far distance the sea. A few round brown hazelnuts hang from the twigs at the upper right edge. Bright cheerful morning sunlight, light rays through the leaves, floating sparkles of pollen. Empty space on the branch in the middle for characters. No animals, no squirrel, no nest, no people, no text, no letters, no numbers. Landscape 4:3, full bleed.
+Cute 3D game scene, soft clay-toy style, children's mobile game. At the foot of the giant tree on the wood island, seen from the grassy ground: on the left, among the huge twisting roots, a small round tree hole opening that we just climbed out of, warm golden light glowing from inside, little glowing mushrooms around its edge. The massive trunk fills the middle and right side and goes up out of the top of the picture; a winding sandy-cream path spirals up around the trunk like a ribbon, going higher and higher. High up on the trunk, bunches of round brown hazelnuts with green leafy husks hang from the branches; at the very top edge a faint golden sparkle glows through the leaves. Soft green grass, a few fallen orange leaves, ferns, forest trees in soft blur behind. Bright cheerful morning sunlight with light rays through the leaves. Empty grassy space in the lower middle in front of the tree hole for characters. No animals, no squirrel, no nest, no people, no text, no letters, no numbers. Landscape 4:3, full bleed.
 ```
-中文：從外面看木島巨樹的高處。**左邊是樹幹上一個圓圓的樹洞出口**，洞口的木頭被磨得滑滑的、有軟軟的青苔，洞裡透出溫暖的金光（裡面就是剛剛爬上來的直井）。洞口前面是一根**很粗很寬、橫著往右延伸的大樹枝**，像一條木頭小路，上面有小枝葉、幾朵小蘑菇。樹枝外面是開闊、陽光燦爛的景色：底下遠遠的一大片綠色森林、彎彎的河，最遠處是海。右上角的小樹枝上掛著幾顆圓圓的榛果（暗示榛果就在樹上）。早上明亮的陽光、穿過樹葉的光束、飄著花粉小亮點。**樹枝中間留空**放人物。**不要動物、不要松鼠、不要樹洞窩**、不要人、不要文字。
+中文：視角在木島巨樹的**樹腳下**，從草地上看。左邊巨大的樹根之間，有一個**剛剛鑽出來的小圓樹洞**，裡面透出金光，洞口邊有發光小蘑菇。粗大的樹幹佔中間和右邊、一直往上伸出畫面，樹幹上有一條**米白色彎彎的小路像緞帶一樣繞著往上**（就是地圖上那條路）。高處的樹枝掛著一串串榛果，最上方的樹葉間透出淡淡的金光（暗示樹頂的寶箱）。草地、幾片橘色落葉、蕨類，背景是模糊的森林，早晨陽光從葉縫照下來。樹洞前的草地**中間留空**放人物。**不要松鼠、不要松鼠窩**、不要人、不要文字。
 
 ## 第 3 天總表
 | # | 檔名 | 內容 | 比例 | 白底 | 參考圖 |
@@ -458,7 +459,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. High up on the 
 | 10 | `canopy_chest` | 樹冠頂層的巨型寶箱（關著、發光） | 4:3 | 否 | `book_wood` |
 | 11 | `canopy_open` | 同一張，寶箱打開、往下的階梯 | 4:3 | 否 | 第 10 張 |
 | 12-1～5 | `gold_tunnel1`～`gold_tunnel5` | 金色魔法隧道穿越圖：寶箱裡往下看 → 階梯一半 → 拱門 → 隧道 → 盡頭白金光（黃金＋彩色寶石，不要齒輪、不要樹洞風格） | **3:4 直式** | 否 | `canopy_open`、上一張 |
-| 13 | `wood_exit` | 爬出樹洞：樹洞出口＋粗樹枝＋遠方森林（不要松鼠、不要樹洞窩；家長 12-13 補） | 4:3 | 否 | `climb_shaft`、`wood/region01` |
+| 13 | `wood_exit` | 爬出樹洞：同一棵巨樹的樹腳下，根部的樹洞出口＋樹幹上繞著往上的小路（不要松鼠、不要樹洞窩；家長 12-13 補） | 4:3 | 否 | `book/book_wood`、`hazel_nest` |
 
 ✅ 2026-12-13 交件通過（原稿在 `art_inbox/earth/trip/`，白底只去除與外框相連的部分）：
 - `hazelnuts`、`squirrel_hazel`、`hazel_nest`、`magic_stick`（第 2 版，去掉綠光；發光由程式加）。
