@@ -146,3 +146,68 @@ Matte clay-textured 3D children's game scene, portrait view of a small cozy harb
 | 8 | deep_sea_bg | 深海沉船、岩縫、貝殼堆（明亮版） | 滿版 4:3 |
 | 9 | fire_harbor（可選） | 火島港口 | 滿版 4:5 |
 沿用：水島開場海灘 `f1_exit`（浮出水面）、伊格尼現有表情圖。
+
+---
+
+## 尋寶書｜開幕大餐尋寶書的地圖（6 張；2026-12-13）
+> 規格：`docs/earth/EARTH_TRIP_BOOK_SPEC.md`。書裡每頁是一座島的小地圖，程式會在路線上畫 16 個格子圓圈，所以**圖上不要畫格子、數字、箭頭、文字**，只要一條清楚、空空的彎曲小路。
+> 1. 先生第 1 張（火島頁），滿意後同一個對話接著生第 2～4 張，每張都附第 1 張成品，加 `same map style, same paper, same path width and layout as the attached image`。
+> 2. 第 2～4 張另外附那座島現有的圖當配色參考（每張下面有寫附哪張），加 `use the colors and mood of the second attached image`。
+> 3. 版面要一樣：起點在**下方中間**，小路像 S 形往上彎，**正中間**有一個大地標（食材在那裡），終點在**最上方中間**（交通工具）。路寬大約畫面的 6%，路的兩旁要留空，程式要放格子圓圈。
+
+### 共用風格（地圖頁，第 1～4 張貼在最前面）
+```
+Illustrated treasure map page from a child's adventure book, cute hand-painted storybook style with soft watercolor textures and clean outlines, warm aged parchment paper edges with slightly torn corners, top-down bird's-eye view of one small island area, ONE clear winding empty path that starts at the bottom center, curves like a big S across the page and ends at the top center, the path is light colored, wide and easy to see, with open space on both sides of the path, no markers, no circles, no dots or footprints on the path, no arrows, no text, no letters, no numbers, no compass labels, children's mobile game, bright and friendly. Portrait 4:5, 1080x1350, full bleed.
+```
+
+### 1. 火島頁 `book_fire`（4:5，1080×1350）
+附 `images/earth/trip/lava_claw_bg.webp`
+```
+[共用風格] Page 1: the fire island. At the bottom center (start) a small glowing ancient stone ring gate on black volcanic rock. The path winds through dark basalt ground with small glowing lava streams and steaming vents on the sides. In the exact center of the page, a wide flat lava plain at the foot of a smoking volcano with a few flat grey stone slabs lying beside a bright orange lava river (this is the treasure spot, make it stand out). At the top center (end) a small harbor pier on a dark sea with a cute round orange submarine docked at it. Warm orange, red and charcoal colors.
+```
+中文：火島。下方中間是會發光的古老石門圈（起點）；小路穿過黑色玄武岩，兩旁有小岩漿河和冒煙的地洞；**正中間**是火山腳下的岩漿原，岩漿河邊放著幾塊平平的灰色岩板（目標，要明顯）；最上方中間是港口，停著圓圓的橘色潛水艇（終點）。
+
+### 2. 水島頁 `book_water`（4:5，1080×1350）
+附第 1 張成品＋`images/earth/trip/deep_sea_bg.webp`
+```
+[共用風格] Page 2: the deep sea of the water island, seen from above like a sea-floor map. At the bottom center (start) the cute round orange submarine sinking from above with bubbles. The path is a pale sandy trail on the sea floor, winding past coral, seaweed and shells. In the exact center of the page, a dark rocky reef with caves and an old sunken ship where an octopus tentacle peeks out of a hole (treasure spot, make it stand out). At the top center (end) light shining down from the sea surface onto a wooden pier next to a big hollow tree trunk on the shore. Blue, teal and soft green colors.
+```
+中文：水島深海，像海底地圖。下方中間是圓圓的橘色潛水艇冒泡往下沉（起點）；小路是海底淺色沙路，經過珊瑚、海草和貝殼；**正中間**是暗暗的礁岩洞和沉船，洞裡露出一隻章魚的觸手（目標）；最上方中間是海面的光照下來，照在岸邊木頭碼頭和大樹洞旁（終點）。
+
+### 3. 木島頁 `book_wood`（4:5，1080×1350）
+附第 1 張成品＋`images/wood/region01.webp`
+```
+[共用風格] Page 3: the wood island forest. At the bottom center (start) the exit of a big hollow tree slide near a small beach. The path is a dirt forest trail winding between round trees, mushrooms and bushes, a cute squirrel on a branch. In the exact center of the page, one giant old hazelnut tree with a huge hollow trunk opening and clusters of hazelnuts on its branches (treasure spot, make it stand out). At the top center (end) the leafy crown of a tall tree with a big golden treasure chest glowing among the leaves. Fresh green, brown and warm sunlight colors.
+```
+中文：木島森林。下方中間是大樹洞溜滑梯的出口和小沙灘（起點）；小路是森林泥土路，經過圓圓的樹、蘑菇、灌木，樹枝上有松鼠；**正中間**是一棵巨大的老榛果樹，樹幹有大樹洞，樹枝上掛滿榛果（目標）；最上方中間是高高的樹冠，樹葉裡藏著發金光的大寶箱（終點）。
+
+### 4. 金島頁 `book_gold`（4:5，1080×1350）
+附第 1 張成品＋`images/gold/gear-house/house.webp`
+```
+[共用風格] Page 4: the gold island town. At the bottom center (start) the entrance of a gold mine tunnel with a small mine cart on rails. The path is a light cobblestone road winding past golden rocks, gears and small workshops. In the exact center of the page, a cute round house with a big gear on the roof and a little garden, morning sun rising behind it (treasure spot, make it stand out, same house as the second attached image). At the top center (end) a small airfield with a cute little private airplane. Gold, warm yellow and soft brown colors.
+```
+中文：金島小鎮。下方中間是金礦洞口和小礦車（起點）；小路是淺色石板路，經過金色岩石、齒輪和小工坊；**正中間**是屋頂有大齒輪的圓圓小屋（小齒家，跟附圖同一間），後面太陽剛升起（目標）；最上方中間是小機場，停著一架可愛的小專機（終點）。
+
+### 5. 封面：五島路線圖 `book_cover`（4:5，1080×1350）
+附第 1 張成品
+```
+[共用風格 but replace the path sentence with this:] Cover page of the treasure book: a map of five small islands on a soft blue sea. The earth island (brown farmland with a small restaurant building) is in the center. Around it: the fire island with a volcano (top left), the water island with waves and a lighthouse (top right), the wood island with big green trees (bottom right), the gold island with golden rocks and gears (bottom left). A dotted red route line goes from the earth island to fire, then water, then wood, then gold, and back to the earth island. Small sparkles on each island. No text, no letters, no numbers.
+```
+中文：封面是五座島的地圖。土島在中間（農田和小餐廳），四周是火島（左上，火山）、水島（右上，海浪和燈塔）、木島（右下，大樹）、金島（左下，金色岩石和齒輪）。紅色虛線從土島出發，依序連到火 → 水 → 木 → 金，最後回到土島。**這張可以有虛線路線**，但不要有字。
+
+### 6. 背包圖示：尋寶書 `book_icon`（1:1，白底）
+用前面「共用風格（物品類）」
+```
+[物品類共用風格] A small thick adventure book with a brown leather cover, a folded treasure map with a red dotted line and a little X drawn on the cover, a ribbon bookmark hanging out, slightly worn corners, closed, seen at a slight angle.
+```
+中文：一本小小厚厚的冒險書，咖啡色皮革封面，上面畫著有紅色虛線和小 X 的藏寶圖，夾著一條緞帶書籤，書角有點舊，闔起來斜斜看。
+
+## 尋寶書總表
+| # | 檔名 | 比例 | 白底 | 參考圖 |
+|---|---|---|---|---|
+| 1 | `book_fire` | 4:5 | 否 | `lava_claw_bg` |
+| 2 | `book_water` | 4:5 | 否 | 第 1 張、`deep_sea_bg` |
+| 3 | `book_wood` | 4:5 | 否 | 第 1 張、`wood/region01` |
+| 4 | `book_gold` | 4:5 | 否 | 第 1 張、`gear-house/house` |
+| 5 | `book_cover` | 4:5 | 否 | 第 1 張 |
+| 6 | `book_icon` | 1:1 | 是 | — |
