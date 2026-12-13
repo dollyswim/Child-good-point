@@ -1833,7 +1833,8 @@
     resto3: { island: 'earth', tile: 95, name: '綠洲餐廳（第 3 天）', gate: true },
     // 2026-12-12 第 97 格四島之旅（docs/earth/EARTH_TRIP_FINALE_SPEC.md）：一格 5 天（火 → 水 → 木 → 金 → 回土島做珍珠奶茶），每天 ⭐3、不算劇情日、一個遊玩日只演一天。
     // 第 1 批只有第 1 天（火島火山岩板）；第 2～5 天之後一批一批加（同一格、gate）
-    trip1: { island: 'earth', tile: 97, name: '四島之旅（第 1 天）：火山岩板', gate: true }
+    trip1: { island: 'earth', tile: 97, name: '四島之旅（第 1 天）：火山岩板', gate: true },
+    trip2: { island: 'earth', tile: 97, name: '四島之旅（第 2 天）：深海章魚', gate: true }
   };
   /** 2026-12-12 第 97 格四島之旅：開幕食材（背包「開幕食材」紀念品；day＝第幾天拿到） */
   var TRIP = {

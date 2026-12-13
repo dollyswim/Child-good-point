@@ -1781,8 +1781,175 @@
         return true;
       } finally { V.close(); }
     }
+    /**
+     * 2026-12-13 土島第 97 格四島之旅第 2 天（docs/earth/EARTH_TRIP_FINALE_SPEC.md 第三節）：
+     * 碎片發光 → 火島港口，伊格尼的潛水艇 → 下潛（窗外越來越暗）→ 探照燈找章魚、機械夾子抓（每隻第一次噴墨躲開）→ 抓 2 隻 → 浮出水面，停在木島樹洞滑梯出口。
+     * o.step：0 開頭、1 已經潛到深海、2 抓到第 1 隻、3 抓完；o.onStep(n) 存檔；o.fromBg＝出發時的背景。
+     */
+    var TP2 = { sub: 'images/earth/trip/sub_big.webp', open: 'images/earth/trip/sub_claw_open.webp', shut: 'images/earth/trip/sub_claw_shut.webp',
+      peek: 'images/earth/trip/octo_peek.webp', found: 'images/earth/trip/octo_found.webp', caught: 'images/earth/trip/octo_caught.webp', ink: 'images/earth/trip/ink_cloud.webp',
+      sea: 'images/earth/trip/deep_sea_bg.webp', harbor: 'images/earth/trip/fire_harbor.webp',
+      exit: 'images/earth/trip/water_start.webp',   // 家長 12-13：浮出水面不能在樹洞裡 → 水島地圖第 0 格（樹洞滑梯出口的大木頭＋木棧板）裁切
+      // 章魚躲的地方（深海背景的 %）：每隻 [第一次躲的地方, 噴墨後換的地方]；每局隨機挑 2 組
+      pairs: [[[17, 56], [80, 61]], [[44, 63], [89, 88]], [[12, 26], [68, 60]], [[8, 75], [77, 49]]],
+      light: 0.2 };   // 探照燈照亮的半徑＝畫面寬度的 20%
+    async function tripDay2(child, o) {
+      o = o || {};
+      var me = WHO.me(child), ig = WHO.igni, step = o.step || 0;
+      var narr = function (text) { return line({ who: '', img: '' }, text); };
+      var V = sceneStage(step === 0 && o.fromBg ? o.fromBg : step === 3 ? TP2.exit : TP2.harbor, '四島之旅第 2 天：水島深海');
+      V.el.classList.add('trip-day2');
+      function talk(arr) { return standTalk(V, arr); }
+      function seaTalk(arr) { V.right(null); return talkSeq(arr); }   // 家長 12-13：伊格尼在潛水艇裡，深海裡不站出來
+      function setStep(n) { step = n; if (o.onStep) o.onStep(n); }
+      function subAt(cls) { V.play.innerHTML = '<img class="tp2-sub ' + cls + '" data-testid="tp2-sub" src="' + TP2.sub + '" alt="潛水艇" draggable="false">'; }
+      try {
+        if (step === 0) {
+          await new Promise(function (r) {
+            V.say('👆 碎片又在發光了！點點看！');
+            V.play.innerHTML = '<button type="button" class="trip-shard" data-testid="trip-shard" aria-label="發光的古老石門碎片"><img src="' + B6.shard + '" alt="" draggable="false"></button>';
+            V.play.querySelector('button').onclick = function () { V.play.innerHTML = ''; V.say(''); r(); };
+          });
+          await ringWarp(V, function () { V.bg(TP2.harbor); subAt('dock'); });
+          await talk([line(ig('calm', true), '看！這就是我的潛水艇！'), line(me, '好酷！它可以潛到很深很深的地方嗎？'), line(ig('calm', true), '當然！下潛開始，抓穩囉！')]);
+          // 下潛：潛水艇往下沉、泡泡往上，窗外越來越暗
+          V.right(null);
+          V.play.innerHTML = '<div class="tp2-dive" data-testid="tp2-dive"><i class="tp2-bub"></i><i class="tp2-bub b2"></i><i class="tp2-bub b3"></i><img class="tp2-sub mid" src="' + TP2.sub + '" alt="" draggable="false"></div>';
+          var dive = V.play.firstChild; void dive.offsetWidth; dive.classList.add('go');
+          await sleep(A.reduceMotion ? 100 : 3200);
+          await talk([narr('（窗外越來越暗……什麼都看不見了）')]);
+          V.play.innerHTML = '';
+          setStep(1);
+        }
+        if (step === 1 || step === 2) {
+          V.bg(TP2.sea);
+          if (step === 1) await seaTalk([line(ig('calm', true), child.name + '，打開探照燈！章魚很會躲，仔細找找看。')]);
+          else await seaTalk([line(ig('calm', true), child.name + '，還差 1 隻章魚，我們接著找！')]);
+          await octoHunt(V, child, step === 2 ? 1 : 0, function () { setStep(2); });
+          await seaTalk([line(me, '抓到了！章魚燒的材料有了！')]);
+          setStep(3);
+        }
+        // 浮出水面：停在水島第 0 格，木島樹洞滑梯出口旁邊的海面上
+        V.play.innerHTML = '';
+        await V.bg(TP2.exit, 900);
+        subAt('surface'); V.el.classList.add('tp2-land');   // 伊格尼站在左側的沙地上（家長 12-13：不站在水裡）
+        await talk([narr('（潛水艇浮出海面，停在一個熟悉的岸邊）'), line(me, '這裡是……我從木島溜滑梯下來的地方！'),
+          line(ig('calm', true), '我要回火島繼續修導航了。開幕那天見！'), line(me, '一言為定！')]);
+        return true;
+      } finally { V.close(); }
+    }
+    /** 深海找章魚：拖著潛水艇移動，探照燈照到章魚的觸手時按「夾！」（或點觸手）。每隻第一次噴墨躲開，換地方再找。 */
+    function octoHunt(V, child, got, onFirst) {
+      var pairs = TP2.pairs.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 2);
+      var cur = got, phase = 0;   // phase：0 第一次躲的地方、1 噴墨後換的地方
+      return new Promise(function (resolve) {
+        V.say('👆 拖著潛水艇移動，探照燈照到章魚的觸手，按「夾！」');
+        V.play.innerHTML = '<div class="tp2-hunt" data-testid="tp2-hunt"><img class="tp2-sea" src="' + TP2.sea + '" alt="" draggable="false">' +
+          '<img class="tp2-octo" data-testid="tp2-octo" src="' + TP2.peek + '" alt="章魚的觸手" draggable="false">' +
+          '<img class="tp2-ink" src="' + TP2.ink + '" alt="" draggable="false" hidden><img class="tp2-hold" src="' + TP2.caught + '" alt="" draggable="false" hidden>' +
+          '<div class="tp2-dark"></div><div class="tp2-arm" hidden><i></i><img src="' + TP2.open + '" alt="" draggable="false"></div>' +
+          '<img class="tp2-sub hunt" src="' + TP2.sub + '" alt="潛水艇" draggable="false"></div>';
+        V.pad.innerHTML = '<div class="tp2-bar"><span class="party-count" data-testid="tp2-count">🐙 ' + cur + ' / 2</span>' +
+          '<button type="button" class="btn small" data-testid="tp2-hint">💡 提示</button><button type="button" class="btn primary tp2-grab" data-testid="tp2-grab">🦾 夾！</button></div>';
+        var box = V.play.querySelector('.tp2-hunt'), dark = box.querySelector('.tp2-dark'), sub = box.querySelector('.tp2-sub'), oc = box.querySelector('.tp2-octo');
+        var arm = box.querySelector('.tp2-arm'), claw = arm.querySelector('img'), ink = box.querySelector('.tp2-ink'), hold = box.querySelector('.tp2-hold');
+        var lx = 50, ly = 30, dir = 1, busy = false, boost = 1, dragging = false, px = null;
+        function spot() { return pairs[cur][phase]; }
+        function W() { return box.clientWidth; }
+        function H() { return box.clientHeight; }
+        function r() { return W() * TP2.light * boost; }
+        function subPos() { return { x: lx / 100 * W() - dir * r() * 1.05, y: ly / 100 * H() + r() * 0.12 }; }
+        function nose() { var s = subPos(), sw = W() * 0.24; return { x: s.x + dir * sw * 0.42, y: s.y + sw * 0.12 }; }
+        function place() {
+          var x = lx / 100 * W(), y = ly / 100 * H(), R = r(), s = subPos();
+          dark.style.background = 'radial-gradient(circle at ' + x + 'px ' + y + 'px, rgba(4,12,34,0) 0, rgba(4,12,34,0) ' + (R * .55) + 'px, rgba(4,12,34,.4) ' + (R * .85) + 'px, rgba(4,12,34,.8) ' + (R * 1.1) + 'px, rgba(4,12,34,.97) ' + (R * 1.35) + 'px)';
+          sub.style.left = s.x + 'px'; sub.style.top = s.y + 'px'; sub.style.transform = 'translate(-50%,-50%)' + (dir < 0 ? ' scaleX(-1)' : '');
+          box.setAttribute('data-lit', lit() ? '1' : '0'); box.setAttribute('data-light', Math.round(lx) + ',' + Math.round(ly));
+        }
+        function hideAt() { var p = spot(); oc.style.left = p[0] + '%'; oc.style.top = p[1] + '%'; oc.setAttribute('data-spot', p.join(',')); }
+        function lit() { var p = spot(); return Math.hypot((p[0] - lx) / 100 * W(), (p[1] - ly) / 100 * H()) <= r() + W() * 0.04; }
+        function moveTo(e) {
+          var R = box.getBoundingClientRect();
+          var nx = Math.max(0, Math.min(100, (e.clientX - R.left) / R.width * 100)), ny = Math.max(4, Math.min(96, (e.clientY - 30 - R.top) / R.height * 100));
+          if (px != null && Math.abs(e.clientX - px) > 2) dir = e.clientX > px ? 1 : -1;
+          px = e.clientX; lx = nx; ly = ny; place();
+        }
+        /** 手臂從潛水艇的接頭伸到 (tx, ty)，t＝0～1 */
+        function armTo(tx, ty, t) {
+          var n = nose(), dx = (tx - n.x) * t, dy = (ty - n.y) * t;
+          arm.hidden = false; arm.style.left = n.x + 'px'; arm.style.top = n.y + 'px';
+          var cw = Math.round(W() * 0.22);   // 家長 12-13：夾子要比章魚大（章魚 15%、夾子 22% 畫面寬）
+          claw.style.width = claw.style.height = cw + 'px'; arm.style.height = cw + 'px';
+          arm.style.width = Math.max(cw, Math.hypot(dx, dy) + cw * 0.55) + 'px'; arm.style.transform = 'translateY(-50%) rotate(' + Math.atan2(dy, dx) + 'rad)';
+          return { x: n.x + dx, y: n.y + dy };
+        }
+        async function swing(tx, ty, from, to, ms, each) {
+          var n = A.reduceMotion ? 1 : Math.max(1, Math.round(ms / 30));
+          for (var i = 1; i <= n; i++) { var k = from + (to - from) * i / n; var tip = armTo(tx, ty, k); if (each) each(tip); await sleep(A.reduceMotion ? 10 : 30); }
+        }
+        function say(t) { V.say(t); }
+        async function grab() {
+          if (busy) return;
+          if (!lit()) { say('先把探照燈照到章魚的觸手，再按「夾！」'); return; }
+          busy = true; box.setAttribute('data-busy', '1'); boost = 1; place();
+          var p = spot(), tx = p[0] / 100 * W(), ty = p[1] / 100 * H() - W() * 0.05;
+          claw.src = TP2.open; oc.src = TP2.found; oc.classList.add('seen');
+          await swing(tx, ty, 0, 1, 450);
+          claw.src = TP2.shut;
+          if (phase === 0) {
+            // 第一次：噴墨躲開
+            ink.style.left = p[0] + '%'; ink.style.top = p[1] + '%'; ink.hidden = false; ink.classList.remove('puff'); void ink.offsetWidth; ink.classList.add('puff');
+            oc.classList.add('gone');
+            await sleep(A.reduceMotion ? 50 : 500);
+            claw.src = TP2.open;
+            await swing(tx, ty, 1, 0, 350);
+            arm.hidden = true;
+            await talkSeq([line(WHO.igni('calm', true), '哇，牠噴墨了！別急，再找一次！')]);
+            phase = 1; hideAt(); oc.src = TP2.peek; oc.classList.remove('gone', 'seen');
+            say('👆 章魚躲到別的地方了，再找找看！');
+            setTimeout(function () { ink.hidden = true; }, A.reduceMotion ? 10 : 1200);
+          } else {
+            // 第二次：夾到了，手臂收回來
+            oc.classList.add('gone'); hold.hidden = false;
+            await swing(tx, ty, 1, 0, 600, function (tip) { hold.style.left = tip.x + 'px'; hold.style.top = tip.y + 'px'; });
+            arm.hidden = true; hold.classList.add('in');
+            await sleep(A.reduceMotion ? 50 : 450);
+            hold.hidden = true; hold.classList.remove('in');
+            cur++; phase = 0;
+            V.pad.querySelector('[data-testid=tp2-count]').textContent = '🐙 ' + cur + ' / 2';
+            if (cur >= 2) { V.pad.innerHTML = ''; V.say(''); V.play.innerHTML = ''; resolve(); return; }
+            if (onFirst) onFirst();
+            say('🐙 抓到 1 隻了！還要再找 1 隻！');
+            hideAt(); oc.src = TP2.peek; oc.classList.remove('gone', 'seen');
+          }
+          busy = false; box.setAttribute('data-busy', '0'); place();
+        }
+        hideAt(); place();
+        box.addEventListener('pointerdown', function (e) {
+          if (busy) return;
+          if (e.target === oc && lit()) { grab(); return; }
+          dragging = true; px = null; try { box.setPointerCapture(e.pointerId); } catch (err) { /* 不支援也能點 */ }
+          moveTo(e);
+        });
+        box.addEventListener('pointermove', function (e) { if (dragging && !busy) moveTo(e); });
+        box.addEventListener('pointerup', function () { dragging = false; });
+        box.addEventListener('pointercancel', function () { dragging = false; });
+        V.pad.querySelector('.tp2-grab').onclick = grab;
+        var hintLv = 0;
+        V.pad.querySelector('[data-testid=tp2-hint]').onclick = function () {
+          if (busy) return;
+          var p = spot(), dx = p[0] - lx, dy = p[1] - ly;
+          var dirTxt = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '右邊' : '左邊') : (dy > 0 ? '下面' : '上面');
+          hintLv = hintLv % 2 + 1;
+          if (hintLv === 1) say('💡 伊格尼：好像在' + dirTxt + '……');
+          else { boost = 1.5; place(); say('💡 伊格尼：探照燈開到最亮！往' + dirTxt + '找找看！'); setTimeout(function () { boost = 1; if (!busy) place(); }, 5000); }
+        };
+      });
+    }
     /** 四島之旅第 1 天會用到的火島圖（土島第 97 格附近先下載；不放 SHELL） */
     function tripAssets() { return [B5.gateIdle, B5.gateGlow, B5.otisSmile, B5.otisTalk, B6.shard, IGNI.calm, SLAB.bg, CORE.cart, CORE.body, CORE.clawOpen, CORE.clawShut, SLAB.art.slab_flat, SLAB.art.slab_cracked, I + 'volcanic_rock.webp', I + 'round_stone.webp']; }
+    /** 四島之旅第 2 天的圖（潛水艇、章魚、深海；不放 SHELL） */
+    function trip2Assets() { return [B6.shard, IGNI.calm, TP2.sub, TP2.open, TP2.shut, TP2.peek, TP2.found, TP2.caught, TP2.ink, TP2.sea, TP2.harbor, TP2.exit]; }
     /** 無人機遙控器（2026-12-03 第 5 批）：每天 1 局「無人機回收垃圾」，3 分鐘、達到 30 分過關 */
     async function droneGame(child) {
       if (document.getElementById('fire-claw')) return;
@@ -1796,6 +1963,6 @@
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripDay1: tripDay1, tripAssets: tripAssets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripDay1: tripDay1, tripAssets: tripAssets, tripDay2: tripDay2, trip2Assets: trip2Assets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();

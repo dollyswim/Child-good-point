@@ -2518,6 +2518,7 @@ async function main() {
       assert.ok(k !== null, '畫面中間有 ' + sel);
       return q.locator(`[data-testid=fcl-piece][data-k="${k}"]`).boundingBox();
     }
+    let hunts = 0;
     /** 一路往下演：卡片按確定、對話按繼續、碎片點一下、娃娃機夾 3 塊（stop＝遇到這個選擇器就停） */
     async function play(stop) {
       for (let i = 0; i < 600; i++) {
@@ -2548,6 +2549,16 @@ async function main() {
           await q.evaluate(() => { delete window.__cgpLavaSpeed; });
           await q.click('[data-testid=fcl-done]'); continue;
         }
+        if (await q.$('[data-testid=tp2-hunt]:not([data-busy="1"])') && !(await q.$('#water-talk'))) {   // 第 2 天：拖潛水艇讓探照燈照到觸手，按「夾！」
+          const box = await q.locator('[data-testid=tp2-hunt]').boundingBox();
+          const sp = (await q.getAttribute('[data-testid=tp2-octo]', 'data-spot')).split(',').map(Number);
+          if (!hunts) { await q.click('[data-testid=tp2-grab]'); assert.match(await q.textContent('#fs5-say'), /先把探照燈照到章魚的觸手/, '沒照到：提醒'); await shot('trip-hunt'); }
+          await q.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await q.mouse.down();
+          await q.mouse.move(box.x + box.width * sp[0] / 100, box.y + box.height * sp[1] / 100 + 30, { steps: 8 }); await q.mouse.up();
+          assert.equal(await q.getAttribute('[data-testid=tp2-hunt]', 'data-lit'), '1', '探照燈照到章魚');
+          await q.click('[data-testid=tp2-grab]'); hunts++;
+          await q.waitForTimeout(100); continue;
+        }
         if (!stop && !(await q.$('#fire-s5, #fire-claw, #earth-day, #water-talk'))) { await q.waitForTimeout(400); if (!(await q.$('#fire-s5, #fire-claw, #earth-day, #water-talk'))) return; }
         await q.waitForTimeout(80);
       }
@@ -2556,7 +2567,9 @@ async function main() {
     // 試玩：不寫存檔
     const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
     await q.goto(url + '#trip-test');
-    await q.waitForSelector('#earth-day', { timeout: 15000 });
+    await q.waitForSelector('[data-testid=trip-pick]', { timeout: 15000 });
+    assert.equal(await q.locator('[data-testid=trip-pick] [data-day]').count(), 2, '試玩：選第 1、2 天');
+    await q.click('[data-day=trip1]');
     await play();
     await q.waitForFunction(() => location.hash === '#home', null, { timeout: 10000 });
     assert.ok(lines.includes('卡片：🌋 四島之旅・第 1 天') && lines.includes('卡片：📝 開幕大餐清單') && lines.includes('卡片：🪨 拿到火山岩板！'), '試玩：開頭、清單、結尾卡片（' + lines.filter((t) => /^卡片/.test(t)).join('、') + '）');
@@ -2590,6 +2603,28 @@ async function main() {
     assert.deepEqual([t1.done, t1.step, t1.food, t1.stars - st0, t1.wait], [true, 0, { slab: 1 }, 3, true], '完成：⭐3、火山岩板、今天不能再出發');
     assert.ok(lines.some((t) => /第 1 天完成/.test(t)), '完成卡片');
     await shot('trip-done');
+    // 第 2 天（2026-12-13）：隔天 → 碎片發光 → 火島港口潛水艇 → 下潛 → 探照燈找章魚（每隻第一次噴墨）抓 2 隻 → 浮出水面
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).earth.tripDate = '2026-01-01'; s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.reload(); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.click('.dice-btn.d6');
+    lines.length = 0;
+    await play('[data-testid=tp2-hunt]');   // 潛到深海就離開
+    assert.ok(lines.includes('卡片：🌊 四島之旅・第 2 天'), '第 2 天開頭卡片');
+    assert.ok(lines.includes('伊格尼：看！這就是我的潛水艇！') && lines.includes('：（窗外越來越暗……什麼都看不見了）'), '潛水艇、下潛');
+    assert.equal((await tst()).step, 1, '潛到深海：存檔點 1');
+    const st2 = (await tst()).stars;
+    await q.goto(url + '#child-' + kid); await q.reload(); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.click('.dice-btn.d6');
+    lines.length = 0; hunts = 0;
+    await q.waitForSelector('#fire-s5', { timeout: 15000 });
+    await play();
+    assert.equal(lines[0], '伊格尼：小旅，打開探照燈！章魚很會躲，仔細找找看。', '從深海接著找');
+    assert.equal(hunts, 4, '2 隻章魚，每隻第一次噴墨躲開：夾 4 次');
+    assert.ok(lines.includes('伊格尼：哇，牠噴墨了！別急，再找一次！') && lines.includes('伊格尼：我要回火島繼續修導航了。開幕那天見！'), '噴墨、浮出水面');
+    const t2 = await tst();
+    assert.deepEqual([t2.step, t2.food, t2.stars - st2, t2.wait], [0, { slab: 1, octo: 1 }, 3, true], '第 2 天完成：⭐3、深海章魚');
+    assert.ok(lines.some((t) => /第 2 天完成/.test(t)), '第 2 天完成卡片');
+    console.log('✔ 土島第 97 格四島之旅第 2 天：試玩選天數；隔天碎片發光、火島港口潛水艇、下潛、中途離開記住存檔點、探照燈照到觸手才能夾（沒照到提醒）、每隻第一次噴墨躲開、抓 2 隻、浮出水面、⭐3＋深海章魚');
     console.log('✔ 土島第 97 格四島之旅第 1 天：試玩不寫存檔；主線走到就停、開頭卡片、小莉的開幕清單、碎片發光、火島祖傳石門、伊格尼叫孩子名字、夾 3 塊漂在岩漿河上的火山岩板（裂開、有洞的提示放回）、中途離開記住存檔點接著玩、完成 ⭐3＋開幕食材、同一天不能演下一天');
     await c.close();
   }

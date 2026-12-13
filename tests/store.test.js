@@ -4645,6 +4645,12 @@ test('土島第 97 格四島之旅第 1 天（2026-12-12）：走到就停、存
     assert.equal(store.tripWait(a.id), true, '今天演過一天，下一天要等明天');
     setDate('2026-11-07T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
     assert.equal(store.tripWait(a.id), false, '隔天可以出發');
+    // 第 2 天（2026-12-13）：同一格接著是 trip2，做完拿到深海章魚
+    assert.equal(store.waterTaskHere(a.id), 'trip2', '第 2 天：深海章魚');
+    assert.equal(p.pos, 97, '還停在第 97 格');
+    assert.equal(store.setTripStep(a.id, 2), true, '存了抓到第 1 隻');
+    assert.deepEqual(store.finishEarthStory(a.id, 'trip2'), { first: true, pass: false, diary: false, board2: false, food: 'octo' });
+    assert.deepEqual([p.earth.food, p.earth.tripStep, store.tripWait(a.id)], [{ slab: 1, octo: 1 }, 0, true], '深海章魚、清掉存檔點、要等明天');
     // 舊存檔：食材欄只留認得的
     p.earth.food = { slab: 1, junk: 1 }; p.earth.tripStep = 'x'; p.earth.tripDate = 'bad';
     assert.deepEqual([store.getPlayer(a.id).earth.food, store.getPlayer(a.id).earth.tripStep, store.getPlayer(a.id).earth.tripDate], [{ slab: 1 }, 0, '']);
