@@ -240,6 +240,8 @@ Keep everything exactly the same as the attached image (all five islands, the se
 ```
 中文：其他都不變，只改紅色虛線，變成一圈：土島（中間農田）→ 火島（左上）→ 水島（右上）→ 木島（右下）→ 金島（左下）→ 回土島。拿掉「土島 → 木島」和「金島 → 火島」兩條，總共 5 條有箭頭的虛線。
 
+✅ 2026-12-13 第 2 版交件通過（`art_inbox/earth/trip/book_cover_v2.jpg`）：虛線一圈 土 → 火 → 水 → 木 → 金 → 土。
+
 ### 6. 背包圖示：尋寶書 `book_icon`（1:1，白底）
 用前面「共用風格（物品類）」
 ```
@@ -281,4 +283,8 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. View from insid
 |---|---|---|---|---|
 | 1 | `sub_dive` | 4:3 | 否 | `fire_harbor`、`sub_big` |
 | 2 | `sub_window` | 4:3 | 否 | `fire_harbor`、`sub_big` |
+
+✅ 2026-12-13 兩張都交件通過（`art_inbox/earth/trip/sub_dive.jpg`、`sub_window.jpg`，2000×1500）。
+- `sub_dive`：潛水艇跟 `sub_big` 同一艘（黃色、潛望鏡、大圓窗、頭燈），一半在水裡，港口有木碼頭、木桶、燈，遠方有火山島。
+- `sub_window`：黃色船艙、儀表、燈、圓窗。窗外是明亮的淺海；「越潛越暗」由程式在圓窗上疊漸暗效果（窗心約在圖的 50%、50%，半徑約寬度的 19%）。
 
