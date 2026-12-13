@@ -397,6 +397,8 @@ The SAME scene as the attached image, but the huge chest lid is now wide OPEN an
 - 5 張都是**直式 3:4（1080×1440）、滿版**，同一個對話連續生。第 1 張附 `canopy_open`，加 `the chest and stairs look like the attached image`；第 2 張起附上一張成品，加 `next scene of the same journey, same art style, colors and lighting as the attached image`。
 - 往前走的感覺（畫面放大、粒子往後飄、最後一片白光）由程式做。
 
+✅ 2026-12-13 家長交件 5 張通過（`art_inbox/earth/trip/gold_tunnel1～5.jpg`，1752×2336），轉成 `images/earth/trip/gold_tunnel1～5.webp`（900×1200，不放 SHELL）。第 1、2 張同一個視角（第 2 張拿掉寶箱箱壁），第 4、5 張也是同一段牆，播放時用放大＋淡入淡出接起來就很順。
+
 #### 12-1. 走進寶箱，往下看階梯 `gold_tunnel1`（直式 3:4，1080×1440）
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Point of view standing at the top of a staircase INSIDE a huge open treasure chest, looking DOWN: the chest's inner walls frame the top and sides of the picture, the open lid edge visible at the very top with blue sky peeking over it. A golden staircase goes straight down, the steps getting smaller as they go down; below, the walls, ceiling and arches are completely covered in shining gold and gold nuggets, studded with many sparkling colorful gemstones (rubies, sapphires, emeralds, amethysts, topaz), with carved little star patterns on the walls, golden starlight sparkles floating in the air, glowing bright gold from below. Only the chest walls at the top are wooden. No gears, no machines, no tree roots, no plants. No people, no animals, no text, no letters, no numbers. Portrait 3:4, full bleed.
