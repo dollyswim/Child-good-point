@@ -231,3 +231,27 @@ Keep everything exactly the same as the attached image (the path, the volcano, t
 | 4 | `book_gold` | 4:3 | 否 | 第 1 張、`gold/region02`、`gear-house/house` |
 | 5 | `book_cover` | 4:3 | 否 | 第 1 張 |
 | 6 | `book_icon` | 1:1 | 是 | — |
+
+---
+
+## 換島過場｜火島 → 水島：潛水艇（2 張新圖；2026-12-13）
+> 規格：`docs/earth/EARTH_TRIP_BOOK_SPEC.md` 第七節。4 張過場的第 1 張（港口＋潛水艇）和第 4 張（深海）已經有了，只要補中間 2 張。
+> 每張都是**滿版場景、橫式 4:3（1200×900）、不要有人、不要有字**。請附 `images/earth/trip/fire_harbor.webp`（畫風、光線）和 `images/earth/trip/sub_big.webp`（潛水艇造型），加 `same art style and lighting as the first attached image, the submarine must look exactly like the second attached image`。
+
+### 1. 潛入海中 `sub_dive`（橫式 4:3，1200×900）
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Side view cutaway of the sea at the fire island harbor: the upper part shows the dark volcanic shore and the wooden pier above the water line, the lower part shows the clear water under the surface. The cute round orange submarine from the attached image is halfway under the water, tilted nose-down, diving into the sea with lots of bubbles and a white splash around it at the surface. Warm orange sunset light above, turning into teal and blue water below. No people, no text, no letters, no numbers. Landscape 4:3, full bleed.
+```
+中文：火島港口的海面剖面圖，上半是黑色火山岸和木碼頭，下半是水面下。橘色潛水艇一半已經在水裡，頭朝下斜斜地潛下去，四周有很多泡泡，水面濺起白色水花。上面是橘色夕陽，往下漸漸變成藍綠色的海水。
+
+### 2. 窗外深海 `sub_window`（橫式 4:3，1200×900）
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. View from inside the cute round orange submarine: a big round porthole window with brass bolts in the center of a warm cozy cabin wall with a few gauges and little lights. Through the window, the deep blue sea gets darker as it goes down, with small glowing fish, bubbles rising and soft light rays fading from above. Calm and a little mysterious but friendly. No people, no text, no letters, no numbers. Landscape 4:3, full bleed.
+```
+中文：從潛水艇裡往外看。正中間是一個大大的圓窗，邊框有銅色螺絲，旁邊是溫暖的船艙牆壁，有幾個儀表和小燈。窗外的深藍色海越往下越暗，有會發光的小魚、往上冒的泡泡和從上面照下來、漸漸變淡的光。感覺神祕但友善。
+
+| # | 檔名 | 比例 | 白底 | 參考圖 |
+|---|---|---|---|---|
+| 1 | `sub_dive` | 4:3 | 否 | `fire_harbor`、`sub_big` |
+| 2 | `sub_window` | 4:3 | 否 | `fire_harbor`、`sub_big` |
+
