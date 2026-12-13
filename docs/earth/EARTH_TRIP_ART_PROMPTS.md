@@ -233,6 +233,8 @@ Keep everything exactly the same as the first attached image, only replace the s
 ```
 中文：其他都不變，只把右邊跑道旁的雙翼飛機換成阿翔的專機（圓圓的單翼小飛機、白色和淺藍色機身、藍色機翼、尾翼有黃色星星、黃色螺旋槳），位置和大小一樣，畫風跟地圖一致。
 
+✅ 2026-12-13 第 2 版（`art_inbox/earth/trip/book_gold_v2.jpg`）通過：飛機換成阿翔的專機（白、淺藍機身、藍色機翼、尾翼黃星、黃色螺旋槳），其他地方沒變。程式用 `images/earth/book/book_gold2.webp`，格子座標沿用。
+
 ### 5. 封面：五島路線圖 `book_cover`（橫式 4:3，1200×900）
 附第 1 張成品
 ```
