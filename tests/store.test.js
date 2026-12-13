@@ -4623,7 +4623,7 @@ test('土島第 5 批（2026-12-11，預覽）：第 95 格綠洲餐廳拆 3 天
     assert.equal(store.fireRestToday(a.id), false);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
-test('土島第 97 格開幕大餐尋寶書（2026-12-13）：只用 6 面骰、目標食材一定停、超過停在終點、撿島嶼幣、退後 2 格／防護罩、小遊戲算每天 1 次、翻頁；下一頁還沒做好就照舊走', () => {
+test('土島第 97 格開幕大餐尋寶書（2026-12-13）：只用 6 面骰、目標食材一定停、超過停在終點、撿島嶼幣、退後 2 格／防護罩、小遊戲算每天 1 次、翻頁；木島頁開場要先演；下一頁還沒做好就照舊走', () => {
   const { store, a, big, setDate } = p3Store();
   const push = (...v) => { store.random = () => (v.length ? v.shift() : 0); };
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
@@ -4689,11 +4689,29 @@ test('土島第 97 格開幕大餐尋寶書（2026-12-13）：只用 6 面骰、
     assert.deepEqual([r.to, r.event.type], [14, 'mgDone'], '今天的小遊戲玩過了：只說一句話');
     push(face(1)); store.bookRoll(a.id);
     assert.deepEqual(store.bookEnd(a.id), { page: 2, done: false });
-    // 木島頁（trip3）還沒做好：尋寶書先不打開，第 97 格照舊往前走
-    assert.deepEqual([store.bookPage(a.id), store.waterTaskHere(a.id), p.earth.food], [-1, null, { slab: 1, octo: 1 }]);
+    // 2026-12-13 木島頁：先演開場（爬樹洞，存檔點用 tripStep）才能擲；第 7 格松鼠和榛果
+    assert.deepEqual([store.bookPage(a.id), store.waterTaskHere(a.id), store.bookState(a.id).arr], [2, 'trip3', 1], '翻到木島頁，開場還沒演');
     setDate('2026-11-11T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    assert.throws(() => store.bookRoll(a.id), /先看完這一頁的開場/);
+    assert.throws(() => store.rollDice(a.id, 'd6'), /尋寶書上只能用 6 面骰/);
+    assert.equal(store.setTripStep(a.id, 2), true, '爬到第 6 層存檔');
+    assert.equal(p.earth.tripStep, 2);
+    store.setTripStep(a.id, 0); store.bookArrive(a.id);
+    push(face(6)); r = store.bookRoll(a.id);
+    assert.deepEqual([r.to, r.event.type], [6, 'line'], '木島頁第 6 格');
+    push(face(3)); r = store.bookRoll(a.id);
+    assert.deepEqual([r.to, r.event.type], [7, 'target'], '走過第 7 格一定停：松鼠和榛果');
+    assert.equal(store.finishEarthStory(a.id, 'trip3').food, 'nut');
+    p.earth.book.pos = 14;
+    push(face(4)); r = store.bookRoll(a.id);
+    assert.deepEqual([r.to, r.event.type], [15, 'end'], '第 15 格：樹冠頂層的神祕寶箱');
+    assert.deepEqual(store.bookEnd(a.id), { page: 3, done: false });
+    // 金島頁（trip4）還沒做好：尋寶書先不打開，第 97 格照舊往前走
+    assert.deepEqual([store.bookPage(a.id), store.waterTaskHere(a.id), p.earth.food], [-1, null, { slab: 1, octo: 1, nut: 1 }]);
+    setDate('2026-11-12T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
     push(face(1)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 98, '可以離開第 97 格');
+    delete p.story.trip3;
     // 舊存檔（尋寶書之前）：做完的天數直接算翻過去的頁
     delete p.earth.book; p.earth.tripStep = 2;
     assert.deepEqual([store.getPlayer(a.id).earth.book, store.getPlayer(a.id).earth.tripStep], [{ page: 2, pos: 0, arr: 1 }, 0]);

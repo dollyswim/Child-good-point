@@ -2495,7 +2495,7 @@ async function main() {
     await c.close();
     console.log('✔ 土島第 4 批：第 78 格小莉的料理教室（試玩＋主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜（看食譜按鈕：食材＋步驟）、去錯地方提示、洗菜、拿菜刀、削皮刀沿虛線切 3 刀（沒拿刀提醒）、漏掉食材提示、煮（還沒好提醒、自己關火）、空湯杓提示、盛 3 杓、清潔歸位（影子放錯提示）、結尾 4 碗湯；從中間開始；主線中途離開記住第幾步、接著做；拆 2 天（開頭／完成卡片、第 1 天到切菜 ⭐3＋劇情日、隔天下鍋到清潔 ⭐3）');
   }
-  // ---------- 2026-12-13 土島第 97 格「開幕大餐尋寶書」（js/book.js）：試玩 #trip-test 不寫存檔（火島頁走完翻到水島頁）；主線走到第 97 格打開書 → 小莉送書 → 碎片傳送 → 書上擲 6 面骰（只能用 6 面骰）→ 目標食材格（火島第 10 格）一定停、夾火山岩板 ⭐3 → 小遊戲格 → 第 15 格潛水艇下潛（圓窗變暗）→ 翻到水島頁 → 抓章魚 → 浮出水面 → 木島頁還沒做好，第 97 格照舊往前；背包看尋寶書 ----------
+  // ---------- 2026-12-13 土島第 97 格「開幕大餐尋寶書」（js/book.js）：試玩 #trip-test 不寫存檔（火島頁走完翻到水島頁）；主線走到第 97 格打開書 → 小莉送書 → 碎片傳送 → 書上擲 6 面骰（只能用 6 面骰）→ 目標食材格（火島第 10 格）一定停、夾火山岩板 ⭐3 → 小遊戲格 → 第 15 格潛水艇下潛（圓窗變暗）→ 翻到水島頁 → 抓章魚 → 浮出水面 → 木島頁（撿魔法木棍、爬樹洞 12 層，中途離開從第 6 層接著爬、松鼠的榛果、樹冠寶箱、金色魔法隧道）→ 金島頁還沒做好，第 97 格照舊往前；背包看尋寶書 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
     await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
@@ -2518,10 +2518,10 @@ async function main() {
       assert.ok(k !== null, '畫面中間有 ' + sel);
       return q.locator(`[data-testid=fcl-piece][data-k="${k}"]`).boundingBox();
     }
-    let hunts = 0, rolled = 0, rollBook = true, winSeen = false;
+    let hunts = 0, rolled = 0, rollBook = true, winSeen = false, climbs = 0, nuts = 0, tunnel = 0;
     /** 一路往下演：卡片按確定、對話按繼續、碎片點一下、娃娃機夾 3 塊（stop＝遇到這個選擇器就停） */
     async function play(stop) {
-      for (let i = 0; i < 600; i++) {
+      for (const t0 = Date.now(); Date.now() - t0 < 600000;) {   // 試玩一次演三頁（火島、水島、木島），用時間限制
         if (stop && await q.$(stop)) return;
         if (await q.$('.bk-card [data-a=ok]')) { lines.push('書卡：' + (await q.textContent('.bk-card h2'))); await shot('book-card-' + lines.length); await q.click('.bk-card [data-a=ok]'); await q.waitForTimeout(80); continue; }
         if (await q.$('[data-testid=tp2-window]') && !(await q.$('#water-talk'))) { winSeen = true; }
@@ -2532,6 +2532,17 @@ async function main() {
         }
         if (await q.$('#earth-day')) { lines.push('卡片：' + (await q.textContent('#earth-day h2'))); await q.click('#earth-day [data-a=ok]'); await q.waitForTimeout(80); continue; }
         if (await q.$('#water-talk [data-talk]')) { const t = await tsay(); if (lines[lines.length - 1] !== t) lines.push(t); await q.click('#water-talk [data-talk]:last-child').catch(() => {}); await q.waitForTimeout(60); continue; }
+        if (await q.$('#climb[data-state=ready]')) {   // 爬樹洞：測試直接指定這一次搭得剛好
+          if (stop && await q.$(stop)) return;   // 剛好在這時候爬到要停的那一層
+          if (!climbs) await shot('trip-climb');
+          await q.evaluate(() => { window.__cgpClimbNext = ['ok']; });
+          await q.click('[data-testid=cl-tap]'); await q.waitForTimeout(60); await q.click('[data-testid=cl-tap]'); climbs++;
+          await q.waitForTimeout(80); continue;
+        }
+        if (await q.$('#climb, [data-testid=tp3-tunnel]')) { if (await q.$('[data-testid=tp3-tunnel]')) tunnel = Math.max(tunnel, +(await q.getAttribute('[data-testid=tp3-tunnel]', 'data-n').catch(() => 0)) || 0); await q.waitForTimeout(150); continue; }
+        if (await q.$('[data-testid=tp3-stick]')) { await shot('trip-stick'); await q.click('[data-testid=tp3-stick]', { force: true }); lines.push('點木棍'); continue; }
+        if (await q.$('.tp3-nut:not(.got)')) { await q.click('.tp3-nut:not(.got)', { force: true }); nuts++; await q.waitForTimeout(60); continue; }
+        if (await q.$('[data-testid=tp3-chest]')) { await shot('trip-chest'); await q.click('[data-testid=tp3-chest]', { force: true }); lines.push('點寶箱'); continue; }
         if (await q.$('[data-testid=trip-shard]')) { await shot('trip-shard'); await q.click('[data-testid=trip-shard]', { force: true }); continue; }
         if (await q.$('#fire-claw:not(.teach)') && await q.$('[data-testid=fcl-grab]:not([disabled])')) {
           assert.equal(await q.textContent('#fcl-count'), '岩板 0 / 3');
@@ -2575,8 +2586,8 @@ async function main() {
     const before = await q.evaluate(() => localStorage.getItem('cgp-data'));
     await q.goto(url + '#trip-test');
     await q.waitForSelector('[data-testid=trip-pick]', { timeout: 15000 });
-    assert.equal(await q.locator('[data-testid=trip-pick] [data-page]').count(), 2, '試玩：選火島頁、水島頁');
-    await q.evaluate(() => { window.__cgpBookDice = [6, 6, 6, 6, 6, 6, 6, 6]; });   // 火島頁 0→6（退到 4）→10（目標）→15｜水島頁 0→6→8（一定停）→14→15
+    assert.equal(await q.locator('[data-testid=trip-pick] [data-page]').count(), 3, '試玩：選火島頁、水島頁、木島頁');
+    await q.evaluate(() => { window.__cgpBookDice = Array(16).fill(6); });   // 火島頁 0→6（退到 4）→10（目標）→15｜水島頁 0→6→8（一定停）→14→15｜木島頁 0→6→7（一定停）→13（退 2 格）→15
     await q.click('[data-page="0"]');
     await play();
     await q.waitForFunction(() => location.hash === '#home', null, { timeout: 10000 });
@@ -2586,14 +2597,36 @@ async function main() {
     assert.ok(lines.includes('：（窗外越來越暗……什麼都看不見了）') && winSeen, '潛水艇下潛、圓窗變暗');
     assert.equal(hunts, 4, '2 隻章魚，每隻第一次噴墨躲開：夾 4 次');
     assert.ok(lines.includes('伊格尼：我要回火島繼續修導航了。開幕那天見！'), '浮出水面');
+    assert.ok(lines.includes('點木棍') && lines.includes('書卡：🌰 拿到榛果！') && lines.includes('點寶箱') && lines.includes('書卡：📖 木島頁走完了！'), '試玩接著演木島頁：木棍、榛果、寶箱');
+    assert.deepEqual([climbs, nuts, tunnel], [12, 4, 5], '爬樹洞 12 層、摘 4 串榛果、金色魔法隧道 5 張');
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
+    // 爬樹洞試玩 #climb-test（js/climb.js）：真的點一下讓木棍變長、再點一下停；連錯 3 次樹洞上面傳來提示；12 層爬到頂回首頁
+    await q.goto(url + '#climb-test');
+    await q.waitForSelector('#climb[data-state=ready]', { timeout: 10000 });
+    assert.equal(await q.getAttribute('#climb', 'data-level'), '0');
+    await q.click('[data-testid=cl-tap]'); await q.waitForTimeout(500);
+    assert.equal(await q.getAttribute('#climb', 'data-state'), 'grow', '點一下：木棍開始變長');
+    await q.click('[data-testid=cl-tap]');
+    await q.waitForSelector('#climb[data-state=ready]', { timeout: 8000 });
+    await q.evaluate(() => { window.__cgpClimbNext = ['short', 'long', 'short']; });
+    for (let k = 0; k < 3; k++) { await q.click('[data-testid=cl-tap]'); await q.waitForTimeout(60); await q.click('[data-testid=cl-tap]'); await q.waitForSelector('#climb[data-state=ready]', { timeout: 8000 }); }
+    assert.match(await q.textContent('[data-testid=cl-say]'), /樹洞上面傳來吱吱的聲音/, '連錯 3 次：松鼠的聲音提示');
+    await shot('climb-hint');
+    for (let k = 0; k < 14 && await q.$('#climb'); k++) {
+      if (!(await q.$('#climb[data-state=ready]'))) { await q.waitForTimeout(150); continue; }
+      await q.evaluate(() => { window.__cgpClimbNext = ['ok']; });
+      await q.click('[data-testid=cl-tap]'); await q.waitForTimeout(60); await q.click('[data-testid=cl-tap]');
+      await q.waitForFunction(() => !document.getElementById('climb') || ['ready', 'done'].includes(document.getElementById('climb').getAttribute('data-state')), null, { timeout: 8000 });
+    }
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('climb'), null, { timeout: 10000 });
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '爬樹洞試玩不寫存檔');
     // 主線
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小旅' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
       ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass', 'resto1', 'resto2', 'resto3'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {}, split: true };
       for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
       p.restoDeco = { gift: 'plant_cactus', own: ['plant_cactus'], on: {} };
-      p.bag.d6 = 10; p.bag.d12 = 2; p.bag.shield = 0; s.setPlayerTile(a.id, 95); s.save(); return a.id; });
+      p.bag.d6 = 20; p.bag.d12 = 2; p.bag.shield = 0; s.setPlayerTile(a.id, 95); s.save(); return a.id; });
     const tst = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid), m = s.getPendingMinigame(cid); return { pos: p.pos, done: !!p.story.trip1, done2: !!p.story.trip2, book: Object.assign({}, p.earth.book), food: p.earth.food, stars: s.getStarBalance(cid), coins: p.coins, left: s.getRollsLeft(cid), mg: m && m.game }; }, kid);
     const dice = (...v) => q.evaluate((v) => { window.__cgpStore.random = () => (v.length ? v.shift() : 0.5); }, v);
     const newDay = () => q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = s.data.adventure.rolls.filter((r) => r.childId !== cid); s.save(); }, kid);   // 測試用：清掉今天的擲骰（當作隔天）
@@ -2665,21 +2698,49 @@ async function main() {
     assert.match(await q.textContent('[data-testid=bk-say]'), /今天的小遊戲已經玩過了/, '今天的小遊戲玩過了：小遊戲格只說一句話');
     await newDay(); await reopen(); await dice(0);
     await openBook();
-    await play();
+    await play('[data-testid=tp3-stick]');   // 翻頁後接著演木島頁開場：演到撿木棍先停
     t = await tst();
     assert.ok(lines.includes('伊格尼：我要回火島繼續修導航了。開幕那天見！') && lines.includes('書卡：📖 水島頁走完了！'), '浮出水面、水島頁走完');
-    assert.deepEqual([t.book.page, await q.locator('#book').count()], [2, 0], '木島頁還沒做好：闔上書');
+    assert.deepEqual([t.book.page, t.book.arr, t.left], [2, 1, 2], '翻到木島頁：還沒看完開場');
+    // 木島頁開場：撿魔法木棍 → 爬樹洞（爬到第 8 層先離開：第 6 層有存檔）
+    assert.equal(await play('#climb[data-level="8"][data-state=ready]'), undefined);
+    assert.ok(lines.includes('點木棍'), '撿到魔法木棍');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).earth.tripStep, kid), 2, '爬過第 6 層：存檔');
+    await reopen();
+    lines.length = 0; climbs = 0; rollBook = false;
+    await openBook();
+    await play();
+    rollBook = true;
+    t = await tst();
+    assert.ok(lines.includes('小旅：上次爬到一半了，接著往上爬！') && !lines.includes('點木棍'), '接著爬，不再撿一次木棍');
+    assert.deepEqual([climbs, t.book.arr, await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).earth.tripStep, kid)], [6, 2, 0], '從第 6 層爬到頂；看完開場');
+    // 木島頁：0 → 6 → 7（一定停，松鼠的榛果）
+    await dice(5.5 / 6, 0);
+    lines.length = 0; nuts = 0;
+    await q.click('#book [data-testid=bk-roll]:not([disabled])');
+    await play();
+    t = await tst();
+    assert.deepEqual([t.book.pos, t.food, nuts, t.left], [7, { slab: 1, octo: 1, nut: 1 }, 4, 0], '第 7 格：摘 4 串榛果');
+    assert.ok(lines.includes('小松鼠：吱！（指指我手上的魔法木棍）木棍好用吧？') && lines.includes('書卡：🌰 拿到榛果！'), '原來木棍是松鼠放的');
+    // 隔天：7 → 13（往下退 2 格）→ 15 樹冠寶箱 → 金色魔法隧道 → 金島頁還沒做好：闔上書
+    await newDay(); await reopen(); await dice(5.5 / 6, 5.5 / 6);
+    lines.length = 0; tunnel = 0;
+    await openBook();
+    await play();
+    t = await tst();
+    assert.ok(lines.includes('點寶箱') && tunnel === 5 && lines.includes('書卡：📖 木島頁走完了！'), '樹冠寶箱、金色魔法隧道 5 張、木島頁走完');
+    assert.deepEqual([t.book.page, await q.locator('#book').count()], [3, 0], '金島頁還沒做好：闔上書');
     await q.waitForSelector('#pawn');
     assert.equal(await q.locator('[data-testid=open-book]').count(), 0, '第 97 格照舊往前走');
     // 背包：看尋寶書
     await reopen();
     await q.click('[data-kind=tripBook]');
     await q.waitForSelector('[data-testid=book-view]');
-    await q.click('#book-view [data-a=prev]'); await q.click('#book-view [data-a=prev]');
+    for (let k = 0; k < 3; k++) await q.click('#book-view [data-a=prev]');   // 現在翻到金島頁：往前翻 3 頁到火島頁
     assert.match(await q.textContent('#book-view .bk-island'), /火島頁 ✅/);
     await shot('book-view');
     await q.click('#book-view [data-a=x]');
-    console.log('✔ 土島第 97 格開幕大餐尋寶書：試玩不寫存檔（火島頁翻到水島頁）；主線走到第 97 格、小莉送書、萊莫擔心、碎片傳送、書上只能用 6 面骰（12 面骰提醒）、撿島嶼幣、目標食材格一定停、中途離開接著演、火山岩板 ⭐3、小遊戲格算今天的小遊戲、第 15 格潛水艇下潛＋圓窗變暗、翻到水島頁、抓章魚 ⭐3、浮出水面、木島頁還沒做好照舊往前、背包看尋寶書');
+    console.log('✔ 土島第 97 格開幕大餐尋寶書：試玩不寫存檔（火島頁→水島頁→木島頁）、爬樹洞試玩（連錯 3 次有提示）；主線走到第 97 格、小莉送書、萊莫擔心、碎片傳送、書上只能用 6 面骰（12 面骰提醒）、撿島嶼幣、目標食材格一定停、中途離開接著演、火山岩板 ⭐3、小遊戲格算今天的小遊戲、第 15 格潛水艇下潛＋圓窗變暗、翻到水島頁、抓章魚 ⭐3、浮出水面、木島頁（撿木棍、爬樹洞中途離開從第 6 層接著爬、摘 4 串榛果、樹冠寶箱、金色隧道 5 張）、金島頁還沒做好照舊往前、背包看尋寶書');
     await c.close();
   }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------

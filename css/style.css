@@ -3386,3 +3386,41 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 @keyframes bkSpin { 0% { rotate: 0deg; } 100% { rotate: 360deg; } }
 @keyframes bkFlip { 0% { transform: perspective(900px) rotateY(-70deg); opacity: .3; } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bk-t.bk-target, .bk-die.spin, .book.flip .bk-map { animation: none; } .bk-pawn { transition: none; } }
+/* 2026-12-13 爬樹洞小遊戲（js/climb.js）：直式畫面、直井背景往上接、平台、魔法木棍 */
+.climb { position: fixed; inset: 0; z-index: 68; display: grid; place-items: center; background: #2a1a0c; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cl-box { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); height: min(100dvh, calc(100vw * 16 / 9)); overflow: hidden; }
+.cl-view { position: absolute; inset: 0; overflow: hidden; }
+.cl-world { position: absolute; left: 0; right: 0; bottom: 0; }
+.cl-bg { position: absolute; left: 0; right: 0; background-image: url(../images/earth/trip/climb_shaft.webp); background-repeat: no-repeat; }
+.cl-bg.m, .cl-bg.t { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 36%); mask-image: linear-gradient(to top, transparent 0, #000 36%); }
+.cl-ledge { position: absolute; object-fit: fill; filter: drop-shadow(0 5px 4px rgba(0, 0, 0, .4)); pointer-events: none; }
+.cl-kid { position: absolute; z-index: 3; transform-origin: 50% 100%; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .45)); pointer-events: none; }
+.cl-stick { position: absolute; z-index: 2; width: 3.2%; border-radius: 6px 6px 3px 3px; transform-origin: 50% 100%; background: linear-gradient(90deg, #7a4a24, #b77a45 45%, #8a5530); box-shadow: 0 -2px 10px 2px rgba(140, 255, 150, .75); pointer-events: none; }
+.cl-stick.fall { transition: transform .5s ease-in, opacity .5s, bottom .5s ease-in !important; opacity: 0; bottom: -20% !important; }
+.climb.bump .cl-view { animation: clBump .3s ease-out; }
+.cl-hud { position: absolute; left: 8px; top: calc(env(safe-area-inset-top) + 8px); z-index: 5; padding: 6px 12px; border-radius: 999px; background: rgba(255, 248, 232, .92); color: #4a2d1c; font-weight: 800; pointer-events: none; }
+.cl-say { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 5; min-height: 2.4em; margin: 0; padding: 8px 12px; border-radius: 14px; background: rgba(255, 248, 232, .92); color: #4a2d1c; font-weight: 700; text-align: center; pointer-events: none; }
+.cl-say:empty { visibility: hidden; }
+.cl-tap { position: absolute; inset: 0; z-index: 4; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@keyframes clBump { 0%, 100% { transform: none; } 30% { transform: translateX(-6px); } 60% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .climb.bump .cl-view { animation: none; } }
+/* 2026-12-13 尋寶書木島頁（js/fire.js tripPart wood*）：沙地上的木棍、榛果、寶箱、金島閃光、金色隧道 */
+.tp3-stick { position: absolute; left: 33%; top: 41%; width: 13%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: radial-gradient(circle, rgba(170, 255, 170, .65), rgba(170, 255, 170, 0) 70%); animation: tp3Glow 1.4s ease-in-out infinite; cursor: pointer; }
+.tp3-card { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(30, 20, 10, .55); }
+.tp3-card img { width: 26%; filter: drop-shadow(0 0 14px rgba(160, 255, 160, .9)); animation: tp3Pop .5s ease-out both; }
+.tp3-nut { position: absolute; width: 11%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 235, 150, .7), rgba(255, 235, 150, 0) 70%); animation: tp3Glow 1.4s ease-in-out infinite; cursor: pointer; }
+.tp3-nut.got { animation: none; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.tp3-chest { position: absolute; left: 51%; top: 47%; width: 30%; aspect-ratio: 1.3; transform: translate(-50%, -50%); border: 0; border-radius: 18px; background: radial-gradient(circle, rgba(255, 220, 120, .45), rgba(255, 220, 120, 0) 70%); animation: tp3Glow 1.4s ease-in-out infinite; cursor: pointer; }
+.tp3-stick, .tp3-nut, .tp3-chest { box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 0 14px 4px rgba(255, 250, 200, .8); }
+.tp3-isle { position: absolute; left: 93%; top: 32%; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid #ffd54a; box-shadow: 0 0 16px 6px rgba(255, 213, 74, .8); animation: tp3Glow 1s ease-in-out infinite; pointer-events: none; }
+.fire-village.tp3-sq .fs5-left { left: 22%; width: 30%; }
+.tp3-tunnel { position: fixed; inset: 0; z-index: 69; display: grid; place-items: center; overflow: hidden; background: #2a1a05; }
+.tp3-tunnel .tt-box { position: relative; width: min(100vw, calc(100dvh * 3 / 4)); height: min(100dvh, calc(100vw * 4 / 3)); overflow: hidden; }
+.tp3-tunnel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1); transition: opacity .9s ease-in-out, transform 2.6s ease-in; }
+.tp3-tunnel img.on { opacity: 1; transform: scale(1.18); }
+.tp3-tunnel .tt-white { position: absolute; inset: 0; background: #fffbe8; opacity: 0; transition: opacity 1s ease-in; pointer-events: none; }
+.tp3-tunnel .tt-white.on { opacity: 1; }
+.tp3-tunnel .tt-skip { position: absolute; right: 10px; top: calc(env(safe-area-inset-top) + 10px); z-index: 2; }
+@keyframes tp3Glow { 0%, 100% { opacity: .55; scale: 1; } 50% { opacity: 1; scale: 1.08; } }
+@keyframes tp3Pop { 0% { transform: scale(.3); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tp3-stick, .tp3-nut, .tp3-chest, .tp3-isle, .tp3-card img { animation: none; } .tp3-tunnel img { transition: opacity .2s; transform: none !important; } }

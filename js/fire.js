@@ -1752,17 +1752,27 @@
       // 章魚躲的地方（深海背景的 %）：每隻 [第一次躲的地方, 噴墨後換的地方]；每局隨機挑 2 組
       pairs: [[[17, 56], [80, 61]], [[44, 63], [89, 88]], [[12, 26], [68, 60]], [[8, 75], [77, 49]]],
       light: 0.2 };   // 探照燈照亮的半徑＝畫面寬度的 20%
+    /** 2026-12-13 尋寶書木島頁的圖（docs/earth/EARTH_TRIP_ART_PROMPTS.md 第 3 天；不放 SHELL）。座標是場景圖的 % */
+    var TP3 = { hole: 'images/earth/trip/wood_hole.webp', stick: 'images/earth/trip/magic_stick.webp', nest: 'images/earth/trip/hazel_nest.webp',
+      sq: 'images/wood/leaf_squirrel.webp', sqNuts: 'images/earth/trip/squirrel_hazel.webp', nuts: 'images/earth/trip/hazelnuts.webp',
+      chest: 'images/earth/trip/canopy_chest.webp', open: 'images/earth/trip/canopy_open.webp', tree: 'images/wood/region01.webp',
+      tunnel: [1, 2, 3, 4, 5].map(function (n) { return 'images/earth/trip/gold_tunnel' + n + '.webp'; }),
+      hang: [[14, 23], [43, 24], [85, 18], [93, 58]],   // 榛果樹窩：樹上一串一串的榛果
+      LEVELS: 12, SAVE_AT: 6 };   // 爬樹洞故事版 12 層，第 6 層存檔（家長 12-13）
     /**
      * 2026-12-13 開幕大餐尋寶書（docs/earth/EARTH_TRIP_BOOK_SPEC.md）：書上走到哪一格，演哪一段（原本的第 1、2 天拆開）。
      * part：fireArrive 碎片發光 → 傳送到奧提斯家的祖傳石門／fireTarget 目標食材格娃娃機夾火山岩板／
      *       fireEnd 第 15 格港口的潛水艇 → 下潛 → 圓窗外越來越暗 → 深海／waterTarget 目標食材格探照燈抓 2 隻章魚／waterEnd 第 15 格浮出水面（水島第 0 格岸邊）
+     *       woodArrive 木島頁開場：滑梯太滑 → 小樹洞口拿魔法木棍 → 爬樹洞 12 層（js/climb.js）／woodTarget 目標食材格松鼠和榛果／
+     *       woodEnd 第 15 格樹冠頂層的神祕寶箱 → 打開是往下的階梯 → 金色魔法隧道 5 張
      * o.fromBg＝出發時的背景（fireArrive 用）。回傳 true＝演完。
      */
     async function tripPart(child, part, o) {
       o = o || {};
       var me = WHO.me(child), ig = WHO.igni, otis = WHO.otis;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
-      var BG = { fireArrive: o.fromBg || B5.gateGlow, fireTarget: B5.gateGlow, fireEnd: TP2.harbor, waterTarget: TP2.sea, waterEnd: TP2.sea };
+      var BG = { fireArrive: o.fromBg || B5.gateGlow, fireTarget: B5.gateGlow, fireEnd: TP2.harbor, waterTarget: TP2.sea, waterEnd: TP2.sea,
+        woodArrive: TP3.hole, woodTarget: TP3.nest, woodEnd: TP3.chest };
       if (!BG[part]) return false;
       var V = sceneStage(BG[part], '開幕大餐尋寶書');
       V.el.classList.add('trip-part', 'trip-' + part);
@@ -1815,9 +1825,110 @@
           subAt('surface'); V.el.classList.add('tp2-land');   // 伊格尼站在左側的沙地上（家長 12-13：不站在水裡）
           await talk([narr('（潛水艇浮出海面，停在一個熟悉的岸邊）'), line(me, '這裡是……我從木島溜滑梯下來的地方！'),
             line(ig('calm', true), '我要回火島繼續修導航了。開幕那天見！'), line(me, '一言為定！')]);
-        }
+        } else if (part === 'woodArrive') await woodArrive(V, child);
+        else if (part === 'woodTarget') await woodTarget(V, child);
+        else if (part === 'woodEnd') await woodEnd(V, child);
         return true;
       } finally { V.close(); }
+    }
+    /* ---------- 2026-12-13 尋寶書木島頁（docs/earth/EARTH_TRIP_FINALE_SPEC.md 第四節、EARTH_TRIP_BOOK_SPEC.md 第三節） ---------- */
+    var SQ = { who: '小松鼠', img: TP3.sq };
+    /** 木島的對話：松鼠說話時站在左邊 */
+    function woodTalk(V, arr) {
+      return talkSeq(arr.map(function (L) {
+        return Object.assign({}, L, { onShow: function () { V.right(null); if (L.img === TP3.sq || L.img === TP3.sqNuts) V.left(L.img); } });
+      }));
+    }
+    /** 點場景上發光的東西才繼續 */
+    function tapOn(V, html, msg) {
+      return new Promise(function (r) {
+        V.say(msg); V.play.innerHTML = html;
+        V.play.querySelector('button').onclick = function () { V.play.innerHTML = ''; V.say(''); r(); };
+      });
+    }
+    /** 木島頁開場（第 0 格）：存檔點 tripStep ① 拿到木棍 ② 爬到第 6 層；爬完歸零 */
+    async function woodArrive(V, child) {
+      var me = WHO.me(child), narr = function (t) { return line({ who: '', img: '' }, t); };
+      var step = child.preview ? 0 : (store.getPlayer(child.id).earth.tripStep || 0);
+      function setStep(n) { step = n; if (!child.preview) store.setTripStep(child.id, n); }
+      if (step < 1) {
+        await woodTalk(V, [narr('（要回木島去找榛果了！）'), line(me, '樹洞滑梯好滑，爬不上去……'),
+          narr('（旁邊的大樹根下面，有一扇小小的樹洞門）'), line(me, '咦？門口的沙地上，插著一支在發光的木棍！')]);
+        await tapOn(V, '<button type="button" class="tp3-stick" data-testid="tp3-stick" aria-label="發光的木棍"></button>', '👆 點發光的木棍，把它拿起來！');
+        V.play.innerHTML = '<div class="tp3-card" data-testid="tp3-stick-card"><img src="' + TP3.stick + '" alt="魔法木棍" draggable="false"></div>';
+        V.say('🪄 拿到魔法木棍！');
+        await sleep(A.reduceMotion ? 100 : 1400);
+        V.play.innerHTML = ''; V.say('');
+        await woodTalk(V, [line(me, '這支木棍會變長耶！'), narr('（小樹洞裡面，是一條往上的樹洞直井，一層一層都有平台）'), line(me, '用木棍搭到上面的平台，一層一層爬上去吧！')]);
+        setStep(1);
+      } else await woodTalk(V, [line(me, step >= 2 ? '上次爬到一半了，接著往上爬！' : '拿著魔法木棍，爬樹洞回木島！')]);
+      if (!window.CGPClimb) return;
+      V.el.hidden = true;   // 爬樹洞是全螢幕的，場景先藏起來
+      await window.CGPClimb.play({ levels: TP3.LEVELS, from: step >= 2 ? TP3.SAVE_AT : 0, kidImg: me.img, name: child.name, reduceMotion: A.reduceMotion,
+        onLevel: function (k) { if (k === TP3.SAVE_AT) setStep(2); },
+        firstFail: function (kind) { return kind === 'short' ? '太短了……沒關係，再試一次，長一點點！' : '太長了……沒關係，再試一次，短一點點！'; } });
+      V.el.hidden = false;
+      await V.bg(TP3.tree, 700);
+      await woodTalk(V, [narr('（鑽出樹洞，到了木島的大樹上）'), line(me, '到木島了！小莉說要做榛果點心，榛果應該就在樹上！')]);
+      setStep(0);
+    }
+    /** 目標食材格（第 7 格）：松鼠的榛果樹窩，原來魔法木棍是松鼠放的；幫忙摘 4 串榛果 */
+    async function woodTarget(V, child) {
+      var me = WHO.me(child), narr = function (t) { return line({ who: '', img: '' }, t); };
+      V.el.classList.add('tp3-sq');
+      await woodTalk(V, [narr('（樹枝上堆著一小堆榛果，樹洞裡探出一顆毛茸茸的頭）'), line(SQ, '吱吱！'), line(me, '是在落葉堆裡找松果的小松鼠！'),
+        line(SQ, '吱！（指指我手上的魔法木棍）木棍好用吧？'), line(me, '原來魔法木棍是你放在樹洞口的！謝謝你！'),
+        line(me, '小莉要做開幕大餐的榛果點心，可以分我一些榛果嗎？'), line(SQ, '吱吱！（指指樹上一串一串的榛果）')]);
+      await new Promise(function (r) {
+        var left = TP3.hang.length;
+        V.say('👆 幫小松鼠摘榛果！點樹上發光的榛果（還有 ' + left + ' 串）');
+        V.play.innerHTML = TP3.hang.map(function (q, i) { return '<button type="button" class="tp3-nut" data-testid="tp3-nut" data-i="' + i + '" aria-label="一串榛果" style="left:' + q[0] + '%;top:' + q[1] + '%"></button>'; }).join('');
+        V.play.onclick = function (e) {
+          var b = e.target.closest('.tp3-nut');
+          if (!b || b.classList.contains('got')) return;
+          b.classList.add('got'); left--;
+          V.say(left ? '🌰 摘到了！還有 ' + left + ' 串' : '🌰 全部摘好了！');
+          if (!left) { V.play.onclick = null; setTimeout(function () { V.play.innerHTML = ''; V.say(''); r(); }, A.reduceMotion ? 100 : 700); }
+        };
+      });
+      await woodTalk(V, [narr('（松鼠把榛果全部抱過來，變成好大一把！）'), line({ who: '小松鼠', img: TP3.sqNuts }, '吱吱！（全部都給你！）'),
+        line(me, '好多榛果！森林榛果蛋糕的材料有了！'), line({ who: '小松鼠', img: TP3.sqNuts }, '吱！（往樹頂指一指）'), line(me, '樹頂上有什麼嗎？我們上去看看！')]);
+    }
+    /** 第 15 格：樹冠頂層的神祕寶箱（發光、松鼠指向金島）→ 打開是往下的階梯 → 金色魔法隧道 5 張 */
+    async function woodEnd(V, child) {
+      var me = WHO.me(child), narr = function (t) { return line({ who: '', img: '' }, t); };
+      V.el.classList.add('tp3-sq');
+      await woodTalk(V, [narr('（越爬越高……爬到了樹冠的最頂端）'), line(me, '咦？樹葉裡面藏著一個好大的寶箱！還在發光耶！')]);
+      V.play.innerHTML = '<i class="tp3-isle" data-testid="tp3-isle"></i>';   // 遠方海上的金島（canopy_chest 約 93%, 32%）
+      await woodTalk(V, [line(SQ, '吱！（拍拍寶箱，又指向遠方海上的金島）'), line(me, '那是金島！寶箱跟金島有關係嗎？')]);
+      await tapOn(V, '<button type="button" class="tp3-chest" data-testid="tp3-chest" aria-label="發光的神祕寶箱"></button>', '👆 點發光的寶箱，打開看看！');
+      V.flash();
+      await V.bg(TP3.open, 700);
+      await woodTalk(V, [narr('（寶箱裡沒有寶物，是一段往下的金色階梯！）'), line(me, '底下在發光……走下去看看！'), line(SQ, '吱吱！（揮揮手）'), line(me, '謝謝你，小松鼠！開幕那天見！')]);
+      V.left(null);
+      V.el.hidden = true;
+      await goldTunnel();
+      V.el.hidden = false;
+    }
+    /** 金色魔法隧道 5 張（直式 3:4）：一張接一張慢慢放大、淡入淡出，最後一片白金光 */
+    function goldTunnel() {
+      return new Promise(function (res) {
+        var d = document.createElement('div'); d.className = 'tp3-tunnel'; d.setAttribute('data-testid', 'tp3-tunnel');
+        d.innerHTML = '<div class="tt-box">' + TP3.tunnel.map(function (src, i) { return '<img src="' + src + '" alt="' + (i ? '' : '金色魔法隧道') + '" draggable="false">'; }).join('') + '<i class="tt-white"></i></div>';
+        document.body.appendChild(d);
+        var imgs = d.querySelectorAll('img'), step = A.reduceMotion ? 250 : 1900, i = 0;
+        (function next() {
+          if (i > 0) imgs[i - 1].classList.remove('on');
+          if (i >= imgs.length) {
+            d.querySelector('.tt-white').classList.add('on');
+            setTimeout(function () { d.remove(); res(); }, A.reduceMotion ? 200 : 1300);
+            return;
+          }
+          d.setAttribute('data-n', i + 1);
+          void imgs[i].offsetWidth; imgs[i].classList.add('on'); i++;
+          setTimeout(next, step);
+        })();
+      });
     }
     /** 深海找章魚：拖著潛水艇移動，探照燈照到章魚的觸手時按「夾！」（或點觸手）。每隻第一次噴墨躲開，換地方再找。 */
     function octoHunt(V, child, got, onFirst) {
@@ -1930,6 +2041,8 @@
     /** 四島之旅第 1 天會用到的火島圖（土島第 97 格附近先下載；不放 SHELL） */
     function tripAssets() { return [B5.gateIdle, B5.gateGlow, B5.otisSmile, B5.otisTalk, B6.shard, IGNI.calm, SLAB.bg, CORE.cart, CORE.body, CORE.clawOpen, CORE.clawShut, SLAB.art.slab_flat, SLAB.art.slab_cracked, I + 'volcanic_rock.webp', I + 'round_stone.webp']; }
     /** 四島之旅第 2 天的圖（潛水艇、章魚、深海；不放 SHELL） */
+    /** 尋寶書木島頁的圖（樹洞口、松鼠、榛果、寶箱、金色隧道；爬樹洞的圖在 js/climb.js；不放 SHELL） */
+    function trip3Assets() { return [TP3.hole, TP3.stick, TP3.nest, TP3.sq, TP3.sqNuts, TP3.chest, TP3.open, TP3.tree].concat(TP3.tunnel, window.CGPClimb ? window.CGPClimb.assets() : []); }
     function trip2Assets() { return [B6.shard, IGNI.calm, TP2.sub, TP2.dive, TP2.window, TP2.open, TP2.shut, TP2.peek, TP2.found, TP2.caught, TP2.ink, TP2.sea, TP2.harbor, TP2.exit]; }
     /** 無人機遙控器（2026-12-03 第 5 批）：每天 1 局「無人機回收垃圾」，3 分鐘、達到 30 分過關 */
     async function droneGame(child) {
@@ -1944,6 +2057,6 @@
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets, trip3Assets: trip3Assets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();

@@ -31,13 +31,15 @@
         tiles: [[36,  89], [39.8,  83.6], [46.1,  79.7], [52.9,  76.2], [53.9,  70.9], [49.8,  65.5], [46,  60], [49.5,  52.6], [47,  43.9], [50,  39.5], [58.2,  38.3], [62.8,  33.8], [57.3,  29.4], [49.6,  27], [44.5,  22.9], [50,  17]],
         notes: [[36, 95, '水島岸邊的小樹洞'], [22, 41, '松鼠和榛果'], [50, 10, '神祕寶箱']],
         coin: '樹洞裡藏著', back: '腳下一滑，往下退 2 格！',
-        lines: ['樹葉沙沙作響。', '爬呀爬，越來越高了！', '一隻小鳥停在樹枝上。', '樹皮上有好多青苔。', '從這裡可以看到好遠！', '風吹過來，好涼快。'] },
+        lines: ['樹葉沙沙作響。', '爬呀爬，越來越高了！', '一隻小鳥停在樹枝上。', '樹皮上有好多青苔。', '從這裡可以看到好遠！', '風吹過來，好涼快。'],
+        target: 'woodTarget', end: 'woodEnd' },
       { id: 'gold', name: '金島頁', icon: '⚙️', img: IMG + 'book_gold2.webp', tall: false, food: '🫖', go: '✈️',
         tiles: [[18,  54], [24.7,  48.5], [29.9,  40.1], [32.6,  48.3], [28.9,  58.2], [27.1,  67.9], [34.4,  71.8], [42.4,  70.3], [48.1,  77.9], [54.1,  82.5], [60.4,  69], [69,  73.7], [75.1,  79.5], [78.8,  71], [76,  60.5], [80,  50]],
         notes: [[18, 44, '礦坑入口'], [50, 62, '叫醒小齒'], [80, 36, '機場']],
         coin: '礦車裡掉出', back: '礦車軌道往下坡，滑回 2 格！',
         lines: ['礦坑裡的燈一閃一閃。', '齒輪轉呀轉，喀啦喀啦。', '金色的石頭好亮！', '礦車軌道往前延伸。', '叮叮噹噹，有人在敲礦石。', '小心頭頂的木梁！'] }
     ];
+    var TRY = 3;   // 試玩 #trip-test 可以選的頁（做好場景的：火、水、木）
     var GAME_NAME = { lava: '熔岩跳跳路', fish: '珊瑚灣撈魚趣', leaf: '落葉找松果', stars: '抓住星星' };
     var XL = function (k) { return { who: '小莉', img: 'images/earth/npc/xiaoli_' + (k || 'talk') + '.webp' }; };
     var LEMO = function (k) { return { who: '萊莫', img: 'images/earth/npc/lemo_' + (k || 'wave') + '.webp' }; };
@@ -88,13 +90,17 @@
         if (first) await intro(child);
         if (A.FIRE && A.FIRE.tripPart) return A.FIRE.tripPart(child, 'fireArrive', { fromBg: 'images/earth/resto/resto_bg.webp' });
       }
+      if (page === 2 && A.FIRE && A.FIRE.tripPart) {   // 木島頁：滑梯太滑 → 小樹洞口的魔法木棍 → 爬樹洞（js/climb.js）
+        if (A.preloadImages && A.FIRE.trip3Assets) A.preloadImages(A.FIRE.trip3Assets(), 20000);
+        return A.FIRE.tripPart(child, 'woodArrive');
+      }
       return true;
     }
     /** 演目標食材格／第 15 格的場景（場景還沒做的頁直接過） */
     async function scene(child, page, kind) {
       var part = PAGES[page][kind];
       if (!part || !A.FIRE || !A.FIRE.tripPart) return true;
-      if (A.preloadImages) A.preloadImages(A.FIRE.tripAssets().concat(A.FIRE.trip2Assets()), 20000);
+      if (A.preloadImages) A.preloadImages(page < 2 ? A.FIRE.tripAssets().concat(A.FIRE.trip2Assets()) : A.FIRE.trip3Assets ? A.FIRE.trip3Assets() : [], 20000);
       return A.FIRE.tripPart(child, part);
     }
 
@@ -107,7 +113,7 @@
       if (document.getElementById('book')) return;
       var real = !child.preview;
       var S = real ? null : { page: o.page || 0, pos: 0, arr: (o.page || 0) - 1, target: false };   // 試玩用的書
-      function state() { return real ? store.bookState(child.id) : { page: S.page, pos: S.pos, arr: S.arr, target: S.target, active: S.page < 2 }; }
+      function state() { return real ? store.bookState(child.id) : { page: S.page, pos: S.pos, arr: S.arr, target: S.target, active: S.page < TRY }; }
       if (A.preloadImages) A.preloadImages(assets(), 20000);
       var st = state();
       if (real && store.bookPage(child.id) < 0) return;
@@ -226,11 +232,20 @@
         if (!ok) { say('下次打開尋寶書，再出發去下一座島！'); return; }
         var next;
         if (real) { store.bookEnd(child.id); next = store.bookPage(child.id) >= 0; }
-        else { S.page++; S.pos = 0; S.arr = S.page; S.target = false; next = S.page < 2; }
+        else { S.page++; S.pos = 0; S.target = false; next = S.page < TRY; S.arr = next && GAME.BOOK.PAGES[S.page].arrive ? S.page - 1 : S.page; }
         if (next) {
           draw('📖 翻到下一頁：' + PAGES[state().page].name + '！');
           el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip');
           await bookCard(el, '<h2>📖 ' + h(PAGES[page].name) + '走完了！</h2><p>翻到下一頁：' + PAGES[page + 1].icon + ' ' + h(PAGES[page + 1].name) + '</p>', '翻頁');
+          var ns = state();
+          if (ns.arr < ns.page) {   // 下一頁有開場（木島：爬樹洞）：翻頁後接著演
+            el.hidden = true;
+            var ok2 = await arrive(child, ns.page, false);
+            el.hidden = false;
+            if (!ok2) { say('下次打開尋寶書，再接著出發！'); return; }
+            if (real) store.bookArrive(child.id); else S.arr = S.page;
+            draw('📖 ' + PAGES[ns.page].name + '：按「擲 6 面骰」出發！走到 ' + PAGES[ns.page].food + ' 拿食材。');
+          }
         } else {
           await bookCard(el, '<h2>📖 ' + h(PAGES[page].name) + '走完了！</h2>' + (PAGES[page + 1] ? '<p>下一頁（' + PAGES[page + 1].icon + ' ' + h(PAGES[page + 1].name) + '）還在準備中，請等下一版！</p>' : '') +
             (real ? '<p class="muted small">現在可以從第 97 格繼續往前走。</p>' : '<p class="muted small">（試玩，不會存檔）</p>'), '闔上書');
@@ -280,7 +295,7 @@
       var page = await new Promise(function (res) {
         var d = document.createElement('div'); d.id = 'earth-day'; d.setAttribute('data-testid', 'trip-pick');
         d.innerHTML = '<div class="ed-card"><h2>📖 開幕大餐尋寶書試玩</h2><p class="muted small">選要從哪一頁開始（不會存檔）</p>' +
-          PAGES.slice(0, 2).map(function (P, i) { return '<button type="button" class="btn primary block" data-page="' + i + '">' + P.icon + ' ' + h(P.name) + '</button>'; }).join('') + '</div>';
+          PAGES.slice(0, TRY).map(function (P, i) { return '<button type="button" class="btn primary block" data-page="' + i + '">' + P.icon + ' ' + h(P.name) + '</button>'; }).join('') + '</div>';
         document.body.appendChild(d);
         d.addEventListener('click', function (e) { var b = e.target.closest('[data-page]'); if (b) { d.remove(); res(Number(b.getAttribute('data-page'))); } });
       });
