@@ -185,6 +185,8 @@ Keep everything exactly the same as the attached image (the path, the volcano, t
 - 原本房子的位置（路的左側下方）換成發光的岩漿裂縫和深色火山地面。
 - 小路本身不改。
 
+✅ 2026-12-13 第 3 版交件通過（`art_inbox/earth/trip/book_fire_v3.jpg`）：小路從石門後院開始，一條到底。後續頁面都附**這張**當第 1 張參考圖。
+
 ### 2. 水島頁 `book_water`（橫式 4:3，1200×900）
 附第 1 張成品＋`images/earth/trip/deep_sea_bg.webp`
 ```
