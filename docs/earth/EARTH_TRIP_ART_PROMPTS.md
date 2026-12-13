@@ -218,6 +218,8 @@ Keep everything exactly the same as the attached image (the path, the volcano, t
 
 小路只有一條，從下面的小樹洞一路到上面的寶箱，沒有岔路。
 
+✅ 2026-12-13 第 2 版交件通過（`art_inbox/earth/trip/book_wood_v2.jpg`，寶箱改成關著上鎖、發金光；第 1 版 `book_wood.jpg` 寶箱打開滿是金幣，不用）。
+
 ### 4. 金島頁 `book_gold`（橫式 4:3，1200×900）
 附第 1 張成品＋`images/gold/region02.webp`（金島第二區「水晶礦谷」，小齒家就在這一區，對面有礦坑入口）＋`images/gold/gear-house/house.webp`，加 `use the colors, mine entrance, mine cart, rails and crystals of the second attached image; the house must look like the third attached image`
 ```
@@ -232,12 +234,20 @@ Keep everything exactly the same as the attached image (the path, the volcano, t
 ```
 中文：封面是五座島的地圖。土島在中間（農田和小餐廳），四周是火島（左上，火山）、水島（右上，海浪和燈塔）、木島（右下，大樹）、金島（左下，金色岩石和齒輪）。紅色虛線從土島出發，依序連到火 → 水 → 木 → 金，最後回到土島。**這張可以有虛線路線**，但不要有字。
 
+⚠️ 2026-12-13 第 1 版（`art_inbox/earth/trip/book_cover.jpg`）：五座島都對，但紅色虛線順序錯了（多了土島 → 木島、金島 → 火島，少了土島 → 火島）。在同一個對話附第 1 版，貼：
+```
+Keep everything exactly the same as the attached image (all five islands, the sea, the boats, the marks), only fix the red dashed route lines so they form ONE loop in this exact order: from the center farm island to the volcano island (top left), from the volcano island to the lighthouse island (top right), from the lighthouse island down to the forest island (bottom right), from the forest island to the golden island (bottom left), and from the golden island back to the center farm island. Remove the dashed line between the center farm island and the forest island, and remove the dashed line between the golden island and the volcano island. Exactly five dashed lines with arrowheads, no other lines.
+```
+中文：其他都不變，只改紅色虛線，變成一圈：土島（中間農田）→ 火島（左上）→ 水島（右上）→ 木島（右下）→ 金島（左下）→ 回土島。拿掉「土島 → 木島」和「金島 → 火島」兩條，總共 5 條有箭頭的虛線。
+
 ### 6. 背包圖示：尋寶書 `book_icon`（1:1，白底）
 用前面「共用風格（物品類）」
 ```
 [物品類共用風格] A small thick adventure book with a brown leather cover, a folded treasure map with a red dotted line and a little X drawn on the cover, a ribbon bookmark hanging out, slightly worn corners, closed, seen at a slight angle.
 ```
 中文：一本小小厚厚的冒險書，咖啡色皮革封面，上面畫著有紅色虛線和小 X 的藏寶圖，夾著一條緞帶書籤，書角有點舊，闔起來斜斜看。
+
+✅ 2026-12-13 交件通過（`art_inbox/earth/trip/book_icon.jpg`，2000×2000 白底）。
 
 ## 尋寶書總表
 | # | 檔名 | 比例 | 白底 | 參考圖 |
