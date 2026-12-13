@@ -5,7 +5,7 @@
  *   第 3 天：中場 → 試營運（尼尼、阿翔點蔬菜湯 → 到廚房下鍋、煮湯、盛兩碗 → 送到點餐的客人面前 → 吃飯 → 收拾）→ 結尾
  * 清單放在畫面下方（跟料理教室的食譜卡一樣）：做完才能自己打勾，不能跳著做。做錯只給提示，客人不會生氣、沒有等待時間。
  * 第 3、4 項和試營運做湯沿用 js/kitchen.js（opt.mode、opt.show、opt.bowls）。拖曳或「點東西、再點位置」都可以。
- * 圖在 images/earth/resto/（家長 12-11 交件；不放 SHELL）；碗、果皮、菜瓜布沿用料理教室的圖。
+ * 圖在 images/earth/resto/（家長 12-11 交件；不放 SHELL）；碗、果皮沿用料理教室的圖；擦桌子用抹布 rag.webp（家長 12-13 交件：菜瓜布是洗鍋子用的）。
  * app.js 呼叫 CGPResto(A) 時把共用工具傳進來（A.KITCHEN、A.RESTO＝game.js 的規則）。
  * 2026-12-12 小小職人：綠洲餐廳打工（opt.job＝'waiter'／'clean'；docs/earth/LITTLE_PRO_PLAN.md 第 8 節）：
  *   客人是超市的 4 位客人（坐姿圖 images/earth/resto/{名}_sit.webp），每次最後隨機 1 個小狀況（opt.event 可指定）。 */
@@ -50,7 +50,7 @@
       bowlL: [42, 74, 10], bowlR: [58, 74, 10], spoonL: [44, 78, 7], spoonR: [56, 78, 7],   // 湯匙放在碗前面的桌上（家長 12-12：原本被客人擋住看不到）
       bowlL2: [46, 70.5, 8.5], bowlR2: [54, 70.5, 8.5],   // 打工：點兩碗的客人，第二碗放桌子中間後排（家長 12-12：原本放桌邊蓋到客人的臉）
       board: [37.1, 46.8, 25.6, 14.3], menu: [37.1, 47, 11], sign: [66.3, 38.4, 18], lamp: [50, 19, 14, 9], peel: [40, 93, 9],
-      sink: [85, 90, 24], sponge: [12, 93, 11],   // 水槽放大（家長 12-12）
+      sink: [85, 90, 24], rag: [12, 93, 11],   // 水槽放大（家長 12-12）
       // 櫃子（左牆）：上層檯面放 2 個碗、中層 2 支湯匙、下層 2 條餐巾
       shelf: { bowl: [[5.6, 57.8, 5.8], [11.4, 56.3, 5.8]], spoon: [[10, 63.4, 3.8], [14.8, 61.2, 3.8]], napkin: [[10, 69.4, 3.6], [14.3, 66.9, 3.6]] }   // 沿層板前緣的斜度擺（右邊比較高）：上緣不超過上一層板子的下緣、下緣不超過這層板子的前緣（家長 2026-12-11 畫線）
     };
@@ -701,18 +701,18 @@
           }
         });
       }
-      /** 拿菜瓜布擦桌上的湯漬（S.stains＝[左, 右]，每塊 4 下） */
+      /** 拿抹布擦桌上的湯漬（S.stains＝[左, 右]，每塊 4 下） */
       function wipeTask() {
         var total = S.stains.reduce(function (a, n) { return a + Math.max(0, n); }, 0);
         S.want = 'wipe'; draw();
-        trayFn = function () { return hold ? '<span>拿著菜瓜布，在桌上的湯漬刷一刷！</span>' : ti('sponge', K + 'sponge.webp', '菜瓜布'); };
-        drawTray(); tip('桌上有湯漬！點下面的菜瓜布拿起來，在湯漬上擦一擦。');
+        trayFn = function () { return hold ? '<span>拿著抹布，在桌上的湯漬擦一擦！</span>' : ti('rag', R + 'rag.webp', '抹布'); };
+        drawTray(); tip('桌上有湯漬！點下面的抹布拿起來，在湯漬上擦一擦。');
         return new Promise(function (resolve) {
           function pick(e) {
-            if (hold || !e.target.closest('[data-drag=sponge]')) return;
-            var d = document.createElement('div'); d.className = 'rs-hold'; d.setAttribute('data-hold', 'sponge'); d.style.width = '11%'; d.innerHTML = im(K + 'sponge.webp');
-            hold = { el: d, down: true, px: null, acc: 0 }; d.style.left = P.sponge[0] + '%'; d.style.top = P.sponge[1] + '%';
-            cam.appendChild(d); drawTray(); tip('拿起菜瓜布了！在湯漬上擦一擦！');
+            if (hold || !e.target.closest('[data-drag=rag]')) return;
+            var d = document.createElement('div'); d.className = 'rs-hold'; d.setAttribute('data-hold', 'rag'); d.style.width = '12%'; d.innerHTML = im(R + 'rag.webp');
+            hold = { el: d, down: true, px: null, acc: 0 }; d.style.left = P.rag[0] + '%'; d.style.top = P.rag[1] + '%';
+            cam.appendChild(d); drawTray(); tip('拿起抹布了！在湯漬上擦一擦！');
             try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ }
           }
           function move(e, first) {
@@ -739,7 +739,7 @@
             hold.el.remove(); hold = null; S.want = null; trayFn = null; draw(); drawTray();
             resolve();
           }
-          function down(e) { if (!hold || e.target.closest('.rs-tray') || e.target.isConnected && !stage.contains(e.target) && !e.target.closest('[data-drag=sponge]')) return; hold.down = true; move(e, true); try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ } }
+          function down(e) { if (!hold || e.target.closest('.rs-tray') || e.target.isConnected && !stage.contains(e.target) && !e.target.closest('[data-drag=rag]')) return; hold.down = true; move(e, true); try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ } }
           function mv(e) { move(e, false); }
           function up() { if (hold) hold.down = false; }
           tray.addEventListener('pointerdown', pick);
@@ -1279,7 +1279,7 @@
     function decoAssets() { var o = []; Object.keys(DECO_INFO).forEach(function (k) { Object.keys(DECO_INFO[k].items).forEach(function (id) { o.push(decoSrc(k, id)); }); }); return o; }
     /** 第 95 格要用的圖（不在 SHELL；走近時先下載）＋料理教室的圖 */
     function assets() {
-      return ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'bowl_used', 'nini_sit', 'axiang_sit']   // 4 張菜卡（dish_*）12-12 起不顯示，留給之後
+      return ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'bowl_used', 'nini_sit', 'axiang_sit', 'rag']   // 4 張菜卡（dish_*）12-12 起不顯示，留給之後
         .map(function (n) { return R + n + '.webp'; })
         .concat([K + 'bowl_soup.webp', 'images/gold/pilot2.webp', NPC + 'nini_happy.webp', NPC + 'lemo_list.webp', NPC + 'lemo_wave.webp'])
         .concat(A.KITCHEN ? A.KITCHEN.assets() : []);
@@ -1288,7 +1288,7 @@
     /** 打工要用的圖：餐廳＋4 位客人（坐姿、站姿、道謝）＋超市硬幣、紙袋 */
     function jobAssets() {
       var o = ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'bowl_used'].map(function (n) { return R + n + '.webp'; })
-        .concat([K + 'bowl_soup.webp', K + 'bowl_empty.webp', K + 'sponge.webp', K + 'zoom_sink.webp', M + 'paper_bag.webp', M + 'coin_1.webp', M + 'coin_5.webp', M + 'coin_10.webp'])
+        .concat([K + 'bowl_soup.webp', K + 'bowl_empty.webp', R + 'rag.webp', K + 'zoom_sink.webp', M + 'paper_bag.webp', M + 'coin_1.webp', M + 'coin_5.webp', M + 'coin_10.webp'])
         .concat(['smile', 'talk', 'cook2', 'hope'].map(function (k) { return NPC + 'xiaoli_' + k + '.webp'; }));
       JOB_GUESTS.forEach(function (g) { o.push(GUESTS[g].sit, GUESTS[g].face, GUESTS[g].thanks); });
       return o;

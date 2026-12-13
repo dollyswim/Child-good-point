@@ -2162,8 +2162,8 @@ async function main() {
       };
       const cleanUp = async () => {
         for (const id of ['bowlL', 'spoonL', 'bowlR', 'spoonR']) await rgive(id, '[data-t=sink]');
-        await q.click('#resto [data-drag=sponge]');
-        assert.equal(await q.locator('#resto [data-hold=sponge]').count(), 1, '菜瓜布拿在手上');
+        await q.click('#resto [data-drag=rag]');
+        assert.equal(await q.locator('#resto [data-hold=rag]').count(), 1, '抹布拿在手上');
         for (const k of [0, 1]) {
           const b = await q.locator(`#resto [data-stain="${k}"]`).boundingBox(), y = b.y + b.height / 2;
           await q.mouse.move(b.x + b.width / 2, y); await q.mouse.down();
@@ -2337,7 +2337,7 @@ async function main() {
       const jsay = () => q.evaluate(() => document.querySelector('#water-talk')?.textContent || '');
       const jgive = async (id, t) => { await q.click(`#resto [data-drag="${id}"] >> nth=0`, { force: true }); await q.click(`#resto ${t}`, { force: true }); };
       const jwipe = async () => {
-        await q.click('#resto [data-drag=sponge]');
+        await q.click('#resto [data-drag=rag]');
         for (const k of [0, 1]) {
           if (!(await q.$(`#resto [data-stain="${k}"]`))) continue;
           const b = await q.locator(`#resto [data-stain="${k}"]`).boundingBox(), y = b.y + b.height / 2;
@@ -2433,7 +2433,7 @@ async function main() {
           }
           if (await q.$('#resto [data-drag=bag]')) { await jgive('bag', '[data-t=door2]'); seen.bag = true; continue; }
           if (await q.$('#resto [data-t=sink]')) { const id = await q.getAttribute('#resto .rs-cam [data-drag] >> nth=0', 'data-drag').catch(() => null); if (id) { await jgive(id, '[data-t=sink]'); seen.sink = true; continue; } }
-          if (await q.$('#resto [data-drag=sponge]')) { await jwipe(); seen.wipe = true; continue; }
+          if (await q.$('#resto [data-drag=rag]')) { await jwipe(); seen.wipe = true; continue; }
           if (await q.$('#resto [data-ware]')) {
             const k = await q.getAttribute('#resto [data-ware] >> nth=0', 'data-ware');
             if (!wrong.ware) { wrong.ware = true; await jgive(k === 'bowl' ? 'spoon' : 'bowl', `[data-ware=${k}] >> nth=0`); assert.match(await q.textContent('#resto [data-a=tip]'), /看看影子的形狀/, '放錯櫃子：提示'); continue; }
@@ -2527,7 +2527,7 @@ async function main() {
         if (await q.$('[data-testid=trip-shard]')) { await shot('trip-shard'); await q.click('[data-testid=trip-shard]', { force: true }); continue; }
         if (await q.$('#fire-claw:not(.teach)') && await q.$('[data-testid=fcl-grab]:not([disabled])')) {
           assert.equal(await q.textContent('#fcl-count'), '岩板 0 / 3');
-          assert.equal(await q.locator('.fcw-lava').count(), 3, '3 排岩漿河');
+          assert.equal(await q.locator('.fcw-lava').count(), 1, '一整片岩漿（不分河道）');
           const lx = () => q.$$eval('[data-testid=fcl-piece]', (a) => a.map((e) => parseFloat(e.style.left)));
           const x0 = await lx(); await q.waitForTimeout(700); const x1 = await lx();
           assert.ok(x0.every((v, i) => Math.abs(x1[i] - v) > 1), '岩板跟著岩漿漂');

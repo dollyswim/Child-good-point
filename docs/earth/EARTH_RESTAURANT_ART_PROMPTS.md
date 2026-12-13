@@ -167,6 +167,7 @@ Cute chibi 3D character, soft clay-toy style, rounded chunky shapes, glossy high
 ---
 
 ## 八、擦桌子的抹布（2026-12-12 家長決定；1 張）`rag`
+✅ 2026-12-13 家長交件，已換上餐廳試營運擦桌子（版本 444）。
 > 家長 12-12：餐廳擦桌子不要用菜瓜布（菜瓜布是洗鍋子用的），另外畫一條抹布。料理教室洗鍋子照樣用菜瓜布。
 > 用料理教室的物品共用風格（第一段那一句貼最前面）。**附料理教室的 `images/earth/kitchen/sponge.webp`**，加 `same art style, scale and lighting as the attached image`。
 > 收到後：餐廳打工「收拾清潔」、小狀況「湯撒了要擦」的擦桌子改用這張，畫面文字「菜瓜布」改成「抹布」，新檔名 `images/earth/resto/rag.webp`（不放 SHELL）。

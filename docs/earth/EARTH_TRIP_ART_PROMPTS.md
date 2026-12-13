@@ -17,7 +17,7 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 
 ## 第 1 天｜火島：火山岩板（3 張）
 娃娃機的空地上會同時出現：平平的岩板 ×3（要夾的）、裂開的岩板、有洞的火山石（沿用 `volcanic_rock`）、圓石頭（沿用 `round_stone`）。孩子要一眼看出「平平整整、沒有洞、沒有裂痕」的才是烤肉用的岩板。
-現在用的是程式畫的暫代圖（`slab_flat_v0`、`slab_cracked_v0`）；正式圖到了用新檔名 `slab_flat.webp`、`slab_cracked.webp`。
+✅ 2026-12-13 家長交件 3 張（`slab_flat`、`slab_cracked`、`lava_claw_bg`），已換上（版本 444）。岩漿改成一整片（沿用熔岩跳跳路的 `images/fire/lava/lava.webp`），不分河道。
 
 ### 1. 平平的火山岩板 `slab_flat`（1:1）
 ```
@@ -60,6 +60,7 @@ Matte clay-textured 3D children's game scene, portrait view looking forward from
 ---
 
 ## 第 2 天｜水島：深海章魚（8 張；2026-12-12）
+✅ 2026-12-13 家長交件 9 張（含可選的 `fire_harbor`），放在 `images/earth/trip/`，程式還沒寫。
 流程：火島港口，伊格尼介紹潛水艇 → 潛水艇往下潛（窗外越來越暗，程式做）→ 深海裡黑色遮罩＋探照燈照亮一圈（程式做，沿用燈籠魚）→ 照到章魚，點「夾！」機械手臂伸出去夾 → 每隻第一次會噴墨躲開、換地方，再找一次 → 抓 2 隻 → 浮出水面，停在木島樹洞滑梯出口的海灘（沿用水島開場 `images/water/trip/f1_exit.webp`，程式把潛水艇疊上去）。
 - 黑暗、光圈、下潛變暗、手臂伸縮的管子都由程式畫；**圖上不要有任何字**。
 - 物品類用上面的「共用風格」；背景是滿版，不用白底。
@@ -98,12 +99,12 @@ A cute small round orange-pink octopus with big shiny eyes and a small surprised
 ```
 中文：一隻圓圓的橘粉色小章魚，大大亮亮的眼睛、驚訝的小圓嘴「喔！」，八隻短短捲捲的觸手，浮在水裡；可愛好笑，不是害怕。
 
-### 6. 章魚：被夾住（開心）`octo_caught`（1:1，白底）
+### 6. 章魚：被夾住（驚訝）`octo_caught`（1:1，白底）
 **附第 5 張成品**，加 `same octopus as the attached image`：
 ```
-The SAME cute octopus as the attached image, now relaxed and smiling with closed happy eyes, tentacles hanging down softly, as if gently held from above; no claw drawn.
+The SAME cute octopus as the attached image, still surprised with big round eyes and a small "oh!" mouth, tentacles hanging down softly, as if gently held from above; no claw drawn.
 ```
-中文：同一隻章魚，放鬆地瞇眼微笑，觸手軟軟垂下來，像被上面輕輕抓住（**不要畫夾子**，程式疊）。
+中文：同一隻章魚，**還是驚訝的表情**（家長 12-13：被抓到開心很怪），觸手軟軟垂下來，像被上面輕輕抓住（**不要畫夾子**，程式疊）。
 
 ### 7. 墨汁雲 `ink_cloud`（1:1，白底）
 ```
@@ -140,7 +141,7 @@ Matte clay-textured 3D children's game scene, portrait view of a small cozy harb
 | 3 | sub_claw_shut | 夾子合起來 | 白底 |
 | 4 | octo_peek | 只露兩根觸手 | 白底 |
 | 5 | octo_found | 章魚全身（驚訝） | 白底 |
-| 6 | octo_caught | 章魚被夾住（開心） | 白底 |
+| 6 | octo_caught | 章魚被夾住（驚訝） | 白底 |
 | 7 | ink_cloud | 墨汁雲 | 白底 |
 | 8 | deep_sea_bg | 深海沉船、岩縫、貝殼堆（明亮版） | 滿版 4:3 |
 | 9 | fire_harbor（可選） | 火島港口 | 滿版 4:5 |

@@ -690,7 +690,8 @@
       rows: [{ y: 44, dir: 1, speed: 6, kinds: ['slab_flat', 'volcanic_rock', 'slab_flat'] }, { y: 54, dir: -1, speed: 7.5, kinds: ['slab_cracked', 'slab_flat', 'round_stone'] },
         { y: 64, dir: 1, speed: 5, kinds: ['slab_flat', 'slab_cracked', 'slab_flat'] }],
       span: [-8, 108],   // 漂到右邊 108% 就從左邊 -8% 再出現（反方向同理）
-      art: { slab_flat: 'images/earth/trip/slab_flat_v0.webp', slab_cracked: 'images/earth/trip/slab_cracked_v0.webp' },
+      art: { slab_flat: 'images/earth/trip/slab_flat.webp', slab_cracked: 'images/earth/trip/slab_cracked.webp' },   // 家長 12-13 交件
+      bg: 'images/earth/trip/lava_claw_bg.webp', lava: [38.5, 69.5],   // 火山旁的空地背景；一整片岩漿（上下緣 %，3 排岩板在裡面往不同方向漂）
       why: { slab_cracked: '這塊裂開了，一烤就會斷掉！放回去，找沒有裂痕的。', volcanic_rock: '這塊石頭有好多洞，放肉會漏下去！放回去，找平平的岩板。', round_stone: '圓圓的石頭放不住肉，會滾來滾去！放回去，找平平的岩板。' }
     };
     function pieceSrc(kind) { return SLAB.art[kind] || I + kind + '.webp'; }
@@ -732,8 +733,8 @@
       if (slab) el.classList.add('slab');
       if (drone) el.classList.add('drone');
       el.innerHTML = '<div class="fcw-head"><b>' + (drone ? '🚁 無人機回收垃圾' : slab ? '🪨 夾火山岩板' : '🚁 飛行夾爪回收碎片') + '</b><span class="fcw-count" id="fcl-count" data-testid="fcl-count">' + (drone ? '⭐ 0 分' : slab ? '岩板 0 / ' + SLAB.need : '回收 0 / ' + CLAW.count) + '</span></div>' +
-        '<div class="fcw-stage" id="fcw-stage" data-testid="fcl-art"><img class="fcw-bg" src="' + CORE.clawBg + '" alt="" draggable="false">' +
-        (slab ? SLAB.rows.map(function (R) { return '<i class="fcw-lava' + (R.dir < 0 ? ' left' : '') + '" style="top:' + R.y + '%;height:' + (7.5 * depthScale(R.y)).toFixed(1) + '%"></i>'; }).join('') : '') +   // 岩漿河（程式畫）
+        '<div class="fcw-stage" id="fcw-stage" data-testid="fcl-art"><img class="fcw-bg" src="' + (slab ? SLAB.bg : CORE.clawBg) + '" alt="" draggable="false">' +
+        (slab ? '<i class="fcw-lava" style="top:' + SLAB.lava[0] + '%;height:' + (SLAB.lava[1] - SLAB.lava[0]) + '%"></i>' : '') +   // 一整片岩漿（沿用熔岩跳跳路的 lava.webp，上下岸邊是黑色岩石）
         pieces.map(function (q, k) { return '<img class="fcw-piece" data-k="' + k + '" data-testid="fcl-piece"' + (q.bad ? ' data-bad="' + q.bad + '"' : '') + ' data-kind="' + q.kind + '" src="' + pieceSrc(q.kind) + '" alt="" draggable="false" style="left:' + q.x.toFixed(1) + '%;top:' + q.y.toFixed(1) + '%;width:' + (size * depthScale(q.y)).toFixed(1) + '%;--rot:' + q.rot + 'deg">'; }).join('') +
         '<div class="fcw-truck" style="left:' + CLAW.truck.x + '%;top:' + CLAW.truck.y + '%;width:' + CLAW.truck.w + '%"><img src="' + CORE.cart + '" alt="裝載車" draggable="false">' +
         '<span class="fcw-bed" id="fcl-bed" data-testid="fcl-bed" style="left:' + CLAW.bed.x0 + '%;top:' + CLAW.bed.y0 + '%;width:' + (CLAW.bed.x1 - CLAW.bed.x0) + '%;height:' + (CLAW.bed.y1 - CLAW.bed.y0) + '%"></span>' +
@@ -1781,7 +1782,7 @@
       } finally { V.close(); }
     }
     /** 四島之旅第 1 天會用到的火島圖（土島第 97 格附近先下載；不放 SHELL） */
-    function tripAssets() { return [B5.gateIdle, B5.gateGlow, B5.otisSmile, B5.otisTalk, B6.shard, IGNI.calm, CORE.clawBg, CORE.cart, CORE.body, CORE.clawOpen, CORE.clawShut, SLAB.art.slab_flat, SLAB.art.slab_cracked, I + 'volcanic_rock.webp', I + 'round_stone.webp']; }
+    function tripAssets() { return [B5.gateIdle, B5.gateGlow, B5.otisSmile, B5.otisTalk, B6.shard, IGNI.calm, SLAB.bg, CORE.cart, CORE.body, CORE.clawOpen, CORE.clawShut, SLAB.art.slab_flat, SLAB.art.slab_cracked, I + 'volcanic_rock.webp', I + 'round_stone.webp']; }
     /** 無人機遙控器（2026-12-03 第 5 批）：每天 1 局「無人機回收垃圾」，3 分鐘、達到 30 分過關 */
     async function droneGame(child) {
       if (document.getElementById('fire-claw')) return;
