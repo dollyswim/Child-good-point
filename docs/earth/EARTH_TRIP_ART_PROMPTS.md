@@ -175,12 +175,15 @@ Keep everything else the same as the first attached image, but change the stone 
 ```
 中文：其他都跟第 1 版一樣，只把左邊的石門換成奧提斯家的（淺灰色大石塊拱門、螺旋紋、青苔、金光；鋪石板小後院；白牆、橘色屋瓦、藍色門的小屋、盆栽、小木椅）。第 1 版原稿在 `art_inbox/earth/trip/book_fire.jpg`。
 
-#### 火島頁修改 2：小路從石門開始（第 2 版交件後）
-第 2 版石門對了，但小路像「?」：起點是石門上方一條斷在岩漿裂縫的死路，往上繞一圈才經過石門旁邊。在**同一個對話**重生：附第 2 版成品（`art_inbox/earth/trip/book_fire_v2.jpg`），貼這段：
+#### 火島頁修改 2：奧提斯家和岩漿區對調（第 2 版交件後）
+第 2 版的石門對了，但小路像一個「?」：起點是石門上方一條斷在岩漿裂縫的死路，往上繞一圈才經過石門旁邊。家長 12-13 決定**小路不動**，把奧提斯家、石門搬到小路起點（左上方岩漿裂縫那裡），兩塊對調。在**同一個對話**重生：附第 2 版成品（`art_inbox/earth/trip/book_fire_v2.jpg`），貼這段：
 ```
-Keep everything exactly the same as the attached image (the house, the stone gate, the volcano, the circled slabs, the red X, the dock and submarine, the paper notes and the marks), but fix the path: the path must START right at the stone tile patio in front of the glowing stone gate and go from there to the right. Remove the part of the path that goes up and loops above the gate, fill that area with dark volcanic ground and small rocks instead. There should be no dead ends and no branches: one single path from the gate on the left to the dock on the right.
+Keep everything exactly the same as the attached image (the path, the volcano, the circled slabs, the red X, the dock and submarine, the paper notes and the marks), only swap two areas on the left side: move the little white house with the orange roof, the glowing stone gate and the stone tile patio UP to the top-left, where the path currently starts among the glowing lava cracks, so that the path begins right at the stone patio in front of the gate. Put the glowing lava cracks and dark volcanic ground where the house used to be (beside the path, lower on the left). The path itself must not change.
 ```
-中文：其他都跟第 2 版一樣，只改小路：小路要**從石門前的石板後院開始**往右走；拿掉石門上方往上繞一圈的那段路，那裡改成深色火山地面和小石頭。整條路只有一條，沒有死路、沒有岔路，從左邊石門一路到右邊碼頭。
+中文：其他都跟第 2 版一樣，只把左側兩塊對調：
+- 白牆、橘色屋瓦的小屋、發光石門和石板後院往上搬到左上方（小路現在的起點），小路就從石門前的後院開始。
+- 原本房子的位置（路的左側下方）換成發光的岩漿裂縫和深色火山地面。
+- 小路本身不改。
 
 ### 2. 水島頁 `book_water`（橫式 4:3，1200×900）
 附第 1 張成品＋`images/earth/trip/deep_sea_bg.webp`
