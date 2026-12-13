@@ -296,3 +296,124 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. View from insid
 - `sub_dive`：潛水艇跟 `sub_big` 同一艘（黃色、潛望鏡、大圓窗、頭燈），一半在水裡，港口有木碼頭、木桶、燈，遠方有火山島。
 - `sub_window`：黃色船艙、儀表、燈、圓窗。窗外是明亮的淺海；「越潛越暗」由程式在圓窗上疊漸暗效果（窗心約在圖的 50%、50%，半徑約寬度的 19%）。
 
+
+---
+
+## 第 3 天｜尋寶書木島頁：爬樹洞、榛果、神祕寶箱（12 張；2026-12-13）
+> 規格：`docs/earth/EARTH_TRIP_FINALE_SPEC.md` 第四節、`docs/earth/EARTH_TRIP_BOOK_SPEC.md` 第三、七節。
+> 流程：水島頁終點浮出水面（`water_start`）→ 換島：滑梯太滑爬不上去，旁邊的小樹洞口插著一支發光的魔法木棍 → 木島頁第 0 格：**爬樹洞小遊戲**（木棍搭 8 層平台）→ 擲骰往上走 → 第 7 格：松鼠的樹洞窩和榛果，松鼠抱來一大把榛果，「吱！木棍好用吧？」→ 第 15 格：樹冠頂層的巨型神祕寶箱，打開露出往下的階梯 → 換島：走進金色魔法隧道（隧道盡頭的光由程式做，從金島礦洞走出來那張放金島那一批）。
+- **圖上不要有任何字、不要有人**；「我」、松鼠由程式疊上去（「我」用孩子選的角色圖，不另外畫爬木棍的姿勢）。
+- 物品類（白底）用最上面的「共用風格」；場景類（滿版）每張開頭貼 `Cute 3D game scene, soft clay-toy style, children's mobile game.`。
+- 收到後放 `images/earth/trip/`（不放 SHELL）。
+- 沿用不重畫：松鼠 `images/wood/leaf_squirrel.webp`（表情、顏色參考）、樹根隧道 `images/wood/ending/tunnel1.webp`（畫風參考）、森林榛果蛋糕 `dish_hazelnut_cake.webp`。
+
+### A. 換島：樹洞口（1 張）
+
+#### 1. 滑梯旁的小樹洞 `wood_hole`（橫式 4:3，1200×900，滿版）
+**附 `water_start.webp`（第 1 張）和木島頁地圖 `book_wood.webp`（第 2 張）**，加 `same art style, colors and lighting as the first attached image`。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Close-up of a sunny coral sand beach on the water island: on the right, the big hollow fallen tree log lying on the sand is a slide exit, its inside wood is very smooth and shiny (too slippery to climb). On the left at the foot of a big tree root, a small round tree hole door, about child height, dark inside with a soft warm glow deep inside. Stuck upright in the sand right in front of the small hole: one short magic wooden stick with a tiny green leaf sprout, its tip glowing soft green with a few sparkles. Shells, small coral and seaweed on the sand, turquoise water at the bottom edge. Empty open sand in the middle for characters. No people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
+```
+中文：水島珊瑚沙灘的特寫。右邊是倒在沙灘上的大樹洞（溜滑梯出口），裡面的木頭**很滑、亮亮的**（爬不上去）。左邊一棵大樹根的底下有一個**小小的圓樹洞門**（大約小朋友的高度），裡面暗暗的，深處有溫暖的光。小樹洞口前面的沙地上**插著一支短短的魔法木棍**，有一片小綠芽，尖端發出淡綠色的光和小星星。沙灘上有貝殼、珊瑚、海草，下緣是藍綠色海水；**中間留一塊空沙地**放人物。不要人、動物、文字。
+
+### B. 爬樹洞小遊戲（5 張）
+
+#### 2. 樹洞直井（直的長背景）`climb_shaft`（直式 9:16，1080×1920，滿版）
+**附 `images/wood/ending/tunnel1.webp`**，加 `same art style, wood texture, glowing flowers and mushrooms as the attached image`。程式會從下往上捲動這張圖，8 層平台由程式放上去，所以**圖上不要畫平台**。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. A tall vertical shaft inside a giant hollow tree, seen from the front like a cutaway, going straight UP. Smooth warm brown wood walls on the left and right with curvy tree roots and wood grain, little glowing mushrooms, tiny hanging glowing bell flowers and a few green vines on the walls. The middle of the shaft is OPEN EMPTY space (wide, about 70% of the width) with no ledges, no steps, no ladders. The very bottom shows tangled roots and a soft blue light from the beach below; the very top ends in a bright round opening with green leaves and warm sunlight shining in. Gentle light dust floating. No people, no animals, no text, no letters, no numbers. Portrait 9:16, full bleed.
+```
+中文：巨樹裡面一條**往上的直井**，像剖面圖從正面看。左右兩邊是溫暖的咖啡色木頭牆，有彎彎的樹根、木紋、發光小蘑菇、小小的發光鈴鐺花和綠藤。**中間大約七成寬是空的**（不要平台、台階、梯子，程式放）。最下面是纏在一起的樹根，透出下面海灘的藍光；最上面是一個亮亮的圓洞口，有綠葉和陽光照進來。
+
+#### 3. 平台：寬 `ledge_wide`（橫式 2:1，白底）
+```
+A flat chunky shelf mushroom (bracket fungus) platform seen from the SIDE, like a little ledge to stand on: a wide flat smooth top surface in warm cream color, rounded thick edge, soft brown rings underneath, a few tiny moss spots; the top must be perfectly flat and level. Single object, wide shape about 4 times wider than tall.
+```
+中文：一個**橫的層架蘑菇平台**（從側面看），上面平平的米色、可以站人，邊緣圓圓厚厚，下面有淺咖啡色的紋路和一點青苔；**頂面要完全平**。寬度大約是高度的 4 倍。
+
+#### 4. 平台：中 `ledge_mid`（白底）
+**附第 3 張成品**，加 `same platform, same height, style and colors as the attached image`：
+```
+The SAME shelf mushroom platform as the attached image, same thickness and height, but shorter: about 2.5 times wider than tall. Top perfectly flat and level, seen from the side.
+```
+中文：同一個平台，**一樣厚**，但比較短：寬度大約是高度的 2.5 倍。
+
+#### 5. 平台：窄 `ledge_small`（白底）
+**附第 3 張成品**，加 `same platform, same height, style and colors as the attached image`：
+```
+The SAME shelf mushroom platform as the attached image, same thickness and height, but very short: about 1.5 times wider than tall, just enough for one small character to stand on. Top perfectly flat and level, seen from the side.
+```
+中文：同一個平台，一樣厚，但**很短**：寬度大約是高度的 1.5 倍，剛好站一個人。
+
+#### 6. 魔法木棍 `magic_stick`（直式 1:2，白底）
+**附第 1 張成品**，加 `the SAME magic stick as the one stuck in the sand in the attached image`。遊戲中「木棍一直長長」由程式用同樣顏色畫，這張用在拿到木棍、結尾卡片和背包。
+```
+A cute magic wooden stick standing straight up: smooth warm brown wood with soft rings like a bamboo-ish twig, one tiny green leaf sprout near the top, the top tip glowing soft green with a few small sparkles. Simple, chunky, friendly. Single object, vertical.
+```
+中文：一支**直立的魔法木棍**：光滑的溫暖咖啡色木頭、有幾圈節，靠近上面長一片小綠芽，尖端發淡綠色的光和小星星。
+
+### C. 第 7 格：松鼠和榛果（3 張）
+
+#### 7. 松鼠的榛果樹窩 `hazel_nest`（橫式 4:3，1200×900，滿版）
+**附木島頁地圖 `book_wood.webp`（第 1 張，正中間紅圈那個樹洞窩）和 `images/wood/region01.webp`（第 2 張）**，加 `use the colors and mood of the second attached image`。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. High up in a giant tree on the wood island: a thick horizontal tree branch like a wide wooden path in the lower half, on the right a cozy round squirrel nest hole in the trunk with soft moss at its edge. Many bunches of round brown hazelnuts with little green leafy husks hang from the smaller branches all around, some hazelnuts in a small pile on the branch. Green leaves, dappled sunlight, the forest far below in soft blur. Empty space on the branch in the middle and left for characters. No people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
+```
+中文：木島巨樹的高處：下半部是一根粗粗橫的樹枝，像一條木頭小路；右邊樹幹上有一個圓圓的**松鼠樹洞窩**，洞口有軟軟的青苔。四周的小樹枝**掛滿一串串圓圓的咖啡色榛果**（帶綠色葉子殼），樹枝上也堆著一小堆榛果。綠葉、斑駁的陽光、下面遠遠的森林模糊。樹枝的中間和左邊**留空**放人物（松鼠程式疊）。
+
+#### 8. 松鼠抱著一大把榛果 `squirrel_hazel`（1:1，白底）
+**附 `images/wood/leaf_squirrel.webp`**，加 `the SAME squirrel character as the attached image, same colors, face and style`。
+```
+The SAME cute squirrel as the attached image, sitting up and proudly hugging a big armful of round brown hazelnuts (about eight, with little green leafy husks), one hazelnut about to roll off the top, happy closed-eye smile, fluffy tail curled behind.
+```
+中文：同一隻松鼠，坐著**得意地抱著一大把榛果**（大約 8 顆，帶綠色小葉殼），最上面一顆快掉下來，閉眼開心笑，尾巴捲在後面。
+
+#### 9. 榛果（一把）`hazelnuts`（1:1，白底）
+用在結尾卡片、書上目標格「拿到了」和食材清單。
+```
+A small pile of five shiny round brown hazelnuts with pale caps, two of them still in green leafy husks, cute and chunky. Single small group of objects.
+```
+中文：一小堆 5 顆亮亮的圓咖啡色榛果，其中 2 顆還包著綠色葉子殼。
+
+### D. 第 15 格：樹冠頂層的神祕寶箱（2 張，同一個構圖）
+
+#### 10. 寶箱關著（發光）`canopy_chest`（橫式 4:3，1200×900，滿版）
+**附木島頁地圖 `book_wood.webp`**（樹頂那個上鎖、發金光的寶箱），加 `the chest looks like the golden locked chest at the top of the attached map`。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. The very top of a giant tree, inside a thick bowl of bright green leaves like a cozy leafy nest, blue sky and soft clouds above, the gold island floating far away on the horizon on the right. In the center sits a HUGE wooden treasure chest with golden metal corners and a big golden lock, lid CLOSED, glowing with warm golden light and sparkles leaking from the gaps. Empty space on the leaves at the lower left for characters. No people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
+```
+中文：巨樹的最頂端，一圈茂密的亮綠色樹葉像一個鳥窩，上面是藍天白雲，**右邊遠方的海平面上看得到金島**。正中間是一個**巨型木頭寶箱**（金色包角、大金鎖），**蓋子關著**，縫隙透出溫暖的金光和小星星。左下的葉子上**留空**放人物。
+
+#### 11. 寶箱打開（往下的階梯）`canopy_open`（橫式 4:3，1200×900，滿版）
+**附第 10 張成品**，加 `the SAME scene, same camera, same chest position and size as the attached image`。
+```
+The SAME scene as the attached image, but the huge chest lid is now wide OPEN and the golden lock hangs open. Inside the chest there is no treasure: a golden stone staircase goes DOWN into the chest, glowing bright gold from below, with floating golden star sparkles and magic dust rising out. No people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
+```
+中文：**同一個畫面、同一個角度**，寶箱蓋子**打開**、金鎖掛開；箱子裡沒有寶物，而是一段**往下的金色石頭階梯**，底下發出亮亮的金光，金色星光和魔法粒子往上飄。
+
+### E. 換島：金色魔法隧道（1 張）
+
+#### 12. 金色魔法隧道 `gold_tunnel`（橫式 4:3，1200×900，滿版）
+**附 `images/wood/ending/tunnel1.webp`**（隧道往前延伸的構圖），加 `same tunnel perspective and composition as the attached image, but golden and magical`。往前走的動畫（粒子往後飄、金光漸亮）和「隧道盡頭的光」由程式做。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Looking straight down a long magical tunnel that goes far forward into the distance: smooth curved walls of shining gold with soft carved swirls and little star patterns, a smooth golden floor path in the middle, floating golden star sparkles, tiny glowing magic particles and soft light orbs in the air, a bright warm white-gold light at the far end of the tunnel. Grand and glittering but warm and friendly. No people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
+```
+中文：一條**往前延伸到遠方**的魔法隧道（跟木島樹根隧道同樣的透視）：金光閃閃的彎彎牆壁，上面有淺淺的漩渦和小星星花紋，中間是平滑的金色地面，空中飄著金色星光、小魔法粒子和光球，**隧道盡頭是溫暖的白金色亮光**。
+
+## 第 3 天總表
+| # | 檔名 | 內容 | 比例 | 白底 | 參考圖 |
+|---|---|---|---|---|---|
+| 1 | `wood_hole` | 滑梯旁的小樹洞＋插著的魔法木棍 | 4:3 | 否 | `water_start`、`book_wood` |
+| 2 | `climb_shaft` | 樹洞直井（不要平台） | **9:16** | 否 | `wood/ending/tunnel1` |
+| 3 | `ledge_wide` | 平台：寬 | 4:1 左右 | 是 | — |
+| 4 | `ledge_mid` | 平台：中 | 2.5:1 | 是 | 第 3 張 |
+| 5 | `ledge_small` | 平台：窄 | 1.5:1 | 是 | 第 3 張 |
+| 6 | `magic_stick` | 魔法木棍 | 1:2 | 是 | 第 1 張 |
+| 7 | `hazel_nest` | 松鼠的榛果樹窩 | 4:3 | 否 | `book_wood`、`wood/region01` |
+| 8 | `squirrel_hazel` | 松鼠抱一大把榛果 | 1:1 | 是 | `wood/leaf_squirrel` |
+| 9 | `hazelnuts` | 一小堆榛果 | 1:1 | 是 | — |
+| 10 | `canopy_chest` | 樹冠頂層的巨型寶箱（關著、發光） | 4:3 | 否 | `book_wood` |
+| 11 | `canopy_open` | 同一張，寶箱打開、往下的階梯 | 4:3 | 否 | 第 10 張 |
+| 12 | `gold_tunnel` | 金色魔法隧道 | 4:3 | 否 | `wood/ending/tunnel1` |
+
+建議順序：1 → 6（木棍跟第 1 張同一支）；3 → 4 → 5（平台同一個對話）；2 單獨；7 → 8 → 9；10 → 11；12 單獨。
