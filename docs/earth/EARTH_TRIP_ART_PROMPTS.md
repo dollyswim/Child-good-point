@@ -584,6 +584,8 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. A cozy small ba
 | D-1 | `wake_toast` | on the table there is a plate with a slice of toast and a glass of milk instead of rice and soup; Xiao Chi sits properly and eats the toast happily, looking at his food | 桌上改成一盤吐司和一杯牛奶（不是飯和湯）；小齒坐好開心吃吐司，看著食物（吃早餐成功） |
 | D-2 | `wake_toastslow` | same breakfast; Xiao Chi sits properly holding the toast with one small bite taken, chewing very very slowly, eyes almost closed, sleepy | 同樣的早餐；小齒坐好拿著只咬了一小口的吐司，嚼得好慢好慢，眼睛快閉起來（吃早餐黃燈） |
 
+> ✅ 12-14 交件：D-0 `wake_table`（空椅子、桌上兩片奶油吐司和牛奶，齒輪裝飾、窗戶、玩具都跟 D-1 一樣）通過。
+
 > ✅ 12-14 交件：D-1 `wake_toast`（光腳坐好、張嘴開心咬奶油吐司）、D-2 `wake_toastslow`（光腳、閉眼慢慢嚼、盤子空了手上拿一片）通過；牆上齒輪時鐘換成沒有指針的齒輪裝飾。D 組到齊（家長 12-14 確認維持順序：吃早餐後才穿襪子，所以光腳）。
 
 ### E. 玄關（8 張，同一個對話）
@@ -647,6 +649,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 | ~~G-18~~ | ~~`breakfast_tray`~~ | （取消，家長 12-14：D 組圖桌上已經有早餐，小動作改成點一下餐桌叫小齒來吃） | 取消，不用生 |
 
 > ✅ 12-14 交件（zip，2048×2048 白底）：G-1～G-5、G-7～G-17 共 16 張通過（陰影是淡淡的灰影，去背時改成半透明陰影，見 `EARTH_GOLD_PAGE_PLAN.md`）。G-6 `socks` 第 1 版（`socks_v1.jpg`）像小雨靴、有硬底，要重生（提示詞已加 `soft thin cotton socks lying flat, no soles`）。早餐托盤也生了，存成 `breakfast_tray_unused.jpg` 不用。
+> ✅ 12-14 家長改用**無陰影版**（zip）蓋過 16 張道具（檔名不變，去背不用再處理陰影）。G-6 `socks` 重生通過（有襪口螺紋、腳跟腳尖縫線、沒有鞋底，看得出是襪子）。**金島頁 44 張全部到齊。**
 
 ## 第 4 天總表
 | 組 | 張數 | 檔名 | 白底 | 參考圖 |
