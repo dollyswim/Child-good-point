@@ -3524,6 +3524,9 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 /* 金島頁第 0 格、第 15 格（js/fire.js tripPart gold*） */
 .fire-village.tp4 .fs5-right { left: 78%; width: 36%; }
 .fire-village.tp4 .fs5-left { left: 22%; width: 34%; }
+.fire-village.tp4-field .fs5-right { left: 84%; width: 28%; }   /* 金島小機場：阿翔站右下角 */
+.fire-village.tp4-land .fs5-left { left: 15%; width: 24%; }   /* 降落在土島餐廳旁：小莉站左下角、萊莫右下角 */
+.fire-village.tp4-land .fs5-right { left: 85%; width: 30%; }
 .tp4-gift { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 6px; background: rgba(30, 20, 10, .55); }
 .tp4-gift div { display: flex; gap: 8%; justify-content: center; width: 80%; }
 .tp4-gift img { width: 40%; filter: drop-shadow(0 0 14px rgba(255, 220, 110, .9)); animation: tp3Pop .5s ease-out both; }

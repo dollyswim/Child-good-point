@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-14｜App 版本 `2026.12.14-456`｜Service Worker 快取 `cgp-shell-v466`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-14｜App 版本 `2026.12.14-457`｜Service Worker 快取 `cgp-shell-v467`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v466`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.14-456`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v467`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.14-457`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 210 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -42,11 +42,17 @@
 - `js/water.js`：餵魚視窗抽成 `feedPanel(n)`（第 34 格 10 條、每天餵魚用這次的條數）；新增 `feedDaily`。`js/app.js` 的 `feed-beluga` 改呼叫它。
 - 規則不變（`store.feedBeluga`）：一次最多 5 條、每天 1 次、每 10 次送一般寶箱；按下就先記帳，再開視窗。
 
+### 2026-12-14：金島小機場、降落在土島綠洲餐廳旁（版本 2026.12.14-457）
+- 家長交件 H 組 2 張（`docs/earth/EARTH_TRIP_ART_PROMPTS.md` 第 4 天 H 組；原稿 `art_inbox/earth/trip/` 2336×1752）→ `images/earth/trip/gold_airfield.webp`、`earth_resto_land.webp`（1200×900，不放 SHELL）。
+- `js/fire.js` `goldEnd`：小機場改用 `gold_airfield`（原本暫用金島海邊 `region01`）；專機飛行過場後換到 `earth_resto_land`（原本暫用餐廳室內 `resto_bg`）。
+- `css/style.css`：`.tp4-field` 阿翔站右下角（不擋住飛機）；`.tp4-land` 小莉左下角、萊莫右下角（不擋住餐廳和飛機）。
+- `earth_resto_land` 是第一張綠洲餐廳外觀，之後第 100 格正式開幕可以當基準。
+
 ### 2026-12-14：尋寶書金島頁＋幫小齒起床出門上學（版本 2026.12.14-456）
 - 計劃與台詞：`docs/earth/EARTH_GOLD_PAGE_PLAN.md`（v1.5）；圖：`docs/earth/EARTH_TRIP_ART_PROMPTS.md` 第 4 天（44 張，原稿在 `art_inbox/earth/trip/`）。
 - 圖：`images/earth/trip/` 場景 27 張（1200×900 webp，`wake_*`、`gold_mine_exit`）、道具 17 張（`wk_*`，只去除與外框相連的白底，最長邊 512）。**不放 SHELL**，翻到金島頁才下載（`FIRE.trip4Assets()`、`CGPWake.assets()`）。
 - 新模組 `js/wake.js`（`window.CGPWake.play(o)`，不碰存檔）：早上清單 8 件事＋「我今天不想去上學」；時鐘 6:30 開始，7:25 以前準時、7:26～7:34 輕微遲到、一到 7:35 立刻中斷（嚴重遲到，7:37 出門）。起床固定🔴，其他 7 件每局隨機 2 件🟢；出狀況選 4 種方法，小齒每次 40% 抗拒（第 3 次一定成功、+4 分），12 秒沒選 +3 分；7:15、7:20 媽媽從廚房提醒。整理書包用萊莫小板板三招（圖卡放清單、打勾、最後檢查）。結果 `{t, end, used, refused, dawdle, perfect, done}`；`perfect`＝嚴重遲到但整局沒拖延。
-- 接上尋寶書（`js/fire.js` `tripPart`）：`goldArrive` 第 0 格走出礦洞遇到小齒爸爸；`goldTarget` 第 10 格幫小齒起床（存檔點 `tripStep` ① 看完開場 ② 刷完牙 ③ 穿好鞋 ④ 演完；狀態存 `earth.wake`）；`goldEnd` 第 15 格小機場阿翔的專機（沿用 `images/flight/fly.webp`）飛回土島，小莉、萊莫在餐廳。**小機場還沒有專用圖**，先用金島海邊 `gold/region01`。
+- 接上尋寶書（`js/fire.js` `tripPart`）：`goldArrive` 第 0 格走出礦洞遇到小齒爸爸；`goldTarget` 第 10 格幫小齒起床（存檔點 `tripStep` ① 看完開場 ② 刷完牙 ③ 穿好鞋 ④ 演完；狀態存 `earth.wake`）；`goldEnd` 第 15 格小機場阿翔的專機（沿用 `images/flight/fly.webp`）飛回土島，小莉、萊莫在餐廳。小機場、降落圖見 457。
 - `js/game.js`：STORIES 加 `trip4`（第 97 格，gate）；`migrate` 補 `earth.wake`（null）、`earth.wakeBest`（最早出門 `{t, refused}`）；`setWake`、`finishWake`（`perfect` 額外 ⭐3「耐心獎勵」，每次發生都給；拿完食材就不能再領）。`finishEarthStory('trip4')` 給 🫖 金礦紅茶包和黃金珍珠、清掉 `wake`。
 - `js/book.js`：金島頁 `target/end`、開場、預先下載；試玩 `TRY = 4`；最後一頁走完的卡片「開幕大餐尋寶書走完了！下次出發：第 97 格做黃金珍珠奶茶（還在準備中）」。書走完後第 97 格照舊往前走（第 5 天還沒做）。
 - `js/app.js`：家長試玩 `#wake-test`（土島試玩區「⏰ 幫小齒起床出門試玩」，不存檔，結束 toast 顯示出門時間、抗拒、拖延）；第 97 格 `trip4` 提示。

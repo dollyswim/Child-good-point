@@ -1762,8 +1762,8 @@
       LEVELS: 12, SAVE_AT: 6 };   // 爬樹洞故事版 12 層，第 6 層存檔（家長 12-13）
     /** 2026-12-14 尋寶書金島頁的圖（docs/earth/EARTH_GOLD_PAGE_PLAN.md；不放 SHELL）。幫小齒起床的圖在 js/wake.js */
     var TP4 = { mine: 'images/earth/trip/gold_mine_exit.webp', dad: 'images/gold/technician2.webp', pilot: 'images/gold/pilot2.webp',
-      house: 'images/gold/gear-house/house.webp', field: 'images/gold/region01.webp',   // 小機場還沒有專用圖：先用金島海邊（region01）
-      fly: 'images/flight/fly.webp', resto: 'images/earth/resto/resto_bg.webp',
+      house: 'images/gold/gear-house/house.webp', field: 'images/earth/trip/gold_airfield.webp', land: 'images/earth/trip/earth_resto_land.webp',   // 2026-12-14 家長：金島小機場、降落在土島綠洲餐廳旁（H 組）
+      fly: 'images/flight/fly.webp',
       tea: 'images/earth/trip/wk_gold_teabag.webp', pearls: 'images/earth/trip/wk_gold_pearls.webp',
       xl: 'images/earth/npc/xiaoli_smile.webp', xlHope: 'images/earth/npc/xiaoli_hope.webp', lemo: 'images/earth/npc/lemo_wave.webp' };
     /**
@@ -1981,14 +1981,15 @@
     /** 第 15 格：小機場，阿翔的專機 → 飛回土島 → 小莉、萊莫 */
     async function goldEnd(V, child) {
       var me = WHO.me(child), narr = function (t) { return line({ who: '', img: '' }, t); };
-      V.el.classList.add('tp4');
+      V.el.classList.add('tp4', 'tp4-field');   // 阿翔站右下角，不擋住飛機
       await goldTalk(V, [narr('（小機場上停著一架熟悉的專機，螺旋槳慢慢轉了起來）'), line(AX, child.name + '！小莉說你在環島找食材，我來接你回土島！'),
         line(me, '阿翔教官！火山岩板、章魚、榛果，還有金礦紅茶包和黃金珍珠，全部拿到了！'), line(AX, '太厲害了！繫好安全帶，起飛囉！')]);
       V.right(null);
       V.el.hidden = true;
       await flyHome();
       V.el.hidden = false;
-      await V.bg(TP4.resto);
+      V.el.classList.remove('tp4-field'); V.el.classList.add('tp4-land');   // 小莉、萊莫站在左右下角，不擋住餐廳和飛機
+      await V.bg(TP4.land);
       await goldTalk(V, [line({ who: '小莉', img: TP4.xlHope }, child.name + '回來了！紅茶包和黃金珍珠……這下食材都到齊了！'),
         line({ who: '萊莫', img: TP4.lemo }, '尋寶書也走完了！真是一趟大冒險！'), line({ who: '小莉', img: TP4.xl }, '下一次，我們在餐廳廚房一起做黃金珍珠奶茶吧！')]);
       V.left(null); V.right(null);
@@ -2142,7 +2143,7 @@
     /** 尋寶書木島頁的圖（樹洞口、松鼠、榛果、寶箱、金色隧道；爬樹洞的圖在 js/climb.js；不放 SHELL） */
     function trip3Assets() { return [TP3.hole, TP3.stick, TP3.nest, TP3.sq, TP3.sqNuts, TP3.chest, TP3.open, TP3.tree].concat(TP3.tunnel, window.CGPClimb ? window.CGPClimb.assets() : []); }
     /** 尋寶書金島頁的圖（礦洞口、小齒爸爸、阿翔、專機、幫小齒起床；不放 SHELL） */
-    function trip4Assets() { return [TP4.mine, TP4.dad, TP4.pilot, TP4.house, TP4.field, TP4.fly, TP4.resto, TP4.tea, TP4.pearls, TP4.xl, TP4.xlHope, TP4.lemo].concat(window.CGPWake ? window.CGPWake.assets() : []); }
+    function trip4Assets() { return [TP4.mine, TP4.dad, TP4.pilot, TP4.house, TP4.field, TP4.land, TP4.fly, TP4.tea, TP4.pearls, TP4.xl, TP4.xlHope, TP4.lemo].concat(window.CGPWake ? window.CGPWake.assets() : []); }
     function trip2Assets() { return [B6.shard, IGNI.calm, TP2.sub, TP2.dive, TP2.window, TP2.open, TP2.shut, TP2.peek, TP2.found, TP2.caught, TP2.ink, TP2.sea, TP2.harbor, TP2.exit]; }
     /** 無人機遙控器（2026-12-03 第 5 批）：每天 1 局「無人機回收垃圾」，3 分鐘、達到 30 分過關 */
     async function droneGame(child) {

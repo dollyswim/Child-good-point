@@ -3,7 +3,7 @@
 > 依據：`EARTH_TRIP_BOOK_SPEC.md`（書的格子、骰子、存檔）、`EARTH_TRIP_FINALE_SPEC.md` 第五節（第 4 天小齒起床，家長 12-12 定的規則）。
 > 這份把第 4 天的「一天演完」改成**書上的格子**，並把台詞寫完整給家長審。家長確認後才開始畫圖、寫程式。
 > 台詞裡〈名字〉＝`child.name`；「我」＝孩子自己的角色。
-> **2026-12-14 已做好**：`js/wake.js`（家長試玩 `#wake-test`）、`js/fire.js` `tripPart` 的 `goldArrive／goldTarget／goldEnd`。第 15 格小機場還沒有專用圖，先用金島海邊 `gold/region01`；專機過場沿用 `images/flight/fly.webp`（不演降落圖，直接換到土島餐廳）。
+> **2026-12-14 已做好**：`js/wake.js`（家長試玩 `#wake-test`）、`js/fire.js` `tripPart` 的 `goldArrive／goldTarget／goldEnd`。第 15 格小機場 `gold_airfield`、降落在土島綠洲餐廳旁 `earth_resto_land`（12-14 H 組交件，版本 2026.12.14-457）；專機過場沿用 `images/flight/fly.webp`。
 
 ## 一、金島頁整體流程
 
