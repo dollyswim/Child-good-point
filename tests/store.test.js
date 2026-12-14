@@ -4768,7 +4768,7 @@ test('重新載入存檔（2026-12-12 修正）：土島進度、萊莫的小板
   assert.deepEqual(q.boardArt[1].s, [[1, 10, 20]]);
 });
 
-test('爬樹洞平台排版（js/climb.js layout）：每一層都搭得到——下一層近端在支點前面、不撞牆、有容錯', () => {
+test('爬樹洞平台排版（js/climb.js layout）：每一層都搭得到——下一層近端在支點前面、不撞牆、有容錯、最後一層對準出口', () => {
   const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
   const ctx = { window: {}, Math };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/climb.js'), 'utf8'), ctx);
@@ -4784,5 +4784,6 @@ test('爬樹洞平台排版（js/climb.js layout）：每一層都搭得到—�
       assert.ok(Math.hypot(dy, far - px) - Math.hypot(dy, near - px) > 0.03, '有容錯');
       assert.ok(Math.hypot(dy, far - px) < C.CFG.max, '最長的木棍搆得到');
     }
+    assert.ok(Math.abs(L[12].x - C.CFG.HOLE_X) < 0.1, '最後一層在直井頂端出口的正下方（x=' + L[12].x.toFixed(2) + '）');
   }
 });

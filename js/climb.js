@@ -13,7 +13,9 @@
     levels: 12,
     shaft: IMG + 'climb_shaft.webp', ledge: IMG + 'ledge.webp', stick: IMG + 'magic_stick.webp',
     ASPECT: 16 / 9,          // climb_shaft 900×1600：高＝寬 × 16/9
-    BAND: [0.30, 0.72],      // 直井圖中段（從上往下的比例）：往上接的那一段
+    BAND: [0.30, 0.72],
+    HOLE: [0.03, 0.16],      // 直井圖最上面出口的亮光（從上往下的比例）
+    HOLE_X: 0.49,            // 出口的中心（橫向）      // 直井圖中段（從上往下的比例）：往上接的那一段
     width: function (k, n) { return k >= n - 2 ? 0.14 : 0.26 - 0.08 * (k / Math.max(1, n - 3)); },   // 第 k 層平台的寬（越上面越窄，最上 2 層最窄）；家長實機試玩後再調
     dy: [0.30, 0.40],        // 上下兩層的高度差
     gap: [0.06, 0.24],       // 支點到下一層近端的水平距離
@@ -38,11 +40,22 @@
     for (var k = 1; k <= n; k++) {
       var prev = L[k - 1], w = CFG.width(k, n), d = rnd(CFG.gap[0], CFG.gap[1]), pick = null;
       if (Math.random() < 0.25) side = -side;
-      [side, -side].some(function (s) {
+      if (k < n - 1) [side, -side].some(function (s) {
         var x = pivotX(prev, s) + s * (d + w / 2);
         if (x - w / 2 >= WL && x + w / 2 <= WR) { pick = { s: s, x: x, w: w }; return true; }
         return false;
       });
+      // 最後兩層要瞄準：最後一層在直井頂端出口正下方（家長 12-14：要真的搭到出口），倒數第二層在出口左右兩邊，讓最後一層搭得過去
+      var aims = k === n ? [CFG.HOLE_X] : k === n - 1 ? [CFG.HOLE_X - 0.21, CFG.HOLE_X + 0.21] : null;
+      if (aims) {
+        pick = null;
+        [1, -1].forEach(function (s) {
+          aims.forEach(function (tx) {
+            var pv = pivotX(prev, s), dd = Math.max(CFG.gap[0], Math.min(CFG.gap[1], (tx - pv) * s - w / 2)), x = pv + s * (dd + w / 2);
+            if (x - w / 2 >= WL && x + w / 2 <= WR && (!pick || Math.abs(x - tx) < pick.err)) pick = { s: s, x: x, w: w, err: Math.abs(x - tx) };
+          });
+        });
+      }
       if (!pick) {
         var room = function (s) { var nr = pivotX(prev, s) + s * CFG.gap[0]; return s > 0 ? WR - nr : nr - WL; };
         var s2 = room(1) >= room(-1) ? 1 : -1, w2 = Math.max(0.1, Math.min(w, room(s2)));
@@ -72,9 +85,9 @@
       '<button type="button" class="cl-tap" data-testid="cl-tap" aria-label="伸長魔法木棍"></button></div>';
     document.body.appendChild(el);
     var view = el.querySelector('.cl-view'), world = el.querySelector('.cl-world'), sayEl = el.querySelector('.cl-say'), lv = el.querySelector('.cl-lv'), tap = el.querySelector('.cl-tap');
-    var topY = L[n].y + 0.75, H0 = CFG.ASPECT, b0 = CFG.BAND[0], b1 = CFG.BAND[1];
+    var H0 = CFG.ASPECT, b0 = CFG.BAND[0], b1 = CFG.BAND[1];
     var bottomH = H0 * (1 - b0), topH = H0 * b1, bandH = H0 * (b1 - b0), OV = 0.28;   // OV＝上下兩塊重疊多少（上面那塊從下緣淡入，蓋住接縫）
-    var worldH = Math.max(topY + 0.3, bottomH + topH);
+    var worldH = Math.max(L[n].y + CFG.HOLE[1] * H0 + 0.02, bottomH + topH);   // 最後一層站的地方就在出口下緣
     var W = 1, kid, stick, plats = [];
     function px(v) { return v * W + 'px'; }
     /** 直井背景：最下面樹根（圖的下段）＋中段一直往上接（上下淡入淡出蓋住接縫）＋最上面洞口（圖的上段） */
@@ -85,7 +98,8 @@
       }
       s += piece(0, bottomH, b0, 'b');
       var y = bottomH - OV, topBase = worldH - topH;
-      while (y < topBase) { s += piece(y, bandH, b0, 'm'); y += bandH - OV; }
+      var covered = 0;
+      while (covered < topBase + topH * 0.4) { s += piece(y, bandH, b0, 'm'); covered = y + bandH; y += bandH - OV; }   // 中段要蓋過最上面那塊淡入的部分（否則看得到接縫）
       s += piece(topBase, topH, 0, 't');
       return s;
     }
@@ -194,9 +208,12 @@
     }
     async function finish() {
       state = 'done'; el.setAttribute('data-state', 'done');
-      camera(worldH, T(900));
-      say('🎉 爬到頂了！');
-      await wait(T(1000));
+      camera(worldH, T(700)); await wait(T(720));
+      // 爬進出口的光裡：往上鑽、慢慢淡出（家長 12-14）
+      kidAt(CFG.HOLE_X, worldH - CFG.HOLE[1] * H0 + 0.05, T(800));
+      kid.style.transition += ', opacity ' + T(600) + 'ms ease-in ' + T(500) + 'ms'; kid.classList.add('out');
+      say('🎉 爬到頂了！鑽出洞口囉！');
+      await wait(T(1300));
       el.remove(); window.removeEventListener('resize', onResize);
       resolveAll({ tries: tries, fails: fails });
     }
