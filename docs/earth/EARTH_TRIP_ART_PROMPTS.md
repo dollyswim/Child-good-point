@@ -618,6 +618,8 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 ```
 中文：早晨陽光下金島小鎮的沙土路，路邊有齒輪屋頂的小房子和發光水晶。爸爸牽著小齒並肩走，小齒戴黃帽揹紅書包，低著頭慢慢走，爸爸微微彎腰看他，表情溫柔關心。
 
+
+> ✅ 12-14 交件：F-1 `wake_road`（爸爸牽小齒走在金島沙土路上，齒輪屋頂小屋、金色和藍色水晶、小橋流水；小齒微微低頭但帶著微笑）通過。小齒沒有「低頭慢慢走」的擔心感，比較像爸爸問完、說開了以後的樣子，所以放在路上那段的**最後**（爸爸示範完一起想辦法之後）；前面「越走越慢」只用旁白。
 ### G. 道具（18 張，白底；共用風格用本文件最上面「物品類」那段）
 同一個對話連續生，第 2 張起附第 1 張，加 `same style and scale as the attached image`。第 1 張附 `images/gold/gear-house/eat.webp`，加 `same art style and colors as the attached image`。
 
