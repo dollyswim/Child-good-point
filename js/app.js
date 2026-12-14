@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.14-455';
+  var APP_VERSION = '2026.12.14-456';
   var store;
   try {
     store = new CGP.Store();
@@ -80,7 +80,7 @@
    * 路由格式：#home、#child-<id>（任務）、#challenge-<id>、#shop-<id>（兌換）、#report（紀錄）、#rules、#rules-<分頁>
    * （只用英數與連字號，在各種嵌入環境都能正常運作；仍相容舊版 #/child/<id> 格式）
    */
-  var tripTesting = false, climbTesting = false;   // 2026-12-12 #trip-test 試玩進行中（render 會重跑，避免開兩次）
+  var tripTesting = false, climbTesting = false, wakeTesting = false;   // 2026-12-12 #trip-test 試玩進行中（render 會重跑，避免開兩次）
   function route() {
     var hs = location.hash.replace(/^#/, '');
     if (hs.charAt(0) === '/') {
@@ -101,6 +101,7 @@
     if (hs === 'kitchen-test') return { name: 'kitchen-test', arg: null };
     if (hs === 'resto-test') return { name: 'resto-test', arg: null };
     if (hs === 'trip-test') return { name: 'trip-test', arg: null };
+    if (hs === 'wake-test') return { name: 'wake-test', arg: null };   // 2026-12-14 家長試玩幫小齒起床出門上學（js/wake.js，不存檔）
     if (hs === 'climb-test') return { name: 'climb-test', arg: null };   // 2026-12-13 家長試玩爬樹洞（js/climb.js，12 層，不存檔）   // 2026-12-12 家長試玩土島第 97 格四島之旅（不存檔）   // 家長試玩土島第 95 格綠洲餐廳（2026-12-11，不存檔）   // 家長試玩土島小莉的料理教室（第 78 格；2026-12-09，不存檔）
     if (hs === 'tunnel-test') return { name: 'tunnel-test', arg: null };     // 家長試玩火島「火山隧道快車」灰盒原型（2026-12-02）
     if (hs === 'lava-test') return { name: 'lava-test', arg: null };         // 家長試玩火島「熔岩跳跳路」（2026-11-22）         // 家長試玩金島「齒輪小屋：吃飯好行為大挑戰」
@@ -314,6 +315,17 @@
       window.CGPClimb.play({ kidImg: 'images/characters/v2/' + GAME.CHARACTERS[0].id + '.webp', name: '小朋友', reduceMotion: reduceMotion, sound: soundOn(),
         firstFail: function (k) { return k === 'short' ? '太短了……沒關係，再試一次，長一點點！' : '太長了……沒關係，再試一次，短一點點！'; } })
         .then(function (r2) { climbTesting = false; toast('🎉 爬到頂了！爬了 ' + r2.levels + ' 層・掉了 ' + r2.fails + ' 根棍子', 'pos'); location.replace('#home'); render(); });
+    }
+    if (r.name === 'wake-test' && !document.getElementById('wake') && !wakeTesting && window.CGPWake) {
+      wakeTesting = true;
+      if (preloadImages) preloadImages(window.CGPWake.assets(), 20000);
+      window.CGPWake.play({ kidImg: 'images/characters/v2/' + GAME.CHARACTERS[0].id + '.webp', name: '小朋友', reduceMotion: reduceMotion, sound: soundOn() })
+        .then(function (r2) {
+          wakeTesting = false;
+          var how = { ok: '準時出門', light: '輕微遲到', severe: '嚴重遲到', error: '中斷了' }[r2.end] || '';
+          toast('🏫 ' + window.CGPWake.fmt(r2.t) + ' 出門（' + how + '）・小齒抗拒 ' + r2.refused + ' 次・拖延 ' + r2.dawdle + ' 次' + (r2.perfect ? '・💛 耐心獎勵 ⭐+3（試玩不給）' : ''), r2.end === 'ok' ? 'pos' : '');
+          location.replace('#home'); render();
+        });
     }
     if (r.name === 'trip-test' && !document.getElementById('fire-s5') && !document.getElementById('earth-day') && !tripTesting) { tripTesting = true; EARTH.tripTest().then(function () { tripTesting = false; location.replace('#home'); render(); }); }
     if (r.name === 'tunnel-test' && !document.getElementById('tunnel-game') && window.CGPTunnel) {
@@ -1304,7 +1316,8 @@
         // 2026-12-12 第 97 格四島之旅（一格 5 天；第 1 批先做第 1 天火島）
         trip1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '小莉在想開幕大餐……走到第 97 格看看！' },
         trip2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '伊格尼要開潛水艇載你去深海找章魚！回第 97 格出發！' },
-        trip3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '尋寶書翻到木島頁了！回第 97 格，爬樹洞回木島找榛果！' }
+        trip3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '尋寶書翻到木島頁了！回第 97 格，爬樹洞回木島找榛果！' },
+        trip4: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '尋寶書翻到金島頁了！回第 97 格，從礦坑出發去小齒家！' }
       }
     }
   };
@@ -4177,7 +4190,7 @@
     var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
       '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、第 50／55 格萊莫的超市、沿路短句；第 65 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
       // 2026-12-08 家長：試玩入口放進設定（不存檔、不給星星）
-      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a></div>' +
+      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁、金島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a><a class="btn small" href="#wake-test">⏰ 幫小齒起床出門試玩（金島頁第 10 格）</a></div>' +
       '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
       (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +

@@ -1760,6 +1760,12 @@
       tunnel: [1, 2, 3, 4, 5].map(function (n) { return 'images/earth/trip/gold_tunnel' + n + '.webp'; }),
       hang: [[14, 23], [43, 24], [85, 18], [93, 58]],   // 榛果樹窩：樹上一串一串的榛果
       LEVELS: 12, SAVE_AT: 6 };   // 爬樹洞故事版 12 層，第 6 層存檔（家長 12-13）
+    /** 2026-12-14 尋寶書金島頁的圖（docs/earth/EARTH_GOLD_PAGE_PLAN.md；不放 SHELL）。幫小齒起床的圖在 js/wake.js */
+    var TP4 = { mine: 'images/earth/trip/gold_mine_exit.webp', dad: 'images/gold/technician2.webp', pilot: 'images/gold/pilot2.webp',
+      house: 'images/gold/gear-house/house.webp', field: 'images/gold/region01.webp',   // 小機場還沒有專用圖：先用金島海邊（region01）
+      fly: 'images/flight/fly.webp', resto: 'images/earth/resto/resto_bg.webp',
+      tea: 'images/earth/trip/wk_gold_teabag.webp', pearls: 'images/earth/trip/wk_gold_pearls.webp',
+      xl: 'images/earth/npc/xiaoli_smile.webp', xlHope: 'images/earth/npc/xiaoli_hope.webp', lemo: 'images/earth/npc/lemo_wave.webp' };
     /**
      * 2026-12-13 開幕大餐尋寶書（docs/earth/EARTH_TRIP_BOOK_SPEC.md）：書上走到哪一格，演哪一段（原本的第 1、2 天拆開）。
      * part：fireArrive 碎片發光 → 傳送到奧提斯家的祖傳石門／fireTarget 目標食材格娃娃機夾火山岩板／
@@ -1773,7 +1779,7 @@
       var me = WHO.me(child), ig = WHO.igni, otis = WHO.otis;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
       var BG = { fireArrive: o.fromBg || B5.gateGlow, fireTarget: TP2.lava, fireEnd: TP2.harbor, waterTarget: TP2.sea, waterEnd: TP2.sea,
-        woodArrive: TP3.hole, woodTarget: TP3.nest, woodEnd: TP3.chest };
+        woodArrive: TP3.hole, woodTarget: TP3.nest, woodEnd: TP3.chest, goldArrive: TP4.mine, goldTarget: TP4.house, goldEnd: TP4.field };
       if (!BG[part]) return false;
       var V = sceneStage(BG[part], '開幕大餐尋寶書');
       V.el.classList.add('trip-part', 'trip-' + part);
@@ -1836,6 +1842,9 @@
         } else if (part === 'woodArrive') await woodArrive(V, child);
         else if (part === 'woodTarget') await woodTarget(V, child);
         else if (part === 'woodEnd') await woodEnd(V, child);
+        else if (part === 'goldArrive') await goldArrive(V, child);
+        else if (part === 'goldTarget') return await goldTarget(V, child);
+        else if (part === 'goldEnd') await goldEnd(V, child);
         return true;
       } finally { V.close(); }
     }
@@ -1917,6 +1926,87 @@
       V.el.hidden = true;
       await goldTunnel();
       V.el.hidden = false;
+    }
+    /* ---------- 2026-12-14 尋寶書金島頁（docs/earth/EARTH_GOLD_PAGE_PLAN.md 第二～四節） ---------- */
+    var DAD = { who: '小齒爸爸', img: TP4.dad }, AX = { who: '阿翔教官', img: TP4.pilot };
+    /** 金島頁的對話：小齒爸爸、阿翔站右邊；小莉、萊莫站左邊（萊莫和小莉同時說話時萊莫站右邊） */
+    function goldTalk(V, arr) {
+      return talkSeq(arr.map(function (L) {
+        return Object.assign({}, L, { onShow: function () {
+          if (L.img === TP4.dad || L.img === TP4.pilot || L.img === TP4.lemo) V.right(L.img);
+          else if (L.img === TP4.xl || L.img === TP4.xlHope) V.left(L.img);
+        } });
+      }));
+    }
+    /** 第 0 格：金色隧道盡頭的白光 → 從礦洞走出來，遇到正在修礦車的小齒爸爸 */
+    async function goldArrive(V, child) {
+      var me = WHO.me(child), narr = function (t) { return line({ who: '', img: '' }, t); };
+      V.el.classList.add('tp4');
+      V.flash();
+      await goldTalk(V, [narr('（隧道盡頭的光越來越亮……一眨眼，我從一個礦洞裡走了出來）'), line(me, '這裡是……金島！'),
+        line(DAD, '咦？' + child.name + '！你怎麼會從礦洞裡跑出來？'), line(me, '小齒爸爸！我在找做珍珠奶茶的材料，土島的餐廳要開幕了！'),
+        line(DAD, '珍珠奶茶？那要找小齒媽媽！她今天要做金礦紅茶包和黃金珍珠。'), line(DAD, '不過……小齒一定又在賴床了，媽媽一個人忙不過來。'),
+        line(DAD, '我修好這台礦車就回家。你先沿著礦車軌道往前走，看到屋頂有大齒輪的房子，就是小齒家！'), line(me, '好！我先去小齒家幫忙！')]);
+      V.right(null);
+    }
+    /**
+     * 第 10 格：幫小齒起床出門上學（js/wake.js）。存檔點 tripStep ① 看完開場 ② 刷完牙 ③ 穿好鞋 ④ 演完（還沒拿食材）；狀態存在 earth.wake。
+     * 回傳 true＝演完（書接著給 ⭐3＋食材）、false＝沒演完。
+     */
+    async function goldTarget(V, child) {
+      var me = WHO.me(child), narr = function (t) { return line({ who: '', img: '' }, t); }, real = !child.preview;
+      V.el.classList.add('tp4');
+      var p = real ? store.getPlayer(child.id) : null, step = real ? p.earth.tripStep || 0 : 0;
+      if (step < 4) {
+        if (!window.CGPWake) return false;
+        await goldTalk(V, [narr(step ? '（回到小齒家，接著幫忙！）' : '（沿著礦車軌道走，前面有一間屋頂上有大齒輪的房子）'), line(me, step ? '小齒，我們接著準備！' : '就是這裡！小齒家！')]);
+        V.el.hidden = true;   // 幫小齒起床是全螢幕的，場景先藏起來
+        var r = await window.CGPWake.play({ name: child.name, kidImg: me.img, reduceMotion: A.reduceMotion, sound: !A.soundOn || A.soundOn(),
+          from: Math.min(3, step), state: real ? p.earth.wake : null,
+          onSave: function (k, st) { if (real) store.setWake(child.id, k, st); } });
+        V.el.hidden = false;
+        if (!r || r.end === 'error') return false;
+        var out = { bonus: r.perfect ? 3 : 0 };
+        if (real) { try { out = store.finishWake(child.id, r); } catch (err) { toast(err.message, 'neg'); return false; } }
+        if (out.bonus) {
+          await stageCard(V, '<h2>💛 耐心獎勵</h2><p>' + String(child.name).replace(/[&<>"]/g, '') + '一直很有耐心，沒有拖延，一次又一次換方法幫小齒。</p><p><b>⭐ +' + out.bonus + ' 能量星星</b></p>' + (real ? '' : '<p class="muted small">（試玩，不會存檔）</p>'), '好！', 'tp4-bonus');
+          if (A.render) A.render();
+        }
+      }
+      V.play.innerHTML = '<div class="tp4-gift" data-testid="tp4-gift"><div><img src="' + TP4.tea + '" alt="金礦紅茶包" draggable="false"><img src="' + TP4.pearls + '" alt="黃金珍珠" draggable="false"></div><p>🫖 金礦紅茶包和黃金珍珠</p></div>';
+      await goldTalk(V, [line(me, '金礦紅茶包和黃金珍珠，拿到了！小莉一定會很開心！')]);
+      V.play.innerHTML = '';
+      return true;
+    }
+    /** 第 15 格：小機場，阿翔的專機 → 飛回土島 → 小莉、萊莫 */
+    async function goldEnd(V, child) {
+      var me = WHO.me(child), narr = function (t) { return line({ who: '', img: '' }, t); };
+      V.el.classList.add('tp4');
+      await goldTalk(V, [narr('（小機場上停著一架熟悉的專機，螺旋槳慢慢轉了起來）'), line(AX, child.name + '！小莉說你在環島找食材，我來接你回土島！'),
+        line(me, '阿翔教官！火山岩板、章魚、榛果，還有金礦紅茶包和黃金珍珠，全部拿到了！'), line(AX, '太厲害了！繫好安全帶，起飛囉！')]);
+      V.right(null);
+      V.el.hidden = true;
+      await flyHome();
+      V.el.hidden = false;
+      await V.bg(TP4.resto);
+      await goldTalk(V, [line({ who: '小莉', img: TP4.xlHope }, child.name + '回來了！紅茶包和黃金珍珠……這下食材都到齊了！'),
+        line({ who: '萊莫', img: TP4.lemo }, '尋寶書也走完了！真是一趟大冒險！'), line({ who: '小莉', img: TP4.xl }, '下一次，我們在餐廳廚房一起做黃金珍珠奶茶吧！')]);
+      V.left(null); V.right(null);
+    }
+    /** 專機過場（沿用金島 → 木島的飛行圖 images/flight/fly.webp；換島資料不變，只演出） */
+    function flyHome() {
+      return new Promise(function (res) {
+        var fast = window.__cgpFastEnding ? 0.08 : 1, still = A.reduceMotion;
+        var el = document.createElement('div');
+        el.className = 'flight' + (still ? ' still' : ''); el.setAttribute('data-testid', 'tp4-flight');
+        el.innerHTML = '<i class="fl-frame fl-fly" style="background-image:url(' + TP4.fly + ')"></i><p class="fl-msg" role="status">✈️ 專機起飛，飛回土島！</p>';
+        document.body.appendChild(el);
+        void el.offsetWidth; el.classList.add('go');
+        setTimeout(function () {
+          el.querySelector('.fl-msg').textContent = '☁️ 飛過雲海，土島就在前面……';
+          setTimeout(function () { el.remove(); res(); }, (still ? 900 : 2600) * fast);
+        }, (still ? 900 : 2600) * fast);
+      });
     }
     /** 金色魔法隧道 5 張（直式 3:4）：一張接一張慢慢放大、淡入淡出，最後一片白金光 */
     function goldTunnel() {
@@ -2051,6 +2141,8 @@
     /** 四島之旅第 2 天的圖（潛水艇、章魚、深海；不放 SHELL） */
     /** 尋寶書木島頁的圖（樹洞口、松鼠、榛果、寶箱、金色隧道；爬樹洞的圖在 js/climb.js；不放 SHELL） */
     function trip3Assets() { return [TP3.hole, TP3.stick, TP3.nest, TP3.sq, TP3.sqNuts, TP3.chest, TP3.open, TP3.tree].concat(TP3.tunnel, window.CGPClimb ? window.CGPClimb.assets() : []); }
+    /** 尋寶書金島頁的圖（礦洞口、小齒爸爸、阿翔、專機、幫小齒起床；不放 SHELL） */
+    function trip4Assets() { return [TP4.mine, TP4.dad, TP4.pilot, TP4.house, TP4.field, TP4.fly, TP4.resto, TP4.tea, TP4.pearls, TP4.xl, TP4.xlHope, TP4.lemo].concat(window.CGPWake ? window.CGPWake.assets() : []); }
     function trip2Assets() { return [B6.shard, IGNI.calm, TP2.sub, TP2.dive, TP2.window, TP2.open, TP2.shut, TP2.peek, TP2.found, TP2.caught, TP2.ink, TP2.sea, TP2.harbor, TP2.exit]; }
     /** 無人機遙控器（2026-12-03 第 5 批）：每天 1 局「無人機回收垃圾」，3 分鐘、達到 30 分過關 */
     async function droneGame(child) {
@@ -2065,6 +2157,6 @@
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets, trip3Assets: trip3Assets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets, trip3Assets: trip3Assets, trip4Assets: trip4Assets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();

@@ -37,9 +37,10 @@
         tiles: [[18,  54], [24.7,  48.5], [29.9,  40.1], [32.6,  48.3], [28.9,  58.2], [27.1,  67.9], [34.4,  71.8], [42.4,  70.3], [48.1,  77.9], [54.1,  82.5], [60.4,  69], [69,  73.7], [75.1,  79.5], [78.8,  71], [76,  60.5], [80,  50]],
         notes: [[18, 44, '礦坑入口'], [50, 62, '叫醒小齒'], [80, 36, '機場']],
         coin: '礦車裡掉出', back: '礦車軌道往下坡，滑回 2 格！',
-        lines: ['礦坑裡的燈一閃一閃。', '齒輪轉呀轉，喀啦喀啦。', '金色的石頭好亮！', '礦車軌道往前延伸。', '叮叮噹噹，有人在敲礦石。', '小心頭頂的木梁！'] }
+        lines: ['礦坑裡的燈一閃一閃。', '齒輪轉呀轉，喀啦喀啦。', '金色的石頭好亮！', '礦車軌道往前延伸。', '叮叮噹噹，有人在敲礦石。', '小心頭頂的木梁！'],
+        target: 'goldTarget', end: 'goldEnd' }
     ];
-    var TRY = 3;   // 試玩 #trip-test 可以選的頁（做好場景的：火、水、木）
+    var TRY = 4;   // 試玩 #trip-test 可以選的頁（做好場景的：火、水、木、金）
     var GAME_NAME = { lava: '熔岩跳跳路', fish: '珊瑚灣撈魚趣', leaf: '落葉找松果', stars: '抓住星星' };
     var XL = function (k) { return { who: '小莉', img: 'images/earth/npc/xiaoli_' + (k || 'talk') + '.webp' }; };
     var LEMO = function (k) { return { who: '萊莫', img: 'images/earth/npc/lemo_' + (k || 'wave') + '.webp' }; };
@@ -94,13 +95,18 @@
         if (A.preloadImages && A.FIRE.trip3Assets) A.preloadImages(A.FIRE.trip3Assets(), 20000);
         return A.FIRE.tripPart(child, 'woodArrive');
       }
+      if (page === 3 && A.FIRE && A.FIRE.tripPart) {   // 金島頁：從礦洞走出來，遇到小齒爸爸
+        if (A.preloadImages && A.FIRE.trip4Assets) A.preloadImages(A.FIRE.trip4Assets(), 20000);
+        return A.FIRE.tripPart(child, 'goldArrive');
+      }
       return true;
     }
     /** 演目標食材格／第 15 格的場景（場景還沒做的頁直接過） */
     async function scene(child, page, kind) {
       var part = PAGES[page][kind];
       if (!part || !A.FIRE || !A.FIRE.tripPart) return true;
-      if (A.preloadImages) A.preloadImages(page < 2 ? A.FIRE.tripAssets().concat(A.FIRE.trip2Assets()) : A.FIRE.trip3Assets ? A.FIRE.trip3Assets() : [], 20000);
+      var pre = page < 2 ? A.FIRE.tripAssets().concat(A.FIRE.trip2Assets()) : page === 2 ? (A.FIRE.trip3Assets ? A.FIRE.trip3Assets() : []) : (A.FIRE.trip4Assets ? A.FIRE.trip4Assets() : []);
+      if (A.preloadImages) A.preloadImages(pre, 20000);
       return A.FIRE.tripPart(child, part);
     }
 
@@ -219,7 +225,7 @@
         if (real) {
           var res = o.done ? o.done(GAME.BOOK.PAGES[page].story) : null;
           draw();
-          await bookCard(el, '<h2>' + f.icon + ' 拿到' + h(f.name) + '！</h2>' + (res && res.first ? '<p>⭐ +' + GAME.STORY_STARS + ' 能量星星</p>' : '') + '<p class="muted small">放進背包的「開幕食材」了。往前走到 ' + PAGES[page].go + '，就要出發去下一座島！</p>');
+          await bookCard(el, '<h2>' + f.icon + ' 拿到' + h(f.name) + '！</h2>' + (res && res.first ? '<p>⭐ +' + GAME.STORY_STARS + ' 能量星星</p>' : '') + '<p class="muted small">放進背包的「開幕食材」了。往前走到 ' + PAGES[page].go + (PAGES[page + 1] ? '，就要出發去下一座島！' : '，搭專機回土島！') + '</p>');
         } else { S.target = true; draw(); await bookCard(el, '<h2>' + f.icon + ' 拿到' + h(f.name) + '！</h2><p class="muted small">（試玩，不會存檔）</p>'); }
         say('繼續往前走吧！');
       }
@@ -247,7 +253,10 @@
             draw('📖 ' + PAGES[ns.page].name + '：按「擲 6 面骰」出發！走到 ' + PAGES[ns.page].food + ' 拿食材。');
           }
         } else {
-          await bookCard(el, '<h2>📖 ' + h(PAGES[page].name) + '走完了！</h2>' + (PAGES[page + 1] ? '<p>下一頁（' + PAGES[page + 1].icon + ' ' + h(PAGES[page + 1].name) + '）還在準備中，請等下一版！</p>' : '') +
+          if (!PAGES[page + 1]) await bookCard(el, '<h2>📖 開幕大餐尋寶書走完了！</h2><p>🪨 🐙 🌰 🫖 四座島的食材都拿到了！</p>' +
+            '<p>下次出發：在第 97 格和小莉做黃金珍珠奶茶（還在準備中，請等下一版！）</p>' +
+            (real ? '<p class="muted small">現在可以從第 97 格繼續往前走。</p>' : '<p class="muted small">（試玩，不會存檔）</p>'), '闔上書');
+          else await bookCard(el, '<h2>📖 ' + h(PAGES[page].name) + '走完了！</h2>' + (PAGES[page + 1] ? '<p>下一頁（' + PAGES[page + 1].icon + ' ' + h(PAGES[page + 1].name) + '）還在準備中，請等下一版！</p>' : '') +
             (real ? '<p class="muted small">現在可以從第 97 格繼續往前走。</p>' : '<p class="muted small">（試玩，不會存檔）</p>'), '闔上書');
           close();
         }

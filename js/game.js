@@ -440,6 +440,10 @@
     var hadBook = p.earth.book && typeof p.earth.book === 'object';
     p.earth.book = bookClean(p.earth.book, p.story);   // 2026-12-13 開幕大餐尋寶書（第 97 格）
     if (!hadBook) p.earth.tripStep = 0;
+    // 2026-12-14 金島頁第 10 格幫小齒起床：wake＝存檔點時的狀態 {t, refused, dawdle, used, said}（沒有＝null）、wakeBest＝最早出門 {t, refused}
+    p.earth.wake = wakeClean(p.earth.wake);
+    var wb = p.earth.wakeBest;
+    p.earth.wakeBest = wb && typeof wb === 'object' && Number(wb.t) >= 0 ? { t: Math.floor(Number(wb.t)), refused: Math.max(0, Math.floor(Number(wb.refused)) || 0) } : null;
     p.earth.resto = restoClean(p.earth.resto);   // 2026-12-11 第 95 格餐廳進度（中途離開接著做；沒有＝null）
     p.coins = Math.max(0, Math.floor(Number(p.coins)) || 0);   // 2026-12-12 島嶼幣（土島超市、餐廳用；不能和能量星星互換）
     p.restoDeco = decoClean(p.restoDeco);   // 2026-12-12 餐廳裝飾（重置任務不清掉）
@@ -1839,7 +1843,9 @@
     trip1: { island: 'earth', tile: 97, name: '四島之旅（第 1 天）：火山岩板', gate: true },
     trip2: { island: 'earth', tile: 97, name: '四島之旅（第 2 天）：深海章魚', gate: true },
     // 2026-12-13 尋寶書木島頁：開場爬樹洞（js/climb.js）、第 7 格松鼠和榛果、第 15 格樹冠寶箱 → 金色魔法隧道
-    trip3: { island: 'earth', tile: 97, name: '四島之旅（第 3 天）：榛果', gate: true }
+    trip3: { island: 'earth', tile: 97, name: '四島之旅（第 3 天）：榛果', gate: true },
+    // 2026-12-14 尋寶書金島頁：第 0 格走出礦洞遇到小齒爸爸、第 10 格幫小齒起床出門上學（js/wake.js）、第 15 格小機場搭阿翔的專機回土島
+    trip4: { island: 'earth', tile: 97, name: '四島之旅（第 4 天）：金礦紅茶包和黃金珍珠', gate: true }
   };
   /** 2026-12-12 第 97 格四島之旅：開幕食材（背包「開幕食材」紀念品；day＝第幾天拿到） */
   var TRIP = {
@@ -1877,6 +1883,13 @@
       return 'line';
     }
   };
+  /** 幫小齒起床的存檔點狀態（js/wake.js 的 onSave）：時間、被拒絕、拖延次數、用過的方法、媽媽提醒到第幾次 */
+  function wakeClean(w) {
+    if (!w || typeof w !== 'object') return null;
+    var n = function (v, max) { return Math.max(0, Math.min(max, Math.floor(Number(v)) || 0)); }, u = w.used && typeof w.used === 'object' ? w.used : {};
+    return { t: n(w.t, 90), refused: n(w.refused, 99), dawdle: n(w.dawdle, 99), said: n(w.said, 2),
+      used: { remind: n(u.remind, 99), with: n(u.with, 99), play: n(u.play, 99), timer: n(u.timer, 99) } };
+  }
   /** 尋寶書存檔 {page 第幾頁 0～4（4＝四頁都走完）, pos 這一頁走到第幾格, arr 已經演過開場的最後一頁（-1＝還沒拿到書）} */
   function bookClean(b, story) {
     if (!b || typeof b !== 'object') {
@@ -2083,7 +2096,7 @@
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
       if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
       if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;
-      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, resto: null, clerk: p.earth.clerk || { n: 0, day: '' }, oneDay: p.earth.oneDay || {}, split: true, tripDate: '', tripStep: 0, food: p.earth.food || {}, book: { page: 0, pos: 0, arr: -1 } };   // oneDay：拆天的關卡演完過，重玩時連著演   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, resto: null, clerk: p.earth.clerk || { n: 0, day: '' }, oneDay: p.earth.oneDay || {}, split: true, tripDate: '', tripStep: 0, food: p.earth.food || {}, book: { page: 0, pos: 0, arr: -1 }, wake: null, wakeBest: p.earth.wakeBest || null };   // oneDay：拆天的關卡演完過，重玩時連著演   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -2401,6 +2414,7 @@
       var dn = Number(tm[1]);
       TRIP.FOOD.forEach(function (f) { if (f.day === dn && !p.earth.food[f.id]) { p.earth.food[f.id] = 1; food = f.id; } });
       p.earth.tripStep = 0;
+      if (dn === 4) p.earth.wake = null;
       if (!p.earth.oneDay.trip) p.earth.tripDate = this.today();
       if (dn === 5) p.earth.oneDay.trip = true;
     }
@@ -2440,6 +2454,30 @@
     this.getPlayer(childId).earth.tripStep = Math.max(0, Math.min(9, Math.floor(Number(n)) || 0));
     this.save();
     return true;
+  };
+  /** 2026-12-14 金島頁第 10 格幫小齒起床：存檔點（step 1 看完開場、2 刷完牙、3 穿好鞋）和那時的狀態 */
+  Store.prototype.setWake = function (childId, step, st) {
+    if (this.waterTaskHere(childId) !== 'trip4' || this.getPlayer(childId).story.trip4) return false;
+    var p = this.getPlayer(childId);
+    p.earth.tripStep = Math.max(0, Math.min(9, Math.floor(Number(step)) || 0));
+    p.earth.wake = wakeClean(st);
+    this.save();
+    return true;
+  };
+  /**
+   * 幫小齒起床演完（拿食材之前）：記最早出門、存檔點設成 4（中途離開不用再玩一次）。
+   * 家長 12-14：孩子整局都沒拖延、只因為小齒抗拒才嚴重遲到（r.perfect），額外 ⭐3「耐心獎勵」，每次發生都給。
+   * @returns {{bonus: number, best: boolean}}
+   */
+  Store.prototype.finishWake = function (childId, r) {
+    if (this.waterTaskHere(childId) !== 'trip4' || this.getPlayer(childId).story.trip4) throw new Error('現在不在金島頁');
+    var p = this.getPlayer(childId), t = Math.max(0, Math.floor(Number(r && r.t)) || 0), out = { bonus: 0, best: false };
+    if (!p.earth.wakeBest || t < p.earth.wakeBest.t) { p.earth.wakeBest = { t: t, refused: Math.max(0, Math.floor(Number(r && r.refused)) || 0) }; out.best = true; }
+    if (r && r.perfect && r.end === 'severe' && !r.dawdle) { out.bonus = 3; this._ledger(childId, 3, '四島之旅第 4 天：耐心獎勵（幫小齒起床）'); }
+    p.earth.wake = null;
+    p.earth.tripStep = 4;
+    this.save();
+    return out;
   };
   // ---------- 2026-12-13 開幕大餐尋寶書（第 97 格；docs/earth/EARTH_TRIP_BOOK_SPEC.md） ----------
   /** 現在用不用尋寶書：停在土島第 97 格、還有沒走完的頁、而且這一頁的劇情做好了 @returns {number} 第幾頁，-1＝不用 */
