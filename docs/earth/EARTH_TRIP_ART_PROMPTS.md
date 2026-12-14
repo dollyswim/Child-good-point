@@ -519,6 +519,7 @@ Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the top-ri
 
 ### A. 第 0 格：從金島礦洞走出來（1 張）
 #### A-1 礦洞口 `gold_mine_exit`
+✅ 2026-12-14 交件通過（`art_inbox/earth/trip/gold_mine_exit.jpg`，2000×1500）：礦坑入口透金光、箱子、裝滿金礦的礦車、旁邊有工具箱和扳手（有人在修），水晶、瀑布、日出，中間沙地留空。礦車在軌道上沒有脫軌，有工具箱就看得出在修，可以用。
 附 `images/earth/book/book_gold2.webp`（書上的金島頁）和 `images/gold/region02.webp`，加 `the mine entrance and colors look like the attached images`。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Early morning in the crystal mine valley of the gold island. On the left, a mine entrance with a thick wooden beam frame, warm golden light glowing from inside the tunnel. In front of it, a small wooden platform, a few crates, and a cute mine cart full of gold ore that has come off its curved rails and is tilted, with a wrench and a small toolbox on the ground beside it (someone is repairing it). A sandy path leads to the right past grey rocks and glowing gold and blue crystals, the morning sun rising behind distant hills. Empty space in the center for characters. No people, no animals.
@@ -528,6 +529,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Early morning i
 
 ### B. 小齒的房間（7 張，同一個對話）
 #### B-0 空房間・窗簾拉著（基準圖）`wake_room`
+✅ 2026-12-14 交件通過（`art_inbox/earth/trip/wake_room.jpg`，2000×1500）：窗簾拉著只透一條光、齒輪棉被、黃色圓枕頭、書桌上打開的紅書包、玩具箱裡的齒輪、彩色圓地毯，右上角是單純的牆。B-1～B-6 用這張當基準。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Inside Xiao Chi's cozy bedroom in the gear cottage, early morning. A small wooden bed on the left with a fluffy blanket printed with little gold gears and a round pillow. A big window in the back wall with thick closed curtains (the room is dim, only a thin line of sunlight between the curtains). A small wooden desk on the right with a chair, an open red schoolbag on the desk, a small toy box with a brass toy gear peeking out, a round rug on the wooden floor in the middle. No people.
 [場景共用規格]
@@ -547,6 +549,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Inside Xiao Chi
 
 ### C. 浴室（7 張，同一個對話）
 #### C-0 空浴室（基準圖）`wake_bath`
+✅ 2026-12-14 交件通過（`art_inbox/earth/trip/wake_bath.jpg`，2000×1500）：馬桶、小踏凳、木架洗手台、黃銅水龍頭、圓鏡、牙刷杯和牙膏、毛巾、右邊圓窗看得到藍天。⚠️ 踏凳在馬桶前面，小齒要站在洗手台前的那幾張（C-2～C-6）加一句 `he has moved the little step stool in front of the sink and stands on it`。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. A cozy small bathroom in the gear cottage, morning light. On the left a small white toilet with a little step stool. In the center a small sink with a brass gear-shaped faucet, a round mirror above it, a cup with a toothbrush and a tube of toothpaste on the sink shelf, a fluffy towel hanging on a ring. A small round window on the right wall showing blue sky. Pastel tiles. No people.
 [場景共用規格]
@@ -574,6 +577,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. A cozy small ba
 
 ### E. 玄關（8 張，同一個對話）
 #### E-0 空玄關・門關著（基準圖）`wake_door`
+✅ 2026-12-14 交件通過（`art_inbox/earth/trip/wake_door.jpg`，2000×1500）：右邊圓頂木門（圓窗、齒輪門把）、中間矮木凳、左邊鞋櫃、掛鉤上黃色小帽、腳踏墊。門的頂端靠近右上角，時鐘會蓋到一點門框頂，不影響。E-3～E-7 開門時加 `the same door is now swung open inward`，門外看得到金島街道。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entrance hall of the gear cottage, morning. A round-topped wooden front door with a gear-shaped knob on the right side, a low wooden bench in the middle for sitting while putting on shoes, a small shoe rack with a few pairs of shoes on the left, coat hooks on the wall with a little yellow school hat hanging, a doormat. No people.
 [場景共用規格]
