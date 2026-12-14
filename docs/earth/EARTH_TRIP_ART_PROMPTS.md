@@ -549,7 +549,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Inside Xiao Chi
 
 ### C. 浴室（7 張，同一個對話）
 #### C-0 空浴室（基準圖）`wake_bath`
-✅ 2026-12-14 交件通過（`art_inbox/earth/trip/wake_bath.jpg`，2000×1500）：馬桶、小踏凳、木架洗手台、黃銅水龍頭、圓鏡、牙刷杯和牙膏、毛巾、右邊圓窗看得到藍天。⚠️ 踏凳在馬桶前面，小齒要站在洗手台前的那幾張（C-2～C-6）加一句 `he has moved the little step stool in front of the sink and stands on it`。
+✅ 2026-12-14 交件通過（`art_inbox/earth/trip/wake_bath.jpg`，2000×1500）：馬桶、小踏凳、木架洗手台、黃銅水龍頭、圓鏡、牙刷杯和牙膏、毛巾、右邊圓窗看得到藍天。第 2 版（家長 12-14，原稿 `wake_bath.jpg`；第 1 版改名 `wake_bath_v1.jpg`）把踏凳移到洗手台前面，其他都一樣，**用第 2 版當基準**。C-2～C-6 小齒直接站在踏凳上，不用再加移踏凳那句。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. A cozy small bathroom in the gear cottage, morning light. On the left a small white toilet with a little step stool. In the center a small sink with a brass gear-shaped faucet, a round mirror above it, a cup with a toothbrush and a tube of toothpaste on the sink shelf, a fluffy towel hanging on a ring. A small round window on the right wall showing blue sky. Pastel tiles. No people.
 [場景共用規格]
