@@ -497,7 +497,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Looking out fro
 
 ---
 
-## 第 4 天｜尋寶書金島頁：小齒起床出門上學（44 張；2026-12-14）
+## 第 4 天｜尋寶書金島頁：小齒起床出門上學（43 張；2026-12-14；G-18 早餐托盤取消）
 
 > 計劃與台詞：`docs/earth/EARTH_GOLD_PAGE_PLAN.md`（家長 12-14：圖到齊再寫程式）。交件後放 `images/earth/trip/`（不放 SHELL）。
 > **做法和第 53 格齒輪小屋一樣**（`docs/art-prompts.md` H 組，家長很滿意）：每個地點先生一張「空場景」當基準，接著在**同一個對話**上傳基準圖，說「同一個場景、同一個視角，只加上／只改小齒的動作」。場景是整張圖，程式只換圖，不用把小齒疊在背景上對位置。
@@ -621,7 +621,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 
 
 > ✅ 12-14 交件：F-1 `wake_road`（爸爸牽小齒走在金島沙土路上，齒輪屋頂小屋、金色和藍色水晶、小橋流水；小齒微微低頭但帶著微笑）通過。小齒沒有「低頭慢慢走」的擔心感，比較像爸爸問完、說開了以後的樣子，所以放在路上那段的**最後**（爸爸示範完一起想辦法之後）；前面「越走越慢」只用旁白。
-### G. 道具（18 張，白底；共用風格用本文件最上面「物品類」那段）
+### G. 道具（17 張，白底；共用風格用本文件最上面「物品類」那段）
 同一個對話連續生，第 2 張起附第 1 張，加 `same style and scale as the attached image`。第 1 張附 `images/gold/gear-house/eat.webp`，加 `same art style and colors as the attached image`。
 
 | # | 檔名 | 英文 | 中文 |
@@ -643,7 +643,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 | G-15 | `toy_gear` | a shiny brass toy gear, the same toy gear as in the bedroom | 黃銅玩具齒輪（跟房間裡同一個） |
 | G-16 | `pillow` | a round fluffy pillow with little gold gear prints | 圓圓的蓬鬆枕頭，印小金齒輪 |
 | G-17 | `toast` | a slice of buttered toast with one bite taken | 一片塗奶油的吐司，咬了一口 |
-| G-18 | `breakfast_tray` | a small wooden tray with a plate of toast and a glass of milk | 小木托盤，上面一盤吐司和一杯牛奶 |
+| ~~G-18~~ | ~~`breakfast_tray`~~ | （取消，家長 12-14：D 組圖桌上已經有早餐，小動作改成點一下餐桌叫小齒來吃） | 取消，不用生 |
 
 ## 第 4 天總表
 | 組 | 張數 | 檔名 | 白底 | 參考圖 |
@@ -654,9 +654,9 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 | D 早餐 | 2 | `wake_toast`、`wake_toastslow` | 否 | `gear-house/eat` |
 | E 玄關 | 8 | `wake_door`、`wake_shoewrong`、`wake_shoes`、`wake_nogo`、`wake_lie`、`wake_hug`、`wake_bye`、`wake_rush` | 否 | `gear-house/eat`、`technician2`、E-0 |
 | F 路上 | 1 | `wake_road` | 否 | `book_gold2`、`technician2` |
-| G 道具 | 18 | 見上表 | 是 | `gear-house/eat`、G-1 |
-| **合計** | **44** | | | |
+| G 道具 | 17 | 見上表 | 是 | `gear-house/eat`、G-1 |
+| **合計** | **43** | | | |
 
 沿用不用畫：小齒爸爸站圖 `gold/technician2`、小齒媽媽 `gear-house/mom`、小齒家外觀 `gear-house/house`、阿翔、專機過場、小板板。紅綠燈、時鐘、早上清單、+3 分、✖ 由程式畫。
 
-建議順序：A → B-0～B-6 → C-0～C-6 → D-1～D-2 → E-0～E-7 → F-1 → G-1～G-18。每組基準圖（B-0、C-0、E-0）先傳給我審查，確認後再生同組其他張，比較不會整組重來。
+建議順序：A → B-0～B-6 → C-0～C-6 → D-1～D-2 → E-0～E-7 → F-1 → G-1～G-17。每組基準圖（B-0、C-0、E-0）先傳給我審查，確認後再生同組其他張，比較不會整組重來。
