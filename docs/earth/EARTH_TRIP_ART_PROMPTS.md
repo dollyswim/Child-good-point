@@ -608,6 +608,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 
 > ✅ 12-14 交件：E-1 `wake_shoewrong`（穿黃襪子、一腳穿鞋，手拿另一隻鞋玩魔鬼氈大笑；看不出「穿反」，靠旁白說明即可）、E-2 `wake_shoes`（坐凳子穿好鞋、微笑）、E-4 `wake_lie`（爸爸抓頭、小齒躺腳踏墊嘟嘴、書包在旁）、E-5 `wake_hug`（爸爸跪著抱、小齒戴黃帽揹書包）、E-6 `wake_bye`（牽爸爸手揮手出門）通過；E-1、E-2 黃帽掛在掛鉤、書包放凳子上，E-4 起門往內打開看得到街道。
 > ✅ 12-14 交件：E-3 `wake_nogo`（小齒戴黃帽揹書包、抓著背帶低頭難過，爸爸手放在他頭上）通過。E-7 第 1 版（`wake_rush_v1.jpg`）爸爸皺眉張嘴像在生氣大吼，跟「爸爸沒有生氣、只是趕時間」的設定不合；小齒帽子沒歪、頭髮不亂；門開得太大擋到凳子。要重生成：加 `Dad looks worried and in a hurry but NOT angry, a gentle face`、`Xiao Chi's yellow hat is tilted to one side and his hair is messy`、`the door is swung open inward the same amount as before`。
+> ✅ 12-14 交件：E-7 `wake_rush` 第 2 版通過：爸爸流汗著急但表情不兇、小齒黃帽歪一邊、頭髮亂翹、有速度線，門開的大小跟其他張一樣。玄關組 8 張到齊。
 
 ### F. 嚴重遲到：上學路上（1 張）
 #### F-1 `wake_road`
