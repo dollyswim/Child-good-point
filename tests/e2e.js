@@ -2667,11 +2667,15 @@ async function main() {
       await q.waitForSelector('#wake', { timeout: 10000 });
       const o = { dawdle }; let marks = null;
       for (let k = 0; k < 400 && await wakeStep(q, o); k++) {
-        if (tt === 'severe' && await q.$('#wake[data-task=severe]')) marks = await q.$$eval('[data-testid=wk-list] li', (a) => a.map((li) => li.className.replace(/\s*now\s*/, '')));
+        if (tt === 'severe') {   // 同一次讀：小遊戲可能剛好在兩次讀之間關掉
+          const m = await q.evaluate(() => { const w = document.querySelector('#wake[data-task=severe]'); return w ? [...w.querySelectorAll('[data-testid=wk-list] li')].map((li) => li.className.replace(/\s*now\s*/, '')) : null; });
+          if (m && m.length) marks = m;
+        }
         if (tt === 'ok' && k === 0) await shot('wake-start');
       }
       await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('wake'), null, { timeout: 10000 });
       assert.match(await q.textContent('#toast'), re, '幫小齒起床試玩：' + tt);
+      if (tt === 'severe') assert.ok(marks, '看到嚴重遲到的清單');
       if (marks) assert.deepEqual(marks.slice(0, 2).concat(marks.slice(-1)), ['ok', 'ok', 'skip'], '嚴重遲到：做完的打 ✔、沒做的打 ✖（' + marks.join(',') + '）');
     }
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '幫小齒起床試玩不寫存檔');
