@@ -1797,9 +1797,11 @@ async function main() {
     const tidyAll = async () => {
       await talkUntil('#market .mk-it[data-drag]');
       assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 3, '3 樣放錯');
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 6 && await q.locator('#market .mk-it[data-drag]').count(); i++) {   // 放錯的商品可能疊在一起：直接觸發點擊事件，不靠座標
         const id = await q.getAttribute('#market .mk-it[data-drag]', 'data-drag');
-        await q.click(`#market .mk-it[data-drag=${id}]`, { force: true }); await q.dispatchEvent(`#market [data-zone=${ZONE[id]}]`, 'click');   // 區域中間可能剛好有別的放錯商品
+        for (const ev of ['pointerdown', 'pointerup']) await q.dispatchEvent(`#market .mk-it[data-drag=${id}]`, ev, { pointerId: 1, clientX: 0, clientY: 0 });   // 點一下拿起來（不靠座標，避免點到疊在上面的別樣）
+        await q.dispatchEvent(`#market [data-zone=${ZONE[id]}]`, 'click');   // 區域中間可能剛好有別的放錯商品
+        await q.waitForTimeout(50);
       }
       assert.equal(await q.locator('#market .mk-it[data-drag]').count(), 0, '都回家了');
     };
