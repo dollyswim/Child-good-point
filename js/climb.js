@@ -125,7 +125,7 @@
       world.style.transform = 'translateY(' + px(off) + ')';
     }
     function say(t) { sayEl.textContent = t || ''; }
-    function hud() { lv.textContent = '🪵 第 ' + cur + ' / ' + n + ' 層' + (fails ? '・掉了 ' + fails + ' 根' : ''); el.setAttribute('data-level', cur); el.setAttribute('data-fails', fails); }
+    function hud() { lv.textContent = '🪵 第 ' + cur + ' / ' + n + ' 層'; el.setAttribute('data-level', cur); el.setAttribute('data-fails', fails); }   // 上方只顯示層數；掉了幾根棍子最後才結算（家長 12-14；王者挑戰才顯示剩下的棍子小圖）
     /** 「我」站在第 k 層、朝下一層那一邊的邊上（支點） */
     function pivotOf(k) { var P = L[k], N = L[k + 1], side = N ? (N.side || (N.x >= P.x ? 1 : -1)) : 1; return { x: P.x + side * (P.w / 2 - 0.035), y: P.y, side: side }; }
     /** 木棍長 len 會落在哪裡：倒到下一層的高度時，尖端的 x；搆不到那個高度＝-1 */
