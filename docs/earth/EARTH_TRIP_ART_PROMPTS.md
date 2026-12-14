@@ -538,6 +538,9 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Inside Xiao Chi
 
 接著同一個對話，每張都用：「[角色設定] Same room, same camera angle as the previous image, add Xiao Chi: …, keep the bed, window, desk and rug exactly the same」。
 
+> ⚠️ **光腳**（12-14 審查發現）：早上的順序是穿襪子（第 7 件）、穿鞋（第 8 件）在最後，所以**穿襪子以前的每一張小齒都要光腳**（B-3、B-4、C 組、D 組），加 `he is barefoot, no socks and no shoes`。B-5 一隻腳光著、手上拿襪子；B-6 穿好襪子、沒穿鞋（`wearing socks, no shoes`）；E-1 起穿襪子。
+> ✅ 12-14 交件：B-1 `wake_bed`（小齒睡在棉被裡、露出頭髮和齒輪髮夾，沒有整個蓋住頭；台詞改成「縮在棉被裡」就合）、B-2 `wake_stretch` 通過。B-3 第 1 版（`wake_gear_v1.jpg`）小齒穿著鞋子，要重生成光腳。
+
 | # | 檔名 | 英文 | 中文 |
 |---|---|---|---|
 | B-1 | `wake_bed` | curtains still closed and dim; Xiao Chi is in bed with the blanket pulled completely over his head, only a little tuft of brown hair and the gear clip peeking out, a grumpy lump | 窗簾還拉著；小齒在床上，棉被整個蓋住頭，只露出一撮頭髮和齒輪髮夾（起床紅燈） |
