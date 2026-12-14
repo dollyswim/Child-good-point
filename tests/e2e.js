@@ -2805,7 +2805,8 @@ async function main() {
     await reopen();
     await q.click('[data-kind=tripBook]');
     await q.waitForSelector('[data-testid=book-view]');
-    for (let k = 0; k < 3; k++) await q.click('#book-view [data-a=prev]');   // 現在翻到金島頁：往前翻 3 頁到火島頁
+    assert.match(await q.textContent('#book-view .bk-island'), /金島頁 ✅/, '書走完：打開在金島頁');
+    for (let k = 0; k < 3; k++) await q.click('#book-view [data-a=prev]');   // 書走完了：打開在最後一頁（金島頁），往前翻 3 頁到火島頁
     assert.match(await q.textContent('#book-view .bk-island'), /火島頁 ✅/);
     await shot('book-view');
     await q.click('#book-view [data-a=x]');

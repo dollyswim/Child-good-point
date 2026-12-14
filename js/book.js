@@ -272,7 +272,7 @@
     /** 背包「📖 開幕大餐尋寶書」：看封面和 4 頁（走到哪裡、拿到哪些食材） */
     function view(childId) {
       if (document.getElementById('book-view')) return Promise.resolve();
-      var child = store.getChild(childId), st = store.bookState(childId), idx = st.page < PAGES.length ? st.page + 1 : 0;
+      var child = store.getChild(childId), st = store.bookState(childId), idx = Math.min(st.page, PAGES.length - 1) + 1;   // 2026-12-14：四頁都走完時打開在最後一頁（金島頁）
       return new Promise(function (res) {
         var el = document.createElement('div'); el.id = 'book-view'; el.className = 'book'; el.setAttribute('data-testid', 'book-view');
         document.body.appendChild(el);
