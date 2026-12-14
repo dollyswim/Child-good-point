@@ -583,6 +583,8 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. A cozy small ba
 | D-1 | `wake_toast` | on the table there is a plate with a slice of toast and a glass of milk instead of rice and soup; Xiao Chi sits properly and eats the toast happily, looking at his food | 桌上改成一盤吐司和一杯牛奶（不是飯和湯）；小齒坐好開心吃吐司，看著食物（吃早餐成功） |
 | D-2 | `wake_toastslow` | same breakfast; Xiao Chi sits properly holding the toast with one small bite taken, chewing very very slowly, eyes almost closed, sleepy | 同樣的早餐；小齒坐好拿著只咬了一小口的吐司，嚼得好慢好慢，眼睛快閉起來（吃早餐黃燈） |
 
+> ✅ 12-14 交件：D-1 `wake_toast`（光腳坐好、張嘴開心咬奶油吐司）、D-2 `wake_toastslow`（光腳、閉眼慢慢嚼、盤子空了手上拿一片）通過；牆上齒輪時鐘換成沒有指針的齒輪裝飾。D 組到齊（家長 12-14 確認維持順序：吃早餐後才穿襪子，所以光腳）。
+
 ### E. 玄關（8 張，同一個對話）
 #### E-0 空玄關・門關著（基準圖）`wake_door`
 ✅ 2026-12-14 交件通過（`art_inbox/earth/trip/wake_door.jpg`，2000×1500）：右邊圓頂木門（圓窗、齒輪門把）、中間矮木凳、左邊鞋櫃、掛鉤上黃色小帽、腳踏墊。門的頂端靠近右上角，時鐘會蓋到一點門框頂，不影響。E-3～E-7 開門時加 `the same door is now swung open inward`，門外看得到金島街道。
