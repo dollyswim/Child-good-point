@@ -55,6 +55,84 @@ async function wakeStep(q, o) {
   return true;
 }
 
+/**
+ * 2026-12-14 第 97 格第 5 天做黃金珍珠奶茶（js/tea.js）：從第 from 步做到第 to 步（0 起算，含打勾）。
+ * 每一步先故意做錯一次，記下提示（o.tips）；小莉的話記在 o.lines。需要 window.__cgpTeaFast。
+ */
+async function teaSteps(q, from, to, o) {
+  const RECIPE_N = 6;
+  const tips = o.tips || (o.tips = {}), lines = o.lines || (o.lines = []);
+  const tip = () => q.textContent('#tea [data-a=tip]');
+  const talk = async () => {
+    await q.waitForSelector('#water-talk', { timeout: 8000 });
+    for (let k = 0; k < 20 && await q.$('#water-talk'); k++) { lines.push(await q.textContent('#water-talk .we-line').catch(() => '')); await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(60); }
+  };
+  const drop = async (id, t) => { await q.click(`#tea [data-drag=${id}]`); await q.click(`#tea [data-t="${t}"]`, { force: true }); await q.waitForTimeout(60); };
+  const hold = async (name, line) => {
+    const bx = await q.locator(`#tea [data-hold=${name}]`).boundingBox();
+    await q.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await q.mouse.down();
+    for (let k = 0; k < 300 && line > 0; k++) { const v = await q.evaluate(() => { const g = document.querySelector('#tea .tc-gauge'), c = document.querySelector('#tea .tc-cup[data-fill]'); return document.querySelector('#tea .tc-hb.on') ? Number(g ? g.getAttribute('data-level') : c ? c.getAttribute('data-fill') : 0) : 9; }); if (v >= line - 0.02) break; await q.waitForTimeout(15); }
+    await q.mouse.up(); await q.waitForTimeout(80);
+  };
+  const tick = async (i) => {
+    await q.waitForSelector('#tea .tc-ck.ready', { timeout: 15000 });
+    if (o.shot) await o.shot('tea-' + i);
+    await q.click('#tea .tc-ck.ready'); await q.waitForTimeout(80);
+  };
+  const S = [
+    async () => {
+      await drop('pot', 'disp'); await q.mouse.move(2, 2);
+      await hold('red', 0); tips.red1 = await tip();
+      await hold('blue', 1.2); tips.over = await tip();   // 倒太多：小莉倒掉一點
+      await hold('blue', 0.7);
+      await q.waitForSelector('#tea [data-t=burner]'); await drop('pot', 'burner');
+      await q.click('#tea [data-t=knob]', { force: true });
+      await q.waitForSelector('#tea [data-drag=pearls]', { timeout: 10000 }); await drop('pearls', 'pot');
+      await q.click('#tea [data-t=knob]', { force: true }); tips.knob = await tip();
+      await q.waitForFunction(() => /浮起來了/.test(document.querySelector('#tea [data-bar]') ? document.querySelector('#tea [data-bar]').textContent : ''), null, { timeout: 10000 });
+      await q.click('#tea [data-t=knob]', { force: true });
+    },
+    async () => {
+      await drop('teapot', 'disp'); await q.mouse.move(2, 2);
+      await hold('blue', 0); tips.blue2 = await tip();
+      await hold('red', 0); tips.lock = await tip();
+      await q.click('#tea [data-t=lock]', { force: true });
+      await hold('red', 0.7);
+      await q.waitForSelector('#tea [data-drag=bag]'); await drop('bag', 'teapot');
+      await q.click('#tea [data-t=bag]', { force: true }); tips.bag = await tip();
+      await q.waitForFunction(() => /茶泡好了/.test(document.querySelector('#tea [data-bar]') ? document.querySelector('#tea [data-bar]').textContent : ''), null, { timeout: 10000 });
+      await q.click('#tea [data-t=bag]', { force: true });
+    },
+    async () => {
+      await hold('milk', 0); tips.milk = await tip();
+      await hold('teapot', 0.45); await hold('milk', 0.85);
+    },
+    async () => {
+      await q.click('#tea [data-drag=tongs]'); await q.click('#tea [data-t=pot]', { force: true }); tips.tool = await tip();
+      for (let k = 0; k < 3; k++) { await q.click('#tea [data-t=bucket]', { force: true }); await q.click('#tea [data-t=cup]', { force: true }); }
+      await q.click('#tea [data-drag=ladle]');
+      for (let k = 0; k < 3; k++) { await q.click('#tea [data-t=pot]', { force: true }); await q.click('#tea [data-t=cup]', { force: true }); }
+    },
+    async () => { await drop('straw', 'cup'); tips.straw = await tip(); await drop('lid', 'cup'); await drop('straw', 'cup'); },
+    async () => {
+      for (const it of ['pot', 'teapot']) {
+        await drop(it, 'sink'); await q.click('#tea [data-drag=sponge]');
+        for (let k = 0; k < 5; k++) { await q.click('#tea [data-t=scrub]', { force: true }); await q.waitForTimeout(30); }
+        await q.waitForFunction((x) => !document.querySelector('#tea [data-in="' + x + '"]'), it, { timeout: 5000 });
+      }
+      await q.waitForSelector('#tea [data-t=slot-ladle]');
+      await drop('ladle', 'slot-tongs'); tips.hook = await tip();
+      await drop('ladle', 'slot-ladle'); await drop('tongs', 'slot-tongs');
+    }
+  ];
+  for (let i = from; i < to; i++) {
+    await talk();
+    await q.click(`#tea [data-ck="${i}"]`); tips['ck' + i] = await tip();   // 還沒做完就打勾：提醒
+    if (i + 1 < RECIPE_N) { await q.click(`#tea [data-ck="${i + 1}"]`); tips['skip' + i] = await tip(); }   // 不能跳步
+    await S[i](); await tick(i);
+  }
+}
+
 async function main() {
   const server = await serve();
   const url = `http://localhost:${server.address().port}/`;
@@ -2679,6 +2757,21 @@ async function main() {
       if (marks) assert.deepEqual(marks.slice(0, 2).concat(marks.slice(-1)), ['ok', 'ok', 'skip'], '嚴重遲到：做完的打 ✔、沒做的打 ✖（' + marks.join(',') + '）');
     }
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '幫小齒起床試玩不寫存檔');
+    // 2026-12-14 做黃金珍珠奶茶試玩 #tea-test：從存檔點 ②（第 6 步清潔歸位）開始做完 → 收尾 → 回選單，不寫存檔
+    await q.evaluate(() => { window.__cgpTeaFast = true; });
+    await q.goto(url + '#tea-test');
+    await q.waitForSelector('#tea-menu', { timeout: 10000 });
+    assert.equal(await q.locator('#tea-menu [data-from]').count(), 4, '試玩：完整版、從第 3 步、從第 6 步、離開');
+    await q.click('#tea-menu [data-from="2"]');
+    await q.waitForSelector('#tea[data-step="5"]', { timeout: 15000 });
+    const tt = { lines: [] };
+    await teaSteps(q, 5, 6, tt);
+    for (let k = 0; k < 60 && !(await q.$('#earth-day')); k++) { if (await q.$('#water-talk')) await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(100); }
+    assert.match(await q.textContent('#earth-day'), /試玩，不會存檔/);
+    await q.click('#earth-day [data-a=ok]');
+    await q.click('#tea-menu [data-from=exit]');
+    await q.waitForFunction(() => location.hash === '#home', null, { timeout: 10000 });
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '做珍珠奶茶試玩不寫存檔');
     await q.evaluate(() => { delete window.__cgpWakeWait; });
     // 主線
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小旅' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
@@ -2804,7 +2897,10 @@ async function main() {
     assert.ok(flights > 0 && lines.includes('阿翔教官：小旅！小莉說你在環島找食材，我來接你回土島！') && lines.includes('書卡：📖 開幕大餐尋寶書走完了！'), '第 15 格：阿翔的專機飛回土島，書走完');
     assert.deepEqual([t.book.page, await q.locator('#book').count()], [4, 0], '四頁都走完：闔上書');
     await q.waitForSelector('#pawn');
-    assert.equal(await q.locator('[data-testid=open-book]').count(), 0, '第 97 格照舊往前走（第 5 天還在準備中）');
+    assert.equal(await q.locator('[data-testid=open-book]').count(), 0, '書走完：不再打開尋寶書');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.waterTaskHere(cid), kid), 'trip5', '第 97 格換成第 5 天做珍珠奶茶');
+    await q.click('.dice-btn.d6');
+    await q.waitForFunction(() => /今天的四島之旅已經演過了/.test(document.getElementById('toast').textContent), null, { timeout: 10000 });
     // 背包：看尋寶書
     await reopen();
     await q.click('[data-kind=tripBook]');
@@ -2814,6 +2910,40 @@ async function main() {
     assert.match(await q.textContent('#book-view .bk-island'), /火島頁 ✅/);
     await shot('book-view');
     await q.click('#book-view [data-a=x]');
+    // 2026-12-14 第 5 天（隔天）：和小莉做黃金珍珠奶茶。開場 → 做到第 2 步（存檔點 ①）離開 → 再點從第 3 步接著做（不再演開場）→ 收尾 → ⭐3、🧋 → 第 97 格放行
+    await q.evaluate((cid) => { window.__cgpTeaFast = true; window.__cgpStore.getPlayer(cid).earth.tripDate = ''; window.__cgpStore.save(); }, kid);
+    await newDay(); await reopen();
+    const st5 = (await tst()).stars, to = { lines: [], shot };
+    const talkUntil = async (sel) => { for (let k = 0; k < 60 && !(await q.$(sel)); k++) { if (await q.$('#water-talk')) { to.lines.push(await q.textContent('#water-talk .we-line').catch(() => '')); await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); } await q.waitForTimeout(100); } await q.waitForSelector(sel, { timeout: 10000 }); };
+    await q.click('.dice-btn.d6');
+    await talkUntil('#tea');
+    assert.ok(to.lines.includes('小旅，你來了！金礦紅茶包和黃金珍珠都在這裡，我們來做黃金珍珠奶茶吧！') && to.lines.some((x) => /一共 6 步/.test(x)), '開場：小莉叫孩子的名字、萊莫念食譜');
+    await teaSteps(q, 0, 2, to);
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.earth.tripStep, !!p.story.trip5]; }, kid), [1, false], '泡好茶：存檔點 ①');
+    await q.waitForSelector('#water-talk', { timeout: 8000 });   // 第 3 步小莉先說話，說完再按離開
+    for (let k = 0; k < 20 && await q.$('#water-talk'); k++) { await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(60); }
+    await q.click('#tea [data-a=exit]');
+    await q.waitForFunction(() => !document.getElementById('tea') && /接著做/.test(document.getElementById('toast').textContent), null, { timeout: 10000 });
+    await reopen();
+    to.lines.length = 0;
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#tea[data-step="2"]', { timeout: 15000 });
+    assert.ok(!to.lines.length && !(await q.$('#fs5-scene')), '接著做：不再演開場，從第 3 步開始');
+    await teaSteps(q, 2, 6, to);
+    await talkUntil('#earth-day');
+    assert.ok(to.lines.includes('（喝一口）哇！金礦紅茶好香，珍珠 QQ 的！小旅，你做得好棒！') && to.lines.some((x) => /清單全部打勾了/.test(x)), '收尾：小莉試喝、開幕清單全部打勾');
+    assert.match(await q.textContent('#earth-day'), /做好黃金珍珠奶茶！[\s\S]*⭐ \+3 能量星星[\s\S]*走到第 100 格/);
+    await q.click('#earth-day [data-a=ok]');
+    const t5 = await tst();
+    assert.deepEqual([t5.stars - st5, t5.food, await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [!!p.story.trip5, p.earth.tripStep, window.__cgpStore.waterTaskHere(cid)]; }, kid)],
+      [3, { slab: 1, octo: 1, nut: 1, pearl: 1, tea: 1 }, [true, 0, null]], '⭐3、🧋 黃金珍珠奶茶、第 97 格放行');
+    const tp = to.tips;
+    assert.ok(/鍋子還沒裝水/.test(tp.ck0) && /先做第 1 步/.test(tp.skip0) && /煮珍珠用藍色的常溫水/.test(tp.red1) && /水太多了/.test(tp.over) && /珍珠還沒浮起來/.test(tp.knob), '第 1 步的提醒：' + JSON.stringify(tp));
+    assert.ok(/泡茶要用熱水，按紅色的/.test(tp.blue2) && /要先按 🔒/.test(tp.lock) && /茶還太淡/.test(tp.bag) && /先倒紅茶，再倒牛奶/.test(tp.milk) && /珍珠用湯杓、冰塊用夾子/.test(tp.tool) && /先蓋杯蓋，再插吸管/.test(tp.straw) && /這是夾子的位置/.test(tp.hook), '第 2～6 步的提醒');
+    await dice(0.5 / 6);
+    await q.click('.dice-btn.d6');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 98, kid, { timeout: 10000 });
+    console.log('✔ 第 97 格第 5 天做黃金珍珠奶茶：書走完當天先不做、隔天開場（叫孩子的名字）、6 步（飲水機按住裝水＋倒太多、熱水安全鎖、按錯鈕、茶太淡、先倒牛奶、工具拿錯、先插吸管、掛錯影子、不能跳步、沒做完不能勾）、存檔點 ① 離開再接著做、收尾 ⭐3＋🧋、第 97 格放行');
     console.log('✔ 土島第 97 格開幕大餐尋寶書：試玩不寫存檔（火島頁→水島頁→木島頁）、爬樹洞試玩（連錯 3 次有提示）；主線走到第 97 格、小莉送書、萊莫擔心、碎片傳送、書上只能用 6 面骰（12 面骰提醒）、撿島嶼幣、目標食材格一定停、中途離開接著演、火山岩板 ⭐3、小遊戲格算今天的小遊戲、第 15 格潛水艇下潛＋圓窗變暗、翻到水島頁、抓章魚 ⭐3、浮出水面、木島頁（撿木棍、爬樹洞中途離開從第 6 層接著爬、摘 4 串榛果、樹冠寶箱、金色隧道 5 張）、金島頁（走出礦洞遇到小齒爸爸、幫小齒起床＋耐心獎勵、阿翔的專機回土島）、書走完照舊往前、背包看尋寶書');
     await c.close();
   }

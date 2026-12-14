@@ -4729,13 +4729,24 @@ test('土島第 97 格開幕大餐尋寶書（2026-12-13）：只用 6 面骰、
     push(face(3)); r = store.bookRoll(a.id);
     assert.deepEqual([r.to, r.event.type], [15, 'end'], '第 15 格：小機場');
     assert.deepEqual(store.bookEnd(a.id), { page: 4, done: true }, '四頁都走完');
-    // 第 5 天（第 97 格做珍珠奶茶）還沒做好：第 97 格照舊往前走
-    assert.deepEqual([store.bookPage(a.id), store.waterTaskHere(a.id), p.earth.food], [-1, null, { slab: 1, octo: 1, nut: 1, pearl: 1 }]);
+    // 2026-12-14 第 5 天：書走完後，第 97 格換成做黃金珍珠奶茶（gate；今天演過第 4 天，要等明天）
+    assert.deepEqual([store.bookPage(a.id), store.waterTaskHere(a.id), p.earth.food], [-1, 'trip5', { slab: 1, octo: 1, nut: 1, pearl: 1 }]);
     assert.equal(store.setWake(a.id, 1, {}), false, '不在金島頁不存');
+    assert.equal(store.tripWait(a.id), true, '書走完的那天先不做珍珠奶茶');
     setDate('2026-11-13T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    assert.equal(store.tripWait(a.id), false, '隔天可以做');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「四島之旅（第 5 天）：黃金珍珠奶茶」/);
+    assert.equal(store.setTripStep(a.id, 1), true, '泡好茶存檔');
+    assert.equal(p.earth.tripStep, 1);
+    assert.equal(store.setTripStep(a.id, 2), true, '封好杯存檔');
+    st0 = store.getStarBalance(a.id);
+    const r5 = store.finishEarthStory(a.id, 'trip5');
+    assert.deepEqual([r5.food, r5.first, store.getStarBalance(a.id) - st0, p.earth.tripStep, p.earth.oneDay.trip], ['tea', true, 3, 0, true], '⭐3、🧋 黃金珍珠奶茶');
+    assert.deepEqual([store.waterTaskHere(a.id), p.earth.food], [null, { slab: 1, octo: 1, nut: 1, pearl: 1, tea: 1 }]);
+    assert.equal(store.setTripStep(a.id, 1), false, '做完就不存');
     push(face(1)); store.rollDice(a.id, 'd6');
     assert.equal(p.pos, 98, '可以離開第 97 格');
-    delete p.story.trip3; delete p.story.trip4;
+    delete p.story.trip3; delete p.story.trip4; delete p.story.trip5;
     // 舊存檔（尋寶書之前）：做完的天數直接算翻過去的頁
     delete p.earth.book; p.earth.tripStep = 2;
     assert.deepEqual([store.getPlayer(a.id).earth.book, store.getPlayer(a.id).earth.tripStep], [{ page: 2, pos: 0, arr: 1 }, 0]);

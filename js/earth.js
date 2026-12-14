@@ -29,7 +29,7 @@
 
     /** 土島的圖提前下載：第 0 格附近先下載降落過場、前進基地、尼尼（每張都很小） */
     var preloaded = false;
-    var tripLoaded = false, caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false, kitchenLoaded = false, restoLoaded = false;
+    var teaLoaded = false, tripLoaded = false, caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false, kitchenLoaded = false, restoLoaded = false;
     function earthPreload(board, player) {
       if (!board || board.id !== 'earth') return;
       if (!lemoLoaded && player.pos >= 30) { lemoLoaded = true; A.preloadImages(['box', 'wave', 'surprised', 'list', 'confused', 'awkward'].map(LEMO_IMG), 20000); }   // 第 45 格萊莫（不放 SHELL）
@@ -38,6 +38,7 @@
       if (!marketLoaded && player.pos >= 40 && player.pos <= 66 && A.MARKET) { marketLoaded = true; A.preloadImages(A.MARKET.assets(), 20000); }   // 2026-12-08 第 50、55 格超市（不放 SHELL）
       if (!kitchenLoaded && player.pos >= 66 && player.pos <= 79 && A.KITCHEN) { kitchenLoaded = true; A.preloadImages(A.KITCHEN.assets(), 20000); }   // 2026-12-09 第 78 格料理教室（不放 SHELL）
       if (!tripLoaded && player.pos >= 92 && player.pos <= 97 && A.FIRE && A.FIRE.tripAssets) { tripLoaded = true; A.preloadImages(A.FIRE.tripAssets().concat(A.FIRE.trip2Assets ? A.FIRE.trip2Assets() : [], ['hope', 'smile'].map(function (k) { return 'images/earth/npc/xiaoli_' + k + '.webp'; }), A.BOOK ? A.BOOK.assets() : []), 20000); }   // 2026-12-12 第 97 格四島之旅（火島的圖、2026-12-13 尋寶書的頁，不放 SHELL）
+      if (!teaLoaded && player.pos === 97 && A.TEA && player.earth && player.earth.book && player.earth.book.page >= 4) { teaLoaded = true; A.preloadImages(A.TEA.assets().concat(A.FIRE && A.FIRE.trip5Assets ? A.FIRE.trip5Assets() : []), 20000); }   // 2026-12-14 第 5 天做珍珠奶茶（不放 SHELL）
       if (!restoLoaded && player.pos >= 85 && player.pos <= 96 && A.RESTO) { restoLoaded = true; A.preloadImages(A.RESTO.assets(), 20000); }   // 2026-12-11 第 95 格餐廳（不放 SHELL）
       if (!caravanLoaded) { caravanLoaded = true; A.preloadImages(['images/earth/caravan.webp'], 20000); }   // 2026-12-07 機會卡駱駝商隊（不放 SHELL）
     }
@@ -244,10 +245,39 @@
      * 停在第 97 格就打開尋寶書，在書上用 6 面骰走完一頁一座島；第 8 格目標食材完成 ⭐3＋開幕食材（earthDone）。家長試玩 #trip-test（不存檔）。
      */
     async function tripDay(child, id) {
+      if (id === 'trip5') return teaDay(child);
       if (!A.BOOK) { toast('這一段還在準備中，請等下一版！'); return; }
       if (!child.preview && store.waterTaskHere(child.id) !== id) return;
       style();
       return A.BOOK.open(child, { done: function (sid) { return earthDone(child, sid); } });
+    }
+    /**
+     * 2026-12-14 第 97 格第 5 天（docs/earth/EARTH_TEA_PLAN.md）：尋寶書走完後，下次點第 97 格（一個遊玩日只演一天）和小莉做黃金珍珠奶茶。
+     * 開場（餐廳）→ js/tea.js 6 步 → 收尾（小莉試喝、開幕清單全部打勾）→ ⭐3、🧋。存檔點 tripStep ① 泡好茶 ② 封好杯；中途離開下次接著做。
+     * child.preview＝家長試玩（不存檔；from＝從哪個存檔點開始）
+     */
+    async function teaDay(child, from) {
+      var real = !child.preview;
+      if (!A.TEA || !A.FIRE || !A.FIRE.tripPart) { toast('這一段還在準備中，請等下一版！'); return; }
+      if (real && store.waterTaskHere(child.id) !== 'trip5') return;
+      if (real && store.tripWait(child.id)) { toast('今天的四島之旅已經演過了，下次出發再和小莉做黃金珍珠奶茶！'); return; }
+      style();
+      var step = real ? store.getPlayer(child.id).earth.tripStep || 0 : from || 0;
+      if (A.preloadImages) await Promise.race([A.preloadImages(A.TEA.assets().concat(A.FIRE.trip5Assets()), 6000), sleep(6000)]);
+      if (step === 0 && !(await A.FIRE.tripPart(child, 'teaOpen'))) return;
+      var r = await A.TEA.play(child, { from: step, exit: true, onSave: real ? function (k) { store.setTripStep(child.id, k); } : null });
+      if (!r || !r.done) { if (real) toast('做到哪裡都幫你記下來了，下次點第 97 格（或小莉）接著做！'); return; }
+      await A.FIRE.tripPart(child, 'teaEnd');
+      var fr = real ? earthDone(child, 'trip5') : { first: true };
+      await dayCard('<h2>🧋 做好黃金珍珠奶茶！</h2><p>四樣開幕食材都到齊了！</p>' + (fr.first ? '<p>⭐ +' + GAME.STORY_STARS + ' 能量星星</p>' : '') +
+        '<p class="muted small">下一站：走到第 100 格，綠洲餐廳正式開幕！</p>' + (real ? '' : '<p class="muted small">（試玩，不會存檔）</p>'), '好！');
+    }
+    /** 家長試玩 #tea-test（不存檔）：從頭、從存檔點 ①、② 開始 */
+    function teaTest() {
+      style();
+      if (!A.TEA) return Promise.resolve();
+      var kid = { id: 'preview', preview: true, name: '小朋友', avatar: GAME.CHARACTERS[0].id };
+      return A.TEA.testMenu(function (from) { return teaDay(kid, from); });
     }
     /** 家長試玩 #trip-test（不存檔） */
     function tripTest() { style(); return A.BOOK ? A.BOOK.test() : Promise.resolve(); }
@@ -407,6 +437,6 @@
     }
 
     style();
-    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES, tripTest: tripTest };
+    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES, tripTest: tripTest, teaTest: teaTest };
   };
 })();

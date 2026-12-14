@@ -1845,7 +1845,10 @@
     // 2026-12-13 尋寶書木島頁：開場爬樹洞（js/climb.js）、第 7 格松鼠和榛果、第 15 格樹冠寶箱 → 金色魔法隧道
     trip3: { island: 'earth', tile: 97, name: '四島之旅（第 3 天）：榛果', gate: true },
     // 2026-12-14 尋寶書金島頁：第 0 格走出礦洞遇到小齒爸爸、第 10 格幫小齒起床出門上學（js/wake.js）、第 15 格小機場搭阿翔的專機回土島
-    trip4: { island: 'earth', tile: 97, name: '四島之旅（第 4 天）：金礦紅茶包和黃金珍珠', gate: true }
+    trip4: { island: 'earth', tile: 97, name: '四島之旅（第 4 天）：金礦紅茶包和黃金珍珠', gate: true },
+    // 2026-12-14 第 5 天（docs/earth/EARTH_TEA_PLAN.md）：尋寶書走完後，下次點第 97 格和小莉在餐廳廚房做黃金珍珠奶茶（js/tea.js）；
+    // 存檔點 tripStep ① 第 2 步泡好茶 ② 第 5 步封好杯。完成拿 🧋、第 97 格放行
+    trip5: { island: 'earth', tile: 97, name: '四島之旅（第 5 天）：黃金珍珠奶茶', gate: true }
   };
   /** 2026-12-12 第 97 格四島之旅：開幕食材（背包「開幕食材」紀念品；day＝第幾天拿到） */
   var TRIP = {

@@ -254,8 +254,8 @@
           }
         } else {
           if (!PAGES[page + 1]) await bookCard(el, '<h2>📖 開幕大餐尋寶書走完了！</h2><p>🪨 🐙 🌰 🫖 四座島的食材都拿到了！</p>' +
-            '<p>下次出發：在第 97 格和小莉做黃金珍珠奶茶（還在準備中，請等下一版！）</p>' +
-            (real ? '<p class="muted small">現在可以從第 97 格繼續往前走。</p>' : '<p class="muted small">（試玩，不會存檔）</p>'), '闔上書');
+            '<p>下次出發：在第 97 格和小莉做黃金珍珠奶茶！</p>' +
+            (real ? '' : '<p class="muted small">（試玩，不會存檔；做珍珠奶茶在「🧋 做黃金珍珠奶茶試玩」）</p>'), '闔上書');
           else await bookCard(el, '<h2>📖 ' + h(PAGES[page].name) + '走完了！</h2>' + (PAGES[page + 1] ? '<p>下一頁（' + PAGES[page + 1].icon + ' ' + h(PAGES[page + 1].name) + '）還在準備中，請等下一版！</p>' : '') +
             (real ? '<p class="muted small">現在可以從第 97 格繼續往前走。</p>' : '<p class="muted small">（試玩，不會存檔）</p>'), '闔上書');
           close();

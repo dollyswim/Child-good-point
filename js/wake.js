@@ -130,7 +130,7 @@
 
   /** 會用到的圖（第 97 格附近先下載；不放 SHELL） */
   function assets() {
-    var out = [S('gold_mine_exit'), S('wake_room'), S('wake_rush'), S('wake_road'), S('wake_nogo'), S('wake_lie'), S('wake_hug'), S('wake_bye'), ART.house, ART.spill, ART.mom, ART.dad, ART.lemo];
+    var out = [S('gold_mine_exit'), S('wake_room'), S('wake_door'), S('wake_rush'), S('wake_road'), S('wake_nogo'), S('wake_lie'), S('wake_hug'), S('wake_bye'), ART.spill, ART.mom, ART.dad, ART.lemo];
     TASKS.forEach(function (T) { [T.bg, T.cue, T.done].forEach(function (n) { if (out.indexOf(S(n)) < 0) out.push(S(n)); }); });
     ['gold_teabag', 'gold_pearls', 'gear_timer', 'towel', 'toothpaste', 'socks', 'shoes', 'schoolbag_open', 'schoolbag_shut', 'toast'].concat(PACK.concat(NOPACK).map(function (x) { return x.id; })).forEach(function (n) { out.push(P(n)); });
     return out;
@@ -172,9 +172,13 @@
       el.innerHTML = '<div class="wk-box"><div class="wk-scene" data-testid="wk-scene">' +
         '<img class="wk-bg" alt="" draggable="false"><img class="wk-fade" alt="" draggable="false">' +
         '<div class="wk-light" data-testid="wk-light" hidden><span class="wk-lab">小齒</span><i class="r"></i><i class="y"></i><i class="g"></i></div>' +
-        '<div class="wk-clock" data-testid="wk-clock">' + clockSvg() + '<b class="wk-dig" data-testid="wk-time">6:30</b><span class="wk-plus" hidden></span></div>' +
+        '<img class="wk-mom" data-testid="wk-mom" src="' + ART.mom + '" alt="小齒媽媽" draggable="false" hidden>' +
         '<div class="wk-play"></div></div>' +
         '<ol class="wk-list" data-testid="wk-list">' + TASKS.map(function (T, i) { return '<li data-i="' + i + '"><span>' + T.ico + '</span><small>' + T.name + '</small></li>'; }).join('') + '</ol>' +
+        // 12-14 家長：時鐘會擋到圖（浴室小鳥、門上、齒輪裝飾），移到圖下面：左邊時鐘、右邊出門資訊／整理書包時的清單
+        '<div class="wk-stat" data-testid="wk-stat"><div class="wk-clock" data-testid="wk-clock">' + clockSvg() + '<b class="wk-dig" data-testid="wk-time">6:30</b><span class="wk-plus" hidden></span></div>' +
+        '<div class="wk-info" data-testid="wk-info"><p class="wk-goal">🚪 <b>7:25</b> 以前出門</p><p class="wk-left" data-testid="wk-left"></p><p class="wk-nowt" data-testid="wk-nowt"></p></div>' +
+        '<div class="wk-need" data-testid="wk-need" hidden><b>📋 今天要帶</b><ul>' + PACK.map(function (x) { return '<li data-id="' + x.id + '"><i>☐</i>' + x.name + '</li>'; }).join('') + '</ul></div></div>' +
         '<div class="wk-talk" data-testid="wk-talk" hidden><img class="wk-face-img" alt="" hidden draggable="false"><div class="wk-tx"><b class="wk-who"></b><p class="wk-line" data-testid="wk-line"></p></div><button type="button" class="wk-next" data-testid="wk-next" aria-label="下一句">▶</button></div>' +
         '<div class="wk-pad" data-testid="wk-pad"></div></div>';
       document.body.appendChild(el);
@@ -186,6 +190,8 @@
       function bg(n, ms) {
         var src = n.indexOf('/') >= 0 ? n : S(n);
         el.setAttribute('data-bg', src.replace(/^.*\/|\.webp$/g, ''));
+        if (bgImg.getAttribute('src') === src) return Promise.resolve();   // 已經是這張就不再淡入
+        talkBox.hidden = true;   // 換場景時先收起上一句，下一句再出來
         if (fast || still || !ms || !bgImg.getAttribute('src')) { bgImg.src = src; return Promise.resolve(); }
         return new Promise(function (res) {
           fade.style.transition = 'none'; fade.style.opacity = '0'; fade.src = src; void fade.offsetWidth;
@@ -198,7 +204,14 @@
         L.hidden = !c; L.setAttribute('data-c', c || '');
       }
       function mark(i, how) { var li = el.querySelector('.wk-list li[data-i="' + i + '"]'); if (li) { li.className = how; li.setAttribute('data-done', how); } }
-      function now(i) { el.querySelectorAll('.wk-list li').forEach(function (li) { li.classList.toggle('now', Number(li.getAttribute('data-i')) === i); }); }
+      function now(i) {
+        el.querySelectorAll('.wk-list li').forEach(function (li) { li.classList.toggle('now', Number(li.getAttribute('data-i')) === i); });
+        var T = TASKS[i]; Q('.wk-nowt').textContent = T ? '現在：' + T.ico + ' ' + T.name : i === -2 ? '' : '最後一關：出門！';
+      }
+      /** 小齒媽媽站在玄關（開場、結尾） */
+      function mom(on) { Q('.wk-mom').hidden = !on; }
+      /** 狀態列右邊：出門資訊 ↔ 整理書包的「今天要帶」清單 */
+      function need(on) { Q('.wk-info').hidden = !!on; Q('.wk-need').hidden = !on; }
 
       /* ---------- 時鐘 ---------- */
       function drawClock(t) {
@@ -214,6 +227,9 @@
           clock.setAttribute('data-c', left >= 15 ? 'g' : left >= 5 ? 'y' : 'r');
         } else { sec.setAttribute('d', ''); clock.setAttribute('data-c', 'late'); }
         Q('.wk-dig').textContent = fmt(t);
+        var lt = Math.round(left);
+        Q('.wk-left').textContent = lt > 0 ? '還有 ' + lt + ' 分鐘' : lt === 0 ? '現在就要出門！' : '已經晚了 ' + (-lt) + ' 分鐘';
+        Q('.wk-left').classList.toggle('late', lt < 5);
         el.setAttribute('data-t', t);
       }
       /** 時鐘往前走 n 分：kind＝'walk'（做完一件事，慢慢走）、'jump'（拖延／抗拒，快轉並跳出「+n 分」） */
@@ -322,7 +338,10 @@
             continue;
           }
           S0.used[id]++;
-          await say([['me', T.m[id][0]], ['kid', T.m[id][1]]]);
+          await say([['me', T.m[id][0]]]);
+          light('g');
+          await bg(T.done, 300);   // 12-14 家長：小齒動起來說話的時候，就換成做好的圖
+          await say([['kid', T.m[id][1]]]);
           return id;
         }
       }
@@ -337,17 +356,20 @@
           layer.innerHTML = '<div class="wk-board" data-testid="wk-board"><b>📋 第 1 招：製作提醒清單</b><ul class="wk-slots">' + PACK.map(function (x) { return '<li data-id="' + x.id + '"><span>？</span></li>'; }).join('') + '</ul>' +
             '<div class="wk-cards">' + shuffle(PACK.concat(NOPACK)).map(function (x) { return '<button type="button" class="wk-card" data-testid="wk-card-' + x.id + '" data-id="' + x.id + '"><img src="' + P(x.id) + '" alt="" draggable="false"><small>' + x.name + '</small></button>'; }).join('') + '</div></div>';
           pad.innerHTML = '<p class="wk-ask">👆 把今天要帶的東西放到清單上（點圖卡）</p>';
+          need(true);
           layer.querySelector('.wk-cards').onclick = function (e) {
             var b = e.target.closest('.wk-card'); if (!b || b.disabled) return;
             var id = b.getAttribute('data-id'), it = PACK.filter(function (x) { return x.id === id; })[0];
             if (!it) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); pad.innerHTML = '<p class="wk-ask">🤔 今天上學要用到它嗎？</p>'; return; }
             b.disabled = true; b.classList.add('in');
             var slot = layer.querySelector('.wk-slots li[data-id="' + id + '"]'); slot.innerHTML = '<img src="' + P(id) + '" alt="" draggable="false"><small>' + it.name + '</small>'; slot.classList.add('on');
+            var nl = Q('.wk-need li[data-id="' + id + '"]'); nl.classList.add('ok'); nl.querySelector('i').textContent = '☑';
             got++;
             pad.innerHTML = '<p class="wk-ask">👍 ' + it.name + '！還有 ' + (PACK.length - got) + ' 樣</p>';
             if (got >= PACK.length) setTimeout(function () { r(); }, fast ? 20 : 600);
           };
         });
+        need(false);
         // 第 2 招：記錄完成的進度（小齒一樣一樣放進書包，孩子打勾）
         layer.innerHTML = '<div class="wk-board" data-testid="wk-board"><b>📋 第 2 招：記錄完成的進度</b><div class="wk-pack"><img class="wk-bag" src="' + P('schoolbag_open') + '" alt="打開的書包" draggable="false"><ul class="wk-ticks">' +
           PACK.map(function (x) { return '<li data-id="' + x.id + '"><img src="' + P(x.id) + '" alt="" draggable="false"><small>' + x.name + '</small><button type="button" class="wk-tick" data-testid="wk-tick-' + x.id + '" data-id="' + x.id + '" disabled>☐</button></li>'; }).join('') + '</ul></div></div>';
@@ -473,8 +495,8 @@
           late ? ['kid', name + '，謝謝你！我們要走快一點了！'] : ['kid', name + '，謝謝你！我今天沒有遲到！']]);
         await bg('wake_bye', 400);
         await say([['narr', '（小齒揹著書包，跟爸爸揮揮手出門了）']]);
-        await bg(ART.house, 400);
-        var st = stats(), L = [];
+        await bg('wake_door', 400); mom(true);
+        var st = stats(), L = [['narr', '（小齒媽媽從廚房走出來，站在玄關）']];
         if (st) L.push(['mom', name + '，你今天用了 ' + st + '，每種方法都能幫上忙！']);
         if (S0.refused) L.push(['mom', '小齒不想要的時候，你沒有生氣，換一個方法再試試，這樣最棒了！']);
         L.push(['mom', '最後你先問小齒怎麼了、說出他的感受，再一起想辦法，小齒才願意出門。謝謝你！'], ['mom', '多虧你幫忙，紅茶包和黃金珍珠都做好了。這是我們家的招牌喔！'], ['me', '謝謝小齒媽媽！小莉一定會很開心！']);
@@ -495,11 +517,12 @@
         await say(L);
         layer.innerHTML = '';
         S0.t = CFG.severeOut; drawClock(S0.t);
+        await bg('wake_road', 500);   // 12-14 家長：這一幕已經走到路上了
         await say([['narr', '（路上，小齒越走越慢……）'], ['dad', '小齒，你怎麼了？'], ['kid', '（小聲）今天要上台介紹我做的齒輪玩具……我怕講錯，大家會笑我。'],
-          ['dad', '原來你在擔心這個。有點緊張，對不對？'], ['kid', '嗯……']]);
-        await bg('wake_road', 500);
-        await say([['dad', '講錯了也沒關係，老師和同學會幫你。我們邊走邊練習一次！'], ['kid', '好……我想試試看！']]);
-        await bg(ART.house, 400);
+          ['dad', '原來你在擔心這個。有點緊張，對不對？'], ['kid', '嗯……'],
+          ['dad', '講錯了也沒關係，老師和同學會幫你。我們邊走邊練習一次！'], ['kid', '好……我想試試看！']]);
+        await bg('wake_door', 400); mom(true);
+        await say([['narr', '（小齒和爸爸走遠了，小齒媽媽從廚房走出來，站在玄關）']]);
         var st = stats(), M = [];
         if (st) M.push(['mom', name + '，你今天用了 ' + st + '，每種方法都能幫上忙！']);
         M.push(['mom', '今天真的好忙！可是' + name + '一直很努力幫小齒，謝謝你！']);
@@ -514,17 +537,19 @@
       }
 
       (async function run() {
-        drawClock(S0.t);
+        drawClock(S0.t); now(-2);
         for (var i = 0; i < done; i++) mark(i, 'ok');
         try {
           if (from < 1) {
-            await bg(ART.house);
-            await say([['narr', '（屋頂的大齒輪慢慢轉著，屋子裡傳來媽媽的聲音）'], ['mom', '小齒！要起床了！……唉，怎麼叫都叫不起來。'],
+            await bg('wake_door'); mom(false);
+            await say([['narr', '（' + name + '來到小齒家的玄關，屋子裡傳來媽媽的聲音）']]);
+            mom(true);
+            await say([ ['mom', '小齒！要起床了！……唉，怎麼叫都叫不起來。'],
               ['mom', '咦？你就是陪小齒吃飯的那位朋友吧？' + name + '，謝謝你上次幫忙！'], ['me', '小齒媽媽好！土島的餐廳要開幕了，小莉想做黃金珍珠奶茶。'],
               ['mom', '我正要做金礦紅茶包和黃金珍珠，可是小齒還要上學，我忙不過來……'], ['me', '我來幫忙！讓小齒自己準備好，準時出門！'],
               ['mom', '太好了！這是早上清單。小齒的紅綠燈，會告訴你他現在的心情喔。'], ['mom', '紅燈是很想睡、在鬧脾氣；黃燈是分心了；綠燈就是準備好了。'],
               ['mom', '7 點 25 分以前要出門喔！我去廚房做珍珠了，拜託你囉！']]);
-            hideTalk();
+            hideTalk(); mom(false);
             save(1);
           }
           for (var k = done; k < TASKS.length; k++) {

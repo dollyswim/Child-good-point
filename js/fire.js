@@ -1779,7 +1779,7 @@
       var me = WHO.me(child), ig = WHO.igni, otis = WHO.otis;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
       var BG = { fireArrive: o.fromBg || B5.gateGlow, fireTarget: TP2.lava, fireEnd: TP2.harbor, waterTarget: TP2.sea, waterEnd: TP2.sea,
-        woodArrive: TP3.hole, woodTarget: TP3.nest, woodEnd: TP3.chest, goldArrive: TP4.mine, goldTarget: TP4.house, goldEnd: TP4.field };
+        woodArrive: TP3.hole, woodTarget: TP3.nest, woodEnd: TP3.chest, goldArrive: TP4.mine, goldTarget: TP4.house, goldEnd: TP4.field, teaOpen: TP5.bg, teaEnd: TP5.bg };
       if (!BG[part]) return false;
       var V = sceneStage(BG[part], '開幕大餐尋寶書');
       V.el.classList.add('trip-part', 'trip-' + part);
@@ -1845,6 +1845,7 @@
         else if (part === 'goldArrive') await goldArrive(V, child);
         else if (part === 'goldTarget') return await goldTarget(V, child);
         else if (part === 'goldEnd') await goldEnd(V, child);
+        else if (part === 'teaOpen' || part === 'teaEnd') await teaPart(V, child, part);
         return true;
       } finally { V.close(); }
     }
@@ -1993,6 +1994,33 @@
       await goldTalk(V, [line({ who: '小莉', img: TP4.xlHope }, child.name + '回來了！紅茶包和黃金珍珠……這下食材都到齊了！'),
         line({ who: '萊莫', img: TP4.lemo }, '尋寶書也走完了！真是一趟大冒險！'), line({ who: '小莉', img: TP4.xl }, '下一次，我們在餐廳廚房一起做黃金珍珠奶茶吧！')]);
       V.left(null); V.right(null);
+    }
+    /* ---------- 2026-12-14 第 5 天：綠洲餐廳做黃金珍珠奶茶的開場、收尾（docs/earth/EARTH_TEA_PLAN.md 第三節；做的過程在 js/tea.js） ---------- */
+    var TP5 = { bg: 'images/earth/resto/resto_bg.webp', dish: 'images/earth/resto/dish_bubble_tea.webp', xl: 'images/earth/npc/xiaoli_smile.webp', xlTalk: 'images/earth/npc/xiaoli_talk.webp', xlHope: 'images/earth/npc/xiaoli_hope.webp', lemo: 'images/earth/npc/lemo_list.webp', lemoWave: 'images/earth/npc/lemo_wave.webp' };
+    /** 小莉站左下、萊莫站右下（同降落在餐廳旁的位置） */
+    function teaTalk(V, arr) {
+      return talkSeq(arr.map(function (L) {
+        return Object.assign({}, L, { onShow: function () { if (/xiaoli_/.test(L.img)) V.left(L.img); else if (/lemo_/.test(L.img)) V.right(L.img); } });
+      }));
+    }
+    async function teaPart(V, child, part) {
+      var narr = function (t) { return line({ who: '', img: '' }, t); }, XLs = function (k) { return { who: '小莉', img: TP5[k] }; }, LM = function (k) { return { who: '萊莫', img: TP5[k] }; };
+      V.el.classList.add('tp4', 'tp4-land', 'tp5');
+      V.left(TP5.xl); V.right(TP5.lemoWave);
+      if (part === 'teaOpen') {
+        V.play.innerHTML = '<div class="tp4-gift" data-testid="tp5-gift"><div><img src="' + TP4.tea + '" alt="金礦紅茶包" draggable="false"><img src="' + TP4.pearls + '" alt="黃金珍珠" draggable="false"></div></div>';
+        await teaTalk(V, [line(XLs('xl'), child.name + '，你來了！金礦紅茶包和黃金珍珠都在這裡，我們來做黃金珍珠奶茶吧！'),
+          line(LM('lemo'), '我來念食譜！一共 6 步：煮珍珠、泡茶、倒紅茶和牛奶、加珍珠和冰塊、封杯、清潔歸位。'),
+          line(XLs('xlTalk'), '做完一步，記得在食譜上打勾喔！走，去廚房！')]);
+      } else {
+        V.play.innerHTML = '<div class="tp4-gift tp5-dish" data-testid="tp5-dish"><div><img src="' + TP5.dish + '" alt="黃金珍珠奶茶" draggable="false"></div></div>';
+        await teaTalk(V, [narr('（一杯金黃色的珍珠奶茶放在桌上，冰塊叮叮噹噹）'),
+          line(XLs('xl'), '（喝一口）哇！金礦紅茶好香，珍珠 QQ 的！' + child.name + '，你做得好棒！'),
+          line(XLs('xlTalk'), '我照這個做法再多做一大壺，開幕那天大家一起喝！'),
+          line(XLs('xlHope'), '（拿出開幕清單）火山岩板、深海章魚、榛果、黃金珍珠奶茶……清單全部打勾了！'),
+          line(LM('lemoWave'), '太好了！我們終於可以準備正式開幕了！')]);
+      }
+      V.play.innerHTML = ''; V.left(null); V.right(null);
     }
     /** 專機過場（沿用金島 → 木島的飛行圖 images/flight/fly.webp；換島資料不變，只演出） */
     function flyHome() {
@@ -2158,6 +2186,6 @@
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets, trip3Assets: trip3Assets, trip4Assets: trip4Assets };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
+    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets, trip3Assets: trip3Assets, trip4Assets: trip4Assets, trip5Assets: function () { return [TP5.bg, TP5.dish, TP5.xl, TP5.xlTalk, TP5.xlHope, TP5.lemo, TP5.lemoWave, TP4.tea, TP4.pearls]; } };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();
