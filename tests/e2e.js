@@ -2608,10 +2608,13 @@ async function main() {
     assert.equal(await q.getAttribute('#climb', 'data-level'), '0');
     await q.click('[data-testid=cl-tap]'); await q.waitForTimeout(500);
     assert.equal(await q.getAttribute('#climb', 'data-state'), 'grow', '點一下：木棍開始變長');
+    assert.ok(+(await q.getAttribute('#climb', 'data-notes')) >= 2, '木棍變長時一格一格響 Do、Re、Mi（家長 12-14）');
     await q.click('[data-testid=cl-tap]');
     await q.waitForSelector('#climb[data-state=ready]', { timeout: 8000 });
     await q.evaluate(() => { window.__cgpClimbNext = ['short', 'long', 'short']; });
-    for (let k = 0; k < 3; k++) { await q.click('[data-testid=cl-tap]'); await q.waitForTimeout(60); await q.click('[data-testid=cl-tap]'); await q.waitForSelector('#climb[data-state=ready]', { timeout: 8000 }); }
+    const sfxs = [];
+    for (let k = 0; k < 3; k++) { await q.click('[data-testid=cl-tap]'); await q.waitForTimeout(60); await q.click('[data-testid=cl-tap]'); await q.waitForSelector('#climb[data-state=ready]', { timeout: 8000 }); sfxs.push(await q.getAttribute('#climb', 'data-sfx')); }
+    assert.deepEqual(sfxs, ['snap', 'boing', 'snap'], '太短斷掉「喀＋咻」、太長彈回「咚嗡」');
     assert.match(await q.textContent('[data-testid=cl-say]'), /樹洞上面傳來吱吱的聲音/, '連錯 3 次：松鼠的聲音提示');
     assert.ok(+(await q.getAttribute('#climb', 'data-fails')) >= 3 && !/掉了/.test(await q.textContent('[data-testid=cl-level]')), '記下掉了幾根棍子，但上方只顯示層數，最後才結算（家長 12-14）');
     await shot('climb-hint');

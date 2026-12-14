@@ -4787,3 +4787,14 @@ test('爬樹洞平台排版（js/climb.js layout）：每一層都搭得到—�
     assert.ok(Math.abs(L[12].x - C.CFG.HOLE_X) < 0.1, '最後一層在直井頂端出口的正下方（x=' + L[12].x.toFixed(2) + '）');
   }
 });
+
+test('爬樹洞音階（js/climb.js noteHz）：從中央 Do 開始 Do Re Mi 往上，木棍越長音越高', () => {
+  const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+  const ctx = { window: {}, Math };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/climb.js'), 'utf8'), ctx);
+  const C = ctx.window.CGPClimb, hz = (i) => Math.round(C.noteHz(i) * 100) / 100;
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(hz), [261.63, 293.67, 329.63, 349.23, 392, 440.01, 493.89, 523.26]);
+  const max = Math.floor(C.CFG.max / C.CFG.note);
+  for (let i = 1; i < max; i++) assert.ok(C.noteHz(i) > C.noteHz(i - 1), '第 ' + i + ' 個音比前一個高');
+  assert.ok(max >= 10 && max <= 16, '木棍最長時大約兩個八度（' + max + ' 個音）');
+});

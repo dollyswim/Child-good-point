@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.14-454';
+  var APP_VERSION = '2026.12.14-455';
   var store;
   try {
     store = new CGP.Store();
@@ -311,7 +311,7 @@
     if (r.name === 'resto-test' && !document.getElementById('resto-menu')) RESTO.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'climb-test' && !document.getElementById('climb') && !climbTesting && window.CGPClimb) {
       climbTesting = true;
-      window.CGPClimb.play({ kidImg: 'images/characters/v2/' + GAME.CHARACTERS[0].id + '.webp', name: '小朋友', reduceMotion: reduceMotion,
+      window.CGPClimb.play({ kidImg: 'images/characters/v2/' + GAME.CHARACTERS[0].id + '.webp', name: '小朋友', reduceMotion: reduceMotion, sound: soundOn(),
         firstFail: function (k) { return k === 'short' ? '太短了……沒關係，再試一次，長一點點！' : '太長了……沒關係，再試一次，短一點點！'; } })
         .then(function (r2) { climbTesting = false; toast('🎉 爬到頂了！爬了 ' + r2.levels + ' 層・掉了 ' + r2.fails + ' 根棍子', 'pos'); location.replace('#home'); render(); });
     }

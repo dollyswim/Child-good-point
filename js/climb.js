@@ -4,6 +4,7 @@
  * 獨立小遊戲，不碰存檔：尋寶書木島頁（故事版 12 層，js/fire.js tripPart 'woodArrive'）、家長試玩 #climb-test、
  * 以後五島全通的水島第 0 格（docs/earth/FIVE_ISLAND_CLEAR_PLAN.md）、一般版、挑戰版都呼叫同一支 CGPClimb.play()。
  * 圖（不放 SHELL）：樹洞直井 climb_shaft（中段由程式往上接）、平台 ledge（依寬度左右拉長／壓窄）、魔法木棍 magic_stick（卡片用）。
+ * 音效（家長 12-14）：木棍每長 CFG.note 響一個音，Do Re Mi 往上（越長越高、拍子跟著變長的速度）；太短斷掉「喀＋咻」、太長彈回「咚嗡」。o.sound === false 就安靜（設定的音效開關）。
  * 座標：以畫面寬度 W 為 1，y 由下往上算。
  */
 (function () {
@@ -24,7 +25,48 @@
     kid: 0.17,               // 「我」的寬
     grow: 0.42,              // 木棍每秒長多少（畫面寬）
     max: 1.25,               // 木棍最長（自動停）
-    hold: 260                // 按住超過幾毫秒，放開就停（按住模式）
+    hold: 260,               // 按住超過幾毫秒，放開就停（按住模式）
+    note: 0.08               // 木棍每長這麼多（畫面寬）響一個音（家長 12-14：Do Re Mi 往上爬，拍子跟著木棍變長的速度）
+  };
+  /** 第 i 個音的頻率：C 大調音階，從中央 Do 往上（0＝Do、1＝Re、2＝Mi……7＝高音 Do）；越長越高 */
+  var SCALE = [0, 2, 4, 5, 7, 9, 11];
+  function noteHz(i) { var o = Math.floor(i / 7), k = i % 7; return 261.63 * Math.pow(2, o + SCALE[k] / 12); }
+  /** 音效（Web Audio 合成，不用音檔；沒有聲音或關掉音效就安靜略過） */
+  var actx = null;
+  function audio(on) {
+    if (!on) return null;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      actx = actx || new AC(); if (actx.state === 'suspended') actx.resume();
+      return actx;
+    } catch (e) { return null; }
+  }
+  function tone(c, hz, t, dur, vol, type, toHz) {
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'triangle'; o.frequency.setValueAtTime(hz, t);
+    if (toHz) o.frequency.exponentialRampToValueAtTime(toHz, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  var SFX = {
+    /** 木棍長一格：像木琴敲一下 */
+    note: function (c, i) { var t = c.currentTime + 0.005, hz = noteHz(i); tone(c, hz, t, 0.22, 0.14, 'triangle'); tone(c, hz * 2, t, 0.08, 0.04, 'sine'); },
+    /** 太短、斷掉掉下去：「喀」一聲＋往下滑的「咻——」 */
+    snap: function (c) {
+      var t = c.currentTime + 0.005, n = Math.floor(c.sampleRate * 0.06), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+      for (var j = 0; j < n; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / n, 3);
+      var s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.35; s.connect(g); g.connect(c.destination); s.start(t);
+      tone(c, 880, t + 0.05, 0.6, 0.12, 'sine', 160);
+    },
+    /** 太長、撞牆彈回來：「咚～嗡嗡」的彈簧聲 */
+    boing: function (c) {
+      var t = c.currentTime + 0.005, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(320, t + 0.5);
+      lfo.frequency.value = 18; lg.gain.setValueAtTime(70, t); lg.gain.exponentialRampToValueAtTime(5, t + 0.5);
+      lfo.connect(lg); lg.connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(g); g.connect(c.destination); o.start(t); lfo.start(t); o.stop(t + 0.6); lfo.stop(t + 0.6);
+    }
   };
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -89,6 +131,12 @@
     var bottomH = H0 * (1 - b0), topH = H0 * b1, bandH = H0 * (b1 - b0), OV = 0.28;   // OV＝上下兩塊重疊多少（上面那塊從下緣淡入，蓋住接縫）
     var worldH = Math.max(L[n].y + CFG.HOLE[1] * H0 + 0.02, bottomH + topH);   // 最後一層站的地方就在出口下緣
     var W = 1, kid, stick, plats = [];
+    var soundOn = o.sound !== false, notes = 0;
+    function sfx(name, arg) {   // 音效失敗不影響遊戲；data-sfx 給自動測試看
+      el.setAttribute('data-sfx', name);
+      var c = audio(soundOn); if (!c) return;
+      try { SFX[name](c, arg); } catch (e) { /* 安靜略過 */ }
+    }
     function px(v) { return v * W + 'px'; }
     /** 直井背景：最下面樹根（圖的下段）＋中段一直往上接（上下淡入淡出蓋住接縫）＋最上面洞口（圖的上段） */
     function shaftHtml() {
@@ -155,12 +203,14 @@
       len = Math.min(CFG.max, (ts - t0) / 1000 * CFG.grow);
       setStick(len, 0, 0);
       el.setAttribute('data-len', len.toFixed(3));
+      var ni = Math.floor(len / CFG.note);   // 每長一格響下一個音：Do、Re、Mi……越長越高
+      if (ni > notes) { notes = ni; el.setAttribute('data-notes', notes); sfx('note', ni - 1); }
       if (len >= CFG.max) { stop(); return; }
       raf = requestAnimationFrame(growLoop);
     }
     function start() {
       if (state !== 'ready') return;
-      state = 'grow'; len = 0; t0 = 0; stick.classList.remove('fall');
+      state = 'grow'; len = 0; t0 = 0; notes = 0; stick.classList.remove('fall');
       el.setAttribute('data-state', 'grow');
       say('🪄 木棍變長了……再點一下就停！');
       raf = requestAnimationFrame(growLoop);
@@ -189,11 +239,11 @@
         fails++; streak++; lastKind = r.kind; hud();
         if (r.kind === 'short') {   // 太短：倒下去搆不到，掉下樹洞
           setStick(len, p.side * 100, T(500)); await wait(T(520));
-          stick.classList.add('fall'); await wait(T(500));
+          sfx('snap'); stick.classList.add('fall'); await wait(T(500));
           say('😮 太短了，木棍掉下去了！');
         } else {                    // 太長：撞到牆壁彈回來
           setStick(len, deg * 1.04, T(420)); await wait(T(440));
-          el.classList.add('bump'); setStick(len, 0, T(380)); await wait(T(400)); el.classList.remove('bump');
+          sfx('boing'); el.classList.add('bump'); setStick(len, 0, T(380)); await wait(T(400)); el.classList.remove('bump');
           say('💥 太長了，撞到樹洞的牆，彈回來了！');
         }
         setStick(0, 0, 0); stick.classList.remove('fall');
@@ -236,5 +286,5 @@
     });
   }
   function assets() { return [CFG.shaft, CFG.ledge, CFG.stick]; }
-  window.CGPClimb = { play: play, layout: layout, assets: assets, CFG: CFG };
+  window.CGPClimb = { play: play, layout: layout, assets: assets, CFG: CFG, noteHz: noteHz };
 })();

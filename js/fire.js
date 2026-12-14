@@ -1872,7 +1872,7 @@
       } else await woodTalk(V, [line(me, step >= 2 ? '上次爬到一半了，接著往上爬！' : '拿著魔法木棍，爬樹洞回木島！')]);
       if (!window.CGPClimb) return;
       V.el.hidden = true;   // 爬樹洞是全螢幕的，場景先藏起來
-      await window.CGPClimb.play({ levels: TP3.LEVELS, from: step >= 2 ? TP3.SAVE_AT : 0, kidImg: me.img, name: child.name, reduceMotion: A.reduceMotion,
+      await window.CGPClimb.play({ levels: TP3.LEVELS, from: step >= 2 ? TP3.SAVE_AT : 0, kidImg: me.img, name: child.name, reduceMotion: A.reduceMotion, sound: !A.soundOn || A.soundOn(),
         onLevel: function (k) { if (k === TP3.SAVE_AT) setStep(2); },
         firstFail: function (kind) { return kind === 'short' ? '太短了……沒關係，再試一次，長一點點！' : '太長了……沒關係，再試一次，短一點點！'; } });
       V.el.hidden = false;
