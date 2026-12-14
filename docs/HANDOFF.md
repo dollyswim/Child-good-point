@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-14｜App 版本 `2026.12.14-457`｜Service Worker 快取 `cgp-shell-v467`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-14｜App 版本 `2026.12.14-458`｜Service Worker 快取 `cgp-shell-v468`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -15,7 +15,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v467`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.14-457`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v468`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.14-458`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 210 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -41,6 +41,12 @@
 - 家長：孩子喜歡第 34 格一條一條餵小白鯨的橋段 → 背包「餵小白鯨」（每天 1 次）也開同一個視窗：小白鯨說肚子餓 → 點魚一條一條餵（每條冒愛心泡泡）→ 道謝；第 10 次另說送寶箱。
 - `js/water.js`：餵魚視窗抽成 `feedPanel(n)`（第 34 格 10 條、每天餵魚用這次的條數）；新增 `feedDaily`。`js/app.js` 的 `feed-beluga` 改呼叫它。
 - 規則不變（`store.feedBeluga`）：一次最多 5 條、每天 1 次、每 10 次送一般寶箱；按下就先記帳，再開視窗。
+
+### 2026-12-14：第 5 天珍珠奶茶道具圖 14 張到齊；金島紅茶包繩圈去白底（版本 2026.12.14-458）
+- 第 97 格第 5 天（`docs/earth/EARTH_TEA_PLAN.md`）的 14 張白底道具圖已審查通過，原圖放 `art_inbox/earth/trip/`，處理後放 `images/earth/trip/`（RGBA、留邊 8px、最長 512px、webp q85；**不放 SHELL**，程式還沒寫）：珍珠鍋 `tea_pot_filled／water／pearls／dirty`、茶壺 `teapot_empty／water／tea／dirty`、`water_dispenser`、`milk_bottle`、`ice_bucket`、`tongs`、`cup_lid`、`straw`。
+- 去背：與外框相連的白底，加上家長 12-14 同意清掉的「把手圈裡被圍住的白底」（鍋子兩個把手、茶壺把手、冰塊桶提把下、夾子尾端的孔），每一塊都指定位置核對；牛奶、玻璃反光、杯蓋反光等白色不動。
+- 金島紅茶包同樣把繩圈內和齒輪孔的白底清掉，換新檔名 `wk_gold_teabag2.webp`（`js/wake.js` 的 `P()`、`js/fire.js` 的 `TP4.tea` 已改），舊檔刪除。
+- 下一步：家長確認 `EARTH_TEA_PLAN.md` 流程與台詞後，開始寫第 5 天程式（`trip5`、`#tea-test`）。
 
 ### 2026-12-14：金島小機場、降落在土島綠洲餐廳旁（版本 2026.12.14-457）
 - 家長交件 H 組 2 張（`docs/earth/EARTH_TRIP_ART_PROMPTS.md` 第 4 天 H 組；原稿 `art_inbox/earth/trip/` 2336×1752）→ `images/earth/trip/gold_airfield.webp`、`earth_resto_land.webp`（1200×900，不放 SHELL）。

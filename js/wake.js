@@ -13,7 +13,8 @@
   'use strict';
   var IMG = 'images/earth/trip/', GH = 'images/gold/gear-house/';
   function S(n) { return IMG + n + '.webp'; }
-  function P(n) { return IMG + 'wk_' + n + '.webp'; }
+  /** 道具圖；紅茶包 12-14 把繩圈裡的白底清掉，換新檔名 */
+  function P(n) { return IMG + 'wk_' + (n === 'gold_teabag' ? 'gold_teabag2' : n) + '.webp'; }
   var ART = { house: GH + 'house.webp', spill: GH + 'spill.webp', mom: GH + 'mom.webp', dad: 'images/gold/technician2.webp', lemo: 'images/earth/npc/lemo_list.webp' };
   /** 時間都用「6:30 以後第幾分鐘」 */
   var CFG = {

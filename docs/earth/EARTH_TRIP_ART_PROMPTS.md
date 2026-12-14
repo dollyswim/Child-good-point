@@ -738,4 +738,7 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 | C 其他 | 6 | `water_dispenser`、`milk_bottle`、`ice_bucket`、`tongs`、`cup_lid`、`straw` | `resto/dish_bubble_tea`、C-0 |
 | **合計** | **14** | | |
 
+> ✅ 2026-12-14 審查：14 張全部通過（鍋子和 `soup_pot` 同一個、4 個茶壺一致、飲水機藍紅鈕＋小鎖鈕且沒有字）。已放 `images/earth/trip/<檔名>.webp`（原圖 `art_inbox/earth/trip/`）。
+> 去背：與外框相連的白底；另經家長 12-14 同意，清掉把手圈裡被圍住的白底（鍋子兩個把手、茶壺把手、冰塊桶提把下、夾子尾端的孔），牛奶、玻璃反光、杯蓋反光不動。金島紅茶包的繩圈和齒輪孔也一起清掉，換新檔名 `wk_gold_teabag2.webp`。
+
 沿用不用畫：廚房 `kitchen_bg`、特寫 `zoom_stove`／`zoom_prep`／`zoom_sink`、湯杓 `ladle`、菜瓜布 `sponge`、空湯鍋 `soup_pot`、完成的珍珠奶茶 `dish_bubble_tea`、金礦紅茶包、黃金珍珠、小莉、萊莫。

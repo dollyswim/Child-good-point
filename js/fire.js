@@ -1764,7 +1764,7 @@
     var TP4 = { mine: 'images/earth/trip/gold_mine_exit.webp', dad: 'images/gold/technician2.webp', pilot: 'images/gold/pilot2.webp',
       house: 'images/gold/gear-house/house.webp', field: 'images/earth/trip/gold_airfield.webp', land: 'images/earth/trip/earth_resto_land.webp',   // 2026-12-14 家長：金島小機場、降落在土島綠洲餐廳旁（H 組）
       fly: 'images/flight/fly.webp',
-      tea: 'images/earth/trip/wk_gold_teabag.webp', pearls: 'images/earth/trip/wk_gold_pearls.webp',
+      tea: 'images/earth/trip/wk_gold_teabag2.webp', pearls: 'images/earth/trip/wk_gold_pearls.webp',
       xl: 'images/earth/npc/xiaoli_smile.webp', xlHope: 'images/earth/npc/xiaoli_hope.webp', lemo: 'images/earth/npc/lemo_wave.webp' };
     /**
      * 2026-12-13 開幕大餐尋寶書（docs/earth/EARTH_TRIP_BOOK_SPEC.md）：書上走到哪一格，演哪一段（原本的第 1、2 天拆開）。
