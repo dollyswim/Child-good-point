@@ -693,7 +693,7 @@ Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the bottom
 
 ---
 
-## 第 5 天｜餐廳廚房做黃金珍珠奶茶（11 張；2026-12-14，草稿，等家長確認 `EARTH_TEA_PLAN.md`）
+## 第 5 天｜餐廳廚房做黃金珍珠奶茶（14 張；2026-12-14，草稿，等家長確認 `EARTH_TEA_PLAN.md`；家長 12-14 加飲水機）
 
 > 計劃與台詞：`docs/earth/EARTH_TEA_PLAN.md`。家長 12-14：先寫提示詞，圖到齊再寫程式。交件後放 `images/earth/trip/`（不放 SHELL）。
 > 全部是**白底道具圖**（1:1），程式疊在料理教室的廚房特寫上。杯子、線、液體、珍珠、冰塊由程式畫，不用生。
@@ -704,23 +704,26 @@ Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the bottom
 Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy highlights, soft studio lighting, warm natural colors, children's mobile game, clean silhouette readable at small size, slight 3/4 top-down view, centered, single object, no text, no letters, no numbers, no logos, plain white background, square 1:1, no shadow
 ```
 
-### A. 珍珠鍋（3 張；附 `images/earth/kitchen/soup_pot.webp`，加 `exactly the same pot as the attached image`）
+### A. 珍珠鍋（4 張；附 `images/earth/kitchen/soup_pot.webp`，加 `exactly the same pot as the attached image`）
 | # | 檔名 | 英文 | 中文 |
 |---|---|---|---|
+| A-0 | `tea_pot_filled` | the same cream clay pot with terracotta rim and handles, filled with calm clear water, not boiling, still surface | 同一個湯鍋，裝好清水、還沒煮，水面平平的 |
 | A-1 | `tea_pot_water` | the same cream clay pot with terracotta rim and handles, filled with clear boiling water, big round bubbles and a little steam | 同一個湯鍋，裝滿清水、水滾冒大泡泡、一點蒸氣 |
 | A-2 | `tea_pot_pearls` | the same pot with boiling water, many shiny round golden tapioca pearls floating on top | 同一個湯鍋，滾水上浮著很多亮亮的圓圓金色珍珠 |
 | A-3 | `tea_pot_dirty` | the same pot, empty, a few golden pearls stuck to the inside and cloudy starchy water marks, needs washing | 同一個湯鍋，空的，鍋邊黏著幾顆金色珍珠和白白的澱粉水痕（要洗） |
 
-### B. 茶壺（3 張；第 1 張附 `images/earth/trip/wk_gold_teabag.webp`，加 `the tea in the pot is made from the tea bag in the attached image`）
+### B. 茶壺（4 張；先生 B-0，第 2 張起附 B-0；B-2 再附 `images/earth/trip/wk_gold_teabag.webp`，加 `the tea in the pot is made from the tea bag in the attached image`）
 | # | 檔名 | 英文 | 中文 |
 |---|---|---|---|
-| B-1 | `teapot_water` | a cute round clear glass teapot with a wooden handle and a small brass gear on the lid, filled with clear hot water, a little steam | 圓圓的透明玻璃茶壺，木頭把手，壺蓋上有小黃銅齒輪，裝清清的熱水、一點蒸氣 |
+| B-0 | `teapot_empty` | a cute round clear glass teapot with a wooden handle and a small brass gear on the lid, empty | 圓圓的透明玻璃茶壺，木頭把手，壺蓋上有小黃銅齒輪，空的 |
+| B-1 | `teapot_water` | the same glass teapot, filled with clear hot water, a little steam | 同一個茶壺，裝清清的熱水、一點蒸氣 |
 | B-2 | `teapot_tea` | the same glass teapot, full of deep golden amber black tea with tiny sparkling gold flecks, the gear-tag tea bag string hanging over the rim | 同一個茶壺，裝滿深金琥珀色的紅茶、亮晶晶的金色小點，齒輪標籤的茶包線掛在壺邊 |
 | B-3 | `teapot_dirty` | the same glass teapot, empty, with light brown tea stains inside, needs washing | 同一個茶壺，空的，裡面有淡淡的咖啡色茶漬（要洗） |
 
-### C. 其他道具（5 張；第 1 張附 `images/earth/resto/dish_bubble_tea.webp`，加 `same art style as the attached image`）
+### C. 其他道具（6 張；第 1 張附 `images/earth/resto/dish_bubble_tea.webp`，加 `same art style as the attached image`）
 | # | 檔名 | 英文 | 中文 |
 |---|---|---|---|
+| C-0 | `water_dispenser` | a cute small countertop water dispenser, cream body with terracotta trim, front view, one round blue button and one round red button with a small lock button next to the red one, a spout in the middle, a drip tray at the bottom with empty space under the spout for a pot, no text, no symbols | 檯面上的小飲水機（米白機身、陶土色邊），正面；一顆藍色圓鈕、一顆紅色圓鈕，紅鈕旁有一顆小安全鎖鈕；中間出水口、下面接水盤，出水口下面留空放鍋子；**不要字、不要符號**（🔒、水滴由程式畫） |
 | C-1 | `milk_bottle` | a cute glass milk bottle full of white milk, with a little cream cloth cap tied with string | 玻璃牛奶瓶裝滿白色牛奶，瓶口綁一塊米白小布蓋 |
 | C-2 | `ice_bucket` | a small wooden bucket full of clear shiny ice cubes | 小木桶裝滿透明亮亮的冰塊 |
 | C-3 | `tongs` | small kitchen tongs for ice cubes, light wood with brass tips | 夾冰塊的小夾子，淺色木頭、黃銅夾頭 |
@@ -730,9 +733,9 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 ## 第 5 天總表
 | 組 | 張數 | 檔名 | 參考圖 |
 |---|---|---|---|
-| A 珍珠鍋 | 3 | `tea_pot_water`、`tea_pot_pearls`、`tea_pot_dirty` | `kitchen/soup_pot` |
-| B 茶壺 | 3 | `teapot_water`、`teapot_tea`、`teapot_dirty` | `wk_gold_teabag`、B-1 |
-| C 其他 | 5 | `milk_bottle`、`ice_bucket`、`tongs`、`cup_lid`、`straw` | `resto/dish_bubble_tea`、C-1 |
-| **合計** | **11** | | |
+| A 珍珠鍋 | 4 | `tea_pot_filled`、`tea_pot_water`、`tea_pot_pearls`、`tea_pot_dirty` | `kitchen/soup_pot` |
+| B 茶壺 | 4 | `teapot_empty`、`teapot_water`、`teapot_tea`、`teapot_dirty` | B-0、`wk_gold_teabag` |
+| C 其他 | 6 | `water_dispenser`、`milk_bottle`、`ice_bucket`、`tongs`、`cup_lid`、`straw` | `resto/dish_bubble_tea`、C-0 |
+| **合計** | **14** | | |
 
 沿用不用畫：廚房 `kitchen_bg`、特寫 `zoom_stove`／`zoom_prep`／`zoom_sink`、湯杓 `ladle`、菜瓜布 `sponge`、空湯鍋 `soup_pot`、完成的珍珠奶茶 `dish_bubble_tea`、金礦紅茶包、黃金珍珠、小莉、萊莫。
