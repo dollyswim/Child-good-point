@@ -651,6 +651,29 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 > ✅ 12-14 交件（zip，2048×2048 白底）：G-1～G-5、G-7～G-17 共 16 張通過（陰影是淡淡的灰影，去背時改成半透明陰影，見 `EARTH_GOLD_PAGE_PLAN.md`）。G-6 `socks` 第 1 版（`socks_v1.jpg`）像小雨靴、有硬底，要重生（提示詞已加 `soft thin cotton socks lying flat, no soles`）。早餐托盤也生了，存成 `breakfast_tray_unused.jpg` 不用。
 > ✅ 12-14 家長改用**無陰影版**（zip）蓋過 16 張道具（檔名不變，去背不用再處理陰影）。G-6 `socks` 重生通過（有襪口螺紋、腳跟腳尖縫線、沒有鞋底，看得出是襪子）。**金島頁 44 張全部到齊。**
 
+### H. 第 15 格：金島小機場、降落在土島餐廳（2 張；2026-12-14 家長補）
+> 現在程式先用金島海邊 `gold/region01` 當小機場、餐廳室內 `resto_bg` 當降落後的畫面；這兩張到了就換上（檔名 `gold_airfield`、`earth_resto_land`）。
+> **兩張都不要畫人**：阿翔、小莉、萊莫由程式疊在畫面上（阿翔站右邊；小莉站左邊、萊莫站右邊），所以**左右兩邊前景留空地**，飛機放在中間偏後。下方 1/4 單純（對話框會蓋住）。
+> 飛機要跟專機過場 `images/flight/fly.webp` 是**同一架**：藍白色小螺旋槳飛機、金色螺旋槳、圓圓的機身。
+
+#### H-1 金島小機場 `gold_airfield`（橫式 4:3，1200×900，滿版）
+附 `images/flight/fly.webp`（飛機）、`images/earth/book/book_gold2.webp`（書上金島頁右邊的小跑道）、`images/gold/region01.webp`（金島配色），加 `the plane is exactly the same blue and white plane as in the first attached image; the island colors look like the other attached images`.
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. A tiny cozy airfield at the edge of the gold island in bright morning light. A short light-grey runway with white dashed lines runs from the middle toward the sea on the right side of the background. In the center-back, the cute round blue-and-white propeller plane with a golden propeller is parked on the runway, propeller just starting to spin. Behind it, a small wooden hangar with a brass gear decoration on the roof and a striped orange windsock on a pole. Around the airfield: grey rocks, glowing gold and blue crystals, a few palm trees, a little mine cart track ending at a fence, the blue sea and soft white clouds in the distance. Open empty sandy ground in the left and right foreground for characters. No people, no animals.
+Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the bottom quarter simple, no text, no letters, no numbers, no watermark.
+```
+中文：早晨陽光下，金島邊緣的迷你小機場。一條淺灰色短跑道（白色虛線）從中間往右後方的海邊延伸；**中間偏後**停著跟專機過場同一架的藍白色圓圓小飛機、金色螺旋槳，螺旋槳剛開始轉。後面一間小木頭機庫，屋頂有黃銅齒輪裝飾，旁邊一根橘白條紋風向袋。四周是灰色岩石、發光的金色和藍色水晶、幾棵椰子樹、一段接到柵欄就停住的礦車軌道，遠方藍色大海和白雲。**左右前景留沙地空地**放人物。不要人、不要動物。
+
+#### H-2 飛機降落在土島綠洲餐廳旁 `earth_resto_land`（橫式 4:3，1200×900，滿版）
+附 `images/flight/fly.webp`（飛機）、`images/earth/map/scene04.webp`（土島地圖：左上角綠色圓頂的小屋和旁邊的小跑道）、`images/earth/resto/resto_bg.webp`（餐廳室內：陶土色牆、圓窗、圓頂木門），加 `the plane is exactly the same blue and white plane as in the first attached image; the restaurant building matches the terracotta walls, round windows and arched wooden door of the restaurant interior in the third attached image, and the island looks like the earth island map in the second attached image`.
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Late afternoon on the warm desert earth island. The cute round blue-and-white propeller plane with a golden propeller has just landed and stopped on a short little runway on the right side of the background, a small puff of red dust behind its wheels, propeller slowing down. On the left-back, the cozy oasis restaurant: a round terracotta adobe building with a grassy green dome roof, two round windows, an arched wooden front door, a small empty wooden signboard above the door (no letters), potted cactus and sunflowers by the door, a string of little lights. Around it: red sandstone rocks, a small blue oasis pond with palm trees, vegetable garden boxes, soft golden sunlight. Open empty ground in the left and right foreground for characters. No people, no animals.
+Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the bottom quarter simple, no text, no letters, no numbers, no watermark.
+```
+中文：傍晚暖暖的土島沙漠。跟專機過場同一架的藍白色小飛機**剛降落**，停在右後方的小短跑道上，輪子後面揚起一小團紅色沙塵，螺旋槳慢慢停下。**左後方**是綠洲餐廳外觀：圓圓的陶土色土牆房子、長著青草的綠色圓頂屋頂、兩個圓窗、圓頂木門（跟餐廳室內 `resto_bg` 一樣），門上方一塊**空白**小木招牌（不要字），門邊盆栽仙人掌和向日葵、掛一串小燈泡。四周是紅色砂岩、有椰子樹的藍色小綠洲水池、菜園木箱，柔和的金色陽光。**左右前景留空地**放人物。不要人、不要動物。
+
+> 這張也可以當之後第 100 格「正式開幕」的餐廳外觀基準（到時候在同一個對話改成掛上招牌、彩旗、客人）。
+
 ## 第 4 天總表
 | 組 | 張數 | 檔名 | 白底 | 參考圖 |
 |---|---|---|---|---|
@@ -661,7 +684,8 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 | E 玄關 | 8 | `wake_door`、`wake_shoewrong`、`wake_shoes`、`wake_nogo`、`wake_lie`、`wake_hug`、`wake_bye`、`wake_rush` | 否 | `gear-house/eat`、`technician2`、E-0 |
 | F 路上 | 1 | `wake_road` | 否 | `book_gold2`、`technician2` |
 | G 道具 | 17 | 見上表 | 是 | `gear-house/eat`、G-1 |
-| **合計** | **44** | | | |
+| H 小機場、降落（12-14 補） | 2 | `gold_airfield`、`earth_resto_land` | 否 | `flight/fly`、`book_gold2`、`gold/region01`、`earth/map/scene04`、`resto_bg` |
+| **合計** | **46** | | | |
 
 沿用不用畫：小齒爸爸站圖 `gold/technician2`、小齒媽媽 `gear-house/mom`、小齒家外觀 `gear-house/house`、阿翔、專機過場、小板板。紅綠燈、時鐘、早上清單、+3 分、✖ 由程式畫。
 
