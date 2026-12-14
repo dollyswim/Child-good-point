@@ -573,7 +573,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. A cozy small ba
 | C-6 | `wake_brush` | Xiao Chi brushes his teeth energetically in front of the mirror with lots of white foam, happy and proud | 小齒對著鏡子用力刷牙，好多白泡泡，開心又得意（刷牙成功） |
 
 > ✅ 12-14 交件：C-1 `wake_toilet`（穿著衣服坐在馬桶上打瞌睡、鼻子冒泡泡）、C-4 `wake_face`（站在踏凳上潑水洗臉、瞇眼笑）、C-6 `wake_brush`（站在踏凳上刷牙、滿嘴白泡泡）通過，三張都光腳。
-> ✅ 12-14 交件：C-2 `wake_handwash`（泡泡洗手）、C-3 `wake_daze`（拿毛巾看窗台齒輪小鳥、水一直流）、C-5 `wake_brushdaze`（側身含著牙刷發呆）通過，都光腳。浴室組 7 張到齊。C-1 第 2 版（`wake_toilet_v2.jpg`，馬桶蓋掀開坐在座圈上）不採用，維持第 1 版。
+> ✅ 12-14 交件：C-2 `wake_handwash`（泡泡洗手）、C-3 `wake_daze`（拿毛巾看窗台齒輪小鳥、水一直流）、C-5 `wake_brushdaze`（側身含著牙刷發呆）通過，都光腳。浴室組 7 張到齊。C-1 改用第 2 版（家長 12-14；馬桶蓋掀開坐在座圈上，存成 `wake_toilet.jpg`），第 1 版改名 `wake_toilet_v1.jpg` 不用。
 
 ### D. 早餐（2 張；附 `images/gold/gear-house/eat.webp` 當基準）
 說：「Same dining room, same camera angle and same Xiao Chi as the attached image, but it is now breakfast time in the morning: …, replace the gear wall clock with a round gear-shaped wall decoration without clock hands, keep the table, chair, window and toys exactly the same」。
