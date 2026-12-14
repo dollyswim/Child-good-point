@@ -76,7 +76,7 @@
     o = o || {};
     var n = o.levels || CFG.levels, rm = !!o.reduceMotion, T = function (ms) { return rm ? Math.min(ms, 60) : ms; };
     var L = o.layout || layout(n), cur = Math.max(0, Math.min(n - 1, o.from || 0));
-    var tries = 0, fails = 0, streak = 0, lastKind = '', saidFirst = false;
+    var tries = 0, fails = 0, streak = 0, lastKind = '', saidFirst = false, startLv = cur;   // 家長 12-14：統計這一局爬了幾層、掉了幾根棍子
     var el = document.createElement('div');
     el.id = 'climb'; el.className = 'climb'; el.setAttribute('data-testid', 'climb');
     el.innerHTML = '<div class="cl-box"><div class="cl-view"><div class="cl-world"></div></div>' +
@@ -125,7 +125,7 @@
       world.style.transform = 'translateY(' + px(off) + ')';
     }
     function say(t) { sayEl.textContent = t || ''; }
-    function hud() { lv.textContent = '🪵 第 ' + cur + ' / ' + n + ' 層'; el.setAttribute('data-level', cur); }
+    function hud() { lv.textContent = '🪵 第 ' + cur + ' / ' + n + ' 層' + (fails ? '・掉了 ' + fails + ' 根' : ''); el.setAttribute('data-level', cur); el.setAttribute('data-fails', fails); }
     /** 「我」站在第 k 層、朝下一層那一邊的邊上（支點） */
     function pivotOf(k) { var P = L[k], N = L[k + 1], side = N ? (N.side || (N.x >= P.x ? 1 : -1)) : 1; return { x: P.x + side * (P.w / 2 - 0.035), y: P.y, side: side }; }
     /** 木棍長 len 會落在哪裡：倒到下一層的高度時，尖端的 x；搆不到那個高度＝-1 */
@@ -186,7 +186,7 @@
         el.setAttribute('data-need', JSON.stringify(landing(cur, 9).need));
         say(cur === Math.floor(n / 2) ? '🌟 爬到一半了！加油！' : '');
       } else {
-        fails++; streak++; lastKind = r.kind;
+        fails++; streak++; lastKind = r.kind; hud();
         if (r.kind === 'short') {   // 太短：倒下去搆不到，掉下樹洞
           setStick(len, p.side * 100, T(500)); await wait(T(520));
           stick.classList.add('fall'); await wait(T(500));
@@ -212,10 +212,10 @@
       // 爬進出口的光裡：往上鑽、慢慢淡出（家長 12-14）
       kidAt(CFG.HOLE_X, worldH - CFG.HOLE[1] * H0 + 0.05, T(800));
       kid.style.transition += ', opacity ' + T(600) + 'ms ease-in ' + T(500) + 'ms'; kid.classList.add('out');
-      say('🎉 爬到頂了！鑽出洞口囉！');
-      await wait(T(1300));
+      say('🎉 爬到頂了！這次爬了 ' + (cur - startLv) + ' 層・掉了 ' + fails + ' 根棍子');
+      await wait(T(2200));
       el.remove(); window.removeEventListener('resize', onResize);
-      resolveAll({ tries: tries, fails: fails });
+      resolveAll({ tries: tries, fails: fails, levels: cur - startLv });
     }
     tap.addEventListener('pointerdown', function (e) {
       e.preventDefault();

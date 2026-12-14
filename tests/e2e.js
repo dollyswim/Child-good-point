@@ -2613,6 +2613,7 @@ async function main() {
     await q.evaluate(() => { window.__cgpClimbNext = ['short', 'long', 'short']; });
     for (let k = 0; k < 3; k++) { await q.click('[data-testid=cl-tap]'); await q.waitForTimeout(60); await q.click('[data-testid=cl-tap]'); await q.waitForSelector('#climb[data-state=ready]', { timeout: 8000 }); }
     assert.match(await q.textContent('[data-testid=cl-say]'), /樹洞上面傳來吱吱的聲音/, '連錯 3 次：松鼠的聲音提示');
+    assert.ok(+(await q.getAttribute('#climb', 'data-fails')) >= 3 && /掉了 \d+ 根/.test(await q.textContent('[data-testid=cl-level]')), '統計掉了幾根棍子（家長 12-14）');
     await shot('climb-hint');
     for (let k = 0; k < 14 && await q.$('#climb'); k++) {
       if (!(await q.$('#climb[data-state=ready]'))) { await q.waitForTimeout(150); continue; }

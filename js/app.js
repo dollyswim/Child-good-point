@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.14-452';
+  var APP_VERSION = '2026.12.14-453';
   var store;
   try {
     store = new CGP.Store();
@@ -313,7 +313,7 @@
       climbTesting = true;
       window.CGPClimb.play({ kidImg: 'images/characters/v2/' + GAME.CHARACTERS[0].id + '.webp', name: '小朋友', reduceMotion: reduceMotion,
         firstFail: function (k) { return k === 'short' ? '太短了……沒關係，再試一次，長一點點！' : '太長了……沒關係，再試一次，短一點點！'; } })
-        .then(function (r2) { climbTesting = false; toast('🎉 爬到頂了！（試了 ' + r2.tries + ' 次）', 'pos'); location.replace('#home'); render(); });
+        .then(function (r2) { climbTesting = false; toast('🎉 爬到頂了！爬了 ' + r2.levels + ' 層・掉了 ' + r2.fails + ' 根棍子', 'pos'); location.replace('#home'); render(); });
     }
     if (r.name === 'trip-test' && !document.getElementById('fire-s5') && !document.getElementById('earth-day') && !tripTesting) { tripTesting = true; EARTH.tripTest().then(function () { tripTesting = false; location.replace('#home'); render(); }); }
     if (r.name === 'tunnel-test' && !document.getElementById('tunnel-game') && window.CGPTunnel) {

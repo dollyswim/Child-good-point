@@ -444,6 +444,29 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Inside the gian
 ```
 中文：在木島巨樹的**裡面**，剛好爬到直井的最上面。前景是一塊又寬又平、由樹根形成的木頭平台，從這裡有一條樹幹裡的**隧道往前、慢慢往上彎**，像斜坡，沿路有天然的樹根台階。溫暖的咖啡色木頭牆、彎彎的樹根、木紋，發光小蘑菇、小小的發光鈴鐺花和綠藤照亮路。隧道**最上面的盡頭是一個圓圓的出口**，有亮綠色的葉子和陽光照進來，出口邊掛著幾串榛果（暗示出口就是榛果的地方）。飄著淡淡的光塵。平台**中間留空**放人物。**不要松鼠**、不要人、不要文字。
 
+### G. 全通後：樹洞版的金色魔法隧道（去木島第 0 格，3 張；2026-12-14 家長補）
+
+> 五島全通後從水島第 0 格爬樹洞，到出口選「去木島」時播（規劃見 `docs/earth/CLIMB_CHALLENGE_PLAN.md`）。**全通後才用。**
+> 跟金島那條（黃金＋彩色寶石、直式 3:4）不同：這條是**金色樹根風格**，**橫式 4:3**（1200×900），收到後放 `images/earth/trip/`（不放 SHELL）。
+> 家長 12-14：第 2 張用 Gemini 之前多畫的那張（原稿 `art_inbox/earth/trip/wood_tunnel2.jpg`，2000×1500，**已到**；有水晶，看起來還好，不改）。第 1、3 張以它延伸，**新畫的不要水晶**。
+> 第 1、3 張都**附 `wood_tunnel2.jpg`（第 1 張參考圖）**，加 `same art style, golden roots, bell flower lamps and star ornaments as the attached image, but NO crystals`。
+
+#### 14-1. 走進金色樹根拱門 `wood_tunnel1`（橫式 4:3，1200×900）
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Inside the giant tree near the top of the root tunnel, warm brown wood walls with curvy roots, glowing mushrooms and green vines. On the wall in the middle, an arched doorway made of curling roots begins to glow with golden magic: the roots around the doorway are turning shiny gold with swirl patterns, golden sparkles and tiny stars swirling out, a glowing bell flower lamp and a hanging golden star ornament at the top of the arch. Through the doorway you can see the start of a golden root tunnel. A short wooden root path leads from the bottom of the picture to the doorway. No crystals, no gems, no people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
+```
+中文：樹幹裡、樹根隧道快到頂的地方。木頭牆中間有一個樹根彎成的**拱門開始發金光**：門邊的樹根變成亮亮的金色、有漩渦花紋，金色光點和小星星轉出來，拱門頂掛著鈴鐺花燈和金色星星吊飾。從門口看得到金色樹根隧道的開頭，畫面下方有一小段木頭樹根路通到門口。**不要水晶、不要寶石**。
+
+#### 14-2. 金光樹根隧道 `wood_tunnel2`（✅ 已到，家長 12-14）
+金色樹根拱門一層一層往前、鈴鐺花燈、星星吊飾、盡頭白金光（有少量水晶，不改）。
+
+#### 14-3. 走出大樹根部（木島第 0 格）`wood_tunnel3`（橫式 4:3，1200×900）
+**另外附 `images/wood/region01.webp`（第 2 張參考圖）**，再加 `the forest outside looks like the second attached image`。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Looking out from the end of a golden root tunnel through a big round doorway at the foot of a giant tree: the doorway frame of shiny golden roots with swirl patterns and a few fading golden sparkles and little stars in the foreground; outside, a bright sunny green forest with a winding dirt path starting right at the doorway, red mushrooms, ferns, flowers and a small wooden bridge in the distance. Warm golden light from behind mixing with cheerful morning sunlight. No crystals, no gems, no people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
+```
+中文：從金色樹根隧道的盡頭，透過巨樹根部的大圓門往外看。前景是金色樹根門框，有漩渦花紋和慢慢消失的金色光點、小星星；門外是陽光明亮的綠色森林，一條彎彎的泥土小路就從門口開始（木島第 0 格），有紅色蘑菇、蕨類、花，遠方有小木橋。**不要水晶、不要寶石**。
+
 ## 第 3 天總表
 | # | 檔名 | 內容 | 比例 | 白底 | 參考圖 |
 |---|---|---|---|---|---|
@@ -460,6 +483,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Inside the gian
 | 11 | `canopy_open` | 同一張，寶箱打開、往下的階梯 | 4:3 | 否 | 第 10 張 |
 | 12-1～5 | `gold_tunnel1`～`gold_tunnel5` | 金色魔法隧道穿越圖：寶箱裡往下看 → 階梯一半 → 拱門 → 隧道 → 盡頭白金光（黃金＋彩色寶石，不要齒輪、不要樹洞風格） | **3:4 直式** | 否 | `canopy_open`、上一張 |
 | 13 | `wood_exit` | 爬到樹洞頂：樹幹裡往上彎的樹根隧道，盡頭出口透光、掛著榛果（第 7 格出口＝松鼠窩；不要松鼠；家長 12-13 第 2 版） | 4:3 | 否 | `climb_shaft`、`hazel_nest` |
+| 14-1～3 | `wood_tunnel1`～`wood_tunnel3` | 全通後去木島：樹洞版金色魔法隧道（金色樹根拱門 → 金光樹根隧道（第 2 張已到）→ 走出大樹根部到木島第 0 格；新畫的不要水晶；全通後才用） | **4:3 橫式** | 否 | `wood_tunnel2`、`wood/region01` |
 
 ✅ 2026-12-13 交件通過（原稿在 `art_inbox/earth/trip/`，白底只去除與外框相連的部分）：
 - `hazelnuts`、`squirrel_hazel`、`hazel_nest`、`magic_stick`（第 2 版，去掉綠光；發光由程式加）。
