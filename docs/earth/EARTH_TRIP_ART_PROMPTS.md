@@ -451,7 +451,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Inside the gian
 > 家長 12-14：第 2 張用 Gemini 之前多畫的那張（原稿 `art_inbox/earth/trip/wood_tunnel2.jpg`，2000×1500，**已到**；有水晶，看起來還好，不改）。第 1、3 張以它延伸，**新畫的不要水晶**。
 > 第 1、3 張都**附 `wood_tunnel2.jpg`（第 1 張參考圖）**，加 `same art style, golden roots, bell flower lamps and star ornaments as the attached image, but NO crystals`。
 
-#### 14-1. 走進金色樹根拱門 `wood_tunnel1`（橫式 4:3，1200×900）
+#### 14-1. 走進金色樹根拱門 `wood_tunnel1`（橫式 4:3，1200×900）（✅ 已到，家長 12-14，原稿 `art_inbox/earth/trip/wood_tunnel1.jpg` 2336×1752；審查通過：木頭牆、拱門發金光、鈴鐺花燈＋星星吊飾、門裡看得到隧道、沒有水晶）
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Inside the giant tree near the top of the root tunnel, warm brown wood walls with curvy roots, glowing mushrooms and green vines. On the wall in the middle, an arched doorway made of curling roots begins to glow with golden magic: the roots around the doorway are turning shiny gold with swirl patterns, golden sparkles and tiny stars swirling out, a glowing bell flower lamp and a hanging golden star ornament at the top of the arch. Through the doorway you can see the start of a golden root tunnel. A short wooden root path leads from the bottom of the picture to the doorway. No crystals, no gems, no people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
 ```
@@ -460,7 +460,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Inside the gian
 #### 14-2. 金光樹根隧道 `wood_tunnel2`（✅ 已到，家長 12-14）
 金色樹根拱門一層一層往前、鈴鐺花燈、星星吊飾、盡頭白金光（有少量水晶，不改）。
 
-#### 14-3. 走出大樹根部（木島第 0 格）`wood_tunnel3`（橫式 4:3，1200×900）
+#### 14-3. 走出大樹根部（木島第 0 格）`wood_tunnel3`（橫式 4:3，1200×900）（✅ 已到，家長 12-14，原稿 `art_inbox/earth/trip/wood_tunnel3.jpg` 2336×1752；審查通過：金色樹根門框、門外森林有彎曲小路、小溪木橋、紅蘑菇，跟木島第 0 格一致，沒有水晶）
 **另外附 `images/wood/region01.webp`（第 2 張參考圖）**，再加 `the forest outside looks like the second attached image`。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Looking out from the end of a golden root tunnel through a big round doorway at the foot of a giant tree: the doorway frame of shiny golden roots with swirl patterns and a few fading golden sparkles and little stars in the foreground; outside, a bright sunny green forest with a winding dirt path starting right at the doorway, red mushrooms, ferns, flowers and a small wooden bridge in the distance. Warm golden light from behind mixing with cheerful morning sunlight. No crystals, no gems, no people, no animals, no text, no letters, no numbers. Landscape 4:3, full bleed.
@@ -483,7 +483,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Looking out fro
 | 11 | `canopy_open` | 同一張，寶箱打開、往下的階梯 | 4:3 | 否 | 第 10 張 |
 | 12-1～5 | `gold_tunnel1`～`gold_tunnel5` | 金色魔法隧道穿越圖：寶箱裡往下看 → 階梯一半 → 拱門 → 隧道 → 盡頭白金光（黃金＋彩色寶石，不要齒輪、不要樹洞風格） | **3:4 直式** | 否 | `canopy_open`、上一張 |
 | 13 | `wood_exit` | 爬到樹洞頂：樹幹裡往上彎的樹根隧道，盡頭出口透光、掛著榛果（第 7 格出口＝松鼠窩；不要松鼠；家長 12-13 第 2 版） | 4:3 | 否 | `climb_shaft`、`hazel_nest` |
-| 14-1～3 | `wood_tunnel1`～`wood_tunnel3` | 全通後去木島：樹洞版金色魔法隧道（金色樹根拱門 → 金光樹根隧道（第 2 張已到）→ 走出大樹根部到木島第 0 格；新畫的不要水晶；全通後才用） | **4:3 橫式** | 否 | `wood_tunnel2`、`wood/region01` |
+| 14-1～3 | `wood_tunnel1`～`wood_tunnel3` | 全通後去木島：樹洞版金色魔法隧道（**3 張都已到**，原稿在 `art_inbox/earth/trip/`，開發全通版時轉成 1200×900 webp 放 `images/earth/trip/`）（金色樹根拱門 → 金光樹根隧道→ 走出大樹根部到木島第 0 格；新畫的不要水晶；全通後才用） | **4:3 橫式** | 否 | `wood_tunnel2`、`wood/region01` |
 
 ✅ 2026-12-13 交件通過（原稿在 `art_inbox/earth/trip/`，白底只去除與外框相連的部分）：
 - `hazelnuts`、`squirrel_hazel`、`hazel_nest`、`magic_stick`（第 2 版，去掉綠光；發光由程式加）。

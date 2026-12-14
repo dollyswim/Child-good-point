@@ -62,7 +62,7 @@
 
 ## 6. 美術
 
-- 樹洞版金色魔法隧道（去木島）：`docs/earth/EARTH_TRIP_ART_PROMPTS.md` 第 14 張（3 張橫式 4:3 穿越圖；第 2 張 `wood_tunnel2` 已到，原稿在 `art_inbox/earth/trip/`）。
+- 樹洞版金色魔法隧道（去木島）：`docs/earth/EARTH_TRIP_ART_PROMPTS.md` 第 14 張（3 張橫式 4:3 穿越圖；3 張 `wood_tunnel1`～`wood_tunnel3` 都已到（家長 12-14），原稿在 `art_inbox/earth/trip/`）。
 - 岔路寶箱：可先用 `images/earth/trip/canopy_chest.webp` 縮小；神祕寶箱另外畫（開發時再寫提示詞）。
 - 其他沿用：`climb_shaft`、`ledge`、`magic_stick`、`gold_tunnel1～5`、`canopy_chest`／`canopy_open`。
 
