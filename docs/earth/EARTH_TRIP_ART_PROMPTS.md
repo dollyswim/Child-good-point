@@ -606,7 +606,8 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 | E-6 | `wake_bye` | door open; Xiao Chi with the yellow hat and schoolbag holds Dad's hand and waves goodbye with a big smile, stepping out of the door | 門開著；小齒戴黃帽揹書包，牽著爸爸的手，笑著揮手出門 |
 | E-7 | `wake_rush` | door open; Dad hurries out pulling Xiao Chi by the hand, Xiao Chi's hat is crooked and his hair messy, both in a rush with motion lines | 門開著；爸爸牽著小齒急急忙忙衝出門，小齒帽子歪了、頭髮亂亂的，有速度線（嚴重遲到；沒吃的吐司、沒穿的襪子由程式疊上去） |
 
-> ✅ 12-14 交件：E-1 `wake_shoewrong`（穿黃襪子、一腳穿鞋，手拿另一隻鞋玩魔鬼氈大笑；看不出「穿反」，靠旁白說明即可）、E-2 `wake_shoes`（坐凳子穿好鞋、微笑）、E-4 `wake_lie`（爸爸抓頭、小齒躺腳踏墊嘟嘴、書包在旁）、E-5 `wake_hug`（爸爸跪著抱、小齒戴黃帽揹書包）、E-6 `wake_bye`（牽爸爸手揮手出門）通過；E-1、E-2 黃帽掛在掛鉤、書包放凳子上，E-4 起門往內打開看得到街道。玄關組還差 E-3 `wake_nogo`、E-7 `wake_rush`。
+> ✅ 12-14 交件：E-1 `wake_shoewrong`（穿黃襪子、一腳穿鞋，手拿另一隻鞋玩魔鬼氈大笑；看不出「穿反」，靠旁白說明即可）、E-2 `wake_shoes`（坐凳子穿好鞋、微笑）、E-4 `wake_lie`（爸爸抓頭、小齒躺腳踏墊嘟嘴、書包在旁）、E-5 `wake_hug`（爸爸跪著抱、小齒戴黃帽揹書包）、E-6 `wake_bye`（牽爸爸手揮手出門）通過；E-1、E-2 黃帽掛在掛鉤、書包放凳子上，E-4 起門往內打開看得到街道。
+> ✅ 12-14 交件：E-3 `wake_nogo`（小齒戴黃帽揹書包、抓著背帶低頭難過，爸爸手放在他頭上）通過。E-7 第 1 版（`wake_rush_v1.jpg`）爸爸皺眉張嘴像在生氣大吼，跟「爸爸沒有生氣、只是趕時間」的設定不合；小齒帽子沒歪、頭髮不亂；門開得太大擋到凳子。要重生成：加 `Dad looks worried and in a hurry but NOT angry, a gentle face`、`Xiao Chi's yellow hat is tilted to one side and his hair is messy`、`the door is swung open inward the same amount as before`。
 
 ### F. 嚴重遲到：上學路上（1 張）
 #### F-1 `wake_road`
