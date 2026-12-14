@@ -494,3 +494,149 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Looking out fro
 - `wood_exit` 交件通過（第 2 版，2336×1752 → 1200×900）：樹根平台＋往上彎的樹根台階、盡頭透光；榛果在左右上角（不在出口邊，可接受）。
 
 建議順序：1 → 6（木棍跟第 1 張同一支）；3 → 4 → 5（平台同一個對話）；2 單獨；7 → 8 → 9；10 → 11 → 12-1～12-5（寶箱改好再生隧道）。
+
+---
+
+## 第 4 天｜尋寶書金島頁：小齒起床出門上學（44 張；2026-12-14）
+
+> 計劃與台詞：`docs/earth/EARTH_GOLD_PAGE_PLAN.md`（家長 12-14：圖到齊再寫程式）。交件後放 `images/earth/trip/`（不放 SHELL）。
+> **做法和第 53 格齒輪小屋一樣**（`docs/art-prompts.md` H 組，家長很滿意）：每個地點先生一張「空場景」當基準，接著在**同一個對話**上傳基準圖，說「同一個場景、同一個視角，只加上／只改小齒的動作」。場景是整張圖，程式只換圖，不用把小齒疊在背景上對位置。
+> 場景圖**右上角留一塊單純的牆面**（程式要放大時鐘），**下方 1/4 不要放重要的東西**（對話框會蓋住）。場景裡**不要畫時鐘**（時鐘由程式畫，時間要對）。
+> 小動作要拖的東西（毛巾、牙膏、襪子、鞋子、書包裡的東西……）是白底道具圖，由程式疊在場景上。
+
+### 角色設定（有小齒、爸爸的每張都貼在最前面；附 `images/gold/gear-house/eat.webp` 和 `images/gold/technician2.webp`）
+```
+Character "Xiao Chi": a cute chibi little boy about 5 years old, big round head, rosy cheeks, short fluffy brown hair with a small shiny brass gear hair clip, mustard-yellow T-shirt with a tiny gear emblem, blue overalls, small brown shoes, exactly like the boy in the first attached image.
+Character "Dad": a friendly young dad, messy brown hair with work goggles pushed up on his forehead, cream long-sleeve shirt, navy denim overalls with little gold gear patches, a tool belt, brown work boots, exactly like the man in the second attached image.
+Style: bright cute 2.5D clay-toy style, soft rounded shapes, warm pastel colors with gold accents, soft morning lighting.
+```
+中文：小齒（約 5 歲、大圓頭、紅臉頰、棕色短捲髮夾著黃銅齒輪髮夾、芥末黃 T 恤、藍色吊帶褲、棕色小鞋），跟第 53 格齒輪小屋同一個小齒；爸爸（亂亂的棕髮、額頭上推著護目鏡、米白長袖、深藍吊帶褲有金色齒輪補丁、工具腰帶、棕色工作靴），就是金島現有的技師 `technician2`。2.5D 黏土玩具風、早晨柔光。
+
+### 場景共用規格（A、B、C、D、E 組每張都貼在最後）
+```
+Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the top-right corner as a simple plain wall area, keep the bottom quarter simple, no clocks anywhere, no text, no letters, no numbers, no watermark.
+```
+
+### A. 第 0 格：從金島礦洞走出來（1 張）
+#### A-1 礦洞口 `gold_mine_exit`
+附 `images/earth/book/book_gold2.webp`（書上的金島頁）和 `images/gold/region02.webp`，加 `the mine entrance and colors look like the attached images`。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Early morning in the crystal mine valley of the gold island. On the left, a mine entrance with a thick wooden beam frame, warm golden light glowing from inside the tunnel. In front of it, a small wooden platform, a few crates, and a cute mine cart full of gold ore that has come off its curved rails and is tilted, with a wrench and a small toolbox on the ground beside it (someone is repairing it). A sandy path leads to the right past grey rocks and glowing gold and blue crystals, the morning sun rising behind distant hills. Empty space in the center for characters. No people, no animals.
+[場景共用規格]
+```
+中文：清晨的金島水晶礦谷。左邊是木梁框的礦坑入口，洞裡透出金光；前面有木頭平台、幾個箱子，一台裝滿金礦的礦車**脫軌歪著**，旁邊地上有扳手和小工具箱（有人在修）。沙土小路往右延伸，經過灰色岩石、發光的金色和藍色水晶，遠方山後太陽剛升起。**中間留空**放人物。不要人。
+
+### B. 小齒的房間（7 張，同一個對話）
+#### B-0 空房間・窗簾拉著（基準圖）`wake_room`
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Inside Xiao Chi's cozy bedroom in the gear cottage, early morning. A small wooden bed on the left with a fluffy blanket printed with little gold gears and a round pillow. A big window in the back wall with thick closed curtains (the room is dim, only a thin line of sunlight between the curtains). A small wooden desk on the right with a chair, an open red schoolbag on the desk, a small toy box with a brass toy gear peeking out, a round rug on the wooden floor in the middle. No people.
+[場景共用規格]
+```
+中文：齒輪小屋裡小齒的房間，清晨。左邊小木床，蓬鬆的棉被印著小金齒輪、圓枕頭；後牆大窗戶，**厚窗簾拉著**（房間暗暗的，只有窗簾縫透一條光）；右邊小書桌和椅子，桌上一個打開的紅色書包，旁邊小玩具箱露出一個黃銅玩具齒輪；中間木地板上一塊圓地毯。不要人。
+
+接著同一個對話，每張都用：「[角色設定] Same room, same camera angle as the previous image, add Xiao Chi: …, keep the bed, window, desk and rug exactly the same」。
+
+| # | 檔名 | 英文 | 中文 |
+|---|---|---|---|
+| B-1 | `wake_bed` | curtains still closed and dim; Xiao Chi is in bed with the blanket pulled completely over his head, only a little tuft of brown hair and the gear clip peeking out, a grumpy lump | 窗簾還拉著；小齒在床上，棉被整個蓋住頭，只露出一撮頭髮和齒輪髮夾（起床紅燈） |
+| B-2 | `wake_stretch` | the curtains are now wide open and bright morning sunlight fills the room; Xiao Chi sits up in bed stretching both arms high with a big yawn, eyes half open, smiling | **窗簾拉開、陽光灑進來**；小齒坐起來雙手往上伸懶腰、打大哈欠、瞇眼微笑（起床成功） |
+| B-3 | `wake_gear` | curtains open; Xiao Chi sits on the rug next to the desk playing happily with the brass toy gear, spinning it, the open schoolbag ignored on the desk | 窗簾開著；小齒坐在地毯上開心地轉玩具齒輪，書包放著沒理（整理書包黃燈） |
+| B-4 | `wake_pack` | curtains open; Xiao Chi stands at the desk putting a book into the open red schoolbag by himself, focused and proud | 窗簾開著；小齒站在書桌前，自己把書放進紅色書包，專心又得意（整理書包成功） |
+| B-5 | `wake_sockcry` | curtains open; Xiao Chi sits on the rug crying with big tears, one bare foot, he has thrown one sock away onto the floor, the other sock in his hand | 窗簾開著；小齒坐在地毯上大哭，一隻腳光著，一隻襪子丟在遠遠的地上，手上拿著另一隻（穿襪子紅燈） |
+| B-6 | `wake_sockon` | curtains open; Xiao Chi sits on the rug wearing both socks neatly, smiling and wiggling his toes | 窗簾開著；小齒坐在地毯上，兩隻襪子都穿好了，笑著動動腳趾（穿襪子成功） |
+
+### C. 浴室（7 張，同一個對話）
+#### C-0 空浴室（基準圖）`wake_bath`
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. A cozy small bathroom in the gear cottage, morning light. On the left a small white toilet with a little step stool. In the center a small sink with a brass gear-shaped faucet, a round mirror above it, a cup with a toothbrush and a tube of toothpaste on the sink shelf, a fluffy towel hanging on a ring. A small round window on the right wall showing blue sky. Pastel tiles. No people.
+[場景共用規格]
+```
+中文：齒輪小屋的小浴室，早晨。左邊小小的白色馬桶和小踏凳；中間小洗手台，**齒輪造型的黃銅水龍頭**，上面圓鏡子，台子上有杯子、牙刷、一條牙膏，旁邊掛著蓬鬆毛巾；右牆小圓窗看得到藍天；粉彩磁磚。不要人。
+
+接著同一個對話：「[角色設定] Same bathroom, same camera angle as the previous image, add Xiao Chi: …, keep the toilet, sink, mirror and window exactly the same」。
+
+| # | 檔名 | 英文 | 中文 |
+|---|---|---|---|
+| C-1 | `wake_toilet` | Xiao Chi sits on the closed toilet lid fully dressed (cute cartoon, nothing improper), head drooping and nodding, eyes closed, dozing off, a small sleep bubble near his nose | 小齒穿著衣服坐在**蓋著的**馬桶上（卡通、不要不雅），頭一點一點、閉著眼打瞌睡，鼻子冒睡覺泡泡（上廁所黃燈） |
+| C-2 | `wake_handwash` | Xiao Chi stands on the step stool washing his hands with soap bubbles at the sink, happy | 小齒站在踏凳上，在洗手台用泡泡洗手，開心（上廁所成功） |
+| C-3 | `wake_daze` | Xiao Chi stands on the step stool holding the towel, staring dreamily out of the round window at a little brass gear bird on the window sill, the faucet is running | 小齒站在踏凳上拿著毛巾，發呆看著窗台上的一隻黃銅齒輪小鳥，水龍頭的水一直流（洗臉黃燈） |
+| C-4 | `wake_face` | Xiao Chi splashes water on his face at the sink, little water drops flying, eyes squeezed shut, a fresh surprised smile | 小齒在洗手台潑水洗臉，水珠飛起來，眼睛瞇緊，清醒又驚喜的笑（洗臉成功） |
+| C-5 | `wake_brushdaze` | Xiao Chi stands on the step stool with a toothbrush stuck in his mouth, not moving, staring blankly at the mirror, a little toothpaste foam on his chin | 小齒站在踏凳上，牙刷含在嘴裡不動，呆呆看著鏡子，下巴有一點牙膏泡（刷牙黃燈） |
+| C-6 | `wake_brush` | Xiao Chi brushes his teeth energetically in front of the mirror with lots of white foam, happy and proud | 小齒對著鏡子用力刷牙，好多白泡泡，開心又得意（刷牙成功） |
+
+### D. 早餐（2 張；附 `images/gold/gear-house/eat.webp` 當基準）
+說：「Same dining room, same camera angle and same Xiao Chi as the attached image, but it is now breakfast time in the morning: …, replace the gear wall clock with a round gear-shaped wall decoration without clock hands, keep the table, chair, window and toys exactly the same」。
+
+| # | 檔名 | 英文 | 中文 |
+|---|---|---|---|
+| D-1 | `wake_toast` | on the table there is a plate with a slice of toast and a glass of milk instead of rice and soup; Xiao Chi sits properly and eats the toast happily, looking at his food | 桌上改成一盤吐司和一杯牛奶（不是飯和湯）；小齒坐好開心吃吐司，看著食物（吃早餐成功） |
+| D-2 | `wake_toastslow` | same breakfast; Xiao Chi sits properly holding the toast with one small bite taken, chewing very very slowly, eyes almost closed, sleepy | 同樣的早餐；小齒坐好拿著只咬了一小口的吐司，嚼得好慢好慢，眼睛快閉起來（吃早餐黃燈） |
+
+### E. 玄關（8 張，同一個對話）
+#### E-0 空玄關・門關著（基準圖）`wake_door`
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entrance hall of the gear cottage, morning. A round-topped wooden front door with a gear-shaped knob on the right side, a low wooden bench in the middle for sitting while putting on shoes, a small shoe rack with a few pairs of shoes on the left, coat hooks on the wall with a little yellow school hat hanging, a doormat. No people.
+[場景共用規格]
+```
+中文：齒輪小屋的玄關，早晨。右邊是圓頂木大門、齒輪門把；中間一張矮木凳（坐著穿鞋）；左邊小鞋櫃放幾雙鞋；牆上掛衣鉤，掛著一頂黃色小學生帽；門口腳踏墊。不要人。
+
+接著同一個對話：「[角色設定] Same entrance hall, same camera angle as the previous image, …, keep the door, bench, shoe rack and hooks exactly the same」。
+
+| # | 檔名 | 英文 | 中文 |
+|---|---|---|---|
+| E-1 | `wake_shoewrong` | add Xiao Chi sitting on the bench wearing his shoes on the wrong feet (toes pointing outward), happily playing with the velcro strap, pulling it open | 小齒坐在凳子上，鞋子左右穿反（鞋頭朝外），開心地撕魔鬼氈玩（穿鞋黃燈） |
+| E-2 | `wake_shoes` | add Xiao Chi sitting on the bench with both shoes on correctly, pressing the velcro strap closed, a proud smile | 小齒坐在凳子上，兩隻鞋穿對了，按下魔鬼氈，得意地笑（穿鞋成功） |
+| E-3 | `wake_nogo` | the front door is now open showing a sunny gold island street; Dad stands by the open door; Xiao Chi wearing the yellow school hat and his red schoolbag stands in front of the door looking down at his feet, sad and worried, holding the straps of his schoolbag | **大門打開**，門外是陽光下的金島街道；爸爸站在門邊；小齒戴黃帽、揹紅書包，站在門前低頭看腳，難過又擔心（不想上學） |
+| E-4 | `wake_lie` | door open, Dad by the door scratching his head; Xiao Chi lies flat on his back on the doormat with the schoolbag beside him, arms and legs spread, refusing to get up, pouting | 門開著，爸爸在門邊抓頭；小齒四腳朝天躺在腳踏墊上，書包在旁邊，嘟著嘴不起來（不想上學 12 秒沒選） |
+| E-5 | `wake_hug` | door open; Dad kneels down and hugs Xiao Chi warmly, Xiao Chi with the yellow hat and schoolbag hugs back, a little nervous but relieved | 門開著；爸爸蹲下來溫暖地抱住小齒，小齒戴黃帽揹書包回抱，有點緊張但放心了 |
+| E-6 | `wake_bye` | door open; Xiao Chi with the yellow hat and schoolbag holds Dad's hand and waves goodbye with a big smile, stepping out of the door | 門開著；小齒戴黃帽揹書包，牽著爸爸的手，笑著揮手出門 |
+| E-7 | `wake_rush` | door open; Dad hurries out pulling Xiao Chi by the hand, Xiao Chi's hat is crooked and his hair messy, both in a rush with motion lines | 門開著；爸爸牽著小齒急急忙忙衝出門，小齒帽子歪了、頭髮亂亂的，有速度線（嚴重遲到；沒吃的吐司、沒穿的襪子由程式疊上去） |
+
+### F. 嚴重遲到：上學路上（1 張）
+#### F-1 `wake_road`
+附 `images/earth/book/book_gold2.webp`，加 `same gold island colors as the attached image`。
+```
+[角色設定] Cute 3D game scene, soft clay-toy style, children's mobile game. A sunny sandy road in the gold island town in the morning, little gear-roofed houses and glowing crystals along the way. Dad holds Xiao Chi's hand and they walk side by side; Xiao Chi wears the yellow school hat and red schoolbag, walking slowly with his head down, Dad bends a little toward him with a gentle caring face.
+[場景共用規格]
+```
+中文：早晨陽光下金島小鎮的沙土路，路邊有齒輪屋頂的小房子和發光水晶。爸爸牽著小齒並肩走，小齒戴黃帽揹紅書包，低著頭慢慢走，爸爸微微彎腰看他，表情溫柔關心。
+
+### G. 道具（18 張，白底；共用風格用本文件最上面「物品類」那段）
+同一個對話連續生，第 2 張起附第 1 張，加 `same style and scale as the attached image`。第 1 張附 `images/gold/gear-house/eat.webp`，加 `same art style and colors as the attached image`。
+
+| # | 檔名 | 英文 | 中文 |
+|---|---|---|---|
+| G-1 | `gold_teabag` | a cute big tea bag with a golden-brown paper tag shaped like a little gear, the tea bag filled with dark tea leaves with tiny sparkling gold flecks | 金礦紅茶包：大大的茶包，齒輪形的金棕色紙標籤，裡面深色茶葉夾著亮晶晶的金色碎點 |
+| G-2 | `gold_pearls` | a small cloth pouch tied with a brass gear charm, open at the top, full of shiny round golden tapioca pearls, a few pearls spilling out | 金島黃金珍珠：綁著黃銅齒輪吊飾的小布袋，袋口打開，裝滿亮亮的圓圓金色珍珠，掉出幾顆 |
+| G-3 | `gear_timer` | a cute round kitchen timer shaped like a brass gear, a dial with a pointer on the front (no numbers), a little bell on top | 齒輪造型的黃銅廚房計時器，正面有轉盤和指針（**不要數字**），頂上小鈴鐺 |
+| G-4 | `towel` | a fluffy folded pastel blue towel with a small gold gear embroidered | 折好的蓬鬆淺藍毛巾，繡一個小金齒輪 |
+| G-5 | `toothpaste` | a small tube of kids toothpaste with a tiny gear cap, lying next to a small toothbrush | 兒童牙膏（齒輪蓋子）和一支小牙刷 |
+| G-6 | `socks` | a pair of small mustard-yellow kids socks with gear patterns | 一雙芥末黃小襪子，有齒輪圖案 |
+| G-7 | `shoes` | a pair of small brown kids shoes with velcro straps | 一雙棕色魔鬼氈小鞋 |
+| G-8 | `schoolbag_open` | a red kids schoolbag, open and empty, with a gear keychain | 紅色書包，打開、空的，掛著齒輪鑰匙圈 |
+| G-9 | `schoolbag_shut` | the same red schoolbag, zipped closed and full | 同一個紅色書包，拉鍊拉好、裝滿的 |
+| G-10 | `textbook` | a kids school textbook with a plain colorful cover (no letters) | 課本（封面不要字） |
+| G-11 | `contact_book` | a small notebook for parent-teacher notes with a ribbon bookmark (no letters) | 聯絡簿（有書籤帶，不要字） |
+| G-12 | `pencil_case` | a small zipper pencil case with a few pencils peeking out | 鉛筆盒，露出幾支鉛筆 |
+| G-13 | `water_bottle` | a kids water bottle with a strap and a gear-shaped cap | 兒童水壺，有背帶、齒輪蓋 |
+| G-14 | `lunch_bag` | a small cloth lunch bag with a drawstring | 束口小餐袋 |
+| G-15 | `toy_gear` | a shiny brass toy gear, the same toy gear as in the bedroom | 黃銅玩具齒輪（跟房間裡同一個） |
+| G-16 | `pillow` | a round fluffy pillow with little gold gear prints | 圓圓的蓬鬆枕頭，印小金齒輪 |
+| G-17 | `toast` | a slice of buttered toast with one bite taken | 一片塗奶油的吐司，咬了一口 |
+| G-18 | `breakfast_tray` | a small wooden tray with a plate of toast and a glass of milk | 小木托盤，上面一盤吐司和一杯牛奶 |
+
+## 第 4 天總表
+| 組 | 張數 | 檔名 | 白底 | 參考圖 |
+|---|---|---|---|---|
+| A 礦洞口 | 1 | `gold_mine_exit` | 否 | `book_gold2`、`gold/region02` |
+| B 房間 | 7 | `wake_room`、`wake_bed`、`wake_stretch`、`wake_gear`、`wake_pack`、`wake_sockcry`、`wake_sockon` | 否 | `gear-house/eat`、`technician2`、B-0 |
+| C 浴室 | 7 | `wake_bath`、`wake_toilet`、`wake_handwash`、`wake_daze`、`wake_face`、`wake_brushdaze`、`wake_brush` | 否 | `gear-house/eat`、C-0 |
+| D 早餐 | 2 | `wake_toast`、`wake_toastslow` | 否 | `gear-house/eat` |
+| E 玄關 | 8 | `wake_door`、`wake_shoewrong`、`wake_shoes`、`wake_nogo`、`wake_lie`、`wake_hug`、`wake_bye`、`wake_rush` | 否 | `gear-house/eat`、`technician2`、E-0 |
+| F 路上 | 1 | `wake_road` | 否 | `book_gold2`、`technician2` |
+| G 道具 | 18 | 見上表 | 是 | `gear-house/eat`、G-1 |
+| **合計** | **44** | | | |
+
+沿用不用畫：小齒爸爸站圖 `gold/technician2`、小齒媽媽 `gear-house/mom`、小齒家外觀 `gear-house/house`、阿翔、專機過場、小板板。紅綠燈、時鐘、早上清單、+3 分、✖ 由程式畫。
+
+建議順序：A → B-0～B-6 → C-0～C-6 → D-1～D-2 → E-0～E-7 → F-1 → G-1～G-18。每組基準圖（B-0、C-0、E-0）先傳給我審查，確認後再生同組其他張，比較不會整組重來。
