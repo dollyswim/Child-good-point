@@ -497,7 +497,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Looking out fro
 
 ---
 
-## 第 4 天｜尋寶書金島頁：小齒起床出門上學（43 張；2026-12-14；G-18 早餐托盤取消）
+## 第 4 天｜尋寶書金島頁：小齒起床出門上學（44 張；2026-12-14；G-18 早餐托盤取消、補 D-0 空餐桌）
 
 > 計劃與台詞：`docs/earth/EARTH_GOLD_PAGE_PLAN.md`（家長 12-14：圖到齊再寫程式）。交件後放 `images/earth/trip/`（不放 SHELL）。
 > **做法和第 53 格齒輪小屋一樣**（`docs/art-prompts.md` H 組，家長很滿意）：每個地點先生一張「空場景」當基準，接著在**同一個對話**上傳基準圖，說「同一個場景、同一個視角，只加上／只改小齒的動作」。場景是整張圖，程式只換圖，不用把小齒疊在背景上對位置。
@@ -575,11 +575,12 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. A cozy small ba
 > ✅ 12-14 交件：C-1 `wake_toilet`（穿著衣服坐在馬桶上打瞌睡、鼻子冒泡泡）、C-4 `wake_face`（站在踏凳上潑水洗臉、瞇眼笑）、C-6 `wake_brush`（站在踏凳上刷牙、滿嘴白泡泡）通過，三張都光腳。
 > ✅ 12-14 交件：C-2 `wake_handwash`（泡泡洗手）、C-3 `wake_daze`（拿毛巾看窗台齒輪小鳥、水一直流）、C-5 `wake_brushdaze`（側身含著牙刷發呆）通過，都光腳。浴室組 7 張到齊。C-1 改用第 2 版（家長 12-14；馬桶蓋掀開坐在座圈上，存成 `wake_toilet.jpg`），第 1 版改名 `wake_toilet_v1.jpg` 不用。
 
-### D. 早餐（2 張；附 `images/gold/gear-house/eat.webp` 當基準）
+### D. 早餐（3 張；附 `images/gold/gear-house/eat.webp` 當基準）
 說：「Same dining room, same camera angle and same Xiao Chi as the attached image, but it is now breakfast time in the morning: …, replace the gear wall clock with a round gear-shaped wall decoration without clock hands, keep the table, chair, window and toys exactly the same」。
 
 | # | 檔名 | 英文 | 中文 |
 |---|---|---|---|
+| D-0 | `wake_table` | （12-14 補）**附 D-1 `wake_toast` 當基準**：「Same dining room, same camera angle as the attached image, keep the table, chair, window, toys and the gear wall decoration exactly the same, the toast plate and the glass of milk stay on the table, but remove Xiao Chi completely: the chair is empty, nobody in the room」 | 空餐桌：同一個餐廳同一個角度，桌上吐司和牛奶擺好，椅子空著、沒有小齒（孩子點餐桌叫小齒來吃，之後換成 D-1／D-2） |
 | D-1 | `wake_toast` | on the table there is a plate with a slice of toast and a glass of milk instead of rice and soup; Xiao Chi sits properly and eats the toast happily, looking at his food | 桌上改成一盤吐司和一杯牛奶（不是飯和湯）；小齒坐好開心吃吐司，看著食物（吃早餐成功） |
 | D-2 | `wake_toastslow` | same breakfast; Xiao Chi sits properly holding the toast with one small bite taken, chewing very very slowly, eyes almost closed, sleepy | 同樣的早餐；小齒坐好拿著只咬了一小口的吐司，嚼得好慢好慢，眼睛快閉起來（吃早餐黃燈） |
 
@@ -631,7 +632,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 | G-3 | `gear_timer` | a cute round kitchen timer shaped like a brass gear, a dial with a pointer on the front (no numbers), a little bell on top | 齒輪造型的黃銅廚房計時器，正面有轉盤和指針（**不要數字**），頂上小鈴鐺 |
 | G-4 | `towel` | a fluffy folded pastel blue towel with a small gold gear embroidered | 折好的蓬鬆淺藍毛巾，繡一個小金齒輪 |
 | G-5 | `toothpaste` | a small tube of kids toothpaste with a tiny gear cap, lying next to a small toothbrush | 兒童牙膏（齒輪蓋子）和一支小牙刷 |
-| G-6 | `socks` | a pair of small mustard-yellow kids socks with gear patterns | 一雙芥末黃小襪子，有齒輪圖案 |
+| G-6 | `socks` | a pair of small mustard-yellow kids socks with gear patterns, soft thin cotton socks lying flat, no soles, clearly socks not boots | 一雙芥末黃小襪子，有齒輪圖案 |
 | G-7 | `shoes` | a pair of small brown kids shoes with velcro straps | 一雙棕色魔鬼氈小鞋 |
 | G-8 | `schoolbag_open` | a red kids schoolbag, open and empty, with a gear keychain | 紅色書包，打開、空的，掛著齒輪鑰匙圈 |
 | G-9 | `schoolbag_shut` | the same red schoolbag, zipped closed and full | 同一個紅色書包，拉鍊拉好、裝滿的 |
@@ -645,17 +646,19 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. The cozy entran
 | G-17 | `toast` | a slice of buttered toast with one bite taken | 一片塗奶油的吐司，咬了一口 |
 | ~~G-18~~ | ~~`breakfast_tray`~~ | （取消，家長 12-14：D 組圖桌上已經有早餐，小動作改成點一下餐桌叫小齒來吃） | 取消，不用生 |
 
+> ✅ 12-14 交件（zip，2048×2048 白底）：G-1～G-5、G-7～G-17 共 16 張通過（陰影是淡淡的灰影，去背時改成半透明陰影，見 `EARTH_GOLD_PAGE_PLAN.md`）。G-6 `socks` 第 1 版（`socks_v1.jpg`）像小雨靴、有硬底，要重生（提示詞已加 `soft thin cotton socks lying flat, no soles`）。早餐托盤也生了，存成 `breakfast_tray_unused.jpg` 不用。
+
 ## 第 4 天總表
 | 組 | 張數 | 檔名 | 白底 | 參考圖 |
 |---|---|---|---|---|
 | A 礦洞口 | 1 | `gold_mine_exit` | 否 | `book_gold2`、`gold/region02` |
 | B 房間 | 7 | `wake_room`、`wake_bed`、`wake_stretch`、`wake_gear`、`wake_pack`、`wake_sockcry`、`wake_sockon` | 否 | `gear-house/eat`、`technician2`、B-0 |
 | C 浴室 | 7 | `wake_bath`、`wake_toilet`、`wake_handwash`、`wake_daze`、`wake_face`、`wake_brushdaze`、`wake_brush` | 否 | `gear-house/eat`、C-0 |
-| D 早餐 | 2 | `wake_toast`、`wake_toastslow` | 否 | `gear-house/eat` |
+| D 早餐 | 3 | `wake_table`、`wake_toast`、`wake_toastslow` | 否 | `gear-house/eat`、D-1 |
 | E 玄關 | 8 | `wake_door`、`wake_shoewrong`、`wake_shoes`、`wake_nogo`、`wake_lie`、`wake_hug`、`wake_bye`、`wake_rush` | 否 | `gear-house/eat`、`technician2`、E-0 |
 | F 路上 | 1 | `wake_road` | 否 | `book_gold2`、`technician2` |
 | G 道具 | 17 | 見上表 | 是 | `gear-house/eat`、G-1 |
-| **合計** | **43** | | | |
+| **合計** | **44** | | | |
 
 沿用不用畫：小齒爸爸站圖 `gold/technician2`、小齒媽媽 `gear-house/mom`、小齒家外觀 `gear-house/house`、阿翔、專機過場、小板板。紅綠燈、時鐘、早上清單、+3 分、✖ 由程式畫。
 
