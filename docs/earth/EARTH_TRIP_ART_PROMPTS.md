@@ -540,6 +540,7 @@ Cute 3D game scene, soft clay-toy style, children's mobile game. Inside Xiao Chi
 
 > ⚠️ **光腳**（12-14 審查發現）：早上的順序是穿襪子（第 7 件）、穿鞋（第 8 件）在最後，所以**穿襪子以前的每一張小齒都要光腳**（B-3、B-4、C 組、D 組），加 `he is barefoot, no socks and no shoes`。B-5 一隻腳光著、手上拿襪子；B-6 穿好襪子、沒穿鞋（`wearing socks, no shoes`）；E-1 起穿襪子。
 > ✅ 12-14 交件：B-1 `wake_bed`（小齒睡在棉被裡、露出頭髮和齒輪髮夾，沒有整個蓋住頭；台詞改成「縮在棉被裡」就合）、B-2 `wake_stretch` 通過。B-3 第 1 版（`wake_gear_v1.jpg`）小齒穿著鞋子，要重生成光腳。
+> ✅ 12-14 交件：B-5 `wake_sockcry`（兩隻腳都光著、手拿一隻襪子、另一隻丟在地上，大哭）、B-6 `wake_sockon`（穿好黃襪子、沒穿鞋、開心）通過。房間組還差 B-3（重生光腳）、B-4。
 
 | # | 檔名 | 英文 | 中文 |
 |---|---|---|---|
