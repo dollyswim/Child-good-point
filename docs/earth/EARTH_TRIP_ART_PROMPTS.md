@@ -802,7 +802,7 @@ Horizontal 4:3 (1200x900), full scene, no people, no animals, no airplane, no te
 ```
 中文：開幕當天傍晚，掛著彩旗、燈串、向日葵的餐廳在左邊；右邊空沙地上，伊格尼的白紅色復古火箭（跟 `land3` 同一枝）剛剛**穩穩站著降落**，底部捲起一大團沙塵和白煙、小石子飛起來，艙門還關著。左下留空沙地；**不要人、不要飛機、不要字**。
 
-### J-5 大家笑成一團的合照 `finale_laugh`（橫式 4:3，1200×900，滿版；家長 12-15 要畫）
+### J-5 ✅ 大家笑成一團的合照 `finale_laugh`（橫式 4:3，1200×900，滿版；家長 12-15 要畫；12-15 到圖）
 附 J-2 `finale_feast`（同一張長桌、同樣 5 道菜）、`images/earth/npc/nini_happy.webp`、`images/earth/npc/lemo_wave.webp`、`images/earth/npc/xiaoli_smile.webp`、`images/fire/npc/igni_calm2.webp`、`images/gold/pilot2.webp`，加 `the room, table and dishes look exactly like the first attached image, and the characters look exactly like the other attached images (a sand fox, a big friendly helper, a girl chef, a boy with orange spiky hair and goggles, a young pilot)`。
 > 角色多，Gemini 很難每個都一樣，可能要多生幾次；先看整體氣氛和每個人認不認得出來，小地方不完全一樣可以接受。小齒一家、4 位居民不放進來（人太多會擠）。
 ```
@@ -812,14 +812,13 @@ Horizontal 4:3 (1200x900), full scene, no text, no letters, no numbers, no water
 中文：開幕當天的餐廳裡，大家圍在擺滿 5 道菜的長桌後面笑成一團，像大合照：伊格尼在中間拿著菜單大笑、小莉摀著嘴偷笑、萊莫舉手大笑、尼尼笑到抱肚子、阿翔笑著拍手。大家面向我們，桌子後面看得到上半身。**不要字**。
 
 ### J-6 綠洲湖邊派對廣場 `finale_lake`（橫式 4:3，1200×900，滿版；家長 12-15，大合照背景）
-附 J-1 `finale_front`（同一間餐廳、同樣的彩旗燈串），加 `the restaurant and decorations look exactly like the attached image`。
-> J-1 右後方已經有一座小湖：J-6 就是走到那座湖旁邊，湖畫大一點。
-> 大合照 27 位角色都由程式疊上去，所以**一個角色都不要畫**；前面要留大片空草地站人，右邊的湖要夠大、水面靠近畫面下緣，海中生物才能從水裡探頭。
+> 第 1 版（12-15，`art_inbox/earth/trip/finale_lake_v1.jpg`）餐廳畫對了，但天空變成藍色中午、地上變成整片綠草地，跟 J-1（粉橘色天空、沙地）接不起來；草地是第 1 版提示詞要的，是提示詞的問題。第 2 版改成：**沿用 J-1 的天空和沙地，鏡頭往右移，讓湖變大**。
+> 只附 1 張 J-1 `finale_front`。大合照 27 位角色由程式疊上去，**一個角色都不要畫**（J-1 裡的 4 位居民也不要）。
 ```
-Cute 3D game scene, soft clay-toy style, children's mobile game. A festive party plaza beside the cozy oasis restaurant on its grand opening day, sunny afternoon. The restaurant with bunting flags and string lights stands in the back left. The left two thirds of the picture is a wide open flat green lawn with a few small flowers, completely empty so characters can stand there. The right third is a calm clear blue oasis lake with gentle ripples, a low sandy shore and a few palm trees and reeds; the water reaches down to the bottom right corner of the picture. Colorful balloons and bunting strung between two palm trees above the lawn, red earth cliffs and blue sky far in the background. Bright, warm, celebratory mood. No people, no animals, no characters at all.
+Use the attached image as the base. Same art style, same restaurant with the same bunting flags, string lights, sunflowers, balloons and red ribbon, same warm pink-peach evening sky with the same soft clouds, same sandy desert ground, same red rock cliffs. Move the camera to the right and a little back: the restaurant is now small in the back left, and the small oasis lake behind it is now a big calm blue lake that fills the right third of the picture, with a low sandy shore, reeds and palm trees, and the water reaches down to the bottom right corner. The left two thirds in front is a wide, flat, empty sandy plaza (same sand color as the attached image) with only a few tiny desert plants at the edges, so many characters can stand there. A string of colorful bunting and a few balloons hang between two palm trees above the plaza. Remove all the animals: no people, no animals, no characters at all.
 Horizontal 4:3 (1200x900), full scene, no text, no letters, no numbers, no watermark.
 ```
-中文：開幕當天，餐廳旁邊的湖邊派對廣場。餐廳在左後方，掛著彩旗燈串；畫面左邊三分之二是一大片空草地（留給大家站），右邊三分之一是清澈的綠洲湖，水一直延伸到右下角；棕櫚樹之間掛氣球和彩旗。**不要畫任何角色、不要字**。
+中文：拿 J-1 當底圖，同樣的天空顏色（粉橘色傍晚）、同樣的沙地和紅岩，鏡頭往右後方移：餐廳變小在左後方，原本的小湖變成佔右邊三分之一的大湖，水延伸到右下角；左前方是一大片空沙地廣場（顏色跟 J-1 一樣）；棕櫚樹之間掛彩旗氣球。**4 位居民也要拿掉、不要任何角色、不要字**。
 
 ## 第 100 格總表
 | 組 | 張數 | 檔名 | 白底 | 參考圖 |
