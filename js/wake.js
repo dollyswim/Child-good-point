@@ -118,7 +118,7 @@
   ];
   /** 整理書包：萊莫的小板板（5 樣要帶的、2 樣不用帶的） */
   var PACK = [{ id: 'textbook', name: '課本' }, { id: 'contact_book', name: '聯絡簿' }, { id: 'pencil_case', name: '鉛筆盒' }, { id: 'water_bottle', name: '水壺' }, { id: 'lunch_bag', name: '餐袋' }];
-  var NOPACK = [{ id: 'toy_gear', name: '玩具齒輪' }, { id: 'pillow', name: '枕頭' }];
+  var NOPACK = [{ id: 'toy_gear', name: '玩具齒輪' }, { id: 'pillow', name: '枕頭' }, { id: 'toothpaste', name: '牙膏' }, { id: 'toast', name: '吐司' }];   // 12-15 家長：圖卡 3×3，多 2 個干擾物（用現有的圖）
   var IDEAS = ['出門前先講一次給爸爸聽，練習看看', '把要講的重點畫在小板板上帶去', '講錯了也沒關係，老師和同學會幫你'];
 
   function fmt(t) { var m = 30 + t, hh = 6 + Math.floor(m / 60), mm = m % 60; return hh + ':' + (mm < 10 ? '0' : '') + mm; }
@@ -169,16 +169,18 @@
     return new Promise(function (resolve) {
       var el = document.createElement('div');
       el.className = 'wake'; el.id = 'wake'; el.setAttribute('data-testid', 'wake');
-      el.innerHTML = '<div class="wk-box"><div class="wk-scene" data-testid="wk-scene">' +
+      // 12-15 家長：8 件事的清單移到畫面最上面
+      el.innerHTML = '<div class="wk-box">' +
+        '<ol class="wk-list" data-testid="wk-list">' + TASKS.map(function (T, i) { return '<li data-i="' + i + '"><span>' + T.ico + '</span><small>' + T.name + '</small></li>'; }).join('') + '</ol>' +
+        '<div class="wk-scene" data-testid="wk-scene">' +
         '<img class="wk-bg" alt="" draggable="false"><img class="wk-fade" alt="" draggable="false">' +
         '<div class="wk-light" data-testid="wk-light" hidden><span class="wk-lab">小齒</span><i class="r"></i><i class="y"></i><i class="g"></i></div>' +
         '<img class="wk-mom" data-testid="wk-mom" src="' + ART.mom + '" alt="小齒媽媽" draggable="false" hidden>' +
         '<div class="wk-play"></div></div>' +
-        '<ol class="wk-list" data-testid="wk-list">' + TASKS.map(function (T, i) { return '<li data-i="' + i + '"><span>' + T.ico + '</span><small>' + T.name + '</small></li>'; }).join('') + '</ol>' +
         // 12-14 家長：時鐘會擋到圖（浴室小鳥、門上、齒輪裝飾），移到圖下面：左邊時鐘、右邊出門資訊／整理書包時的清單
         '<div class="wk-stat" data-testid="wk-stat"><div class="wk-clock" data-testid="wk-clock">' + clockSvg() + '<b class="wk-dig" data-testid="wk-time">6:30</b><span class="wk-plus" hidden></span></div>' +
         '<div class="wk-info" data-testid="wk-info"><p class="wk-goal">🚪 <b>7:25</b> 以前出門</p><p class="wk-left" data-testid="wk-left"></p><p class="wk-nowt" data-testid="wk-nowt"></p></div>' +
-        '<div class="wk-need" data-testid="wk-need" hidden><b>📋 今天要帶</b><ul>' + PACK.map(function (x) { return '<li data-id="' + x.id + '"><i>☐</i>' + x.name + '</li>'; }).join('') + '</ul></div></div>' +
+        '<div class="wk-need" data-testid="wk-need" hidden><b>📋 上學物品清單</b><ul class="wk-ticks">' + PACK.map(function (x) { return '<li data-id="' + x.id + '"><img src="' + P(x.id) + '" alt="" draggable="false"><small>' + x.name + '</small><b class="wk-chk" data-testid="wk-chk-' + x.id + '">☐</b></li>'; }).join('') + '</ul></div></div>' +
         '<div class="wk-talk" data-testid="wk-talk" hidden><img class="wk-face-img" alt="" hidden draggable="false"><div class="wk-tx"><b class="wk-who"></b><p class="wk-line" data-testid="wk-line"></p></div><button type="button" class="wk-next" data-testid="wk-next" aria-label="下一句">▶</button></div>' +
         '<div class="wk-pad" data-testid="wk-pad"></div></div>';
       document.body.appendChild(el);
@@ -350,29 +352,27 @@
       async function packBoard() {
         await say([['me', '萊莫教過我，東西多的時候用這三招！'], ['narr', '（📋 拿出萊莫的小板板）'], ['kid', '今天要帶：課本、聯絡簿、鉛筆盒、水壺、餐袋！']]);
         hideTalk();
-        // 第 1、2 招（家長 12-15 合成一輪）：照清單把東西放進書包，放好一樣就在清單的框框打勾。圖卡放在下面的深色區
-        layer.innerHTML = '<div class="wk-board" data-testid="wk-board"><b>📋 第 1、2 招：放進書包就打勾</b><div class="wk-pack"><img class="wk-bag" src="' + P('schoolbag_open') + '" alt="打開的書包" draggable="false"><ul class="wk-ticks">' +
-          PACK.map(function (x) { return '<li data-id="' + x.id + '"><img src="' + P(x.id) + '" alt="" draggable="false"><small>' + x.name + '</small><b class="wk-chk" data-testid="wk-chk-' + x.id + '">☐</b></li>'; }).join('') + '</ul></div></div>';
+        // 第 1、2 招（家長 12-15 合成一輪；版面方案 1）：板子上是書包＋右邊 3×3 圖卡，點了就放進書包；下面的「上學物品清單」框框馬上打勾
+        layer.innerHTML = '<div class="wk-board" data-testid="wk-board"><b>📋 第 1、2 招：點圖卡放進書包，放好就打勾</b><div class="wk-pack"><img class="wk-bag" src="' + P('schoolbag_open') + '" alt="打開的書包" draggable="false"><div class="wk-cards"></div></div></div>';
         need(true);
-        var got = 0, deck = shuffle(PACK.concat(NOPACK));
-        function cards(msg) {
-          pad.innerHTML = '<p class="wk-ask">' + msg + '</p><div class="wk-cards">' + deck.map(function (x) { return '<button type="button" class="wk-card" data-testid="wk-card-' + x.id + '" data-id="' + x.id + '"' + (x.in ? ' disabled' : '') + '><img src="' + P(x.id) + '" alt="" draggable="false"><small>' + x.name + '</small></button>'; }).join('') + '</div>';
-          pad.querySelectorAll('.wk-card[disabled]').forEach(function (b) { b.classList.add('in'); });
+        var got = 0, deck = shuffle(PACK.concat(NOPACK).map(function (x) { return { id: x.id, name: x.name }; })), box = layer.querySelector('.wk-cards');   // 每局複製一份：「放進去了」不能記在共用的 PACK 上，不然再玩一次圖卡一開始就是灰的
+        function ask(msg) { pad.innerHTML = '<p class="wk-ask">' + msg + '</p>'; }
+        function cards() {
+          box.innerHTML = deck.map(function (x) { return '<button type="button" class="wk-card' + (x.in ? ' in' : '') + '" data-testid="wk-card-' + x.id + '" data-id="' + x.id + '"' + (x.in ? ' disabled' : '') + '><img src="' + P(x.id) + '" alt="" draggable="false"><small>' + x.name + '</small></button>'; }).join('');
         }
         await new Promise(function (r) {
-          cards('👆 照清單，把今天要帶的東西放進書包（點圖卡）');
-          pad.onclick = async function onCard(e) {
+          cards(); ask('👆 照下面的清單，把今天要帶的東西放進書包');
+          box.onclick = async function onCard(e) {
             var b = e.target.closest('.wk-card'); if (!b || b.disabled) return;
             var id = b.getAttribute('data-id'), it = PACK.filter(function (x) { return x.id === id; })[0];
-            if (!it) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); pad.querySelector('.wk-ask').textContent = '🤔 今天上學要用到它嗎？清單上沒有喔！'; return; }
+            if (!it) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); ask('🤔 今天上學要用到它嗎？清單上沒有喔！'); return; }
             deck.filter(function (x) { return x.id === id; })[0].in = true;
             b.disabled = true; b.classList.add('in');
-            var li = layer.querySelector('.wk-ticks li[data-id="' + id + '"]'); li.classList.add('in', 'ok'); li.querySelector('.wk-chk').textContent = '☑';
-            var nl = Q('.wk-need li[data-id="' + id + '"]'); nl.classList.add('ok'); nl.querySelector('i').textContent = '☑';
+            var li = Q('.wk-need li[data-id="' + id + '"]'); li.classList.add('ok'); li.querySelector('.wk-chk').textContent = '☑';
             got++;
-            pad.querySelector('.wk-ask').textContent = '👍 ' + it.name + '放好了，打勾！還有 ' + (PACK.length - got) + ' 樣';
+            ask('👍 ' + it.name + '放好了，打勾！還有 ' + (PACK.length - got) + ' 樣');
             if (got === 3) {   // 放到一半，小齒又分心了
-              pad.onclick = null; pad.innerHTML = '';
+              box.onclick = null; box.innerHTML = ''; pad.innerHTML = '';
               // 12-15 家長：跳一個小視窗，截原本「小齒玩齒輪」的圖（wake_gear）
               var pop = document.createElement('div'); pop.className = 'wk-gearpop'; pop.setAttribute('data-testid', 'wk-gearpop');
               pop.innerHTML = '<i role="img" aria-label="小齒又玩起齒輪" style="background-image:url(' + S('wake_gear') + ')"></i><small>⚙️ 又玩起齒輪了……</small>';
@@ -380,16 +380,15 @@
               await say([['narr', '（放到一半，小齒又拿起玩具齒輪……）'], ['me', '清單：還有 2 樣沒勾喔！'], ['kid', '對喔！先放完再說！']]);
               pop.remove();
               hideTalk();
-              cards('👆 還有 2 樣，繼續放進書包！');
-              pad.onclick = onCard;
-            } else if (got >= PACK.length) { pad.onclick = null; setTimeout(function () { pad.innerHTML = ''; r(); }, fast ? 20 : 600); }
+              cards(); ask('👆 還有 2 樣，繼續放進書包！');
+              box.onclick = onCard;
+            } else if (got >= PACK.length) { box.onclick = null; setTimeout(function () { pad.innerHTML = ''; box.remove(); r(); }, fast ? 20 : 600); }
           };
         });
-        need(false);
         // 第 3 招：最後再檢查一次（水壺被拿出來喝，忘了放回去）
         await say([['kid', '好渴喔……（拿出水壺喝一口，順手放在桌上）']]);
         hideTalk();
-        var wb = layer.querySelector('.wk-ticks li[data-id="water_bottle"]'); wb.classList.add('out');
+        var wb = Q('.wk-need li[data-id="water_bottle"]'); wb.classList.add('out');
         layer.querySelector('.wk-board b').textContent = '📋 第 3 招：最後再檢查一次';
         pad.innerHTML = '<button type="button" class="btn primary block" data-testid="wk-check">🔍 最後檢查</button>';
         await new Promise(function (r) { pad.querySelector('button').onclick = function () { pad.innerHTML = ''; r(); }; });
@@ -399,6 +398,7 @@
         layer.querySelector('.wk-bag').src = P('schoolbag_shut');
         await say([['lemo', '打勾了也要再檢查一次，才不會漏掉！']]);
         layer.innerHTML = '';
+        need(false);
       }
 
       /* ---------- 一件事 ---------- */
