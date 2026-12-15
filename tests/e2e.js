@@ -130,6 +130,11 @@ async function teaSteps(q, from, to, o) {
     await q.click(`#tea [data-ck="${i}"]`); tips['ck' + i] = await tip();   // 還沒做完就打勾：提醒
     if (i + 1 < RECIPE_N) { await q.click(`#tea [data-ck="${i + 1}"]`); tips['skip' + i] = await tip(); }   // 不能跳步
     await S[i](); await tick(i);
+    if (i === 4) {   // 12-15 封杯打勾後跳出小視窗（正式的珍珠奶茶圖），按「好！」繼續
+      await q.waitForSelector('#tea [data-testid=tea-pop] img[src*="dish_bubble_tea"]', { timeout: 5000 });
+      o.pop = (o.pop || 0) + 1;
+      await q.click('#tea [data-testid=tea-pop] [data-a=pop-ok]');
+    }
   }
 }
 
@@ -2930,6 +2935,7 @@ async function main() {
     await q.waitForSelector('#tea[data-step="2"]', { timeout: 15000 });
     assert.ok(!to.lines.length && !(await q.$('#fs5-scene')), '接著做：不再演開場，從第 3 步開始');
     await teaSteps(q, 2, 6, to);
+    assert.equal(to.pop, 1, '封杯打勾後跳出珍珠奶茶小視窗');
     await talkUntil('#earth-day');
     assert.ok(to.lines.includes('（喝一口）哇！金礦紅茶好香，珍珠 QQ 的！小旅，你做得好棒！') && to.lines.some((x) => /清單全部打勾了/.test(x)), '收尾：小莉試喝、開幕清單全部打勾');
     assert.match(await q.textContent('#earth-day'), /做好黃金珍珠奶茶！[\s\S]*⭐ \+3 能量星星[\s\S]*走到第 100 格/);

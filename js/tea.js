@@ -88,6 +88,14 @@
       '#tea .tc-cup .tc-straw{position:absolute;left:30%;width:46%;top:-27%;transform:rotate(8deg)}',
       '#tea .tc-cup .tc-dish{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #0005)}',
       '#tea .tc-cup .new{animation:tcDrop .35s ease-out}',
+      // 12-15 家長：封杯打勾後跳出小視窗，放正式的珍珠奶茶美術圖
+      '#tea .tc-pop{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#0006;animation:tcFade .25s ease-out}',
+      '#tea .tc-pop-card{width:min(78%,320px);display:grid;justify-items:center;gap:8px;padding:14px 14px 16px;border-radius:20px;background:#fffaf0;box-shadow:0 10px 30px #0007;animation:tcPop .4s cubic-bezier(.2,1.4,.4,1)}',
+      '#tea .tc-pop-card img{width:78%;aspect-ratio:1;object-fit:contain}',
+      '#tea .tc-pop-card b{font-size:1.15rem;color:#6a3a1a;text-align:center}',
+      '#tea .tc-pop-card .btn{width:100%}',
+      '@keyframes tcFade{from{opacity:0}to{opacity:1}}',
+      '@keyframes tcPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}',
       '#tea .tc-pour{position:absolute;z-index:5;pointer-events:none;transition:left .25s,top .25s,transform .25s}',
       '#tea .tc-pour>img{display:block;width:100%;filter:drop-shadow(0 4px 4px #0005)}',
       '#tea .tc-bench{position:relative;margin:6px 10px 0;border-radius:16px;background:#8a5a3a;box-shadow:inset 0 3px 0 #ffffff33}',
@@ -649,6 +657,16 @@
           list(); tip('把杯蓋拖到杯子上。');
         });
       }
+      /** 封杯打勾後：小視窗放正式的珍珠奶茶圖，按「好！」繼續（場景裡的杯子保留 2.5D 的樣子） */
+      function donePop() {
+        return new Promise(function (r) {
+          var pop = document.createElement('div');
+          pop.className = 'tc-pop'; pop.setAttribute('data-testid', 'tea-pop'); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '黃金珍珠奶茶做好了');
+          pop.innerHTML = '<div class="tc-pop-card">' + im(IMG.dish) + '<b>🧋 黃金珍珠奶茶做好了！</b><button type="button" class="btn primary" data-a="pop-ok">好！</button></div>';
+          el.appendChild(pop);
+          pop.querySelector('[data-a=pop-ok]').addEventListener('click', function () { pop.remove(); r(); });
+        });
+      }
       // ---------- 第 6 步：清潔歸位（珍珠鍋、茶壺用菜瓜布洗乾淨 → 湯杓、夾子掛回影子） ----------
       async function step6() {
         S.cup.done = true; go('sink');
@@ -719,7 +737,7 @@
             await STEP_FN[i]();
             if (closed) return;
             await waitCheck();
-            if (i === 4) { S.cup.done = true; draw(); tip('🧋 黃金珍珠奶茶做好了！'); }
+            if (i === 4) { tip('🧋 黃金珍珠奶茶做好了！'); await donePop(); }
           }
           if (!closed) { await new Promise(function (r) { later(r, 600 * fast()); }); close(true); }
         })();

@@ -1778,7 +1778,7 @@
       o = o || {};
       var me = WHO.me(child), ig = WHO.igni, otis = WHO.otis;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
-      var BG = { fireArrive: o.fromBg || B5.gateGlow, fireTarget: TP2.lava, fireEnd: TP2.harbor, waterTarget: TP2.sea, waterEnd: TP2.sea,
+      var BG = { fireArrive: o.fromBg || B5.gateGlow, fireTarget: TP2.lava, fireEnd: TP2.harbor, waterTarget: TP2.window, waterEnd: TP2.sea,
         woodArrive: TP3.hole, woodTarget: TP3.nest, woodEnd: TP3.chest, goldArrive: TP4.mine, goldTarget: TP4.house, goldEnd: TP4.field, teaOpen: TP5.bg, teaEnd: TP5.bg };
       if (!BG[part]) return false;
       var V = sceneStage(BG[part], '開幕大餐尋寶書');
@@ -1821,12 +1821,13 @@
           var win = V.play.firstChild; void win.offsetWidth; win.classList.add('go');
           await sleep(A.reduceMotion ? 100 : 3200);
           await talkSeq([narr('（窗外越來越暗……什麼都看不見了）')]);
-          gloom();   // 先蓋上黑暗，再換成深海背景
-          await V.bg(TP2.sea, 900);
-          await seaTalk([line(ig('calm', true), '到深海了！章魚就住在這附近。'), line(me, '好暗喔……要打開探照燈才找得到！')]);
+          // 家長 12-15：窗外暗下來就翻到水島頁；水島頁一路在潛水艇艙裡（沿路從圓窗看出去），走到章魚格才換深海場景
         } else if (part === 'waterTarget') {
-          gloom();
-          await seaTalk([line(ig('calm', true), child.name + '，打開探照燈！章魚很會躲，仔細找找看。')]);
+          V.play.innerHTML = '<i class="tp2-win" data-testid="tp2-window"></i>';   // 還在艙裡，窗外暗暗的
+          await seaTalk([line(ig('calm', true), '到深海了！章魚就住在這附近。'), line(me, '從窗戶看出去好暗喔……要打開探照燈才找得到！')]);
+          gloom();   // 打開探照燈：換成深海場景
+          await V.bg(TP2.sea, 900);
+          await seaTalk([line(ig('calm', true), child.name + '，探照燈打開了！章魚很會躲，仔細找找看。')]);
           await octoHunt(V, child, 0);
           gloom();
           await seaTalk([line(me, '抓到了！章魚燒的材料有了！'), line(ig('calm', true), '好，往上浮，回到水面去！')]);

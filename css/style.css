@@ -3386,8 +3386,8 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .bk-map.locked .bk-art { filter: grayscale(.8) brightness(.8); }
 .bk-lock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 14px; border-radius: 12px; background: rgba(255, 248, 232, .92); font-weight: 800; }
 .dice-btn.book-open .dice-icon { object-fit: contain; }
-.fire-village.trip-fireEnd .tp2-win { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #040c22; opacity: 0; transition: opacity 3s ease-in; pointer-events: none; }
-.fire-village.trip-fireEnd .tp2-win.go { opacity: .9; }
+.fire-village.trip-fireEnd .tp2-win, .fire-village.trip-waterTarget .tp2-win { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #040c22; opacity: 0; transition: opacity 3s ease-in; pointer-events: none; }
+.fire-village.trip-fireEnd .tp2-win.go, .fire-village.trip-waterTarget .tp2-win { opacity: .9; }   /* 水島頁走到章魚格：一開始還在艙裡，窗外暗暗的 */
 .tp2-bubs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 @keyframes bkGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 200, 80, .8); } 50% { box-shadow: 0 0 0 8px rgba(255, 200, 80, 0); } }
 @keyframes bkSpin { 0% { rotate: 0deg; } 100% { rotate: 360deg; } }
