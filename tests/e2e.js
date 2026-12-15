@@ -2801,6 +2801,8 @@ async function main() {
     for (let k = 0; k < 80 && !(await q.$('[data-testid=earth-end-card]')); k++) { if (await q.$('#water-talk')) await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(150); }
     await q.waitForSelector('[data-testid=fn-thumb]', { timeout: 10000 });
     assert.match(await q.textContent('[data-testid=earth-end-card]'), /土島冒險完成/);
+    await q.click('[data-testid=earth-end-card] [data-earth-ok]');
+    await q.waitForSelector('#clear-screen', { state: 'detached', timeout: 10000 });
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '開幕試玩不寫存檔');
     await q.evaluate(() => { delete window.__cgpFastEnding; });
     await q.evaluate(() => { delete window.__cgpWakeWait; });
