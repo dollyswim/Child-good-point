@@ -85,17 +85,22 @@
       '#tea .tc-cup{position:absolute;transform:translate(-50%,-50%);pointer-events:none;aspect-ratio:100/192}',
       '#tea .tc-cup svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}',
       '#tea .tc-cup .tc-lid{position:absolute;left:-1%;width:102%;top:-6%}',
-      '#tea .tc-cup .tc-straw{position:absolute;left:30%;width:46%;top:-27%;transform:rotate(8deg)}',
+      '#tea .tc-cup .tc-top{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}',
+      // 12-15 家長：湯杓、夾子、菜瓜布拿起來後跟著手指走（比照料理教室盛湯）
+      '#tea .tc-hold{position:absolute;z-index:8;pointer-events:none;filter:drop-shadow(0 6px 6px #0006)}#tea .tc-hold>img{display:block;width:100%}',
+      '#tea .tc-hold i{position:absolute;opacity:0;transition:opacity .2s}#tea .tc-hold.full i{opacity:1}',
+      '#tea .tc-hold.ladle i{left:15%;top:58%;width:30%;height:16%;border-radius:50%;background:radial-gradient(circle at 30% 35%,#fff3c4 0 10%,#e0a332 11% 30%,transparent 31%) 0 0/34% 60%,radial-gradient(ellipse,#8a5214,#5a3408)}',
+      '#tea .tc-hold.tongs i{left:4%;top:68%;width:22%;height:20%;border-radius:4px;background:linear-gradient(135deg,#f6fdff,#a9dcf2);border:2px solid #fff;transform:rotate(18deg)}',
       '#tea .tc-cup .tc-dish{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #0005)}',
       '#tea .tc-cup .new{animation:tcDrop .35s ease-out}',
       // 12-15 家長：封杯打勾後跳出小視窗，放正式的珍珠奶茶美術圖
       '#tea .tc-pop{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#0006;animation:tcFade .25s ease-out}',
-      '#tea .tc-pop-card{width:min(78%,320px);display:grid;justify-items:center;gap:8px;padding:14px 14px 16px;border-radius:20px;background:#fffaf0;box-shadow:0 10px 30px #0007;animation:tcPop .4s cubic-bezier(.2,1.4,.4,1)}',
+      '#tea .tc-pop-card{width:min(78%,320px);display:grid;justify-items:center;gap:8px;padding:14px 14px 16px;border-radius:20px;background:#fffaf0;box-shadow:0 10px 30px #0007;animation:tcCard .4s cubic-bezier(.2,1.4,.4,1)}',
       '#tea .tc-pop-card img{width:78%;aspect-ratio:1;object-fit:contain}',
       '#tea .tc-pop-card b{font-size:1.15rem;color:#6a3a1a;text-align:center}',
       '#tea .tc-pop-card .btn{width:100%}',
       '@keyframes tcFade{from{opacity:0}to{opacity:1}}',
-      '@keyframes tcPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}',
+      '@keyframes tcCard{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}',
       '#tea .tc-pour{position:absolute;z-index:5;pointer-events:none;transition:left .25s,top .25s,transform .25s}',
       '#tea .tc-pour>img{display:block;width:100%;filter:drop-shadow(0 4px 4px #0005)}',
       '#tea .tc-bench{position:relative;margin:6px 10px 0;border-radius:16px;background:#8a5a3a;box-shadow:inset 0 3px 0 #ffffff33}',
@@ -272,14 +277,30 @@
         if (lines) [LINE.tea, LINE.milk].forEach(function (f, i) {
           var y = Y(f); o += '<path d="' + front(y) + '" fill="none" stroke="' + (i ? '#ffffff' : '#ffd23f') + '" stroke-width="1.8" stroke-dasharray="4 3"/><text x="' + n(X1(y) + 4) + '" y="' + n(y + 3) + '" font-size="9" fill="#fff" stroke="#4a2d1c" stroke-width=".6" font-weight="700">' + (i + 1) + '</text>';
         });
+        if (c.straw) o += straw(-1);   // 12-15 家長：吸管要插進杯子裡（杯子裡這一段隔著玻璃看）
         o += '<path d="M8 40 L18 180 A32 5.5 0 0 0 82 180 L92 40" fill="none" stroke="#ffffffcc" stroke-width="2"/>' +   // 杯身外框、杯底前半圈
           '<path d="M8 40 A42 7 0 0 0 92 40" fill="none" stroke="#ffffffee" stroke-width="2.4"/>' +                            // 杯口前半圈
           '<path d="M15 54 Q18 116 23 170" fill="none" stroke="#ffffffaa" stroke-width="3.4" stroke-linecap="round"/>' +        // 左邊長反光
           '<path d="M81 60 Q79 100 77 132" fill="none" stroke="#ffffff66" stroke-width="1.6" stroke-linecap="round"/></svg>';   // 右邊細反光
         if (c.lid) o += im(IMG.lid, 'tc-lid' + (S.newLid ? ' new' : ''));
-        if (c.straw) o += im(IMG.straw, 'tc-straw' + (S.newStraw ? ' new' : ''));
+        if (c.straw) o += '<svg class="tc-top' + (S.newStraw ? ' new' : '') + '" viewBox="0 0 100 192" aria-hidden="true">' + straw(STRAW_IN) + '</svg>';   // 穿過杯蓋、露在外面的那一段
         S.newLid = S.newStraw = false;
         return '<div class="tc-cup" data-cup data-fill="' + fill.toFixed(3) + '" data-pearls="' + c.pearls + '" data-ice="' + c.ice + '" style="left:' + p[0] + '%;top:' + p[1] + '%;width:' + w + '%">' + o + '</div>';
+      }
+      /**
+       * 吸管（杯子 viewBox 座標）：從杯底珍珠旁邊斜斜往上，穿過杯蓋頂。fromY＝從哪個高度往上畫（-1＝整根、隔著玻璃淡一點）
+       * 粗吸管：米白底＋橘色斜條紋，跟正式圖的吸管同色
+       */
+      var STRAW = [[47, 170], [62, -64]], STRAW_IN = -8;
+      function straw(fromY) {
+        var a = STRAW[0], b = STRAW[1], xAt = function (y) { return a[0] + (a[1] - y) / (a[1] - b[1]) * (b[0] - a[0]); };
+        var y0 = fromY < 0 ? a[1] : fromY, x0 = xAt(y0), inside = fromY < 0;
+        var ln = function (st, w, extra) { return '<line x1="' + x0.toFixed(1) + '" y1="' + y0 + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + st + '" stroke-width="' + w + '"' + (extra || ' stroke-linecap="round"') + '/>'; };
+        var o = '<g' + (inside ? ' opacity=".6"' : '') + '>' + ln('#b8784a', 13.4) + ln('#fff3e0', 12) + ln('#e8743a', 12, ' stroke-dasharray="7 7" stroke-linecap="butt"') +
+          ln('#ffffff99', 2.6, ' stroke-linecap="round" transform="translate(-3.2 0)"') + '</g>';
+        if (!inside) o += '<ellipse cx="' + x0.toFixed(1) + '" cy="' + (y0 + 1) + '" rx="9" ry="3" fill="#ffffff55" stroke="#ffffffaa" stroke-width="1"/>' +   // 杯蓋上的小孔
+          '<ellipse cx="' + b[0] + '" cy="' + b[1] + '" rx="5.6" ry="2.2" fill="#b8784a"/>';   // 吸管口
+        return o;
       }
       /** 瓦斯爐的爐火：鍋底一排火舌＋暖光 */
       function flames(p) {
@@ -305,7 +326,7 @@
             o += holdBtn('blue', P.blue, 7, 5.6, '藍色常溫水按鈕（按住出水）', false, v === 'pot' && S.level < LINE.pot - TOL);
             o += holdBtn('red', P.red, 7, 5.6, '紅色熱水按鈕（按住出水）', false, v === 'teapot' && !S.lock && S.level < LINE.teapot - TOL);
             o += '<button type="button" class="tc-lock' + (S.lock ? '' : ' open') + '" data-t="lock" style="left:' + P.lock[0] + '%;top:' + P.lock[1] + '%" aria-label="' + (S.lock ? '熱水安全鎖（鎖著）' : '熱水安全鎖（打開了）') + '">' + (S.lock ? '🔒' : '🔓') + '</button>';
-          } else o += target('disp', [P.under.pot[0], P.under.pot[1] - 2], 26, 20, '飲水機下面', on.drop ? ' want' : '');
+          } else if (S.teapot.at !== 'counter') o += target('disp', [P.under.pot[0], P.under.pot[1] - 2], 26, 20, '飲水機下面', on.drop ? ' want' : '');   // 12-15 家長：放茶包時只亮茶壺，飲水機不要亮框
           if (S.teapot.at === 'counter') {
             o += '<div class="tc-o" data-teapot style="' + at(P.steep) + '">' + im(IMG.teapot(S.teapot.st === 'steep' ? 'water' : S.teapot.st)) +
               (S.teapot.st === 'steep' ? im(IMG.teapot('steep'), 'tc-fade', 'opacity:' + S.steep.toFixed(2)) : '') + '</div>';
@@ -342,7 +363,8 @@
             o += '<div class="tc-o" data-in="' + it + '" style="' + at(P.sinkIn[it]) + '">' + im(it === 'pot' ? IMG.pot(done ? 'clean' : 'dirty') : IMG.teapot(done ? 'clean' : 'dirty')) + (done ? '<b class="tc-shine">✨</b>' : '') + '</div><i class="tc-water"></i>';
             if (!done) o += target('scrub', [P.sinkIn[it][0], P.sinkIn[it][1]], 30, 20, '在' + TOOL[it] + '上刷一刷');
           }
-          o += '<div class="tc-o" style="' + at(P.sponge) + (S.hand === 'sponge' ? ';opacity:.35' : '') + '">' + im(IMG.sponge) + '</div>';
+          if (!(hold && hold.kind === 'sponge')) o += '<div class="tc-o" style="' + at(P.sponge) + '">' + im(IMG.sponge) + '</div>';
+          if (S.inSink && !S.clean[S.inSink] && !hold) o += target('sponge', P.sponge, 18, 12, '菜瓜布', ' want');   // 12-15 家長：用場景裡的菜瓜布洗（比照料理教室）
         } else if (scene === 'hooks') {
           Object.keys(P.slot).forEach(function (id) {
             var p = P.slot[id];
@@ -352,6 +374,7 @@
           o += cupHtml([80, 52, 16], false);
         }
         stage.innerHTML = o;
+        if (hold) stage.appendChild(hold.el);
         drawTray();
       }
       function ti(id, src, label, can, mark) {
@@ -377,9 +400,48 @@
         });
         return best;
       }
+      /**
+       * 12-15 家長：拿在手上的工具（湯杓、夾子、菜瓜布），比照料理教室盛湯：點一下拿起來，在場景上按住移動就跟著手指走。
+       * o：w＝圖寬（場景 %）、ax／ay＝手指在圖上的位置、hx／hy＝工具作用的點（杓子、夾子尖、菜瓜布中間）、x0／y0＝一開始的位置、at(手指 x, y, 作用點 x, y, 剛按下)
+       */
+      var hold = null;
+      function holdStart(kind, o) {
+        holdDrop();
+        var d = document.createElement('div'); d.className = 'tc-hold ' + kind; d.setAttribute('data-holding', kind);
+        d.style.width = o.w + '%'; d.innerHTML = im(IMG[kind]) + (kind === 'sponge' ? '' : '<i></i>');
+        hold = Object.assign({ kind: kind, el: d, down: false }, o);
+        d.style.left = (o.x0 - o.ax * o.w) + '%'; d.style.top = (o.y0 - o.ay * o.w) + '%';
+        stage.appendChild(d);
+      }
+      function holdMove(x, y, first) {
+        if (!hold) return;
+        var r = stage.getBoundingClientRect(), px = (x - r.left) / r.width * 100, py = (y - r.top) / r.height * 100;
+        hold.el.style.left = (px - hold.ax * hold.w) + '%'; hold.el.style.top = (py - hold.ay * hold.w * r.width / r.height) + '%';
+        var b = hold.el.getBoundingClientRect();
+        if (hold.at) hold.at(x, y, b.left + hold.hx * b.width, b.top + hold.hy * b.height, first);
+      }
+      function holdDrop() { if (hold) { hold.el.remove(); hold = null; } }
+      function inRect(t, x, y) { if (!t) return false; var r = t.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }
+      /** 手指或工具作用點碰到哪個目標（先看手指，再看工具） */
+      function touching(names, x, y, hx, hy) {
+        var ts = names.map(function (n) { return stage.querySelector('[data-t=' + n + ']'); });
+        for (var k = 0; k < ts.length; k++) if (inRect(ts[k], x, y)) return names[k];
+        for (k = 0; k < ts.length; k++) if (inRect(ts[k], hx, hy)) return names[k];
+        return null;
+      }
+      el.addEventListener('pointerdown', function (e) {
+        if (!hold || e.target.closest('[data-a=tray]') || !stage.contains(e.target) && e.target.isConnected) return;
+        hold.down = true; holdMove(e.clientX, e.clientY, true);
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ }
+      });
+      el.addEventListener('pointermove', function (e) { if (hold && hold.down) holdMove(e.clientX, e.clientY, false); });
+      el.addEventListener('pointerup', function () { if (hold) hold.down = false; });
+      el.addEventListener('pointercancel', function () { if (hold) hold.down = false; });
+
       var drag = null;
       tray.addEventListener('pointerdown', function (e) {
         var b = e.target.closest('[data-drag]'); if (!b) return;
+        if (on.grab) { on.grab(b.getAttribute('data-drag'), e); try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ } return; }
         drag = { id: b.getAttribute('data-drag'), x: e.clientX, y: e.clientY, moved: false, float: null, src: b.querySelector('img').getAttribute('src') };
         try { b.setPointerCapture(e.pointerId); } catch (err) { /* 不支援就算了 */ }
       });
@@ -391,7 +453,7 @@
         var ht = hit(e.clientX, e.clientY); targets().forEach(function (s) { s.classList.toggle('hot', s === ht); });
       });
       function dragEnd(e) {
-        if (!drag) return;
+        if (!drag || on.grab) { drag = null; return; }
         var d = drag; drag = null;
         if (d.float) d.float.remove();
         targets().forEach(function (s) { s.classList.remove('hot', 'can'); });
@@ -404,7 +466,6 @@
       tray.addEventListener('pointerup', dragEnd); tray.addEventListener('pointercancel', dragEnd);
       stage.addEventListener('click', function (e) {
         var t = e.target.closest('[data-t]'); if (!t) return;
-        if (swipe0) { swipe0 = false; return; }   // 剛剛用滑的刷過，這一下不再多算
         act(picked, t.getAttribute('data-t'));
       });
       /** 點到／放到場景上的目標：item＝手上（檯面選的）東西，沒有就是 null */
@@ -599,46 +660,44 @@
           draw();
         });
       }
-      // ---------- 第 4 步：湯杓舀 3 杓珍珠、夾子夾 3 塊冰塊 ----------
+      // ---------- 第 4 步：湯杓舀 3 杓珍珠、夾子夾 3 塊冰塊（12-15 家長：比照料理教室盛湯，工具拿起來跟著手指走） ----------
       async function step4() {
         go('stove');
         await say([['smile', '奶茶好香！用湯杓舀 3 杓珍珠，再用夾子夾 3 塊冰塊。']]);
-        function tools() { setTray([{ id: 'ladle', src: IMG.ladle, label: '湯杓', mark: S.hand === 'ladleFull' ? '🟤' : '' }, { id: 'tongs', src: IMG.tongs, label: '夾子', mark: S.hand === 'tongsIce' ? '🧊' : '' }]); }
+        var full = { ladle: false, tongs: false };
+        var GRIP = { ladle: { w: 24, ax: 0.62, ay: 0.4, hx: 0.31, hy: 0.7 }, tongs: { w: 17, ax: 0.62, ay: 0.32, hx: 0.16, hy: 0.84 } };
+        function tools() { setTray([{ id: 'ladle', src: IMG.ladle, label: full.ladle ? '湯杓（滿）' : '湯杓', mark: full.ladle ? '🟤' : '' }, { id: 'tongs', src: IMG.tongs, label: full.tongs ? '夾子（有冰塊）' : '夾子', mark: full.tongs ? '🧊' : '' }]); }
         tools();
-        tip('點湯杓或夾子拿起來，再點鍋子、冰塊桶、杯子。');
+        tip('點湯杓或夾子拿起來，拿著它碰鍋子、冰塊桶，再碰杯子。');
         await new Promise(function (r) {
-          function after() { tools(); if (S.cup.pearls >= 3 && S.cup.ice >= 3) { on = {}; r(); } }
+          var last = null;
+          function use(x, y, hx, hy, first) {
+            var t = touching(['pot', 'bucket', 'cup'], x, y, hx, hy);
+            if (t === last && !first) return;
+            last = t; if (!t) return;
+            var k = hold.kind, ladle = k === 'ladle';
+            if (t === 'pot' && !ladle || t === 'bucket' && ladle) { tip('珍珠用湯杓、冰塊用夾子喔！', true); return; }
+            if (t === 'pot' || t === 'bucket') {
+              if (ladle ? S.cup.pearls >= 3 : S.cup.ice >= 3) { tip(ladle ? '珍珠夠了，3 杓就好！' : '冰塊夠了，3 塊就好！', true); return; }
+              if (full[k]) { tip(ladle ? '湯杓已經滿了，倒進杯子裡！' : '夾子上已經有冰塊了，放進杯子裡！'); return; }
+              full[k] = true; hold.el.classList.add('full'); tools(); tip(ladle ? '舀到珍珠了！拿去杯子倒進去。' : '夾到冰塊了！拿去杯子放進去。'); return;
+            }
+            if (!full[k]) { tip(ladle ? '湯杓是空的，先去鍋子舀珍珠！' : '夾子是空的，先去冰塊桶夾冰塊！', true); return; }
+            full[k] = false; hold.el.classList.remove('full');
+            if (ladle) { S.cup.pearls++; tip('珍珠 ' + S.cup.pearls + '／3 杓'); } else { S.cup.ice++; tip('冰塊 ' + S.cup.ice + '／3 塊'); }
+            tools();
+            if (S.cup.pearls >= 3 && S.cup.ice >= 3) { holdDrop(); on = {}; draw(); r(); }
+          }
           on = {
-            pick: function (id) { if (id === 'ladle') S.hand = S.hand === 'ladleFull' ? 'ladleFull' : 'ladle'; else S.hand = S.hand === 'tongsIce' ? 'tongsIce' : 'tongs'; tip(id === 'ladle' ? '拿起湯杓了！點鍋子舀珍珠。' : '拿起夾子了！點冰塊桶夾冰塊。'); },
-            drop: function (id, t) {
-              var ladle = id === 'ladle';
-              if (ladle && S.hand !== 'ladleFull') S.hand = 'ladle';
-              if (!ladle && S.hand !== 'tongsIce') S.hand = 'tongs';
-              if (t === 'pot' && !ladle || t === 'bucket' && ladle) { tip('珍珠用湯杓、冰塊用夾子喔！', true); return true; }
-              if (t === 'pot') {
-                if (S.cup.pearls >= 3) { tip('珍珠夠了，3 杓就好！', true); return true; }
-                if (S.hand === 'ladleFull') { tip('湯杓已經滿了，倒進杯子裡！'); return true; }
-                S.hand = 'ladleFull'; after(); tip('舀到珍珠了！點杯子倒進去。'); return true;
-              }
-              if (t === 'bucket') {
-                if (S.cup.ice >= 3) { tip('冰塊夠了，3 塊就好！', true); return true; }
-                if (S.hand === 'tongsIce') { tip('夾子上已經有冰塊了，放進杯子裡！'); return true; }
-                S.hand = 'tongsIce'; after(); tip('夾到冰塊了！點杯子放進去。'); return true;
-              }
-              if (t === 'cup') {
-                if (ladle && S.hand !== 'ladleFull') { tip('湯杓是空的，先去鍋子舀珍珠！', true); return true; }
-                if (!ladle && S.hand !== 'tongsIce') { tip('夾子是空的，先去冰塊桶夾冰塊！', true); return true; }
-                if (ladle) { S.cup.pearls++; S.hand = 'ladle'; tip('珍珠 ' + S.cup.pearls + '／3 杓'); }
-                else { S.cup.ice++; S.hand = 'tongs'; tip('冰塊 ' + S.cup.ice + '／3 塊'); }
-                draw(); after();
-                return !(S.cup.pearls >= 3 && S.cup.ice >= 3);
-              }
-              return true;
+            grab: function (id) {
+              if (!hold || hold.kind !== id) { var g = GRIP[id]; holdStart(id, Object.assign({ x0: 60, y0: 30, at: use }, g)); if (full[id]) hold.el.classList.add('full'); }
+              hold.down = true; last = null; setPick(id);
+              tip(id === 'ladle' ? (full.ladle ? '拿著湯杓，倒進杯子！' : '拿著湯杓，到鍋子裡舀珍珠！') : (full.tongs ? '拿著夾子，把冰塊放進杯子！' : '拿著夾子，到冰塊桶夾冰塊！'));
             },
-            tap: function (t) { if (t === 'pot' || t === 'bucket' || t === 'cup') tip('先在檯面上點湯杓或夾子，拿起來！', true); }
+            tap: function (t) { if (!hold && (t === 'pot' || t === 'bucket' || t === 'cup')) tip('先在檯面上點湯杓或夾子，拿起來！', true); }
           };
         });
-        S.hand = null; S.pot.st = 'dirty';
+        setPick(null); S.hand = null; S.pot.st = 'dirty';
       }
       // ---------- 第 5 步：蓋杯蓋 → 插吸管 ----------
       async function step5() {
@@ -651,13 +710,14 @@
               if (t !== 'cup') return;
               if (id === 'straw' && !S.cup.lid) { tip('先蓋杯蓋，再插吸管！', true); return; }
               if (id === 'lid') { S.cup.lid = true; S.newLid = true; list(); tip('杯蓋蓋好了！插上吸管。'); return; }
-              S.cup.straw = true; S.newStraw = true; on = {}; setTray([]); r();
+              S.cup.straw = true; S.newStraw = true; on = {}; setTray([]); tip('🧋 黃金珍珠奶茶做好了！');
+              later(function () { donePop().then(r); }, 450 * fast());   // 12-15 家長：插好吸管馬上跳出正式的珍珠奶茶圖
             }
           };
           list(); tip('把杯蓋拖到杯子上。');
         });
       }
-      /** 封杯打勾後：小視窗放正式的珍珠奶茶圖，按「好！」繼續（場景裡的杯子保留 2.5D 的樣子） */
+      /** 插好吸管後：小視窗放正式的珍珠奶茶圖，按「好！」繼續，再自己打勾（場景裡的杯子保留 2.5D 的樣子） */
       function donePop() {
         return new Promise(function (r) {
           var pop = document.createElement('div');
@@ -671,26 +731,36 @@
       async function step6() {
         S.cup.done = true; go('sink');
         await say([['smile', '黃金珍珠奶茶做好了！'], ['cook2', '最後把用過的鍋子、茶壺洗乾淨，工具放回原位。']]);
-        function dishes() { setTray(['pot', 'teapot'].filter(function (id) { return S.inSink !== id; }).map(function (id) { return { id: id, src: id === 'pot' ? IMG.pot(S.clean.pot ? 'clean' : 'dirty') : IMG.teapot(S.clean.teapot ? 'clean' : 'dirty'), label: TOOL[id], can: !S.clean[id], mark: S.clean[id] ? '✨' : '' }; }).concat(S.inSink && !S.clean[S.inSink] ? [{ id: 'sponge', src: IMG.sponge, label: '菜瓜布' }] : [])); }
+        function dishes() { setTray(['pot', 'teapot'].filter(function (id) { return S.inSink !== id; }).map(function (id) { return { id: id, src: id === 'pot' ? IMG.pot(S.clean.pot ? 'clean' : 'dirty') : IMG.teapot(S.clean.teapot ? 'clean' : 'dirty'), label: TOOL[id], can: !S.clean[id], mark: S.clean[id] ? '✨' : '' }; })); }
         await new Promise(function (r) {
+          // 刷一下：拿著菜瓜布點水槽裡的鍋子／茶壺，或在上面來回滑（滑過約半個寬度算一下）
+          function scrubOnce() {
+            scrubN++; bubble(stage.querySelector('[data-t=scrub]'));
+            if (scrubN < SCRUB) { tip('刷刷刷……（' + scrubN + '／' + SCRUB + '）'); return; }
+            var it = S.inSink; S.clean[it] = true; scrubN = 0; holdDrop(); draw();
+            tip(TOOL[it] + '洗乾淨了！✨');
+            if (S.clean.pot && S.clean.teapot) { later(function () { S.inSink = null; on = {}; r(); }, 900 * fast()); return; }
+            later(function () { S.inSink = null; dishes(); tip('再把另一個拖到水槽洗一洗。'); }, 700 * fast());
+          }
+          function spongeAt(x, y, hx, hy, first) {
+            var t = stage.querySelector('[data-t=scrub]'); if (!t) return;
+            var b = t.getBoundingClientRect(), over = hx >= b.left && hx <= b.right && hy >= b.top - b.height * 0.4 && hy <= b.bottom;
+            if (!over) { hold.px = null; return; }
+            if (first) { hold.px = [x, y]; hold.acc = 0; hold.tapped = true; scrubOnce(); return; }
+            if (hold.px) hold.acc = (hold.acc || 0) + Math.hypot(x - hold.px[0], y - hold.px[1]);
+            hold.px = [x, y];
+            if (hold.acc > b.width * 0.45) { hold.acc = 0; scrubOnce(); }
+          }
           on = {
             drop: function (id, t) {
-              if (id === 'sponge') {
-                if (t !== 'scrub') { tip('在' + TOOL[S.inSink] + '上刷一刷！', true); return true; }
-                scrubN++; bubble(stage.querySelector('[data-t=scrub]'));
-                if (scrubN < SCRUB) { tip('刷刷刷……（' + scrubN + '／' + SCRUB + '）'); return true; }
-                S.clean[S.inSink] = true; scrubN = 0; S.hand = null; draw();
-                tip(TOOL[S.inSink] + '洗乾淨了！✨');
-                if (S.clean.pot && S.clean.teapot) { later(function () { S.inSink = null; on = {}; r(); }, 900 * fast()); return false; }
-                later(function () { S.inSink = null; dishes(); tip('再把另一個拖到水槽洗一洗。'); }, 700 * fast());
-                return false;
-              }
               if (t !== 'sink' && t !== 'scrub') { tip('先拿到水槽洗乾淨再放回去！', true); return; }
               if (S.inSink && !S.clean[S.inSink]) { tip('水槽裡的' + TOOL[S.inSink] + '先洗好喔！', true); return; }
-              S.inSink = id; scrubN = 0; dishes(); tip('點菜瓜布，在' + TOOL[id] + '上刷 ' + SCRUB + ' 下（點或來回滑）。');
+              S.inSink = id; scrubN = 0; dishes(); tip('點旁邊的菜瓜布拿起來，在' + TOOL[id] + '上刷 ' + SCRUB + ' 下（點或來回滑）。');
             },
-            pick: function (id) { if (id === 'sponge') { S.hand = 'sponge'; tip('拿起菜瓜布了！在' + TOOL[S.inSink] + '上刷一刷。'); } },
-            tap: function (t) { if (t === 'scrub') tip('先點菜瓜布，拿起來刷！', true); }
+            tap: function (t) {
+              if (t === 'sponge' && !hold) { holdStart('sponge', { w: 15, ax: 0.5, ay: 0.5, hx: 0.5, hy: 0.5, x0: P.sponge[0], y0: P.sponge[1], at: spongeAt }); draw(); tip('拿起菜瓜布了！在' + TOOL[S.inSink] + '上刷一刷！'); return; }
+              if (t === 'scrub' && !hold) tip('先點旁邊的菜瓜布，拿起來刷！', true);
+            }
           };
           dishes(); tip('把珍珠鍋或茶壺拖到水槽。');
         });
@@ -709,17 +779,6 @@
           list();
         });
       }
-      // 滑動刷：拿著菜瓜布（點選中）時，在要刷的東西上來回滑也算
-      var swipe = null, swipe0 = false;
-      stage.addEventListener('pointerdown', function (e) { if (picked === 'sponge' && e.target.closest('[data-t=scrub]')) swipe = { x: e.clientX, acc: 0 }; });
-      stage.addEventListener('pointermove', function (e) {
-        if (!swipe || picked !== 'sponge') return;
-        swipe.acc += Math.abs(e.clientX - swipe.x); swipe.x = e.clientX;
-        var t = stage.querySelector('[data-t=scrub]');
-        if (t && swipe.acc > t.getBoundingClientRect().width * 0.45) { swipe.acc = 0; swipe0 = true; act('sponge', 'scrub'); }
-      });
-      stage.addEventListener('pointerup', function () { swipe = null; });
-
       var STEP_FN = [step1, step2, step3, step4, step5, step6];
       return new Promise(function (resolve) {
         function close(done) {
@@ -737,7 +796,6 @@
             await STEP_FN[i]();
             if (closed) return;
             await waitCheck();
-            if (i === 4) { tip('🧋 黃金珍珠奶茶做好了！'); await donePop(); }
           }
           if (!closed) { await new Promise(function (r) { later(r, 600 * fast()); }); close(true); }
         })();

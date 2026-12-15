@@ -112,10 +112,16 @@ async function teaSteps(q, from, to, o) {
       await q.click('#tea [data-drag=ladle]');
       for (let k = 0; k < 3; k++) { await q.click('#tea [data-t=pot]', { force: true }); await q.click('#tea [data-t=cup]', { force: true }); }
     },
-    async () => { await drop('straw', 'cup'); tips.straw = await tip(); await drop('lid', 'cup'); await drop('straw', 'cup'); },
+    async () => {
+      await drop('straw', 'cup'); tips.straw = await tip(); await drop('lid', 'cup'); await drop('straw', 'cup');
+      // 12-15 插好吸管馬上跳出小視窗（正式的珍珠奶茶圖），按「好！」再打勾
+      await q.waitForSelector('#tea [data-testid=tea-pop] img[src*="dish_bubble_tea"]', { timeout: 5000 });
+      o.pop = (o.pop || 0) + 1;
+      await q.click('#tea [data-testid=tea-pop] [data-a=pop-ok]');
+    },
     async () => {
       for (const it of ['pot', 'teapot']) {
-        await drop(it, 'sink'); await q.click('#tea [data-drag=sponge]');
+        await drop(it, 'sink'); await q.click('#tea [data-t=sponge]', { force: true });   // 12-15 用場景裡的菜瓜布
         for (let k = 0; k < 5; k++) { await q.click('#tea [data-t=scrub]', { force: true }); await q.waitForTimeout(30); }
         await q.waitForFunction((x) => !document.querySelector('#tea [data-in="' + x + '"]'), it, { timeout: 5000 });
       }
@@ -129,11 +135,6 @@ async function teaSteps(q, from, to, o) {
     await q.click(`#tea [data-ck="${i}"]`); tips['ck' + i] = await tip();   // 還沒做完就打勾：提醒
     if (i + 1 < RECIPE_N) { await q.click(`#tea [data-ck="${i + 1}"]`); tips['skip' + i] = await tip(); }   // 不能跳步
     await S[i](); await tick(i);
-    if (i === 4) {   // 12-15 封杯打勾後跳出小視窗（正式的珍珠奶茶圖），按「好！」繼續
-      await q.waitForSelector('#tea [data-testid=tea-pop] img[src*="dish_bubble_tea"]', { timeout: 5000 });
-      o.pop = (o.pop || 0) + 1;
-      await q.click('#tea [data-testid=tea-pop] [data-a=pop-ok]');
-    }
   }
 }
 
