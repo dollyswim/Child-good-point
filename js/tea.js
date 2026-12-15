@@ -223,21 +223,51 @@
       function cupHtml(p, lines) {
         var c = S.cup, w = p[2];
         if (c.done) return '<div class="tc-cup" data-cup style="' + at(p) + '">' + im(IMG.dish, 'tc-dish') + '</div>';
-        var top = 40, bot = 186, Y = function (f) { return bot - f * (bot - top - 8); };
-        var X0 = function (y) { var k = (y - top) / (bot - top); return 8 + k * 10; }, X1 = function (y) { return 100 - X0(y); };
-        var fill = c.tea + c.milk, ly = Y(fill), mix = fill > 0 ? c.milk / fill : 0;
-        var col = 'rgb(' + Math.round(154 + (236 - 154) * mix) + ',' + Math.round(79 + (196 - 79) * mix) + ',' + Math.round(23 + (140 - 23) * mix) + ')';
-        var o = '<svg viewBox="0 0 100 192" aria-hidden="true"><defs><clipPath id="tcCup"><path d="M8 40 L92 40 L82 186 Q50 192 18 186 Z"/></clipPath></defs>' +
-          '<path d="M8 40 L92 40 L82 186 Q50 192 18 186 Z" fill="#ffffff55"/>';
-        if (fill > 0) o += '<g clip-path="url(#tcCup)"><rect x="0" y="' + ly.toFixed(1) + '" width="100" height="' + (200 - ly).toFixed(1) + '" fill="' + col + '"/><ellipse cx="50" cy="' + ly.toFixed(1) + '" rx="' + ((X1(ly) - X0(ly)) / 2).toFixed(1) + '" ry="3" fill="#ffffff33"/></g>';
+        // 12-15 家長：杯子做成 2.5D（稍微從上往下看）：杯口、杯底是橢圓，杯身左暗右亮＋玻璃反光，液面是橢圓，珍珠是有光影的小球、冰塊是立體方塊
+        var RT = 40, RB = 180, Y = function (f) { return RB - f * (RB - RT - 8); };
+        var HW = function (y) { return 42 - (y - RT) / (RB - RT) * 10; }, RY = function (y) { return 7 - (y - RT) / (RB - RT) * 1.5; };
+        var X0 = function (y) { return 50 - HW(y); }, X1 = function (y) { return 50 + HW(y); };
+        var n = function (v) { return v.toFixed(1); };
+        /** 高度 y 的橢圓前半圈（從左到右，經過靠近我們的那一邊） */
+        var front = function (y) { return 'M' + n(X0(y)) + ' ' + n(y) + ' A' + n(HW(y)) + ' ' + n(RY(y)) + ' 0 0 0 ' + n(X1(y)) + ' ' + n(y); };
+        var body = 'M8 40 L18 180 A32 5.5 0 0 0 82 180 L92 40 A42 7 0 0 0 8 40 Z';
+        var fill = c.tea + c.milk, ly = Y(Math.min(fill, 1)), mix = fill > 0 ? c.milk / fill : 0;
+        var rgb = [Math.round(154 + (236 - 154) * mix), Math.round(79 + (196 - 79) * mix), Math.round(23 + (140 - 23) * mix)];
+        var col = 'rgb(' + rgb.join(',') + ')', top = 'rgb(' + rgb.map(function (v) { return Math.min(255, v + 34); }).join(',') + ')';
+        var o = '<svg viewBox="0 0 100 192" aria-hidden="true"><defs>' +
+          '<clipPath id="tcCup"><path d="' + body + '"/></clipPath>' +
+          '<linearGradient id="tcShade" x1="0" x2="1"><stop offset="0" stop-color="#3a1e08" stop-opacity=".38"/><stop offset=".22" stop-color="#3a1e08" stop-opacity=".08"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#3a1e08" stop-opacity=".3"/></linearGradient>' +
+          '<radialGradient id="tcPearl" cx=".36" cy=".32" r=".7"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#e0a332"/><stop offset="1" stop-color="#7a4a0c"/></radialGradient>' +
+          '</defs>' +
+          '<ellipse cx="50" cy="183" rx="38" ry="6" fill="#00000033"/>' +   // 桌上的影子
+          '<path d="' + body + '" fill="#ffffff2e"/>' +                      // 玻璃（後面）
+          '<path d="M8 40 A42 7 0 0 1 92 40" fill="none" stroke="#ffffff88" stroke-width="1.4"/>';   // 杯口後半圈
+        if (fill > 0) {
+          o += '<g clip-path="url(#tcCup)"><path d="M' + n(X0(ly)) + ' ' + n(ly) + ' L18 180 A32 5.5 0 0 0 82 180 L' + n(X1(ly)) + ' ' + n(ly) + ' A' + n(HW(ly)) + ' ' + n(RY(ly)) + ' 0 0 1 ' + n(X0(ly)) + ' ' + n(ly) + ' Z" fill="' + col + '"/>' +
+            '<ellipse cx="50" cy="' + n(ly) + '" rx="' + n(HW(ly) - 0.6) + '" ry="' + n(RY(ly) - 0.4) + '" fill="' + top + '"/>' +
+            '<ellipse cx="44" cy="' + n(ly - 1) + '" rx="' + n(HW(ly) * 0.45) + '" ry="1.4" fill="#ffffff40"/></g>';
+        }
         var pearlAt = [[30, 176], [44, 178], [58, 178], [71, 175], [37, 168], [51, 170], [64, 168], [28, 162], [45, 161], [60, 161], [72, 160], [36, 154], [52, 153], [66, 153], [44, 146]];
-        for (var k = 0; k < c.pearls * 5; k++) o += '<circle cx="' + pearlAt[k][0] + '" cy="' + pearlAt[k][1] + '" r="5.2" fill="#c98a1c" stroke="#8a5a10" stroke-width="1"><title>珍珠</title></circle><circle cx="' + (pearlAt[k][0] - 1.6) + '" cy="' + (pearlAt[k][1] - 1.8) + '" r="1.4" fill="#ffe7a0"/>';
-        var iceAt = [[32, -8, -12], [56, -4, 10], [44, 6, 25]];
-        for (var j = 0; j < c.ice; j++) { var iy = Math.min(Y(fill), 120) + iceAt[j][1]; o += '<rect x="' + (iceAt[j][0] - 8) + '" y="' + (iy - 8) + '" width="17" height="15" rx="4" fill="#e8f7ffcc" stroke="#ffffff" stroke-width="1.4" transform="rotate(' + iceAt[j][2] + ' ' + iceAt[j][0] + ' ' + iy + ')"/>'; }
-        if (lines) [LINE.tea, LINE.milk].forEach(function (f, i) {
-          var y = Y(f); o += '<line x1="' + (X0(y) - 3) + '" y1="' + y + '" x2="' + (X1(y) + 3) + '" y2="' + y + '" stroke="' + (i ? '#ffffff' : '#ffd23f') + '" stroke-width="1.8" stroke-dasharray="4 3"/><text x="' + (X1(y) + 5) + '" y="' + (y + 3) + '" font-size="9" fill="#fff" stroke="#4a2d1c" stroke-width=".6" font-weight="700">' + (i + 1) + '</text>';
+        pearlAt.slice(0, c.pearls * 5).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (q) {   // 後面的先畫，前面的蓋上去
+          o += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="5.4" fill="url(#tcPearl)"><title>珍珠</title></circle><circle cx="' + (q[0] - 1.8) + '" cy="' + (q[1] - 2) + '" r="1.2" fill="#fffbe6"/>';
         });
-        o += '<path d="M8 40 L92 40 L82 186 Q50 192 18 186 Z" fill="none" stroke="#ffffffcc" stroke-width="2.2"/><path d="M14 52 L22 176" stroke="#ffffff88" stroke-width="3" stroke-linecap="round"/></svg>';
+        var iceAt = [[34, -6, -14], [60, -3, 12], [47, 7, 28]];
+        for (var j = 0; j < c.ice; j++) {
+          var ix = iceAt[j][0], iy = Math.min(ly, 120) + iceAt[j][1], s0 = 8;
+          // 立體冰塊：上面最亮、左邊、右邊（半透明）
+          o += '<g transform="rotate(' + iceAt[j][2] + ' ' + ix + ' ' + n(iy) + ')" opacity=".92">' +
+            '<path d="M' + (ix - s0) + ' ' + n(iy - 3) + ' L' + ix + ' ' + n(iy - 7) + ' L' + (ix + s0) + ' ' + n(iy - 3) + ' L' + ix + ' ' + n(iy + 1) + ' Z" fill="#f6fdff" stroke="#fff" stroke-width=".8"/>' +
+            '<path d="M' + (ix - s0) + ' ' + n(iy - 3) + ' L' + ix + ' ' + n(iy + 1) + ' L' + ix + ' ' + n(iy + 10) + ' L' + (ix - s0) + ' ' + n(iy + 6) + ' Z" fill="#cfeefc" stroke="#fff" stroke-width=".8"/>' +
+            '<path d="M' + ix + ' ' + n(iy + 1) + ' L' + (ix + s0) + ' ' + n(iy - 3) + ' L' + (ix + s0) + ' ' + n(iy + 6) + ' L' + ix + ' ' + n(iy + 10) + ' Z" fill="#a9dcf2" stroke="#fff" stroke-width=".8"/></g>';
+        }
+        o += '<path d="' + body + '" fill="url(#tcShade)" clip-path="url(#tcCup)"/>';   // 杯身明暗
+        if (lines) [LINE.tea, LINE.milk].forEach(function (f, i) {
+          var y = Y(f); o += '<path d="' + front(y) + '" fill="none" stroke="' + (i ? '#ffffff' : '#ffd23f') + '" stroke-width="1.8" stroke-dasharray="4 3"/><text x="' + n(X1(y) + 4) + '" y="' + n(y + 3) + '" font-size="9" fill="#fff" stroke="#4a2d1c" stroke-width=".6" font-weight="700">' + (i + 1) + '</text>';
+        });
+        o += '<path d="M8 40 L18 180 A32 5.5 0 0 0 82 180 L92 40" fill="none" stroke="#ffffffcc" stroke-width="2"/>' +   // 杯身外框、杯底前半圈
+          '<path d="M8 40 A42 7 0 0 0 92 40" fill="none" stroke="#ffffffee" stroke-width="2.4"/>' +                            // 杯口前半圈
+          '<path d="M15 54 Q18 116 23 170" fill="none" stroke="#ffffffaa" stroke-width="3.4" stroke-linecap="round"/>' +        // 左邊長反光
+          '<path d="M81 60 Q79 100 77 132" fill="none" stroke="#ffffff66" stroke-width="1.6" stroke-linecap="round"/></svg>';   // 右邊細反光
         if (c.lid) o += im(IMG.lid, 'tc-lid' + (S.newLid ? ' new' : ''));
         if (c.straw) o += im(IMG.straw, 'tc-straw' + (S.newStraw ? ' new' : ''));
         S.newLid = S.newStraw = false;
