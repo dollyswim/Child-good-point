@@ -674,17 +674,26 @@ Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the bottom
 
 > 這張也可以當之後第 100 格「正式開幕」的餐廳外觀基準（到時候在同一個對話改成掛上招牌、彩旗、客人）。
 
-### I. 第 10 格：小齒家外觀（1 張；2026-12-15 家長補）
+### I. 第 10 格：小齒家外觀、第 15 格專機回土島（2 張；2026-12-15 家長補）
 > 家長 12-15：第 10 格「沿著礦車軌道走，前面有一間屋頂上有大齒輪的房子」原本用第 53 格的小屋圖示 `images/gold/gear-house/house.webp`（是一張裁切的地圖圖示，背景是紫色），要換成完整場景。
 > **不要畫人**（小齒、爸爸、媽媽都由程式疊上去），左右兩邊前景留空地。做好換檔名 `gear_house_front`，舊圖不動（第 53 格齒輪小屋還在用）。
 
-#### I-1 小齒家外觀 `gear_house_front`（橫式 4:3，1200×900，滿版）
+#### I-1 小齒家外觀 `gear_house_front`（橫式 4:3，1200×900，滿版）（✅ 已到，家長 12-15，原稿 `art_inbox/earth/trip/gear_house_front.jpg` 2000×1500；審查通過：同一間木板牆、橘陶瓦、山牆大金齒輪、黃銅管、暖光圓窗、小木門＋腳踏墊、煙囪白煙；礦車軌道從左下彎過來、齒輪信箱、水晶、棕櫚樹、瀑布；沒有人、沒有時鐘和字）
 附 `images/gold/gear-house/house.webp`（小屋的樣子）、`images/earth/trip/gold_mine_exit.webp`（同一個早晨、同一條礦車軌道的配色）、`images/gold/region02.webp`（水晶礦谷），加 `the house must look exactly like the first attached image, and the colors, rails and crystals look like the second and third attached images`。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Early morning in the crystal mine valley of the gold island, the same morning as the mine entrance scene. A cozy little cottage stands in the middle of the picture: dark wooden plank walls, a steep orange clay-tile roof, a big shiny golden gear on the front gable slowly turning, smaller brass gears on the walls, curved brass pipes running along the roof and down the side, a round porthole window glowing warm yellow, a small wooden front door with two stone steps and a tiny doormat. A short chimney puffs a little white steam. A mine-cart track curves from the bottom-left foreground along a sandy path up to the cottage. Around it: grey rounded rocks, glowing gold and blue crystals, small green grass patches with tiny white flowers, a palm tree or two, a wooden mailbox shaped like a gear. Soft morning sun behind the hills, warm light, light mist. No people, no animals.
 Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the left and right foreground as simple open sandy ground, keep the bottom quarter simple, no clocks anywhere, no text, no letters, no numbers, no watermark.
 ```
 中文：跟礦洞口同一個早晨的金島水晶礦谷。**正中間**是小齒家：深色木板牆、陡陡的橘色陶瓦屋頂、正面山牆上一個會轉的大金色齒輪、牆上有小黃銅齒輪、彎彎的黃銅管子沿著屋頂和側面往下、一扇透出暖黃光的圓窗、小木門前有兩級石階和小腳踏墊，矮煙囪冒一點白煙（跟 `house.webp` 同一間）。一條礦車軌道從左下前景沿著沙土小路彎到小屋門口；旁邊是灰色圓石、發光的金色和藍色水晶、小草地和白色小花、一兩棵棕櫚樹、齒輪形狀的木信箱。太陽在山後、早晨暖光、淡淡的霧。**不要人、不要動物**；左右前景留空沙地。
+
+#### I-2 專機從金島飛回土島 `gold_to_earth_fly`（直式 3:4，810×1085，滿版；2026-12-15 家長補）
+> 家長 12-15：第 15 格專機過場原本沿用金島 → 木島的 `images/flight/fly.webp`（前方是木島大樹），飛回土島要換新圖。程式照舊由左往右慢慢移動畫面，所以**左右要多留雲**。
+附 `images/flight/fly.webp`（構圖、飛機、雲海）、`images/gold/pilot2.webp`（阿翔）、`images/earth/trip/earth_resto_land.webp`（目的地：土島綠洲餐廳），加 `same composition, plane and art style as the first attached image, the pilot looks exactly like the second attached image, the small island ahead looks like the third attached image`。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. High above a sea of soft white and pink clouds in warm morning light. A small blue-and-white propeller plane flies to the right, a cheerful young pilot with brown hair, aviator cap and goggles waves from the open cockpit, a little white scarf fluttering. Behind the plane, far away at the lower left, a small floating golden island with golden castles, gears and crystals fades into the clouds. Ahead at the lower right, a small floating desert island: warm orange sand, red rock mesas, a round terracotta clay house with a grassy dome roof with tiny flowers, a few palm trees and cacti, a small blue oasis pond, a short runway lined with little lanterns. A faint dotted flight trail curves from the golden island toward the desert island. Soft sunlight, pastel sky, dreamy and happy.
+Vertical 3:4 (810x1085), full scene, keep extra open clouds on the left and right edges, the plane in the upper middle, no text, no letters, no numbers, no watermark.
+```
+中文：早晨的雲海上，藍白小螺旋槳飛機往右飛，阿翔在駕駛座揮手、白圍巾飄著。飛機後面（左下遠處）是漸漸變小的金島（金色城堡、齒輪、水晶）；前方右下是土島綠洲：橘色沙地、紅色岩台、草圓頂的陶土圓房子、棕櫚樹和仙人掌、藍色小水池、兩旁有小燈的短跑道。一條淡淡的虛線航線從金島彎到土島。左右邊緣多留雲（畫面會左右移動），飛機在上半中間，不要字。
 
 ## 第 4 天總表
 | 組 | 張數 | 檔名 | 白底 | 參考圖 |
@@ -697,10 +706,10 @@ Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the left a
 | F 路上 | 1 | `wake_road` | 否 | `book_gold2`、`technician2` |
 | G 道具 | 17 | 見上表 | 是 | `gear-house/eat`、G-1 |
 | H 小機場、降落（12-14 補） | 2 | `gold_airfield`、`earth_resto_land` | 否 | `flight/fly`、`book_gold2`、`gold/region01`、`earth/map/scene04`、`resto_bg` |
-| I 小齒家外觀（12-15 補） | 1 | `gear_house_front` | 否 | `gear-house/house`、`gold_mine_exit`、`gold/region02` |
-| **合計** | **47** | | | |
+| I 小齒家外觀、專機回土島（12-15 補） | 2 | `gear_house_front`（✅）、`gold_to_earth_fly` | 否 | `gear-house/house`、`gold_mine_exit`、`gold/region02`、`flight/fly`、`pilot2`、`earth_resto_land` |
+| **合計** | **48** | | | |
 
-沿用不用畫：小齒爸爸站圖 `gold/technician2`、小齒媽媽 `gear-house/mom`、阿翔、專機過場、小板板。紅綠燈、時鐘、早上清單、+3 分、✖ 由程式畫。
+沿用不用畫：小齒爸爸站圖 `gold/technician2`、小齒媽媽 `gear-house/mom`、阿翔、小板板。紅綠燈、時鐘、早上清單、+3 分、✖ 由程式畫。
 
 建議順序：A → B-0～B-6 → C-0～C-6 → D-1～D-2 → E-0～E-7 → F-1 → G-1～G-17。每組基準圖（B-0、C-0、E-0）先傳給我審查，確認後再生同組其他張，比較不會整組重來。
 

@@ -373,7 +373,12 @@
             pad.querySelector('.wk-ask').textContent = '👍 ' + it.name + '放好了，打勾！還有 ' + (PACK.length - got) + ' 樣';
             if (got === 3) {   // 放到一半，小齒又分心了
               pad.onclick = null; pad.innerHTML = '';
+              // 12-15 家長：跳一個小視窗，截原本「小齒玩齒輪」的圖（wake_gear）
+              var pop = document.createElement('div'); pop.className = 'wk-gearpop'; pop.setAttribute('data-testid', 'wk-gearpop');
+              pop.innerHTML = '<i role="img" aria-label="小齒又玩起齒輪" style="background-image:url(' + S('wake_gear') + ')"></i><small>⚙️ 又玩起齒輪了……</small>';
+              layer.appendChild(pop);
               await say([['narr', '（放到一半，小齒又拿起玩具齒輪……）'], ['me', '清單：還有 2 樣沒勾喔！'], ['kid', '對喔！先放完再說！']]);
+              pop.remove();
               hideTalk();
               cards('👆 還有 2 樣，繼續放進書包！');
               pad.onclick = onCard;

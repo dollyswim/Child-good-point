@@ -3549,3 +3549,9 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .tp4-gift div { display: flex; gap: 8%; justify-content: center; width: 80%; }
 .tp4-gift img { width: 40%; filter: drop-shadow(0 0 14px rgba(255, 220, 110, .9)); animation: tp3Pop .5s ease-out both; }
 .tp4-gift p { margin: 0; padding: 4px 12px; border-radius: 999px; background: #fff8ea; font-weight: 900; color: #6a3a1a; }
+/* 12-15 家長：整理書包放到一半，跳出小齒玩齒輪的小視窗（截 wake_gear 的小齒） */
+.wk-gearpop { position: absolute; left: 50%; top: 8%; z-index: 6; width: 46%; display: grid; gap: 3px; padding: 5px 5px 4px; border-radius: 12px; background: #fff8e6; box-shadow: 0 6px 16px rgba(0, 0, 0, .5); transform: translateX(-50%); animation: wkPop .35s ease-out both; pointer-events: none; }
+.wk-gearpop i { display: block; aspect-ratio: 9 / 10; border-radius: 8px; background: #d9c09a no-repeat 62% 76% / 333% auto; }
+.wk-gearpop small { text-align: center; color: #6a3a1a; font-weight: 700; font-size: .8rem; }
+@keyframes wkPop { from { opacity: 0; transform: translateX(-50%) scale(.6); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .wk-gearpop { animation: none; } }
