@@ -764,3 +764,50 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 > 去背：與外框相連的白底；另經家長 12-14 同意，清掉把手圈裡被圍住的白底（鍋子兩個把手、茶壺把手、冰塊桶提把下、夾子尾端的孔），牛奶、玻璃反光、杯蓋反光不動。金島紅茶包的繩圈和齒輪孔也一起清掉，換新檔名 `wk_gold_teabag2.webp`。
 
 沿用不用畫：廚房 `kitchen_bg`、特寫 `zoom_stove`／`zoom_prep`／`zoom_sink`、湯杓 `ladle`、菜瓜布 `sponge`、空湯鍋 `soup_pot`、完成的珍珠奶茶 `dish_bubble_tea`、金礦紅茶包、黃金珍珠、小莉、萊莫。
+
+---
+
+## 第 100 格｜綠洲餐廳正式開幕（J 組，4～5 張；2026-12-15 草稿）
+> 分鏡見 `docs/earth/EARTH_FINALE_STORYBOARD.md`。招牌字、角色站圖都由程式疊上去：**場景圖不要畫字、J-1／J-2／J-4 不要畫主要角色**。做好的圖不放 SHELL。
+> 場景類每張開頭貼 `Cute 3D game scene, soft clay-toy style, children's mobile game.`；J-3（白底站圖）開頭貼第 4 天的「角色設定」那段。
+
+### J-1 開幕當天的餐廳門口 `finale_front`（橫式 4:3，1200×900，滿版；必要）
+附 `images/earth/trip/earth_resto_land.webp`（同一間餐廳）、`images/earth/resto/tortoise_sit.webp`、`images/earth/resto/armadillo_talk.webp`、`images/earth/resto/marmot_sit.webp`、`images/earth/resto/meerkat_sit.webp`（4 位居民），加 `the restaurant must look exactly like the first attached image, and the four guests look exactly like the other attached images`。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Grand opening day of the cozy oasis restaurant on the earth island, late afternoon golden light. The round terracotta clay restaurant with a grassy dome roof full of tiny flowers, two round windows and an arched wooden door stands in the upper middle, a blank wooden sign board above the door. Festive decorations: colorful triangle bunting flags and warm string lights hanging across the front, two big pots of sunflowers by the door, a small red ribbon tied on the door handle, a few balloons. Four cute animal guests walk happily toward the door along the sandy path from both sides: an old tortoise grandma with a little shawl, an armadillo auntie with a basket, a marmot dad, and a small meerkat kid skipping ahead. Palm trees, cacti, the blue oasis pond and red rock mesas around, soft desert sky. Keep the lower left and lower right foreground as simple open sand for characters.
+Horizontal 4:3 (1200x900), full scene, three-quarter front view, the sign board must stay completely blank, no airplane, no text, no letters, no numbers, no watermark.
+```
+中文：開幕當天傍晚的綠洲餐廳門口（跟 `earth_resto_land` 同一間：草圓頂開小花、兩個圓窗、圓頂木門），門上的招牌**留白**（店名由程式寫）。門口掛彩色三角旗和小燈串、兩盆向日葵、門把綁紅緞帶、幾顆氣球。陸龜奶奶、犰狳阿姨、土撥鼠爸爸、狐獴小弟從兩邊沿沙路開心走來。棕櫚樹、仙人掌、藍色水池、紅岩台。左下、右下留空沙地；**不要飛機、不要字**。
+
+### J-2 開幕大餐全景 `finale_feast`（橫式 4:3，1200×900，滿版；必要）
+附 `images/earth/resto/resto_bg.webp`（餐廳室內）、`images/earth/resto/dish_stone_bbq.webp`、`dish_takoyaki.webp`、`dish_hazelnut_cake.webp`、`dish_bubble_tea.webp`、`images/earth/kitchen/bowl_soup.webp`（5 道菜），加 `the room looks exactly like the first attached image, and the five dishes look exactly like the other attached images`。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Inside the cozy oasis restaurant on its grand opening day: warm terracotta walls, two round windows, wooden beams and floor, warm lamp light, colorful bunting flags and string lights along the ceiling. A long wooden banquet table with a cream tablecloth runs across the middle of the picture, seen from the front at a slight top-down angle. On the table, five dishes are lined up and clearly visible, each on its own plate: a sizzling stone slab barbecue on a hot volcanic stone, a plate of round takoyaki octopus balls, a hazelnut cake with whole hazelnuts on top, a tall golden bubble tea with a striped straw, and a bowl of colorful vegetable soup. Small vases of desert flowers between the dishes. The floor in front of the table and both sides of the picture are empty for characters.
+Horizontal 4:3 (1200x900), full scene, no people, no animals, no text, no letters, no numbers, no watermark.
+```
+中文：開幕當天的餐廳裡（跟 `resto_bg` 同一間：陶土牆、兩個圓窗、木樑木地板），天花板掛彩旗和燈串。中間一張長木桌鋪米白桌巾，稍微從上往下看；桌上排 5 道菜，每道一個盤子、都看得清楚：火燒石板烤肉、章魚燒、榛果蛋糕、黃金珍珠奶茶、田園蔬菜湯；菜中間放小花瓶。桌子前面的地板和左右兩邊留空給角色。**不要人、不要動物、不要字**。
+
+### J-3 小齒拿著自己做的早上清單 `gear_kid_checklist`（白底，正方形 2048×2048；必要）
+開頭貼第 4 天「角色設定」（附 `images/gold/gear-house/eat.webp`），只用小齒那一句；再加 `same art style as the attached image`。
+```
+[角色設定：只貼 Character "Xiao Chi" 和 Style 兩句] Full body, standing, facing the viewer, proud big smile, holding up with both hands a small hand-made paper checklist board toward the viewer: a little clipboard with five rows, each row has a tiny simple drawing (a bed, a toothbrush, a toast, a backpack, a shoe) and a small checkbox, all five boxes ticked with green check marks, drawn with crayons like a kid made it. No words on the paper. Plain white background, soft shadow under the feet only, no text, no letters, no numbers.
+```
+中文：小齒全身、面向我們、很驕傲地笑，兩手舉著自己做的早上清單（小夾板、5 行：床、牙刷、吐司、書包、鞋子的小圖，每行一個框框、全部打綠色勾，像小朋友用蠟筆畫的）；紙上**不要寫字**。白底，只有腳下淡淡的影子。
+
+### J-4 伊格尼的火箭降落在餐廳旁 `finale_rocket`（橫式 4:3，1200×900，滿版；建議）
+附 `images/earth/land/land3.webp`（同一枝火箭）、J-1 `finale_front`（同一間餐廳、同一天），加 `the rocket looks exactly like the first attached image, and the restaurant and decorations look exactly like the second attached image`。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Grand opening day at the oasis restaurant on the earth island, late afternoon golden light. On the open sand right next to the decorated restaurant (bunting flags, string lights, sunflower pots), a cute white and red retro rocket has just landed perfectly upright on its legs, a big puff of sand dust and a little white smoke rolling out around its base, small pebbles flying, the rocket door still closed. The restaurant is on the left, the rocket on the right side. Palm trees, cacti, red rock mesas, soft desert sky with a few clouds. Keep the lower left foreground as simple open sand for characters.
+Horizontal 4:3 (1200x900), full scene, no people, no animals, no airplane, no text, no letters, no numbers, no watermark.
+```
+中文：開幕當天傍晚，掛著彩旗、燈串、向日葵的餐廳在左邊；右邊空沙地上，伊格尼的白紅色復古火箭（跟 `land3` 同一枝）剛剛**穩穩站著降落**，底部捲起一大團沙塵和白煙、小石子飛起來，艙門還關著。左下留空沙地；**不要人、不要飛機、不要字**。
+
+### J-5 大家笑成一團的合照 `finale_laugh`（橫式 4:3；可選，建議先不畫）
+角色太多，Gemini 很難每個都畫得跟原圖一樣。建議用 J-2 長桌＋程式疊站圖（尼尼、萊莫、小莉、伊格尼）＋旁白「大家開心地笑了起來」。若家長還是想要合照，再另外寫提示詞。
+
+## 第 100 格總表
+| 組 | 張數 | 檔名 | 白底 | 參考圖 |
+|---|---|---|---|---|
+| J 開幕 | 4（＋可選 1） | `finale_front`、`finale_feast`、`gear_kid_checklist`、`finale_rocket`（可選 `finale_laugh`） | 只有 J-3 | `earth_resto_land`、`resto_bg`、5 張菜、4 位居民、`gear-house/eat`、`land3` |
+
+建議順序：J-1 → J-2 → J-3 → J-4（J-4 要附 J-1，所以 J-1 先生）。
