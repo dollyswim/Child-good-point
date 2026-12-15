@@ -767,7 +767,7 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 
 ---
 
-## 第 100 格｜綠洲餐廳正式開幕（J 組，5 張；2026-12-15 草稿）
+## 第 100 格｜綠洲餐廳正式開幕（J 組，6 張；2026-12-15 草稿）
 > 分鏡見 `docs/earth/EARTH_FINALE_STORYBOARD.md`。招牌字、角色站圖都由程式疊上去：**場景圖不要畫字、J-1／J-2／J-4 不要畫主要角色**。做好的圖不放 SHELL。
 > 場景類每張開頭貼 `Cute 3D game scene, soft clay-toy style, children's mobile game.`；J-3（白底站圖）開頭貼第 4 天的「角色設定」那段。
 
@@ -811,9 +811,18 @@ Horizontal 4:3 (1200x900), full scene, no text, no letters, no numbers, no water
 ```
 中文：開幕當天的餐廳裡，大家圍在擺滿 5 道菜的長桌後面笑成一團，像大合照：伊格尼在中間拿著菜單大笑、小莉摀著嘴偷笑、萊莫舉手大笑、尼尼笑到抱肚子、阿翔笑著拍手。大家面向我們，桌子後面看得到上半身。**不要字**。
 
+### J-6 綠洲湖邊派對廣場 `finale_lake`（橫式 4:3，1200×900，滿版；家長 12-15，大合照背景）
+附 J-1 `finale_front`（同一間餐廳、同樣的彩旗燈串），加 `the restaurant and decorations look exactly like the attached image`。
+> 大合照 27 位角色都由程式疊上去，所以**一個角色都不要畫**；前面要留大片空草地站人，右邊的湖要夠大、水面靠近畫面下緣，海中生物才能從水裡探頭。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. A festive party plaza beside the cozy oasis restaurant on its grand opening day, sunny afternoon. The restaurant with bunting flags and string lights stands in the back left. The left two thirds of the picture is a wide open flat green lawn with a few small flowers, completely empty so characters can stand there. The right third is a calm clear blue oasis lake with gentle ripples, a low sandy shore and a few palm trees and reeds; the water reaches down to the bottom right corner of the picture. Colorful balloons and bunting strung between two palm trees above the lawn, red earth cliffs and blue sky far in the background. Bright, warm, celebratory mood. No people, no animals, no characters at all.
+Horizontal 4:3 (1200x900), full scene, no text, no letters, no numbers, no watermark.
+```
+中文：開幕當天，餐廳旁邊的湖邊派對廣場。餐廳在左後方，掛著彩旗燈串；畫面左邊三分之二是一大片空草地（留給大家站），右邊三分之一是清澈的綠洲湖，水一直延伸到右下角；棕櫚樹之間掛氣球和彩旗。**不要畫任何角色、不要字**。
+
 ## 第 100 格總表
 | 組 | 張數 | 檔名 | 白底 | 參考圖 |
 |---|---|---|---|---|
-| J 開幕 | 5 | `finale_front`、`finale_feast`、`gear_kid_checklist`、`finale_rocket`、`finale_laugh` | 只有 J-3 | `earth_resto_land`、`resto_bg`、5 張菜、4 位居民、`gear-house/eat`、`land3`、5 位角色站圖 |
+| J 開幕 | 6 | `finale_front`、`finale_feast`、`gear_kid_checklist`、`finale_rocket`、`finale_laugh`、`finale_lake` | 只有 J-3 | `earth_resto_land`、`resto_bg`、5 張菜、4 位居民、`gear-house/eat`、`land3`、5 位角色站圖 |
 
-建議順序：J-1 → J-2 → J-3 → J-4 → J-5（J-4 要附 J-1、J-5 要附 J-2，所以 J-1、J-2 先生）。
+建議順序：J-1 → J-2 → J-3 → J-4 → J-5 → J-6（J-4、J-6 要附 J-1，J-5 要附 J-2，所以 J-1、J-2 先生）。
