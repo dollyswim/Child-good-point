@@ -1763,7 +1763,7 @@
     /** 2026-12-14 尋寶書金島頁的圖（docs/earth/EARTH_GOLD_PAGE_PLAN.md；不放 SHELL）。幫小齒起床的圖在 js/wake.js */
     var TP4 = { mine: 'images/earth/trip/gold_mine_exit.webp', dad: 'images/gold/technician2.webp', pilot: 'images/gold/pilot2.webp',
       house: 'images/earth/trip/gear_house_front.webp', field: 'images/earth/trip/gold_airfield.webp', land: 'images/earth/trip/earth_resto_land.webp',   // 2026-12-14 家長：金島小機場、降落在土島綠洲餐廳旁（H 組）
-      fly: 'images/flight/fly.webp',
+      fly: 'images/earth/trip/gold_to_earth_fly.webp',   // 12-15 家長新圖：金島飛回土島（原本沿用金島 → 木島的 flight/fly）
       tea: 'images/earth/trip/wk_gold_teabag2.webp', pearls: 'images/earth/trip/wk_gold_pearls.webp',
       xl: 'images/earth/npc/xiaoli_smile.webp', xlHope: 'images/earth/npc/xiaoli_hope.webp', lemo: 'images/earth/npc/lemo_wave.webp' };
     /**
@@ -2023,7 +2023,7 @@
       }
       V.play.innerHTML = ''; V.left(null); V.right(null);
     }
-    /** 專機過場（沿用金島 → 木島的飛行圖 images/flight/fly.webp；換島資料不變，只演出） */
+    /** 專機過場（12-15 換新圖 gold_to_earth_fly：金島飛回土島；換島資料不變，只演出） */
     function flyHome() {
       return new Promise(function (res) {
         var fast = window.__cgpFastEnding ? 0.08 : 1, still = A.reduceMotion;

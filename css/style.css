@@ -3570,3 +3570,8 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .wk-need .wk-chk { width: 24px; height: 24px; font-size: 1rem; border-radius: 6px; background: #fffaf0; color: #2a7a3a; }
 .wk-need .wk-ticks li.miss { background: #ffe3dc; }
 .wk-need .wk-ticks li.miss small { color: #a02010; }
+/* 12-15 家長：第 3 招小齒喝完水，水壺放在書包外面（放回去才收起來） */
+.wk-pack { position: relative; }
+.wk-outbottle { position: absolute; right: 16%; bottom: 0; width: 17%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .3)); animation: wkOut .35s ease-out both; }
+@keyframes wkOut { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wk-outbottle { animation: none; } }

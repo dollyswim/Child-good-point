@@ -386,6 +386,9 @@
           };
         });
         // 第 3 招：最後再檢查一次（水壺被拿出來喝，忘了放回去）
+        // 12-15 家長：小齒喝水時，水壺放在書包外面（wk_water_bottle 已去白底）
+        var bt = document.createElement('img'); bt.className = 'wk-outbottle'; bt.setAttribute('data-testid', 'wk-outbottle'); bt.src = P('water_bottle'); bt.alt = '書包外面的水壺'; bt.draggable = false;
+        layer.querySelector('.wk-pack').appendChild(bt);
         await say([['kid', '好渴喔……（拿出水壺喝一口，順手放在桌上）']]);
         hideTalk();
         var wb = Q('.wk-need li[data-id="water_bottle"]'); wb.classList.add('out');
@@ -395,6 +398,7 @@
         wb.classList.add('miss');
         await say([['me', '清單上水壺打勾了，書包裡卻沒有！'], ['kid', '啊！差點忘了！（自己把水壺放回書包，拉上拉鍊）']]);
         wb.classList.remove('out', 'miss');
+        bt.remove();
         layer.querySelector('.wk-bag').src = P('schoolbag_shut');
         await say([['lemo', '打勾了也要再檢查一次，才不會漏掉！']]);
         layer.innerHTML = '';

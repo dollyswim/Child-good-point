@@ -686,7 +686,7 @@ Horizontal 4:3 (1200x900), full scene, three-quarter front view, keep the left a
 ```
 中文：跟礦洞口同一個早晨的金島水晶礦谷。**正中間**是小齒家：深色木板牆、陡陡的橘色陶瓦屋頂、正面山牆上一個會轉的大金色齒輪、牆上有小黃銅齒輪、彎彎的黃銅管子沿著屋頂和側面往下、一扇透出暖黃光的圓窗、小木門前有兩級石階和小腳踏墊，矮煙囪冒一點白煙（跟 `house.webp` 同一間）。一條礦車軌道從左下前景沿著沙土小路彎到小屋門口；旁邊是灰色圓石、發光的金色和藍色水晶、小草地和白色小花、一兩棵棕櫚樹、齒輪形狀的木信箱。太陽在山後、早晨暖光、淡淡的霧。**不要人、不要動物**；左右前景留空沙地。
 
-#### I-2 專機從金島飛回土島 `gold_to_earth_fly`（直式 3:4，810×1085，滿版；2026-12-15 家長補）
+#### I-2 專機從金島飛回土島 `gold_to_earth_fly`（直式 3:4，810×1085，滿版；2026-12-15 家長補）（✅ 已到，家長 12-15，原稿 `art_inbox/earth/trip/gold_to_earth_fly.jpg` 1500×2000；審查通過：藍白小飛機、阿翔揮手、白圍巾，左下金島（城堡、齒輪、礦車）、右下土島綠洲（草圓頂陶土屋、仙人掌、水池、小燈跑道），虛線航線；沒有字）
 > 家長 12-15：第 15 格專機過場原本沿用金島 → 木島的 `images/flight/fly.webp`（前方是木島大樹），飛回土島要換新圖。程式照舊由左往右慢慢移動畫面，所以**左右要多留雲**。
 附 `images/flight/fly.webp`（構圖、飛機、雲海）、`images/gold/pilot2.webp`（阿翔）、`images/earth/trip/earth_resto_land.webp`（目的地：土島綠洲餐廳），加 `same composition, plane and art style as the first attached image, the pilot looks exactly like the second attached image, the small island ahead looks like the third attached image`。
 ```
@@ -706,7 +706,7 @@ Vertical 3:4 (810x1085), full scene, keep extra open clouds on the left and righ
 | F 路上 | 1 | `wake_road` | 否 | `book_gold2`、`technician2` |
 | G 道具 | 17 | 見上表 | 是 | `gear-house/eat`、G-1 |
 | H 小機場、降落（12-14 補） | 2 | `gold_airfield`、`earth_resto_land` | 否 | `flight/fly`、`book_gold2`、`gold/region01`、`earth/map/scene04`、`resto_bg` |
-| I 小齒家外觀、專機回土島（12-15 補） | 2 | `gear_house_front`（✅）、`gold_to_earth_fly` | 否 | `gear-house/house`、`gold_mine_exit`、`gold/region02`、`flight/fly`、`pilot2`、`earth_resto_land` |
+| I 小齒家外觀、專機回土島（12-15 補） | 2 | `gear_house_front`（✅）、`gold_to_earth_fly`（✅） | 否 | `gear-house/house`、`gold_mine_exit`、`gold/region02`、`flight/fly`、`pilot2`、`earth_resto_land` |
 | **合計** | **48** | | | |
 
 沿用不用畫：小齒爸爸站圖 `gold/technician2`、小齒媽媽 `gear-house/mom`、阿翔、小板板。紅綠燈、時鐘、早上清單、+3 分、✖ 由程式畫。
