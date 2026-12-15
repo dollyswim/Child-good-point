@@ -787,14 +787,14 @@ Horizontal 4:3 (1200x900), full scene, no people, no animals, no text, no letter
 ```
 中文：開幕當天的餐廳裡（跟 `resto_bg` 同一間：陶土牆、兩個圓窗、木樑木地板），天花板掛彩旗和燈串。中間一張長木桌鋪米白桌巾，稍微從上往下看；桌上排 5 道菜，每道一個盤子、都看得清楚：火燒石板烤肉、章魚燒、榛果蛋糕、黃金珍珠奶茶、田園蔬菜湯；菜中間放小花瓶。桌子前面的地板和左右兩邊留空給角色。**不要人、不要動物、不要字**。
 
-### J-3 小齒拿著自己做的早上清單 `gear_kid_checklist`（白底，正方形 2048×2048；必要）
+### J-3 ✅ 小齒拿著自己做的早上清單 `gear_kid_checklist`（白底，正方形 2048×2048；必要；12-15 到圖）
 開頭貼第 4 天「角色設定」（附 `images/gold/gear-house/eat.webp`），只用小齒那一句；再加 `same art style as the attached image`。
 ```
 [角色設定：只貼 Character "Xiao Chi" 和 Style 兩句] Full body, standing, facing the viewer, proud big smile, holding up with both hands a small hand-made paper checklist board toward the viewer: a little clipboard with five rows, each row has a tiny simple drawing (a bed, a toothbrush, a toast, a backpack, a shoe) and a small checkbox, all five boxes ticked with green check marks, drawn with crayons like a kid made it. No words on the paper. Plain white background, soft shadow under the feet only, no text, no letters, no numbers.
 ```
 中文：小齒全身、面向我們、很驕傲地笑，兩手舉著自己做的早上清單（小夾板、5 行：床、牙刷、吐司、書包、鞋子的小圖，每行一個框框、全部打綠色勾，像小朋友用蠟筆畫的）；紙上**不要寫字**。白底，只有腳下淡淡的影子。
 
-### J-4 伊格尼的火箭降落在餐廳旁 `finale_rocket`（橫式 4:3，1200×900，滿版；家長 12-15 要畫）
+### J-4 ✅ 伊格尼的火箭降落在餐廳旁 `finale_rocket`（橫式 4:3，1200×900，滿版；家長 12-15 要畫；12-15 到圖）
 附 `images/earth/land/land3.webp`（同一枝火箭）、J-1 `finale_front`（同一間餐廳、同一天），加 `the rocket looks exactly like the first attached image, and the restaurant and decorations look exactly like the second attached image`。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Grand opening day at the oasis restaurant on the earth island, late afternoon golden light. On the open sand right next to the decorated restaurant (bunting flags, string lights, sunflower pots), a cute white and red retro rocket has just landed perfectly upright on its legs, a big puff of sand dust and a little white smoke rolling out around its base, small pebbles flying, the rocket door still closed. The restaurant is on the left, the rocket on the right side. Palm trees, cacti, red rock mesas, soft desert sky with a few clouds. Keep the lower left foreground as simple open sand for characters.
