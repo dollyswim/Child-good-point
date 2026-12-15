@@ -297,7 +297,7 @@
           o += '<div class="tc-o" style="' + at(P.disp) + '">' + im(IMG.disp) + '</div>';
           var v = S.vessel;
           if (v) {
-            var vp = P.under[v], src = v === 'pot' ? IMG.pot(S.pot.st) : IMG.teapot(S.teapot.st);
+            var vp = P.under[v], src = v === 'pot' ? IMG.pot(S.pot.st) : IMG.teapot(S.teapot.st === 'empty' ? 'open' : S.teapot.st);   // 12-15 家長：空茶壺放到飲水機下面，蓋子要打開
             o += '<div class="tc-o new" data-vessel="' + v + '" style="' + at(vp) + '">' + im(src) + '</div>';
             var g = P.gauge;
             o += '<div class="tc-gauge" data-level="' + S.level.toFixed(3) + '" style="left:' + g[0] + '%;top:' + g[1] + '%;width:' + g[2] + '%;height:' + g[3] + '%"><i style="height:' + Math.min(100, S.level / 1 * 100).toFixed(1) + '%"></i><b style="bottom:' + (LINE[v] * 100) + '%"></b></div>';
@@ -769,7 +769,7 @@
 
     /** 第 5 天要用的圖（不在 SHELL；第 97 格先下載） */
     function assets() {
-      return ['tea_pot_filled', 'tea_pot_water', 'tea_pot_pearls', 'tea_pot_dirty', 'teapot_empty', 'teapot_water', 'teapot_tea', 'teapot_tea_nobag', 'teapot_dirty', 'water_dispenser', 'milk_bottle', 'ice_bucket', 'tongs', 'cup_lid', 'straw', 'wk_gold_teabag2', 'wk_gold_pearls']
+      return ['tea_pot_filled', 'tea_pot_water', 'tea_pot_pearls', 'tea_pot_dirty', 'teapot_empty', 'teapot_open', 'teapot_water', 'teapot_tea', 'teapot_tea_nobag', 'teapot_dirty', 'water_dispenser', 'milk_bottle', 'ice_bucket', 'tongs', 'cup_lid', 'straw', 'wk_gold_teabag2', 'wk_gold_pearls']
         .map(function (n) { return T + n + '.webp'; })
         .concat(['zoom_prep', 'zoom_stove', 'zoom_sink', 'soup_pot', 'ladle', 'sponge'].map(function (n) { return K + n + '.webp'; }))
         .concat([IMG.dish, 'images/earth/resto/resto_bg.webp'], ['talk', 'smile', 'cook2', 'hope'].map(function (k) { return NPC + 'xiaoli_' + k + '.webp'; }));
