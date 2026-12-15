@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.15-471';
+  var APP_VERSION = '2026.12.15-472';
   var store;
   try {
     store = new CGP.Store();
@@ -1246,7 +1246,7 @@
     },
     wood: {
       rel: true,
-      guide: { cls: 'wood-elf', label: '森林小精靈', img: 'images/wood/elf.webp', iw: 203, ih: 300, w: 58 },   // 2026-11-09 正式圖（家長 Gemini 圖，去白底、保留淡綠光暈）
+      guide: { cls: 'wood-elf', label: '森林小精靈', img: 'images/wood/elf.webp', iw: 203, ih: 300, w: 48 },   // 2026-11-09 正式圖（家長 Gemini 圖，去白底、保留淡綠光暈）
       spots: {
         pinecone: { type: 'leaf', guide: [90, -20], cam: [40, -60],   // 2026-11-08 家長決定：改成「落葉找松果」記憶遊戲（劇情版：看 3 秒、找齊 5 顆、不會失敗）
           title: '幫小精靈找回松果！', sub: '松果被吹進 25 堆落葉裡了',
@@ -1266,65 +1266,65 @@
     // 2026-11-17 水島：6 個必要關卡，各關的 NPC 站在地圖預留的空地（board.npcSpots）；任務本身在 waterTask() 裡
     water: {
       rel: true,
-      guide: { cls: 'water-npc', label: '漁夫爺爺', img: 'images/water/npc/fisherman.webp', iw: 640, ih: 640, w: 90 },   // 2026-11-18：地圖上的人身高統一約 85px（技師、小精靈、飛行員）
+      guide: { cls: 'water-npc', label: '漁夫爺爺', img: 'images/water/npc/fisherman.webp', iw: 640, ih: 640, w: 76 },   // 2026-11-18：地圖上的人身高統一約 85px（技師、小精靈、飛行員）
       spots: {
         memo: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc water-bottle', label: '神祕的牛奶瓶', emoji: '🍼', img: 'images/water/items/bottle.webp', iw: 512, ih: 512, w: 64 }, hint: '撿到的牛奶瓶裡有好多碎紙條……走到第 8 格拼拼看！' },
         potion: { type: 'water', guide: [0, 0], cam: [0, -60], hint: '漁夫爺爺在第 16 格的木平台等你！' },
-        feed: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小白鯨', img: 'images/water/npc/beluga.webp', iw: 640, ih: 640, w: 150 }, hint: '小白鯨好像肚子餓了……走到第 34 格餵牠吃魚！' },
-        shark: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '大鯊魚', img: 'images/water/npc/shark_v2.webp', iw: 640, ih: 640, w: 190 }, hint: '大鯊魚守在第 48 格，要擲出 11 或 12 才讓你過！' },
-        lantern: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '燈籠魚', img: 'images/water/npc/anglerfish.webp', iw: 640, ih: 640, w: 100 }, hint: '燈籠魚的東西掉了一地……走到第 56 格幫牠找！' },
-        blanket: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/water/npc/monster_confused.webp', iw: 640, ih: 640, w: 200 }, hint: '門裡有人在翻箱倒櫃……走到第 100 格看看！' }
+        feed: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小白鯨', img: 'images/water/npc/beluga.webp', iw: 640, ih: 640, w: 122 }, hint: '小白鯨好像肚子餓了……走到第 34 格餵牠吃魚！' },
+        shark: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '大鯊魚', img: 'images/water/npc/shark_v2.webp', iw: 640, ih: 640, w: 137 }, hint: '大鯊魚守在第 48 格，要擲出 11 或 12 才讓你過！' },
+        lantern: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '燈籠魚', img: 'images/water/npc/anglerfish.webp', iw: 640, ih: 640, w: 57 }, hint: '燈籠魚的東西掉了一地……走到第 56 格幫牠找！' },
+        blanket: { type: 'water', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/water/npc/monster_confused.webp', iw: 640, ih: 640, w: 167 }, hint: '門裡有人在翻箱倒櫃……走到第 100 格看看！' }
       }
     },
     // 2026-11-29 火島第 1、2 批（js/fire.js）：第 5 格奧提斯（地圖上不提示，經過才觸發）、第 30 格米斯站在農田旁（走到就停）
     fire: {
       rel: true,
-      guide: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 90 },
+      guide: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 56 },
       spots: {
         otis: { type: 'fire', hide: true, guide: [0, 0], cam: [-260, -40], hint: '' },   // 鏡頭對準第 5 格左邊那棟房子的藍門（奧提斯從那裡探頭）
-        farm: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '米斯', img: 'images/fire/npc/mis_worried.webp', iw: 640, ih: 640, w: 90 }, hint: '農夫米斯好像很煩惱……走到第 30 格看看！' },
+        farm: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '米斯', img: 'images/fire/npc/mis_worried.webp', iw: 640, ih: 640, w: 89 }, hint: '農夫米斯好像很煩惱……走到第 30 格看看！' },
         // 2026-12-03 家長：火山峭壁的岩石巨怪也放大（寬 240，同第 55 格完成後的咚咚）
         dongdong: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '岩石巨怪', img: 'images/fire/npc/dongdong_stack.webp', iw: 640, ih: 640, w: 240 }, hint: '峭壁上有個大大的身影在堆石頭……走到第 55 格看看！' },
-        igniDay1: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '有人在忙', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '前面的大房間好像有人在忙……走到第 80 格看看！' },
+        igniDay1: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '有人在忙', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 88 }, hint: '前面的大房間好像有人在忙……走到第 80 格看看！' },
         // 2026-12-03 第 5 批：第 80 格第 2、3 天（同一格；伊格尼在基地等你）
-        igniDay2: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼準備好下山道歉了，點我出發！' },
-        igniDay3: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 90 }, hint: '祖傳石門充好能量了，點我出發！' },
+        igniDay2: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 88 }, hint: '伊格尼準備好下山道歉了，點我出發！' },
+        igniDay3: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 88 }, hint: '祖傳石門充好能量了，點我出發！' },
         // 2026-12-04 第 6 批：第 90 格修復區（伊格尼在冒白煙的機器旁）、第 100 格發射台（洛洛在等大家）
-        rocketCrew: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 90 }, hint: '修復區冒著白煙……走到第 90 格看看！' },
-        launch: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 90 }, hint: '火箭準備好了！走到第 100 格發射台！' }
+        rocketCrew: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_annoyed.webp', iw: 640, ih: 640, w: 88 }, hint: '修復區冒著白煙……走到第 90 格看看！' },
+        launch: { type: 'fire', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '洛洛', img: 'images/fire/npc/lolo_happy.webp', iw: 640, ih: 640, w: 56 }, hint: '火箭準備好了！走到第 100 格發射台！' }
       }
     },
     // 2026-12-06 土島第 0 批（js/earth.js）：第 0 格伊格尼在基地空地等（點他開始蓋前進基地）；沿路由尼尼陪
     earth: {
       rel: true,
-      guide: { cls: 'water-npc', label: '尼尼', img: 'images/earth/npc/nini_happy.webp', iw: 640, ih: 640, w: 90 },
+      guide: { cls: 'water-npc', label: '尼尼', img: 'images/earth/npc/nini_happy.webp', iw: 640, ih: 640, w: 66 },
       spots: {
-        earthBase: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 90 }, hint: '伊格尼在火箭旁邊等你，一起蓋前進基地！' },
+        earthBase: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 88 }, hint: '伊格尼在火箭旁邊等你，一起蓋前進基地！' },
         // 2026-12-07 第 1 批：飛行學院（阿翔教官站在保養廠／跑道旁）、第 45 格學院門口的萊莫（走到就停）
-        flight1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '飛行學院的保養廠到了！走到第 20 格參加訓練一！' },
-        flight2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '阿翔教官在跑道等你們，走到第 30 格開始專注飛行！' },
-        flight3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 80 }, hint: '最後一項訓練！走到第 40 格綜合飛行，拿飛行學員證！' },
-        lemoMeet: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 150 }, hint: '學院門口有個藍紫色的身影抱著箱子……走到第 45 格看看！' },
+        flight1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 62 }, hint: '飛行學院的保養廠到了！走到第 20 格參加訓練一！' },
+        flight2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 62 }, hint: '阿翔教官在跑道等你們，走到第 30 格開始專注飛行！' },
+        flight3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 62 }, hint: '最後一項訓練！走到第 40 格綜合飛行，拿飛行學員證！' },
+        lemoMeet: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 167 }, hint: '學院門口有個藍紫色的身影抱著箱子……走到第 45 格看看！' },
         // 2026-12-08 第 2 批：萊莫的超市（走到就停；中途離開不算完成）
-        market50: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 150 }, hint: '萊莫的超市到了！走到第 50 格幫萊莫找東西！' },
-        market55: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 150 }, hint: '倉庫裡還有一箱貨等著上架，走到第 55 格幫萊莫！' },
-        list65: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 150 }, hint: '小莉請萊莫準備晚餐的食材，走到第 65 格幫萊莫做購物清單！' },
-        market65: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_wave.webp', iw: 640, ih: 640, w: 150 }, hint: '陸龜奶奶要來超市買東西，回第 65 格幫萊莫結帳！' },
+        market50: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 167 }, hint: '萊莫的超市到了！走到第 50 格幫萊莫找東西！' },
+        market55: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 167 }, hint: '倉庫裡還有一箱貨等著上架，走到第 55 格幫萊莫！' },
+        list65: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 167 }, hint: '小莉請萊莫準備晚餐的食材，走到第 65 格幫萊莫做購物清單！' },
+        market65: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_wave.webp', iw: 640, ih: 640, w: 167 }, hint: '陸龜奶奶要來超市買東西，回第 65 格幫萊莫結帳！' },
         // 2026-12-09 第 4 批：小莉的料理教室（走到就停；中途離開記住做到第幾步）
-        cookPrep: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_talk.webp', iw: 433, ih: 640, w: 110 }, hint: '小莉在料理教室等我們送食材！走到第 78 格一起做蔬菜湯！' },
-        cookClass: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_talk.webp', iw: 433, ih: 640, w: 110 }, hint: '菜都切好了，回第 78 格和小莉下鍋煮蔬菜湯！' },
+        cookPrep: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_talk.webp', iw: 433, ih: 640, w: 48 }, hint: '小莉在料理教室等我們送食材！走到第 78 格一起做蔬菜湯！' },
+        cookClass: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_talk.webp', iw: 433, ih: 640, w: 48 }, hint: '菜都切好了，回第 78 格和小莉下鍋煮蔬菜湯！' },
         // 2026-12-11 第 5 批：第 95 格綠洲餐廳（拆 3 天）
-        resto1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_smile.webp', iw: 411, ih: 640, w: 110 }, hint: '小莉的餐廳蓋好了！走到第 95 格一起準備開幕！' },
-        resto2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_cook2.webp', iw: 510, ih: 640, w: 110 }, hint: '回第 95 格，設定開幕菜單、掛招牌！' },
-        resto3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '餐廳要試營運了！回第 95 格招待客人！' },
+        resto1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_smile.webp', iw: 411, ih: 640, w: 46 }, hint: '小莉的餐廳蓋好了！走到第 95 格一起準備開幕！' },
+        resto2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_cook2.webp', iw: 510, ih: 640, w: 57 }, hint: '回第 95 格，設定開幕菜單、掛招牌！' },
+        resto3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '餐廳要試營運了！回第 95 格招待客人！' },
         // 2026-12-12 第 97 格四島之旅（一格 5 天；第 1 批先做第 1 天火島）
-        trip1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '小莉在想開幕大餐……走到第 97 格看看！' },
-        trip2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '伊格尼要開潛水艇載你去深海找章魚！回第 97 格出發！' },
-        trip3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '尋寶書翻到木島頁了！回第 97 格，爬樹洞回木島找榛果！' },
-        trip4: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '尋寶書翻到金島頁了！回第 97 格，從礦坑出發去小齒家！' },
-        trip5: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 110 }, hint: '食材都到齊了！回第 97 格，和小莉在餐廳廚房做黃金珍珠奶茶！' },
+        trip1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '小莉在想開幕大餐……走到第 97 格看看！' },
+        trip2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '伊格尼要開潛水艇載你去深海找章魚！回第 97 格出發！' },
+        trip3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '尋寶書翻到木島頁了！回第 97 格，爬樹洞回木島找榛果！' },
+        trip4: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '尋寶書翻到金島頁了！回第 97 格，從礦坑出發去小齒家！' },
+        trip5: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '食材都到齊了！回第 97 格，和小莉在餐廳廚房做黃金珍珠奶茶！' },
         // 2026-12-15 第 100 格正式開幕（js/finale.js）
-        opening: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_smile.webp', iw: 411, ih: 640, w: 110 }, hint: '開幕大餐準備好了！走到第 100 格，綠洲餐廳要正式開幕囉！' }
+        opening: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_smile.webp', iw: 411, ih: 640, w: 46 }, hint: '開幕大餐準備好了！走到第 100 格，綠洲餐廳要正式開幕囉！' }
       }
     }
   };
