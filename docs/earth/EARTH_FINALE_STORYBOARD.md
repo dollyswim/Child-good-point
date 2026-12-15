@@ -88,8 +88,8 @@
 
 | 編號 | 內容 | 規格 | 必要？ | 沿用替代（圖沒到時） |
 |---|---|---|---|---|
-| J-1 | 開幕當天的餐廳門口，居民走來 | 橫式 4:3，1200×900 | 必要 | `earth_resto_land`（有阿翔的飛機、沒有居民） |
-| J-2 | 餐廳裡的開幕大餐全景（長桌 5 道菜） | 橫式 4:3，1200×900 | 必要 | `resto_bg`＋4 張 `dish_*`、`bowl_soup` 程式排在桌上 |
+| J-1 ✅ | 開幕當天的餐廳門口，居民走來（12-15 到圖：`images/earth/finale/finale_front.webp`，招牌空白、右後方有湖） | 橫式 4:3，1200×900 | 必要 | `earth_resto_land`（有阿翔的飛機、沒有居民） |
+| J-2 ✅ | 餐廳裡的開幕大餐全景（長桌 5 道菜）（12-15 到圖：`images/earth/finale/finale_feast.webp`，黑板空白、沒有椅子） | 橫式 4:3，1200×900 | 必要 | `resto_bg`＋4 張 `dish_*`、`bowl_soup` 程式排在桌上 |
 | J-3 | 小齒拿著自己做的早上清單（全身） | 白底，正方形 | 必要 | 小齒的 `wake_bye`（裁切） |
 | J-4 | 伊格尼的火箭降落在餐廳旁 | 橫式 4:3，1200×900 | 必要（家長 12-15） | `images/earth/land/land3.webp`（降落在紅土地，不是餐廳旁） |
 | J-5 | 大家在長桌旁笑成一團的合照 | 橫式 4:3，1200×900 | 必要（家長 12-15） | J-2＋程式疊站圖 |
@@ -97,4 +97,4 @@
 
 沿用不用畫：大合照的 27 位角色全用現有站圖（見二之一）；尼尼 `nini_happy`、萊莫 `lemo_wave`、小莉 `xiaoli_smile`／`xiaoli_talk`、阿翔 `gold/pilot2`、小齒媽媽 `gear-house/mom`、小齒爸爸 `gold/technician2`、伊格尼 `fire/npc/igni_calm2`、5 道菜 `dish_*`＋`bowl_soup`、招牌字由程式疊。
 
-圖片一律不放 `SHELL`：走到第 95 格以後先在背景下載。
+到圖的放 `images/earth/finale/`（原檔在 `art_inbox/earth/trip/`）。圖片一律不放 `SHELL`：走到第 95 格以後先在背景下載。

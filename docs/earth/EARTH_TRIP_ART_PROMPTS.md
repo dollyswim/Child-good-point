@@ -771,7 +771,7 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 > 分鏡見 `docs/earth/EARTH_FINALE_STORYBOARD.md`。招牌字、角色站圖都由程式疊上去：**場景圖不要畫字、J-1／J-2／J-4 不要畫主要角色**。做好的圖不放 SHELL。
 > 場景類每張開頭貼 `Cute 3D game scene, soft clay-toy style, children's mobile game.`；J-3（白底站圖）開頭貼第 4 天的「角色設定」那段。
 
-### J-1 開幕當天的餐廳門口 `finale_front`（橫式 4:3，1200×900，滿版；必要）
+### J-1 ✅ 開幕當天的餐廳門口 `finale_front`（橫式 4:3，1200×900，滿版；必要；12-15 到圖）
 附 `images/earth/trip/earth_resto_land.webp`（同一間餐廳）、`images/earth/resto/tortoise_sit.webp`、`images/earth/resto/armadillo_talk.webp`、`images/earth/resto/marmot_sit.webp`、`images/earth/resto/meerkat_sit.webp`（4 位居民），加 `the restaurant must look exactly like the first attached image, and the four guests look exactly like the other attached images`。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Grand opening day of the cozy oasis restaurant on the earth island, late afternoon golden light. The round terracotta clay restaurant with a grassy dome roof full of tiny flowers, two round windows and an arched wooden door stands in the upper middle, a blank wooden sign board above the door. Festive decorations: colorful triangle bunting flags and warm string lights hanging across the front, two big pots of sunflowers by the door, a small red ribbon tied on the door handle, a few balloons. Four cute animal guests walk happily toward the door along the sandy path from both sides: an old tortoise grandma with a little shawl, an armadillo auntie with a basket, a marmot dad, and a small meerkat kid skipping ahead. Palm trees, cacti, the blue oasis pond and red rock mesas around, soft desert sky. Keep the lower left and lower right foreground as simple open sand for characters.
@@ -779,7 +779,7 @@ Horizontal 4:3 (1200x900), full scene, three-quarter front view, the sign board 
 ```
 中文：開幕當天傍晚的綠洲餐廳門口（跟 `earth_resto_land` 同一間：草圓頂開小花、兩個圓窗、圓頂木門），門上的招牌**留白**（店名由程式寫）。門口掛彩色三角旗和小燈串、兩盆向日葵、門把綁紅緞帶、幾顆氣球。陸龜奶奶、犰狳阿姨、土撥鼠爸爸、狐獴小弟從兩邊沿沙路開心走來。棕櫚樹、仙人掌、藍色水池、紅岩台。左下、右下留空沙地；**不要飛機、不要字**。
 
-### J-2 開幕大餐全景 `finale_feast`（橫式 4:3，1200×900，滿版；必要）
+### J-2 ✅ 開幕大餐全景 `finale_feast`（橫式 4:3，1200×900，滿版；必要；12-15 到圖）
 附 `images/earth/resto/resto_bg.webp`（餐廳室內）、`images/earth/resto/dish_stone_bbq.webp`、`dish_takoyaki.webp`、`dish_hazelnut_cake.webp`、`dish_bubble_tea.webp`、`images/earth/kitchen/bowl_soup.webp`（5 道菜），加 `the room looks exactly like the first attached image, and the five dishes look exactly like the other attached images`。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Inside the cozy oasis restaurant on its grand opening day: warm terracotta walls, two round windows, wooden beams and floor, warm lamp light, colorful bunting flags and string lights along the ceiling. A long wooden banquet table with a cream tablecloth runs across the middle of the picture, seen from the front at a slight top-down angle. On the table, five dishes are lined up and clearly visible, each on its own plate: a sizzling stone slab barbecue on a hot volcanic stone, a plate of round takoyaki octopus balls, a hazelnut cake with whole hazelnuts on top, a tall golden bubble tea with a striped straw, and a bowl of colorful vegetable soup. Small vases of desert flowers between the dishes. The floor in front of the table and both sides of the picture are empty for characters.
@@ -813,6 +813,7 @@ Horizontal 4:3 (1200x900), full scene, no text, no letters, no numbers, no water
 
 ### J-6 綠洲湖邊派對廣場 `finale_lake`（橫式 4:3，1200×900，滿版；家長 12-15，大合照背景）
 附 J-1 `finale_front`（同一間餐廳、同樣的彩旗燈串），加 `the restaurant and decorations look exactly like the attached image`。
+> J-1 右後方已經有一座小湖：J-6 就是走到那座湖旁邊，湖畫大一點。
 > 大合照 27 位角色都由程式疊上去，所以**一個角色都不要畫**；前面要留大片空草地站人，右邊的湖要夠大、水面靠近畫面下緣，海中生物才能從水裡探頭。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. A festive party plaza beside the cozy oasis restaurant on its grand opening day, sunny afternoon. The restaurant with bunting flags and string lights stands in the back left. The left two thirds of the picture is a wide open flat green lawn with a few small flowers, completely empty so characters can stand there. The right third is a calm clear blue oasis lake with gentle ripples, a low sandy shore and a few palm trees and reeds; the water reaches down to the bottom right corner of the picture. Colorful balloons and bunting strung between two palm trees above the lawn, red earth cliffs and blue sky far in the background. Bright, warm, celebratory mood. No people, no animals, no characters at all.
