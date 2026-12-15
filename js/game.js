@@ -444,7 +444,9 @@
     p.earth.wake = wakeClean(p.earth.wake);
     var wb = p.earth.wakeBest;
     p.earth.wakeBest = wb && typeof wb === 'object' && Number(wb.t) >= 0 ? { t: Math.floor(Number(wb.t)), refused: Math.max(0, Math.floor(Number(wb.refused)) || 0) } : null;
-    p.earth.resto = restoClean(p.earth.resto);   // 2026-12-11 第 95 格餐廳進度（中途離開接著做；沒有＝null）
+    p.earth.resto = restoClean(p.earth.resto);
+    p.earth.opened = !!p.earth.opened;   // 2026-12-15 第 100 格看過正式開幕（重玩可以略過劇情）
+    p.earth.photo = photoClean(p.earth.photo);   // 2026-12-15 孩子排的大合照 {角色代號: [x×10, y×10, 波浪 0／1]}（沒有＝null）   // 2026-12-11 第 95 格餐廳進度（中途離開接著做；沒有＝null）
     p.coins = Math.max(0, Math.floor(Number(p.coins)) || 0);   // 2026-12-12 島嶼幣（土島超市、餐廳用；不能和能量星星互換）
     p.restoDeco = decoClean(p.restoDeco);   // 2026-12-12 餐廳裝飾（重置任務不清掉）
     p.job = jobClean(p.job);   // 2026-12-12 小小職人：今天的打工 {date, place, kind, paid}（沒有＝null）
@@ -1023,6 +1025,8 @@
         ev.waterBoss = true; ev.title = '🚪 萊莫的家'; ev.text = '門裡好像有人在翻箱倒櫃……「我的寶貝跑去哪裡了？」';
       } else if (p.island === 'fire' && !p.story.launch) {   // 2026-12-04 火島：第 100 格先安全發射火箭，才算通關（finishFireLaunch）
         ev.fireLaunch = true; ev.title = '🚀 火箭發射台'; ev.text = '火箭修好了，大家都在發射台前等你！';
+      } else if (p.island === 'earth' && !p.story.opening) {   // 2026-12-15 土島：第 100 格演完正式開幕，才算通關（finishEarthOpening）
+        ev.earthOpening = true; ev.title = '🍳 綠洲餐廳'; ev.text = '今天是綠洲餐廳正式開幕的日子！';
       } else this._clearIsland(childId, ev);
     }
     return ev;
@@ -1182,6 +1186,15 @@
       return storiesOf('fire').every(function (k) { return !!p.story[k]; }); } },
     { id: 'rocketCrew', cat: 'adventure', icon: '🛠️', name: '火箭搶修隊', desc: '第 90 格火箭搶修隊：每件事都一次就交給對的人', check: function (s, c) { return !!s.getPlayer(c).fire.crew; } });
   // 2026-12-07 土島第 1 批：飛行學員（拿到飛行學員證；看背包，重置任務也不會收回）
+  // 2026-12-15 土島第 100 格：土島通關、土島小英雄（全部主線）、五島全通（已經拿到的成就保留）
+  if (earthOn) ACHIEVEMENTS.push(
+    { id: 'earthClear1', cat: 'adventure', icon: '⛰️', name: '土島通關', desc: '走完土島 100 格，綠洲餐廳正式開幕', check: function (s, c) { return (s.getPlayer(c).islandClears.earth || 0) >= 1; } },
+    { id: 'earthHero', cat: 'adventure', icon: '🍳', name: '土島小英雄', desc: '完成飛行學院入門訓練、萊莫的超市、小莉的料理教室、餐廳開幕準備和試營運、四島之旅找開幕食材', check: function (s, c) {
+      var p = s.getPlayer(c);
+      return storiesOf('earth').every(function (k) { return !!p.story[k]; }); } },
+    { id: 'fiveClear', cat: 'adventure', icon: '🏆', name: '五島全通', desc: '金島、木島、水島、火島、土島都通關', check: function (s, c) {
+      var p = s.getPlayer(c), ic = p.islandClears || {};
+      return p.goldClears > 0 && ['wood', 'water', 'fire', 'earth'].every(function (k) { return (ic[k] || 0) >= 1; }); } });
   if (earthOn) ACHIEVEMENTS.push({ id: 'flightCadet', cat: 'adventure', icon: '🪪', name: '飛行學員', desc: '在土島飛行學院完成三項入門訓練，拿到飛行學員證', check: function (s, c) { return (s.getPlayer(c).bag.flightPass || 0) > 0; } });
   if (BOARDS.fire || flagRoot.__cgpFireOpen) ACHIEVEMENTS.push({ id: 'dongdongFriend', cat: 'adventure', icon: '🪨', name: '咚咚的朋友', desc: '在火山峭壁向岩石巨怪道歉，幫牠取名「咚咚」', check: function (s, c) { return !!s.getPlayer(c).fire.friend; } });
   /** 「抓住星星」單局最多抓到幾顆 */
@@ -1848,8 +1861,23 @@
     trip4: { island: 'earth', tile: 97, name: '四島之旅（第 4 天）：金礦紅茶包和黃金珍珠', gate: true },
     // 2026-12-14 第 5 天（docs/earth/EARTH_TEA_PLAN.md）：尋寶書走完後，下次點第 97 格和小莉在餐廳廚房做黃金珍珠奶茶（js/tea.js）；
     // 存檔點 tripStep ① 第 2 步泡好茶 ② 第 5 步封好杯。完成拿 🧋、第 97 格放行
-    trip5: { island: 'earth', tile: 97, name: '四島之旅（第 5 天）：黃金珍珠奶茶', gate: true }
+    trip5: { island: 'earth', tile: 97, name: '四島之旅（第 5 天）：黃金珍珠奶茶', gate: true },
+    // 2026-12-15 第 100 格正式開幕（docs/earth/EARTH_FINALE_STORYBOARD.md；演出在 js/finale.js）：演完才通關（finishEarthOpening）
+    opening: { island: 'earth', tile: 100, name: '綠洲餐廳正式開幕', gate: true }
   };
+  /** 2026-12-15 第 100 格大合照的排法：{代號: [x×10 (0～1000), y×10 (0～1000), 波浪 0／1]}，最多 40 個；壞掉的丟掉，空的回傳 null */
+  function photoClean(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    var out = {}, n = 0;
+    Object.keys(o).forEach(function (k) {
+      var v = o[k];
+      if (n >= 40 || !/^[A-Za-z]{1,16}$/.test(k) || !Array.isArray(v) || v.length < 2) return;
+      var x = Number(v[0]), y = Number(v[1]);
+      if (!isFinite(x) || !isFinite(y)) return;
+      out[k] = [Math.max(0, Math.min(1000, Math.round(x))), Math.max(0, Math.min(1000, Math.round(y))), v[2] ? 1 : 0]; n++;
+    });
+    return n ? out : null;
+  }
   /** 2026-12-12 第 97 格四島之旅：開幕食材（背包「開幕食材」紀念品；day＝第幾天拿到） */
   var TRIP = {
     FOOD: [{ id: 'slab', icon: '🪨', name: '火山岩板', day: 1 }, { id: 'octo', icon: '🐙', name: '深海章魚', day: 2 }, { id: 'nut', icon: '🌰', name: '榛果', day: 3 },
@@ -2099,7 +2127,7 @@
       if (p.island === 'water') p.water = { welcomed: !!p.water.welcomed, rulesSeen: !!p.water.rulesSeen };   // 魚桶、牛奶瓶、沿路對話都重來
       if (p.island === 'fire') p.fire = { intro: !!p.fire.intro, friend: !!p.fire.friend, seen: {}, block: false, d1: 0, d2: 0, d3: 0, done80: !!p.fire.done80, crew: !!p.fire.crew, launched: !!p.fire.launched };   // crew／launched：火箭搶修隊成就、看過發射（重玩可略過對話）
       if (p.island === 'fire' && droneOpen) p.fire.droneOpen = droneOpen;
-      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, resto: null, clerk: p.earth.clerk || { n: 0, day: '' }, oneDay: p.earth.oneDay || {}, split: true, tripDate: '', tripStep: 0, food: p.earth.food || {}, book: { page: 0, pos: 0, arr: -1 }, wake: null, wakeBest: p.earth.wakeBest || null };   // oneDay：拆天的關卡演完過，重玩時連著演   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
+      if (p.island === 'earth') p.earth = { intro: !!p.earth.intro, base: false, seen: {}, market: {}, list: null, cook: null, resto: null, clerk: p.earth.clerk || { n: 0, day: '' }, oneDay: p.earth.oneDay || {}, split: true, tripDate: '', tripStep: 0, food: p.earth.food || {}, book: { page: 0, pos: 0, arr: -1 }, wake: null, wakeBest: p.earth.wakeBest || null, opened: !!p.earth.opened, photo: p.earth.photo || null };   // oneDay：拆天的關卡演完過，重玩時連著演   // 土島：基地、沿路短句重來（降落過場只播一次）   // done80：第 80 格演完過，重玩時三天一天演完   // 火島：沿路短句、奇怪的黑塊重來（洛洛登場只播一次）
       this._logItem(childId, 'story-reset', p.island, 1, offer.name, '任務重新開始');
     }
     this.save();
@@ -2785,6 +2813,22 @@
     this.fireGetShard(childId);   // 保險：中途離開沒拿到也補給
     p.fire.launched = true;
     this.completeStory(childId, 'launch');
+    var ev = { tile: p.pos, type: 'end', title: '', text: '', stars: 0, items: {}, extraPath: [], backPath: [] };
+    this._clearIsland(childId, ev);
+    this.save();
+    return ev;
+  };
+  /**
+   * 2026-12-15 土島第 100 格：正式開幕演完 → 完成關卡（⭐3）並通關（第一次 1 個神祕寶箱，之後 10 星）。
+   * earth.opened＝看過開幕（重玩可以略過劇情、任務重置也保留）
+   */
+  Store.prototype.finishEarthOpening = function (childId, photo) {
+    this._requirePlay(childId);
+    if (this.waterTaskHere(childId) !== 'opening') throw new Error('現在不在綠洲餐廳正式開幕');
+    var p = this.getPlayer(childId);
+    p.earth.opened = true;
+    var ph = photoClean(photo); if (ph) p.earth.photo = ph;   // 孩子排的大合照（結束卡片、重玩用）
+    this.completeStory(childId, 'opening');
     var ev = { tile: p.pos, type: 'end', title: '', text: '', stars: 0, items: {}, extraPath: [], backPath: [] };
     this._clearIsland(childId, ev);
     this.save();

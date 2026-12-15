@@ -29,7 +29,7 @@
 
     /** 土島的圖提前下載：第 0 格附近先下載降落過場、前進基地、尼尼（每張都很小） */
     var preloaded = false;
-    var teaLoaded = false, tripLoaded = false, caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false, kitchenLoaded = false, restoLoaded = false;
+    var finaleLoaded = false, teaLoaded = false, tripLoaded = false, caravanLoaded = false, lemoLoaded = false, marketLoaded = false, academyLoaded = false, kitchenLoaded = false, restoLoaded = false;
     function earthPreload(board, player) {
       if (!board || board.id !== 'earth') return;
       if (!lemoLoaded && player.pos >= 30) { lemoLoaded = true; A.preloadImages(['box', 'wave', 'surprised', 'list', 'confused', 'awkward'].map(LEMO_IMG), 20000); }   // 第 45 格萊莫（不放 SHELL）
@@ -38,6 +38,7 @@
       if (!marketLoaded && player.pos >= 40 && player.pos <= 66 && A.MARKET) { marketLoaded = true; A.preloadImages(A.MARKET.assets(), 20000); }   // 2026-12-08 第 50、55 格超市（不放 SHELL）
       if (!kitchenLoaded && player.pos >= 66 && player.pos <= 79 && A.KITCHEN) { kitchenLoaded = true; A.preloadImages(A.KITCHEN.assets(), 20000); }   // 2026-12-09 第 78 格料理教室（不放 SHELL）
       if (!tripLoaded && player.pos >= 92 && player.pos <= 97 && A.FIRE && A.FIRE.tripAssets) { tripLoaded = true; A.preloadImages(A.FIRE.tripAssets().concat(A.FIRE.trip2Assets ? A.FIRE.trip2Assets() : [], ['hope', 'smile'].map(function (k) { return 'images/earth/npc/xiaoli_' + k + '.webp'; }), A.BOOK ? A.BOOK.assets() : []), 20000); }   // 2026-12-12 第 97 格四島之旅（火島的圖、2026-12-13 尋寶書的頁，不放 SHELL）
+      if (!finaleLoaded && player.pos >= 97 && A.FINALE) { finaleLoaded = true; A.preloadImages(A.FINALE.assets(), 20000); }   // 2026-12-15 第 100 格正式開幕（不放 SHELL）
       if (!teaLoaded && player.pos === 97 && A.TEA && player.earth && player.earth.book && player.earth.book.page >= 4) { teaLoaded = true; A.preloadImages(A.TEA.assets().concat(A.FIRE && A.FIRE.trip5Assets ? A.FIRE.trip5Assets() : []), 20000); }   // 2026-12-14 第 5 天做珍珠奶茶（不放 SHELL）
       if (!restoLoaded && player.pos >= 85 && player.pos <= 96 && A.RESTO) { restoLoaded = true; A.preloadImages(A.RESTO.assets(), 20000); }   // 2026-12-11 第 95 格餐廳（不放 SHELL）
       if (!caravanLoaded) { caravanLoaded = true; A.preloadImages(['images/earth/caravan.webp'], 20000); }   // 2026-12-07 機會卡駱駝商隊（不放 SHELL）
@@ -129,6 +130,29 @@
       if (id === 'market50' || id === 'market55') return market(child, id);
       if (id === 'list65' || id === 'market65' || id === 'cookPrep' || id === 'cookClass' || /^resto[123]$/.test(id)) return splitDays(child, id);
       if (/^trip[1-5]$/.test(id)) return tripDay(child, id);
+      if (id === 'opening') return opening(child);
+    }
+    /**
+     * 2026-12-15 第 100 格：綠洲餐廳正式開幕（js/finale.js；docs/earth/EARTH_FINALE_STORYBOARD.md）。
+     * 走到就演，演完才通關（finishEarthOpening：⭐3、通關獎勵、成就）；中途不能離開（全部自動演完）。
+     * 第二次以上（任務重置後再走到、看過開幕）：可以略過對話，直接拍大合照。
+     */
+    async function opening(child) {
+      if (!A.FINALE || store.waterTaskHere(child.id) !== 'opening') return;
+      var seen = !!store.getPlayer(child.id).earth.opened, skip = false;
+      if (seen) skip = await talkSeq([line(WHO.nini('happy'), '綠洲餐廳又要開幕囉！要再看一次開幕典禮嗎？', { choices: [{ label: '⏩ 直接排大合照', val: 'skip', primary: true }, { label: '再看一次', val: 'watch' }] })]) === 'skip';
+      var photo = await A.FINALE.play(child, { skip: skip, saved: store.getPlayer(child.id).earth.photo });
+      var ev = store.finishEarthOpening(child.id, photo);
+      toast('⭐ 完成任務「' + GAME.STORIES.opening.name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
+      await A.FINALE.clearCard(child, ev, photo);
+    }
+    /** 家長試玩 #finale-test（不存檔）：從頭演，或直接拍大合照 */
+    async function finaleTest() {
+      if (!A.FINALE) return;
+      var kid = { id: 'preview', preview: true, name: '小朋友', avatar: GAME.CHARACTERS[0].id };
+      var v = await talkSeq([line(WHO.nini('happy'), '綠洲餐廳正式開幕試玩（不會存檔）：要從哪裡開始？', { choices: [{ label: '從頭看（10 鏡）', val: 'all', primary: true }, { label: '直接排大合照', val: 'photo' }] })]);
+      var photo = await A.FINALE.play(kid, { skip: v === 'photo' });
+      await A.FINALE.clearCard(kid, { clear: { first: true, next: '金島', island: 'earth' } }, photo);
     }
 
     /** 完成一關：⭐3、學員證、成就（中途離開不算，下次走到或點 NPC 再來） */
@@ -437,6 +461,6 @@
     }
 
     style();
-    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES, tripTest: tripTest, teaTest: teaTest };
+    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES, tripTest: tripTest, teaTest: teaTest, finaleTest: finaleTest };
   };
 })();

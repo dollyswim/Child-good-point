@@ -2777,6 +2777,32 @@ async function main() {
     await q.click('#tea-menu [data-from=exit]');
     await q.waitForFunction(() => location.hash === '#home', null, { timeout: 10000 });
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '做珍珠奶茶試玩不寫存檔');
+    // 2026-12-15 綠洲餐廳正式開幕試玩 #finale-test：直接排大合照 → 拖一位到湖裡（問波浪）→ 幫我排好 → 拍照 → 土島完成卡片，不寫存檔
+    await q.evaluate(() => { window.__cgpFastEnding = true; });
+    await q.goto(url + '#finale-test');
+    await q.waitForSelector('#water-talk', { timeout: 10000 });
+    await q.click('#water-talk [data-talk="1"]');
+    for (let k = 0; k < 80 && !(await q.$('[data-testid=fn-tray]')); k++) { if (await q.$('#water-talk')) await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(120); }
+    await q.waitForSelector('[data-testid=fn-tray]', { timeout: 10000 });
+    assert.ok(await q.isDisabled('[data-testid=fn-shoot]'), '還沒排完不能拍照');
+    const fnDrag = async (id, fx, fy) => {
+      await q.locator(`[data-testid=fn-chip-${id}]`).scrollIntoViewIfNeeded();
+      const sc = await q.locator('#fn-scene').boundingBox(), ch = await q.locator(`[data-testid=fn-chip-${id}]`).boundingBox();
+      await q.mouse.move(ch.x + ch.width / 2, ch.y + ch.height / 2); await q.mouse.down();
+      await q.mouse.move(sc.x + sc.width * fx, sc.y + sc.height * fy, { steps: 8 }); await q.mouse.up(); await q.waitForTimeout(200);
+    };
+    await fnDrag('beluga', 0.75, 0.62);
+    await q.waitForSelector('[data-testid=fn-wave-ask]', { timeout: 5000 });
+    await q.click('[data-testid=fn-wave-1]');
+    await q.waitForSelector('.fn-p.wave', { state: 'attached', timeout: 5000 });
+    await q.click('[data-testid=fn-auto]');
+    await q.waitForFunction(() => { const b = document.querySelector('[data-testid=fn-shoot]'); return b && !b.disabled; }, null, { timeout: 5000 });
+    await q.click('[data-testid=fn-shoot]');
+    for (let k = 0; k < 80 && !(await q.$('[data-testid=earth-end-card]')); k++) { if (await q.$('#water-talk')) await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(150); }
+    await q.waitForSelector('[data-testid=fn-thumb]', { timeout: 10000 });
+    assert.match(await q.textContent('[data-testid=earth-end-card]'), /土島冒險完成/);
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '開幕試玩不寫存檔');
+    await q.evaluate(() => { delete window.__cgpFastEnding; });
     await q.evaluate(() => { delete window.__cgpWakeWait; });
     // 主線
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小旅' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });

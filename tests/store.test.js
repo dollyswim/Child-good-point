@@ -4208,7 +4208,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
   G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', eb);
   try {
     const p = store.getPlayer(a.id);
-    assert.deepEqual(p.earth, { seen: {}, list: null, cook: null, oneDay: { list: false, cook: false, resto: false, trip: false }, tripDate: '', tripStep: 0, food: {}, book: { page: 0, pos: 0, arr: -1 }, wake: null, wakeBest: null, resto: null, split: true, clerk: { n: 0, day: '' }, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄；12-09 加料理進度；12-10 加超市小店員、拆天；12-12 加四島之旅；12-13 尋寶書；12-14 幫小齒起床）');
+    assert.deepEqual(p.earth, { seen: {}, list: null, cook: null, oneDay: { list: false, cook: false, resto: false, trip: false }, tripDate: '', tripStep: 0, food: {}, book: { page: 0, pos: 0, arr: -1 }, wake: null, wakeBest: null, resto: null, opened: false, photo: null, split: true, clerk: { n: 0, day: '' }, market: {} }, '舊存檔補上土島進度（2026-12-08 加超市找東西紀錄；12-09 加料理進度；12-10 加超市小店員、拆天；12-12 加四島之旅；12-13 尋寶書；12-14 幫小齒起床；12-15 看過正式開幕）');
     p.island = 'fire'; G.storiesOf('fire').forEach(k => { p.story[k] = '2026-11-01'; }); store.setPlayerTile(a.id, 100); p.bag.d6 = 5; p.bag.shield = 0;
     push(face(4));
     let r = store.rollDice(a.id, 'd6');
@@ -4246,7 +4246,7 @@ test('土島第 0 批骨架（2026-12-06，預覽）：101 格、4 個場景、�
     store.answerStoryReset(a.id, false);
     p.storyAsk = 'earth';
     assert.equal(store.answerStoryReset(a.id, true), true);
-    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {}, list: null, cook: null, clerk: { n: 0, day: '' }, oneDay: { list: false, cook: false, resto: false, trip: false }, resto: null, split: true, tripDate: '', tripStep: 0, food: {}, book: { page: 0, pos: 0, arr: -1 }, wake: null, wakeBest: null });   // 超市小店員接過幾位：重置任務不清
+    assert.deepEqual(p.earth, { intro: true, base: false, seen: {}, market: {}, list: null, cook: null, clerk: { n: 0, day: '' }, oneDay: { list: false, cook: false, resto: false, trip: false }, resto: null, split: true, tripDate: '', tripStep: 0, food: {}, book: { page: 0, pos: 0, arr: -1 }, wake: null, wakeBest: null, opened: false, photo: null });   // 超市小店員接過幾位：重置任務不清
     assert.ok(!p.story.earthBase);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
@@ -4754,6 +4754,43 @@ test('土島第 97 格開幕大餐尋寶書（2026-12-13）：只用 6 面骰、
     assert.deepEqual(store.getPlayer(a.id).earth.book, { page: 1, pos: 0, arr: 1 }, '只做完第 1 天：從水島頁開始');
     p.earth.book = { page: 9, pos: 99, arr: 'x' };
     assert.deepEqual(store.getPlayer(a.id).earth.book, { page: 4, pos: 15, arr: -1 }, '亂掉的存檔清乾淨');
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});
+
+test('土島第 100 格正式開幕（2026-12-15）：走到就停、演完才通關（⭐3＋神祕寶箱）、存孩子排的大合照（壞資料丟掉）、看過開幕；土島成就；重置任務保留合照', () => {
+  const { store, a } = p3Store();
+  const push = (...v) => { store.random = () => (v.length ? v.shift() : 0); };
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'earth'; p.bag.d6 = 5;
+    G.storiesOf('earth').filter((k) => k !== 'opening').forEach((k) => { p.story[k] = '2026-11-01'; });
+    store.setPlayerTile(a.id, 98);
+    push(face(2));
+    const res = store.rollDice(a.id, 'd6');
+    assert.deepEqual([p.pos, res.event.earthOpening, !!res.event.clear, store.waterTaskHere(a.id)], [100, true, false, 'opening'], '第 100 格先演開幕，還沒通關');
+    assert.throws(() => store.rollDice(a.id, 'd6'), /先完成「綠洲餐廳正式開幕」/);
+    const chest0 = p.bag.giftMysteryChest || 0, bal0 = store.getStarBalance(a.id);
+    const ev = store.finishEarthOpening(a.id, { me: [305, 820, 0], beluga: [670, 760, 1], lemo: [2000, -5, 'x'], bad: 'x', 'no-ok': [1, 2] });
+    assert.deepEqual([ev.clear.first, ev.clear.island, ev.clear.next, p.bag.giftMysteryChest - chest0, store.getStarBalance(a.id) - bal0, p.islandClears.earth], [true, 'earth', '金島', 1, 3, 1], '第一次通關：神祕寶箱 ×1、開幕 ⭐3、下一擲回金島');
+    assert.deepEqual(p.earth.photo, { me: [305, 820, 0], beluga: [670, 760, 1], lemo: [1000, 0, 1] }, '合照位置存起來（超出範圍夾住、壞的丟掉）');
+    assert.equal(p.earth.opened, true);
+    assert.equal(store.waterTaskHere(a.id), null);
+    assert.throws(() => store.finishEarthOpening(a.id), /不在綠洲餐廳正式開幕/);
+    // 土島還沒正式開放：用開放旗標另外載入一份 game.js 拿土島成就
+    globalThis.__cgpEarthOpen = true; delete globalThis.__cgpWaterClosed; delete require.cache[require.resolve('../js/game.js')];
+    const GE = require('../js/game.js');
+    delete globalThis.__cgpEarthOpen; globalThis.__cgpWaterClosed = true; delete require.cache[require.resolve('../js/game.js')];
+    const ach = (id) => GE.ACHIEVEMENTS.find((x) => x.id === id);
+    assert.deepEqual([ach('earthClear1').check(store, a.id), ach('earthHero').check(store, a.id), ach('fiveClear').check(store, a.id)], [true, true, false], '土島通關、土島小英雄；五島還沒全通');
+    p.goldClears = 1; Object.assign(p.islandClears, { wood: 1, water: 2, fire: 1 });
+    assert.equal(ach('fiveClear').check(store, a.id), true, '五島全通');
+    // 任務重置：看過開幕、合照保留；重新走到第 100 格又要演
+    store.data.adventure.players[a.id].storyAsk = 'earth';
+    assert.equal(store.answerStoryReset(a.id, true), true);
+    assert.deepEqual([p.story.opening, store.getPlayer(a.id).earth.opened, store.getPlayer(a.id).earth.photo.me], [undefined, true, [305, 820, 0]]);
+    p.earth.photo = 'x';
+    assert.equal(store.getPlayer(a.id).earth.photo, null, '壞掉的合照存檔清掉');
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
 
