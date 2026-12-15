@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.15-473';
+  var APP_VERSION = '2026.12.15-474';
   var store;
   try {
     store = new CGP.Store();
@@ -1407,7 +1407,7 @@
     return '<span class="we-portrait' + (right ? ' we-me' : '') + '" aria-hidden="true"><img src="' + h(src) + '" alt="" draggable="false"></span>';
   }
   // 2026-12-15 五島全通：土島第 100 格（綠洲餐廳旁）站阿翔，每天免費載孩子飛一次（土島地圖第四場景座標）
-  var EARTH_PILOT = { x: 800, y: 190 };
+  var EARTH_PILOT = { x: 505, y: 245 };   // 12-15 家長圈選：第 100 格左邊（餐廳和路之間）
   function pilotDecor(child, board, scene) {
     if (board.id === 'earth') {
       var rs = store.crossRoutes(child.id).filter(function (r) { return r.way === 'pilot'; });
