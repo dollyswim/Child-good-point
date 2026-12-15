@@ -29,13 +29,13 @@ function serve() {
 }
 
 /**
- * 2026-12-14 幫小齒起床出門（js/wake.js）自動玩一步：點發光的地方／道具、書包圖卡（先點一次枕頭看提醒）、打勾、最後檢查、選第一個能選的方法。
+ * 2026-12-14 幫小齒起床出門（js/wake.js）自動玩一步：點發光的地方／道具、書包圖卡（先點一次枕頭看提醒；12-15 起放進書包就自動打勾）、最後檢查、選第一個能選的方法。
  * o.dawdle＝前幾次要選方法時故意不選（等 __cgpWakeWait 秒算拖延）。回傳 false＝畫面上沒有小遊戲了。
  */
 async function wakeStep(q, o) {
   const st = await q.evaluate(() => { const w = document.getElementById('wake'); if (!w) return null;
     return { help: !!w.querySelector('[data-testid=wk-help]:not(.go)'), card: [...w.querySelectorAll('.wk-card:not([disabled])')].map((b) => b.dataset.id),
-      tick: !!w.querySelector('.wk-tick:not([disabled])'), check: !!w.querySelector('[data-testid=wk-check]'), opts: [...w.querySelectorAll('.wk-opt:not([disabled])')].map((b) => b.dataset.id) }; });
+      check: !!w.querySelector('[data-testid=wk-check]'), opts: [...w.querySelectorAll('.wk-opt:not([disabled])')].map((b) => b.dataset.id) }; });
   if (!st) return false;
   const tap = (sel) => q.click(sel, { force: true, timeout: 2000 }).catch(() => {});
   if (st.help) { await tap('[data-testid=wk-help]'); await q.waitForTimeout(150); return true; }
@@ -45,7 +45,6 @@ async function wakeStep(q, o) {
     if (id === 'pillow') o.pillow = true;
     if (id) { await tap('[data-testid=wk-card-' + id + ']'); await q.waitForTimeout(40); return true; }
   }
-  if (st.tick) { await tap('.wk-tick:not([disabled])'); await q.waitForTimeout(30); return true; }
   if (st.check) { await tap('[data-testid=wk-check]'); await q.waitForTimeout(30); return true; }
   if (st.opts.length) {
     if (o.dawdle > 0 && st.opts.includes('remind')) { o.dawdle--; await q.waitForFunction(() => !document.querySelector('.wk-opt'), null, { timeout: 15000 }); return true; }

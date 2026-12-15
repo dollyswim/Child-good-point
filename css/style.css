@@ -3463,7 +3463,7 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .wk-need li { font-weight: 800; font-size: .95rem; }
 .wk-need li i { font-style: normal; margin-right: 3px; }
 .wk-need li.ok { color: #9fe6a8; }
-.wk-mom { position: absolute; right: 6%; bottom: 0; height: 88%; z-index: 2; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
+.wk-mom { position: absolute; right: 12%; bottom: 2%; height: 44%; z-index: 2; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }   /* 家長 12-15：和金島礦洞前的小齒爸爸差不多高 */
 .wk-mom[hidden] { display: none; }
 .wk-clock { position: relative; width: 100%; display: grid; justify-items: center; pointer-events: none; }
 .wk-clock svg { width: 100%; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .45)); }
@@ -3526,24 +3526,25 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .wk-pack { display: grid; grid-template-columns: 38% 1fr; gap: 6px; align-items: center; }
 .wk-bag { width: 100%; object-fit: contain; }
 .wk-ticks { display: grid; gap: 2px; }
-.wk-ticks li { display: grid; grid-template-columns: 26px 1fr 30px; align-items: center; gap: 4px; padding: 1px 4px; border-radius: 6px; opacity: .4; }
+.wk-ticks li { display: grid; grid-template-columns: 26px 1fr 30px; align-items: center; gap: 4px; padding: 1px 4px; border-radius: 6px; }   /* 12-15：清單一開始就看得清楚，放好一樣打勾 */
 .wk-ticks li.in { opacity: 1; }
 .wk-ticks li.ok { background: #eefbe9; }
 .wk-ticks li.out img { opacity: .25; }
 .wk-ticks li.miss { background: #ffe3dc; box-shadow: 0 0 0 2px #d23b2a; }
 .wk-ticks img { width: 26px; height: 26px; object-fit: contain; }
-.wk-tick { width: 30px; height: 30px; border: 0; border-radius: 6px; background: #fff; font-size: 1.2rem; line-height: 1; box-shadow: 0 0 0 2px #e0a020; }
-.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
+.wk-tick, .wk-chk { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: #fff; font-size: 1.2rem; line-height: 1; box-shadow: 0 0 0 2px #e0a020; }
+.wk-pad .wk-cards { padding: 4px; border-radius: 12px; background: rgba(255, 246, 226, .1); }
+button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .wk-carry { position: absolute; left: 6%; bottom: 6%; width: 20%; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4)); pointer-events: none; }
 @keyframes wkGlow { 0%, 100% { box-shadow: 0 0 0 3px #ffd54a, 0 0 10px 3px rgba(255, 220, 110, .6); } 50% { box-shadow: 0 0 0 4px #ffd54a, 0 0 24px 9px rgba(255, 220, 110, .95); } }
 @keyframes wkPop { 0% { opacity: 0; transform: translate(-50%, -6px) scale(.6); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 6px); } }
 @media (prefers-reduced-motion: reduce) { .wk-scene.shake, .wk-tap, .wk-prop, .wk-tick:not([disabled]), .wk-card.no { animation: none; } .wk-plus.pop { animation: none; } }
 /* 金島頁第 0 格、第 15 格（js/fire.js tripPart gold*） */
-.fire-village.tp4 .fs5-right { left: 78%; width: 36%; }
+.fire-village.tp4 .fs5-right { left: 78%; width: 15.5%; }   /* 家長 12-15：小齒爸爸照正常人比例（約畫面高 42%），比礦洞矮 */
 .fire-village.tp4 .fs5-left { left: 22%; width: 34%; }
 .fire-village.tp4-field .fs5-right { left: 84%; width: 28%; }   /* 金島小機場：阿翔站右下角 */
-.fire-village.tp4-land .fs5-left { left: 15%; width: 24%; }   /* 降落在土島餐廳旁：小莉站左下角、萊莫右下角 */
-.fire-village.tp4-land .fs5-right { left: 85%; width: 30%; }
+.fire-village.tp4-land .fs5-left { left: 13%; width: 17%; }   /* 降落在土島餐廳旁：小莉站左下角、萊莫右下角（家長 12-15：小莉比正常人略矮、約畫面高 35%） */
+.fire-village.tp4-land .fs5-right { left: 85%; width: 46%; }   /* 萊莫是正常人的 1.5 倍高（約畫面高 58%；圖左右有留白） */
 .tp4-gift { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 6px; background: rgba(30, 20, 10, .55); }
 .tp4-gift div { display: flex; gap: 8%; justify-content: center; width: 80%; }
 .tp4-gift img { width: 40%; filter: drop-shadow(0 0 14px rgba(255, 220, 110, .9)); animation: tp3Pop .5s ease-out both; }
