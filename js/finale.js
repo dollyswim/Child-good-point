@@ -17,7 +17,7 @@
     var SIGN = { front: [49.3, 33.6, 9.6], rocket: [37.2, 32.6, 9.6], lake: [30.1, 28.1, 5.4] };
     var IMG = {
       kidList: F + 'gear_kid_checklist.webp', dad: 'images/gold/technician2.webp', mom: 'images/gold/gear-house/mom.webp', axiang: 'images/gold/pilot2.webp',
-      elf: 'images/wood/elf.webp', squirrel: 'images/earth/trip/squirrel_hazel.webp', bunny: 'images/wood/party/bunny.webp', hedgehog: 'images/wood/party/hedgehog.webp', owl: 'images/wood/party/owl.webp',
+      elf: 'images/wood/elf.webp', squirrel: 'images/earth/trip/squirrel_hazel.webp', bunny: 'images/wood/party/bunny_cut.webp', hedgehog: 'images/wood/party/hedgehog_cut.webp', owl: 'images/wood/party/owl_cut.webp',
       fisher: 'images/water/npc/fisherman.webp', beluga: 'images/water/npc/beluga.webp', lantern: 'images/water/npc/anglerfish.webp', shark: 'images/water/npc/shark_v2.webp',
       igni: 'images/fire/npc/igni_calm2.webp', lolo: 'images/fire/npc/lolo_happy.webp', otis: 'images/fire/npc/otis_smile.webp', mis: 'images/fire/npc/mis_happy.webp', dd: 'images/fire/npc/dongdong_nod.webp',
       nini: 'images/earth/npc/nini_happy.webp', xiaoli: 'images/earth/npc/xiaoli_smile.webp', xiaoliTalk: 'images/earth/npc/xiaoli_talk.webp', lemo: 'images/water/npc/monster_surprised.webp',
@@ -35,6 +35,14 @@
       mis: 0.8, igni: 0.8, me: 0.65, kidList: 0.63, nini: 0.63, lolo: 0.5, tortoise: 0.5, armadillo: 0.5, marmot: 0.5, meerkat: 0.45,
       squirrel: 0.4, bunny: 0.4, owl: 0.4, hedgehog: 0.35, beluga: 0.75, shark: 0.85, lantern: 0.5 };
     var PH = 40, SH = 62;
+    /** 圖上下的空白（占圖高的比例 [上, 下]）：倍數是「看得到的身體」高度，留白另外補回去，腳底對齊 */
+    var PAD = { dad: [0.008, 0.008], mom: [0.008, 0.008], bunny: [0.018, 0.018], hedgehog: [0.018, 0.021], owl: [0.105, 0.017], fisher: [0.028, 0.028],
+      beluga: [0.177, 0.177], lantern: [0.037, 0.037], shark: [0.173, 0.173], igni: [0.025, 0.025], lolo: [0.041, 0.025], mis: [0.028, 0.025], dd: [0.116, 0.027],
+      lemo: [0.028, 0.028], tortoise: [0.036, 0.019], armadillo: [0.092, 0.081], marmot: [0.078, 0.067], meerkat: [0.036, 0.019] };
+    var PAD_BY_SRC = {};
+    Object.keys(PAD).forEach(function (k) { if (IMG[k]) PAD_BY_SRC[IMG[k]] = PAD[k]; });
+    /** 看得到的高度 hh（畫面高 %）→ [圖框高, 腳底往下補的量] */
+    function boxH(src, hh) { var p = PAD_BY_SRC[src] || [0, 0], box = hh / (1 - p[0] - p[1]); return [box, box * p[1]]; }
     function stH(id) { return Math.round(SH * (HT[id] || 1)); }
     var CAST = [
       // 後排
@@ -211,7 +219,8 @@
           if (!src) { if (im) im.remove(); return; }
           if (!im) { im = document.createElement('img'); im.className = 'fn-stand ' + pos; im.alt = ''; im.draggable = false; layer.appendChild(im); }
           if (im.getAttribute('src') !== src) { im.src = src; im.classList.remove('bump'); void im.offsetWidth; im.classList.add('bump'); }
-          im.style.height = hh + '%'; im.style.left = (x != null ? x : pos === 'l' ? 20 : 80) + '%';
+          var bx = boxH(src, hh);
+          im.style.height = bx[0].toFixed(2) + '%'; im.style.bottom = (-bx[1]).toFixed(2) + '%'; im.style.left = (x != null ? x : pos === 'l' ? 20 : 80) + '%';
         },
         shake: function () { if (rm()) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); },
         flash: function () { var f = el.querySelector('#fn-flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); },
@@ -261,7 +270,8 @@
       return d;
     }
     function place(d, c, v, seq) {
-      d.style.left = v[0] + '%'; d.style.top = v[1] + '%'; d.style.height = (c.base * scaleAt(v[1])).toFixed(2) + '%';
+      var bx = boxH(IMG[c.id], c.base * scaleAt(v[1]));
+      d.style.left = v[0] + '%'; d.style.top = (v[1] + bx[1]).toFixed(2) + '%'; d.style.height = bx[0].toFixed(2) + '%';
       d.style.zIndex = 10 + Math.round(v[1] * 10) * 2 + (seq || 0) % 2;   // 腳越下面越前面
       d.classList.toggle('wave', !!v[2]);
     }

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.15-470';
+  var APP_VERSION = '2026.12.15-471';
   var store;
   try {
     store = new CGP.Store();
@@ -1551,6 +1551,7 @@
     return new Promise(function (resolve) { P.tools.querySelector('#scene-ok').addEventListener('click', function () { P.shade.remove(); resolve(); }); });
   }
   function partyImg(name, cls, label) {
+    if (/^(bunny|hedgehog|owl)$/.test(name)) name += '_cut';   // 2026-12-15 家長：去掉貼紙白邊的版本
     return '<img class="' + cls + '" src="' + PARTY_IMG + name + '.webp" alt="' + (label || '') + '" width="256" height="256" draggable="false">';
   }
   /** 第 40 格：草地上散著 5 朵花＋5 顆莓果，點一下飛進下方的籃子 */
