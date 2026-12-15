@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.15-476';
+  var APP_VERSION = '2026.12.15-477';
   var store;
   try {
     store = new CGP.Store();
@@ -1348,7 +1348,7 @@
     var seen = {};   // 同一格有好幾段（第 80 格第 1～3 天）：只算還沒完成的第一段
     return Object.keys(cfg.spots).filter(function (id) {
       var t = GAME.STORIES[id].tile;
-      if (player.story[id] || !board.tiles[t] || seen[t]) return false;
+      if ((player.story[id] && ui.replayStory !== id) || !board.tiles[t] || seen[t]) return false;   // 重玩中（ui.replayStory）：完成過也站出來
       seen[t] = true; return true;
     });
   }
@@ -2035,7 +2035,103 @@
     setTimeout(function () { glow.remove(); }, 600);
   }
   /** 劇情演出：鏡頭移過去 → 導遊說明 → 孩子互動 → 地圖變化 → 導遊道謝＋⭐3 → 回到角色 */
-  async function runStory(child, id) {
+  // ---------- 2026-12-15 逐格重玩（五島全通第 3 批；docs/REPLAY_PLAN.md） ----------
+  /** 走路途中停在已完成的任務格：導遊問要不要重玩 → 'play'／'skip' */
+  function replayAsk(child, hold) {
+    return new Promise(function (resolve) {
+      var g = (ISLAND_STORY[store.getPlayer(child.id).island] || {}).guide || {};
+      var el = document.createElement('div');
+      el.className = 'pilot-talk replay-ask'; el.id = 'replay-ask';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '要不要重玩任務');
+      el.innerHTML = '<div class="we-talk pilot-box' + (g.cls === 'wood-elf' ? ' we-elf' : '') + '">' + (g.img ? talkPortrait(g.img) : '') + '<span class="we-who">' + h(g.label || '導遊') + '</span>' +
+        '<p class="we-line">' + h(child.name) + '，要重玩「' + h(hold.name) + '」嗎？玩完可以選 ⭐' + GAME.REPLAY_STARS + ' 或 🪙' + GAME.REPLAY_COINS + ' 島嶼幣！</p>' +
+        (hold.long ? '<p class="muted small">這個任務會一次演完，比較長喔！</p>' : '') +
+        '<div class="pilot-acts"><button type="button" class="btn" data-replay="skip">跳過，繼續走</button><button type="button" class="btn primary" data-replay="play">🔁 重玩</button></div></div>';
+      el.addEventListener('click', function (e) { var t = e.target.closest('[data-replay]'); if (!t) return; el.remove(); resolve(t.getAttribute('data-replay')); });
+      document.body.appendChild(el);
+    });
+  }
+  /** 重玩演完：⭐3 或 🪙6 二選一（兩個按鈕一樣大，家長 12-15） */
+  function replayReward(child, hold) {
+    return new Promise(function (resolve) {
+      var el = document.createElement('div');
+      el.className = 'pilot-talk replay-reward'; el.id = 'replay-reward';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '選一個獎勵');
+      el.innerHTML = '<div class="we-talk pilot-box"><span class="we-who">🔁 重玩完成！</span>' +
+        '<p class="we-line">' + h(child.name) + '，「' + h(hold.name) + '」又完成一次了！選一個獎勵：</p>' +
+        '<div class="pilot-acts"><button type="button" class="btn primary" data-reward="star">⭐ 能量星星 ×' + GAME.REPLAY_STARS + '</button><button type="button" class="btn primary" data-reward="coin">🪙 島嶼幣 ×' + GAME.REPLAY_COINS + '</button></div></div>';
+      el.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-reward]'); if (!t) return;
+        el.remove();
+        try {
+          var r = store.finishReplay(child.id, hold.group, t.getAttribute('data-reward'));
+          toast(r ? (r.kind === 'star' ? '⭐ 重玩獎勵：+' + r.amount + ' 能量星星' : '🪙 重玩獎勵：+' + r.amount + ' 島嶼幣') : '今天這個任務的獎勵已經拿過囉！', 'pos');
+        } catch (err) { toast(err.message, 'neg'); }
+        render(); resolve();
+      });
+      document.body.appendChild(el);
+    });
+  }
+  /** 重玩一個任務組的演出（不寫主線進度、不給第一次的物品） */
+  async function replayRun(child, hold) {
+    var id = hold.group;
+    if (id === 'meal') { await mealStory(child, true); return; }   // 齒輪小屋本來就能重玩（每天 1 個寶箱照舊）
+    if (id === 'tower') { await towerReplay(child); return; }
+    ui.replayStory = id; render();
+    try { runStory.inMove = true; await runStory(child, id, true); } finally { runStory.inMove = false; ui.replayStory = null; }
+  }
+  /** 金島能源塔重玩：塔先變暗 → 充電 → 亮起（不改走過的格數） */
+  async function towerReplay(child) {
+    var t = document.getElementById('gold-tower');
+    ui.busy = true; document.body.classList.add('pawn-acting', 'story-on');
+    try {
+      if (t) t.classList.remove('lit');
+      await lookAtTower();
+      techTalk(child, 3000, '能源塔又沒電了！' + child.name + '，再幫我充一次電！');
+      await sleep(reduceMotion ? 800 : 2400);
+      await chargeTower();
+      towerPowerOn();
+      await sleep(reduceMotion ? 50 : 700);
+      techTalk(child, 3000, '謝謝你！能源塔又亮起來了！');
+      await sleep(reduceMotion ? 1200 : 3000);
+      followPawn(true);
+      await sleep(reduceMotion ? 50 : 500);
+    } finally { document.body.classList.remove('pawn-acting', 'story-on'); }
+  }
+  /**
+   * 移動停在重玩格：問 → 重玩（演完選獎勵）或跳過 → 走完剩下步數（可能又停下）。
+   * @returns {{ path, event, found }|null} 剩下步數走完的結果（沒有停下回傳 null）
+   */
+  async function replayStops(child) {
+    var all = null;
+    for (var hold = store.replayHold(child.id); hold; hold = store.replayHold(child.id)) {
+      render(); followPawn(true);   // 上方「位置」先更新成停下的那格
+      var ans = window.__cgpNoReplay ? 'skip' : await replayAsk(child, hold);   // __cgpNoReplay：自動測試用（舊流程不停下來問），重玩另有專門測試
+      if (ans === 'play') {
+        try { store.startReplay(child.id, hold.group); await replayRun(child, hold); await replayReward(child, hold); }
+        catch (err) { toast(err.message, 'neg'); }
+      } else store.skipReplay(child.id, hold.group);
+      ui.busy = true; document.body.classList.remove('pawn-acting');
+      var m = store.resumeMove(child.id);
+      render();
+      await hopAlong(child, m.path);
+      all = all ? { path: all.path.concat(m.path), event: m.event, found: all.found + (m.found || 0) } : { path: m.path, event: m.event, found: m.found || 0 };
+    }
+    return all;
+  }
+  /** 重新整理時還停在重玩格（還沒回答）：點骰子或地圖時接著問，回答完走完剩下步數 */
+  async function replayResume(child) {
+    if (ui.busy || document.getElementById('replay-ask')) return;
+    ui.busy = true;
+    var r = null;
+    try { r = await replayStops(child); } finally { ui.busy = false; }
+    render();
+    if (!r) return;
+    var cards = eventCards(r.event, r.found);
+    if (r.event && r.event.minigame) { openMinigame(child.id, '停在第 ' + store.getPlayer(child.id).pos + ' 格'); return; }
+    if (cards.length) eventPopup('停在第 ' + store.getPlayer(child.id).pos + ' 格', cards);
+  }
+  async function runStory(child, id, replay) {
     var board = store.getBoard(child.id), cfg = ISLAND_STORY[board.id], sp = cfg && cfg.spots[id], world = document.getElementById('map-world');
     var guide = document.querySelector('.story-guide[data-story="' + id + '"]');
     if (sp && (sp.type === 'water' || sp.type === 'fire' || sp.type === 'earth')) {   // 水島、火島、土島：任務視窗自己完成資料寫入（鯊魚過關會移到第 49 格）
@@ -2065,7 +2161,7 @@
       } else if (sp.type === 'collect') await storyCollect(board, id, sp, world);
       else if (sp.type === 'press') await storyPress(board, id, sp, world);
       else await storyCharge(board, id, sp, world);
-      var first = store.completeStory(child.id, id);
+      var first = !replay && store.completeStory(child.id, id);   // 重玩：不改任務紀錄、不給第一次的星星（獎勵另外二選一）
       techTalk(child, 3400, sp.done + (first ? ' 送你 ⭐' + GAME.STORY_STARS + '！' : ''), guide);
       if (first) toast('⭐ 完成任務「' + GAME.STORIES[id].name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
       await sleep(reduceMotion ? 1500 : 3400);
@@ -2125,6 +2221,7 @@
       : store.fireRestToday(child.id) ? (player.story.igniDay2 ? '🚪 今天的劇情冒險完成了！下次出發：穿過祖傳石門（小遊戲、商店、無人機遙控器照常）' : '🚙 今天的劇情冒險完成了！下次出發：搭火山隧道快車下山（小遊戲、商店照常）')
       : store.waterTaskHere(child.id) === 'trip5' && store.tripWait(child.id) ? '🌙 今天的四島之旅演完了！下次出發：在第 97 格和小莉做黃金珍珠奶茶（小遊戲、商店照常）'   // 2026-12-14 第 5 天：一個遊玩日只演一天
       : store.bookPage(child.id) >= 0 ? '📖 第 97 格：打開「開幕大餐尋寶書」，在書上用 6 面骰走完這一頁（尋寶書上只能用 6 面骰）'
+      : store.replayHold(child.id) ? '🔁 要不要重玩「' + store.replayHold(child.id).name + '」？點擲骰回答，回答完會走完剩下的步數'
       : store.waterTaskHere(child.id) ? '⭐ 先完成「' + GAME.STORIES[store.waterTaskHere(child.id)].name + '」才能繼續前進：點擲骰或地圖上的角色開始'
       : atEnd ? (board.tiles[player.pos].type === 'end' ? '🏁 已抵達' + (board.goalName || '終點') + '、通關' + board.name + '！' + (store.flightReady(child.id) ? '飛行員阿翔在城堡旁等你，點他搭「飛行者」前往「' + store.flightReady(child.id).name + '」' : store.crossRoutes(child.id).some(function (r) { return r.way === 'pilot'; }) ? '飛行員阿翔在餐廳旁，每天可以免費載你飛去其他島；或下次出發前往「' + GAME.BOARDS[GAME.nextIsland(player.island)].name + '」' : GAME.nextIsland(player.island) ? '下次出發前往「' + GAME.BOARDS[GAME.nextIsland(player.island)].name + '」' : '下次出發從起點開始新的一輪') : '🚪 已抵達目前開放區域的終點！下次出發從起點開始新的一輪')
         : noRolls ? '今天的 ' + limit + ' 次骰子用完了，明天再來！' + (lim.move && (bag.skates || bag.wings) ? '（前進道具今天還可以用 ' + lim.move + ' 次）' : '')
@@ -2658,6 +2755,7 @@
     if (ui.busy) return;
     var child = store.getChild(childId);
     if (kind !== 'door' && store.flightReady(childId)) { pilotTalk(child); return; }   // 金島終點：要去木島請找阿翔（不扣骰子、不算次數）
+    if (store.replayHold(childId)) { replayResume(child); return; }   // 2026-12-15 還停在重玩格：先回答
     var fromIsland = store.getPlayer(childId).island;   // 換島過場用：從哪座島出發
     var wt = kind !== 'door' && store.waterTaskHere(childId);   // 水島：停在還沒完成的關卡 → 先開任務（不擲骰、不扣次數）
     if (wt && kind !== 'd6' && store.bookPage(childId) >= 0) { toast('尋寶書上只能用 6 面骰喔！'); return; }   // 2026-12-13 第 97 格尋寶書：12 面骰、神奇骰子、前進道具都不能用
@@ -2719,6 +2817,11 @@
         if (pw) pw.classList.remove('riding');
       } else if (kind === 'droneRide') await droneCarry(child, res.path);   // 2026-12-03：無人機放下夾爪夾住角色、飛過去、放下來
       else await hopAlong(child, res.path);
+      if (ev && ev.type === 'replay') {   // 2026-12-15 逐格重玩：途中停在已完成的任務格 → 問、演、走完剩下步數
+        var rest = await replayStops(child);
+        if (rest) { res.path = (res.path || []).concat(rest.path); res.event = ev = rest.event; res.found = (res.found || 0) + rest.found; }
+        ui.busy = true;
+      }
       if (ev && ev.extraPath && ev.extraPath.length) {
         var cu = cartUI(store.getPlayer(childId).island);
         if (ev.cart) await (ev.flyOver ? cartBoard(ev.cartLine, store.getPlayer(childId).island === 'earth' ? cu : CART_OVER_UI) : cartBoard(cu.text(ev.extraPath.length), cu));   // 2026-12-04 家長：落點是危險格 → 抓住無人機飛過去（一句話、前進 3 格）   // 機會卡礦車（木島藤蔓）：按「上車！」才出發

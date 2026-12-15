@@ -2212,6 +2212,7 @@ html.font-on body { font-family: "jf-openhuninn", "jf-openhuninn-full", "Arial R
 .pilot-isles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 4px; }
 .pilot-isles .pilot-isle { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 0; padding: 4px 2px; border: 3px solid var(--c, #ccc); border-radius: 14px; background: #fff; font-size: .9rem; }
 .pilot-talk.wood-choice { z-index: 85; }
+.replay-ask .pilot-acts, .replay-reward .pilot-acts { grid-template-columns: 1fr 1fr; }   /* 12-15 逐格重玩：兩個選項一樣大 */
 .wood-choice .pilot-acts { grid-template-columns: 1fr 1fr; }   /* 12-15 家長：兩個去處一樣大 */
 .story-guide.cross-spot { position: absolute; transform: translate(-50%, -100%); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cross-spot img { width: 100%; display: block; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }

@@ -5021,3 +5021,73 @@ test('爬樹洞：爬完才到木島第 0 格；每天第一次給 ⭐3、第 2 
     assert.equal(store.getStarBalance(a.id), s1 + 3);
   } finally { dropFive(); }
 });
+
+// ---------- 2026-12-15 逐格重玩（五島全通第 3 批 3a：金島、木島） ----------
+test('逐格重玩：經過已完成任務格就停下問；跳過走完剩下步數；今天不再問；換日再問', () => {
+  const env = p3Store(), { store, a } = env;
+  const p = store.getPlayer(a.id);
+  p.story.ore = '2026-11-01'; p.story.rail = '2026-11-01';
+  store.setPlayerTile(a.id, 2); p.bag.d6 = 5;
+  store.random = () => face(6);
+  const r = store.rollDice(a.id, 'd6');
+  assert.deepEqual(r.path, [3, 4, 5], '停在第 5 格（礦工求助）');
+  assert.equal(r.event.type, 'replay');
+  assert.deepEqual(store.replayHold(a.id), { group: 'ore', tile: 5, left: 3, name: '礦工求助', long: false });
+  assert.throws(() => store.rollDice(a.id, 'd6'), /先回答要不要重玩「礦工求助」/, '回答前不能再擲');
+  assert.deepEqual(store.crossRoutes(a.id), []);
+  store.skipReplay(a.id, 'ore');
+  const m = store.resumeMove(a.id);
+  assert.deepEqual([m.path, p.pos, m.hold], [[6, 7, 8], 8, null], '跳過：走完剩下 3 格');
+  assert.notEqual(m.event.type, 'replay');
+  assert.equal(store.data.adventure.rolls.slice(-1)[0].to, 8, '擲骰紀錄的終點跟著更新');
+  store.setPlayerTile(a.id, 2);
+  assert.deepEqual(store.rollDice(a.id, 'd6').path, [3, 4, 5, 6, 7, 8], '今天問過：不再停');
+  assert.equal(store.replayAt(a.id, 5), null);
+  nextDay(env, '2026-11-07T10:00:00');
+  assert.equal(store.replayAt(a.id, 5).group, 'ore', '隔天再問');
+  assert.equal(store.replayAt(a.id, 53), null, '沒完成過的任務不問');
+});
+
+test('逐格重玩：重玩演完二選一 ⭐3／🪙6；每任務每天領 1 次；不改任務紀錄、不給第一次的獎勵', () => {
+  const env = p3Store(), { store, a } = env;
+  const p = store.getPlayer(a.id);
+  p.story.rail = '2026-11-01';
+  store.setPlayerTile(a.id, 28); p.bag.d6 = 5;
+  store.random = () => face(4);
+  store.rollDice(a.id, 'd6');
+  assert.deepEqual([p.pos, store.replayHold(a.id).left], [30, 2]);
+  assert.throws(() => store.finishReplay(a.id, 'rail', 'star'), /今天還沒重玩/);
+  store.startReplay(a.id, 'rail');
+  const s0 = store.getStarBalance(a.id);
+  assert.throws(() => store.finishReplay(a.id, 'rail', 'gem'), /星星或島嶼幣/);
+  assert.deepEqual(store.finishReplay(a.id, 'rail', 'coin'), { kind: 'coin', amount: G.REPLAY_COINS });
+  assert.deepEqual([p.coins, store.getStarBalance(a.id)], [6, s0], '島嶼幣 +6、星星不變');
+  assert.equal(store.finishReplay(a.id, 'rail', 'star'), null, '同一天不重複領');
+  assert.equal(p.story.rail, '2026-11-01', '任務紀錄不變');
+  store.resumeMove(a.id);
+  assert.equal(p.pos, 32);
+  nextDay(env, '2026-11-07T10:00:00');
+  store.startReplay(a.id, 'rail');
+  const s1 = store.getStarBalance(a.id);
+  assert.deepEqual(store.finishReplay(a.id, 'rail', 'star'), { kind: 'star', amount: G.REPLAY_STARS });
+  assert.equal(store.getStarBalance(a.id), s1 + 3);
+  assert.throws(() => store.startReplay(a.id, 'meal'), /還沒完成過/);
+  assert.equal(G.REPLAY.igniDay1.long, true, '多天任務合成一組');
+  assert.deepEqual(G.REPLAY.igniDay1.ids, ['igniDay1', 'igniDay2', 'igniDay3']);
+  assert.equal(G.REPLAY.igniDay2, undefined);
+});
+
+test('逐格重玩：停在重玩格時剛好走完（剩 0 步）→ 回答後觸發那格事件；存檔重開還在等回答', () => {
+  const env = p3Store(), { store, a } = env;
+  const p = store.getPlayer(a.id);
+  p.story.ore = '2026-11-01';
+  store.setPlayerTile(a.id, 3); p.bag.d6 = 5;
+  store.random = () => face(2);
+  store.rollDice(a.id, 'd6');
+  assert.equal(store.replayHold(a.id).left, 0);
+  const s2 = makeStore('2026-11-06T10:00:00', env.storage);
+  assert.deepEqual(s2.store.getPlayer(a.id).replayHold, { group: 'ore', tile: 5, left: 0 }, '存檔保留');
+  const m = store.resumeMove(a.id);
+  assert.deepEqual([m.path, p.pos, p.replayHold], [[], 5, null]);
+  assert.equal(m.event.tile, 5, '觸發第 5 格的事件');
+});

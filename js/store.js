@@ -483,6 +483,7 @@
             flyDay: /^\d{4}-\d{2}-\d{2}$/.test(p.flyDay || '') ? p.flyDay : '',
             climbStarDay: /^\d{4}-\d{2}-\d{2}$/.test(p.climbStarDay || '') ? p.climbStarDay : '',
             replay: p.replay && typeof p.replay === 'object' ? JSON.parse(JSON.stringify(p.replay)) : {},
+            replayHold: p.replayHold && typeof p.replayHold === 'object' && p.replayHold.left >= 0 ? { group: String(p.replayHold.group || ''), tile: Number(p.replayHold.tile) || 0, left: Math.max(0, Math.floor(p.replayHold.left)) } : null,
             story: (function () {   // 金島劇情完成日期 { ore, rail, tower }
               var o = {}, src2 = p.story && typeof p.story === 'object' ? p.story : {};
               Object.keys(src2).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(src2[k])) o[k] = src2[k]; });

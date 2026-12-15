@@ -145,10 +145,11 @@ async function main() {
   // 其他流程測試：成就改用文字提示（不跳星光成就劇場，避免擋住後續點擊）；劇場另有專門測試（theater: true）
   const _newContext = browser.newContext.bind(browser);
   browser.newContext = async (opts = {}) => {
-    const { theater, story, goldGame, onboard, wood, water, fire, ...rest } = opts;
+    const { theater, story, goldGame, onboard, wood, water, fire, replay, ...rest } = opts;
     const c = await _newContext(rest);
     if (!theater) await c.addInitScript(() => { window.__cgpNoTheater = true; });
-    if (!story) await c.addInitScript(() => { window.__cgpNoStory = true; });   // 金島劇情另有專門測試（story: true）
+    if (!story) await c.addInitScript(() => { window.__cgpNoStory = true; });
+    if (!replay) await c.addInitScript(() => { window.__cgpNoReplay = true; });   // 2026-12-15 逐格重玩：舊流程經過已完成任務格自動跳過；重玩另有專門測試（replay: true）   // 金島劇情另有專門測試（story: true）
     if (!wood) await c.addInitScript(() => { window.__cgpWoodClosed = true; });   // 舊流程以「只有金島」為前提；木島另有專門測試（wood: true）
     if (!water) await c.addInitScript(() => { window.__cgpWaterClosed = true; });   // 2026-11-19 水島正式開放；舊流程以「木島通關回金島」為前提，水島另有專門測試（water: true）
     if (water && !fire) await c.addInitScript(() => { window.__cgpFireClosed = true; });   // 2026-12-06 火島正式開放；水島舊流程以「水島通關回金島」為前提，火島另有專門測試（fire: true）
@@ -6544,6 +6545,89 @@ async function main() {
     assert.equal(await q.$('#wood-ending'), null, '選金島：不演溜滑梯');
     await c.close();
     console.log('✔ 五島全通第 2 批：火島潛水艇 → 水島、水島爬樹洞 → 木島（每天第一次 ⭐3）、木島結局樹冠寶箱 → 金島');
+  }
+
+  // ---------- 2026-12-15 五島全通第 3 批 3a：逐格重玩（金島） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', replay: true, story: true });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小重' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done';
+      ['ore', 'rail', 'tower'].forEach((id) => { p.story[id] = '2026-12-01'; }); p.towerIntro = true; p.maxReached = 100; p.bag.d6 = 5;
+      s.setPlayerTile(a.id, 2); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [p.pos, p.coins, !!p.replayHold]; }, kid);
+    await q.goto(url + '#map-' + kid);
+    await q.evaluate(() => { window.__cgpStore.random = () => 5.5 / 6; });
+    // 1. 擲 6：經過第 5 格「礦工求助」→ 停下來問 → 跳過 → 走完剩下 3 格
+    await q.evaluate(() => { document.getElementById('toast').textContent = ''; });   // 清掉上一次的提示，closeEv 才不會看到舊的
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#replay-ask', { timeout: 10000 });
+    assert.match(await q.locator('#replay-ask').innerText(), /小重，要重玩「礦工求助」嗎？[\s\S]*⭐3[\s\S]*🪙6[\s\S]*跳過，繼續走[\s\S]*重玩/);
+    assert.deepEqual(await st(), [5, 0, true], '停在第 5 格');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'replay-ask.png') });
+    await q.click('[data-replay=skip]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 8 && !document.body.classList.contains('pawn-acting'), kid, { timeout: 10000 });
+    assert.deepEqual(await st(), [8, 0, false], '跳過：走完剩下步數');
+    // 2. 第 77 格擲 5：經過第 80 格「能源主塔」→ 重玩 → 塔變暗、充電、亮起 → 選 🪙6 → 走完剩下 2 格
+    const closeEv = async (n) => {   // 等移動流程整個跑完（最後的提示或停下那格的事件視窗），事件視窗按掉
+      await q.waitForFunction((t) => !!document.querySelector('#confirm[open]') || document.getElementById('toast').textContent.indexOf('停在第 ' + t + ' 格') >= 0, n, { timeout: 10000 });
+      if (await q.$('#confirm[open]')) await q.click('#confirm [data-yes]');
+    };
+    await closeEv(8);
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 77); s.save(); s.random = () => 4.5 / 6; }, kid);
+    await q.goto(url + '#home'); await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#gold-tower.lit');
+    await q.evaluate(() => { document.getElementById('toast').textContent = ''; });   // 清掉上一次的提示，closeEv 才不會看到舊的
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#replay-ask', { timeout: 10000 });
+    assert.match(await q.locator('#replay-ask').innerText(), /能源主塔/);
+    await q.click('[data-replay=play]');
+    await q.waitForSelector('#charge-panel', { timeout: 10000 });
+    assert.equal(await q.locator('#gold-tower.lit').count(), 0, '重玩：塔先變暗');
+    for (let k = 0; k < 10; k++) await q.click('#charge-btn');
+    await q.waitForSelector('#replay-reward', { timeout: 15000 });
+    assert.match(await q.locator('#replay-reward').innerText(), /「能源主塔」又完成一次了[\s\S]*能量星星 ×3[\s\S]*島嶼幣 ×6/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'replay-reward.png') });
+    await q.click('[data-reward=coin]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 82 && !document.body.classList.contains('pawn-acting'), kid, { timeout: 10000 });
+    assert.deepEqual(await st(), [82, 6, false], '島嶼幣 +6、走完剩下 2 格');
+    assert.equal(await q.locator('#gold-tower.lit').count(), 1, '塔又亮了');
+    // 3. 今天問過：再經過不問
+    await closeEv(82);
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 77); s.save(); }, kid);
+    await q.goto(url + '#home'); await q.goto(url + '#map-' + kid);
+    await q.evaluate(() => { window.__cgpStore.random = () => 4.5 / 6; });
+    await q.evaluate(() => { document.getElementById('toast').textContent = ''; });   // 清掉上一次的提示，closeEv 才不會看到舊的
+    await q.click('.dice-btn.d6');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 82, kid, { timeout: 10000 });
+    assert.equal(await q.$('#replay-ask'), null, '今天問過不再問');
+    // 4. 第 28 格擲 4：經過第 30 格「礦車轉轍」→ 重玩劇情（技師站出來、拉拉桿）→ 選 ⭐3
+    await closeEv(82);
+    const s0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 28); s.save(); }, kid);
+    await q.goto(url + '#home'); await q.goto(url + '#map-' + kid);
+    await q.evaluate(() => { window.__cgpStore.random = () => 3.5 / 6; });
+    await q.evaluate(() => { document.getElementById('toast').textContent = ''; });   // 清掉上一次的提示，closeEv 才不會看到舊的
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#replay-ask', { timeout: 10000 });
+    assert.match(await q.locator('#replay-ask').innerText(), /礦車轉轍/);
+    await q.click('[data-replay=play]');
+    await q.waitForSelector('#pull-handle', { timeout: 15000 });
+    assert.equal(await q.locator('.story-guide[data-story=rail]').count(), 1, '重玩：技師站出來');
+    const lv = await q.locator('#pull-handle').boundingBox();
+    await q.mouse.move(lv.x + lv.width / 2, lv.y + lv.height / 2); await q.mouse.down(); await q.mouse.move(lv.x + lv.width / 2, lv.y + lv.height / 2 + 130, { steps: 8 }); await q.mouse.up();
+    await q.waitForSelector('#scene-art.solved', { timeout: 5000 });
+    await q.click('#scene-ok');
+    await q.waitForSelector('#replay-reward', { timeout: 20000 });
+    await q.click('[data-reward=star]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 32, kid, { timeout: 10000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid), s0 + 3, '選 ⭐3');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).story.rail, kid), '2026-12-01', '任務紀錄不變');
+    await c.close();
+    console.log('✔ 五島全通第 3 批 3a：逐格重玩（經過已完成任務格停下問、跳過走完剩下步數、重玩能源塔選島嶼幣、重玩礦車轉轍選星星、今天不再問）');
   }
 
   assert.deepEqual(errors, [], '頁面不得出現 JS 錯誤或原生對話框');
