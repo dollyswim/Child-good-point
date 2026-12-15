@@ -2046,7 +2046,7 @@
         document.body.appendChild(d);
         var imgs = d.querySelectorAll('img'), step = A.reduceMotion ? 250 : 1900, i = 0;
         (function next() {
-          if (i > 0) imgs[i - 1].classList.remove('on');
+          if (i > 0) { imgs[i - 1].classList.add('off'); imgs[i - 1].classList.remove('on'); }   // 家長 12-15：上一張繼續往前放大淡出，不縮回去（原本有回彈感）
           if (i >= imgs.length) {
             d.querySelector('.tt-white').classList.add('on');
             setTimeout(function () { d.remove(); res(); }, A.reduceMotion ? 200 : 1300);

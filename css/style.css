@@ -3426,6 +3426,7 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .tp3-tunnel .tt-box { position: relative; width: min(100vw, calc(100dvh * 3 / 4)); height: min(100dvh, calc(100vw * 4 / 3)); overflow: hidden; }
 .tp3-tunnel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1); transition: opacity .9s ease-in-out, transform 2.6s ease-in; }
 .tp3-tunnel img.on { opacity: 1; transform: scale(1.18); }
+.tp3-tunnel img.off { opacity: 0; transform: scale(1.34); transition: opacity .9s ease-in-out, transform .9s linear; }   /* 換下一張時繼續往前衝，不縮回 scale(1) */
 .tp3-tunnel .tt-white { position: absolute; inset: 0; background: #fffbe8; opacity: 0; transition: opacity 1s ease-in; pointer-events: none; }
 .tp3-tunnel .tt-white.on { opacity: 1; }
 .tp3-tunnel .tt-skip { position: absolute; right: 10px; top: calc(env(safe-area-inset-top) + 10px); z-index: 2; }

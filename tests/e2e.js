@@ -2807,7 +2807,18 @@ async function main() {
     assert.match(await q.textContent('.map-hint'), /開幕大餐尋寶書/);
     assert.equal(await q.evaluate((cid) => { try { window.__cgpStore.prepareRoll(cid, 'd12'); return 'ok'; } catch (e) { return e.message; } }, kid), '尋寶書上只能用 6 面骰喔！', '12 面骰不能用');
     // 隔天：8 → 擲 6 走過第 10 格一定停 → 娃娃機（演到一半離開）
-    await newDay(); await reopen(); await dice(5.5 / 6);
+    await newDay(); await reopen();
+    // 12-15 家長：背包沒有 6 面骰 → 擲骰變灰、書上直接出現「🛒 買 1 顆 6 面骰（⭐5）」
+    const d6Keep = await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid), n = p.bag.d6; p.bag.d6 = 0; s.save(); return n; }, kid);
+    await reopen(); await openBook();
+    await q.waitForSelector('#book [data-testid=bk-buy]:not([hidden])');
+    assert.ok(await q.isDisabled('#book [data-testid=bk-roll]'), '沒有 6 面骰：擲骰按鈕變灰');
+    assert.match(await q.textContent('[data-testid=bk-left]'), /沒有 6 面骰了！在這裡就能買（一顆 ⭐5/);
+    const sb0 = (await tst()).stars;
+    await q.click('#book [data-testid=bk-buy]');
+    assert.deepEqual([await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.d6, kid), sb0 - (await tst()).stars, await q.isHidden('#book [data-testid=bk-buy]'), await q.isEnabled('#book [data-testid=bk-roll]')], [1, 5, true, true], '書上買到 1 顆（⭐−5），可以擲了');
+    await q.evaluate(([cid, n]) => { const s = window.__cgpStore; s.getPlayer(cid).bag.d6 = n; s._ledger(cid, 5, '測試退回'); s.save(); }, [kid, d6Keep]);   // 還原，後面照原本的數字算
+    await reopen(); await dice(5.5 / 6);
     lines.length = 0;
     await openBook();
     await play('[data-testid=fcl-grab]:not([disabled])');   // 演到娃娃機就離開（重新整理）

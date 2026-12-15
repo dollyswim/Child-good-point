@@ -40,6 +40,7 @@
         lines: ['礦坑裡的燈一閃一閃。', '齒輪轉呀轉，喀啦喀啦。', '金色的石頭好亮！', '礦車軌道往前延伸。', '叮叮噹噹，有人在敲礦石。', '小心頭頂的木梁！'],
         target: 'goldTarget', end: 'goldEnd' }
     ];
+    var D6_PRICE = (GAME.SHOP || []).filter(function (x) { return x.id === 'd6'; }).map(function (x) { return x.price; })[0] || 5;
     var TRY = 4;   // 試玩 #trip-test 可以選的頁（做好場景的：火、水、木、金）
     var GAME_NAME = { lava: '熔岩跳跳路', fish: '珊瑚灣撈魚趣', leaf: '落葉找松果', stars: '抓住星星' };
     var XL = function (k) { return { who: '小莉', img: 'images/earth/npc/xiaoli_' + (k || 'talk') + '.webp' }; };
@@ -140,9 +141,18 @@
           '<div class="bk-page">' + pageHtml(child, st.page, st.pos, st.target) + '</div>' +
           '<p class="bk-say" data-testid="bk-say" aria-live="polite">' + h(say || '') + '</p>' +
           '<div class="bk-bar"><span class="bk-left" data-testid="bk-left"></span>' +
-          '<button type="button" class="btn primary" data-testid="bk-roll">🎲 擲 6 面骰</button></div></div>';
+          '<button type="button" class="btn primary" data-testid="bk-roll">🎲 擲 6 面骰</button>' +
+          '<button type="button" class="btn primary" data-testid="bk-buy" hidden></button></div></div>';   // 家長 12-15：沒有 6 面骰時，直接在書上買
         el.querySelector('[data-testid=bk-close]').onclick = function () { if (!busy) close(); };
         el.querySelector('[data-testid=bk-roll]').onclick = function () { if (mgGo) mgGo(); else roll(); };
+        el.querySelector('[data-testid=bk-buy]').onclick = function () {
+          if (busy) return;
+          try {
+            var it = store.buyItem(child.id, 'd6');
+            toast(it.starterBonus ? '🎉 買到 6 面骰！第一次買再送你 1 顆！' : '🛒 買到 1 顆 6 面骰（⭐ −' + it.price + '）', 'pos');
+          } catch (err) { toast(err.message + (/星星不夠/.test(err.message) ? '，完成好行為就能得到⭐喔！' : ''), 'neg'); }
+          bar();
+        };
         bar();
       }
       function say(t) { el.querySelector('[data-testid=bk-say]').textContent = t; }
@@ -150,9 +160,13 @@
         var btn = el.querySelector('[data-testid=bk-roll]'), left = rollsLeft(), d6 = real ? store.getPlayer(child.id).bag.d6 : 9;
         el.setAttribute('data-busy', busy ? '1' : '0');   // 自動測試用：還在擲骰、走路、演場景
         el.querySelector('[data-testid=bk-left]').textContent = !real ? '🧪 試玩：骰子不限次數、不存檔' : left <= 0 ? '🌙 今天的骰子用完了，明天再來翻開尋寶書！'
-          : d6 <= 0 ? '背包裡沒有 6 面骰了，先去商店買骰子吧！' : '🎲 今天還可以擲 ' + left + ' 次・背包 6 面骰 ×' + d6;
+          : d6 <= 0 ? '背包裡沒有 6 面骰了！在這裡就能買（一顆 ⭐' + D6_PRICE + '，你有 ⭐' + store.getStarBalance(child.id) + '）' : '🎲 今天還可以擲 ' + left + ' 次・背包 6 面骰 ×' + d6;
         btn.textContent = mgGo ? '🎮 開始小遊戲' : '🎲 擲 6 面骰';
         btn.disabled = busy || (!mgGo && (left <= 0 || d6 <= 0));
+        var buy = el.querySelector('[data-testid=bk-buy]');
+        buy.hidden = !real || !!mgGo || left <= 0 || d6 > 0;
+        buy.textContent = '🛒 買 1 顆 6 面骰（⭐' + D6_PRICE + '）';
+        buy.disabled = busy;
       }
       /** 書上的骰子：轉幾下再停在點數 */
       async function die(v) {
