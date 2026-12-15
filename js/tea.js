@@ -73,7 +73,7 @@
       '#tea .tc-bar.tea i{background:linear-gradient(90deg,#e0a45a,#9a4f17)}',
       '#tea .tc-bar span{position:relative}',
       '#tea .tc-glow{position:absolute;width:22%;height:5%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ffb23acc 0,#ff7a1a66 45%,#ff7a1a00 72%);filter:blur(3px);animation:tcGlow .5s ease-in-out infinite alternate;pointer-events:none}',
-      '#tea .tc-fl{position:absolute;z-index:3;width:calc(var(--u) * 2.3);height:calc(var(--u) * 4.6);transform:translate(-50%,-92%) scale(var(--s,1));transform-origin:50% 92%;background:url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 40\'><defs><linearGradient id=\'a\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%234a9bff\'/><stop offset=\'.22\' stop-color=\'%23ff7a1a\'/><stop offset=\'1\' stop-color=\'%23ff4a10\'/></linearGradient><linearGradient id=\'b\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%23bfe3ff\'/><stop offset=\'.3\' stop-color=\'%23fff3a0\'/><stop offset=\'1\' stop-color=\'%23ffc22e\'/></linearGradient></defs><path d=\'M10 1C12 9 19 15 19 27a9 9 0 0 1-18 0C1 19 6 15 7 9c1 3 2 5 3 5C10 10 9 5 10 1z\' fill=\'url(%23a)\'/><path d=\'M10 14c1.5 5 5 8 5 14a5 5 0 0 1-10 0c0-5 3.5-8 5-14z\' fill=\'url(%23b)\'/></svg>") no-repeat center/contain;filter:drop-shadow(0 0 3px #ff9a2e);animation:tcFl .24s ease-in-out infinite alternate;pointer-events:none}',
+      '#tea .tc-fl{position:absolute;z-index:3;width:calc(var(--u) * 2.3);height:calc(var(--u) * 4.6);transform:translate(-50%,-92%) rotate(var(--r,0deg)) scale(var(--s,1));transform-origin:50% 92%;background:url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 40\'><defs><linearGradient id=\'a\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%234a9bff\'/><stop offset=\'.22\' stop-color=\'%23ff7a1a\'/><stop offset=\'1\' stop-color=\'%23ff4a10\'/></linearGradient><linearGradient id=\'b\' x1=\'0\' y1=\'1\' x2=\'0\' y2=\'0\'><stop offset=\'0\' stop-color=\'%23bfe3ff\'/><stop offset=\'.3\' stop-color=\'%23fff3a0\'/><stop offset=\'1\' stop-color=\'%23ffc22e\'/></linearGradient></defs><path d=\'M10 1C12 9 19 15 19 27a9 9 0 0 1-18 0C1 19 6 15 7 9c1 3 2 5 3 5C10 10 9 5 10 1z\' fill=\'url(%23a)\'/><path d=\'M10 14c1.5 5 5 8 5 14a5 5 0 0 1-10 0c0-5 3.5-8 5-14z\' fill=\'url(%23b)\'/></svg>") no-repeat center/contain;filter:drop-shadow(0 0 3px #ff9a2e);animation:tcFl .24s ease-in-out infinite alternate;pointer-events:none}',
       '#tea .tc-steam{position:absolute;z-index:6;width:calc(var(--u) * 7);height:calc(var(--u) * 7);border-radius:50%;background:#ffffffaa;filter:blur(calc(var(--u) * 1.4));pointer-events:none;animation:tcSteam 2.2s ease-out infinite}',
       '#tea .tc-bub{position:absolute;z-index:6;width:calc(var(--u) * 4);height:calc(var(--u) * 4);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#d6f2ff 60%,#9fd8f5);opacity:.9;pointer-events:none;animation:tcBub .9s ease-out forwards}',
       '#tea .tc-water{position:absolute;z-index:3;left:56.4%;top:52.2%;width:calc(var(--u) * 1.6);height:9%;transform:translateX(-50%);border-radius:4px;background:linear-gradient(#bfe9ffcc,#7fcaf0cc);animation:tcFlow .25s linear infinite alternate;pointer-events:none}',
@@ -136,7 +136,7 @@
       '@keyframes tcWant{from{box-shadow:0 0 0 2px #ffd23f88}to{box-shadow:0 0 0 5px #ffd23f,0 0 16px 6px #ffe46baa}}',
       '@keyframes tcFlow{from{opacity:.75}to{opacity:1}}',
       '@keyframes tcGlow{from{opacity:.7}to{opacity:1}}',
-      '@keyframes tcFl{from{transform:translate(-50%,-92%) scale(var(--s,1)) scaleY(.85) skewX(-5deg)}to{transform:translate(-50%,-92%) scale(var(--s,1)) scaleY(1.1) skewX(5deg)}}',
+      '@keyframes tcFl{from{transform:translate(-50%,-92%) rotate(var(--r,0deg)) scale(var(--s,1)) scaleY(.85) skewX(-5deg)}to{transform:translate(-50%,-92%) rotate(var(--r,0deg)) scale(var(--s,1)) scaleY(1.1) skewX(5deg)}}',
       '@keyframes tcSteam{0%{transform:translate(-50%,0) scale(.5);opacity:0}30%{opacity:.85}100%{transform:translate(-50%,-260%) scale(1.5);opacity:0}}',
       '@keyframes tcBub{from{transform:translate(-50%,-50%) scale(.4);opacity:.95}to{transform:translate(-50%,-260%) scale(1.2);opacity:0}}',
       '@keyframes tcSwing{0%{transform:rotate(-8deg)}40%{transform:rotate(5deg)}70%{transform:rotate(-2deg)}100%{transform:none}}',
@@ -302,12 +302,17 @@
           '<ellipse cx="' + b[0] + '" cy="' + b[1] + '" rx="5.6" ry="2.2" fill="#b8784a"/>';   // 吸管口
         return o;
       }
-      /** 瓦斯爐的爐火：鍋底一排火舌＋暖光 */
+      /** 瓦斯爐的爐火：火舌底部沿著鍋子的弧形底部排（12-15 家長：跟料理教室煮湯一樣）＋暖光
+       *  量 tea_pot_*.webp（512×410）的鍋底輪廓：圖寬比例 → 鍋底在圖高的比例；左右對稱 */
+      var PB = [[0.15, 0.72], [0.2, 0.832], [0.25, 0.893], [0.3, 0.932], [0.35, 0.961], [0.4, 0.978], [0.45, 0.988], [0.5, 0.993]];
+      function by(f) { f = f > 0.5 ? 1 - f : f; for (var i = 1; i < PB.length; i++) if (f <= PB[i][0]) { var a = PB[i - 1], b = PB[i]; return a[1] + (b[1] - a[1]) * (f - a[0]) / (b[0] - a[0]); } return PB[PB.length - 1][1]; }
       function flames(p) {
-        var o = '<i class="tc-glow" style="left:' + p[0] + '%;top:' + (p[1] + p[2] * 0.26) + '%"></i>';
+        var W = p[2], H = W * 410 / 512 * 0.8, top = p[1] - H / 2;   // 特寫 1080×1350：高度% ＝ 寬度% × 0.8
+        var o = '<i class="tc-glow" style="left:' + p[0] + '%;top:' + (top + by(0.5) * H).toFixed(2) + '%"></i>';
         for (var k = 0; k < 9; k++) {
-          var f = k / 8, x = p[0] + (f - 0.5) * p[2] * 0.62, y = p[1] + p[2] * 0.26 + Math.sin(f * Math.PI) * 0.8;
-          o += '<i class="tc-fl" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;--s:' + (0.7 + 0.3 * Math.sin(f * Math.PI)).toFixed(2) + ';animation-delay:-' + ((k * 0.37) % 0.44).toFixed(2) + 's"></i>';
+          var f = 0.19 + 0.62 * k / 8, x = p[0] + (f - 0.5) * W, y = top + by(f) * H + 0.5,
+            slope = (by(f + 0.01) - by(f - 0.01)) / 0.02 * (410 / 512) * 0.8, r = -Math.atan(slope) * 180 / Math.PI * 0.7, sc = 0.7 + 0.3 * (1 - Math.abs(f - 0.5) / 0.31);
+          o += '<i class="tc-fl" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;--s:' + sc.toFixed(2) + ';--r:' + r.toFixed(1) + 'deg;animation-delay:-' + ((k * 0.37) % 0.44).toFixed(2) + 's"></i>';
         }
         return o;
       }

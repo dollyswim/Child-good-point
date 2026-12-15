@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.15-475';
+  var APP_VERSION = '2026.12.15-476';
   var store;
   try {
     store = new CGP.Store();
@@ -3229,23 +3229,33 @@
       return new Promise(function (res) { var im = new Image(); im.onload = im.onerror = function () { res(); }; im.src = u; });
     })), sleep(ms || 4000)]);
   }
-  /** 2026-12-15 木島結局演完（全通後）：「打開樹冠的神祕寶箱」去金島，或「溜滑梯去水島」 */
+  /** 2026-12-15 木島結局開頭（全通後）先問：「打開樹冠的神祕寶箱」去金島，或「溜滑梯去水島」 */
   function woodChoice(child) {
     return new Promise(function (resolve) {
       var el = document.createElement('div');
       el.className = 'pilot-talk wood-choice'; el.id = 'wood-choice';
       el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '要去哪一座島');
       el.innerHTML = '<div class="we-talk pilot-box">' + talkPortrait('images/wood/elf.webp') + '<span class="we-who">森林小精靈</span>' +
-        '<p class="we-line">' + h(child.name) + '，樹冠頂上的神祕寶箱在發光！要打開寶箱去金島，還是溜滑梯去水島？</p>' +
-        '<div class="pilot-acts"><button type="button" class="btn" data-wc="slide">🛝 溜滑梯去水島</button><button type="button" class="btn primary" data-wc="canopy">🎁 打開寶箱去金島</button></div></div>';
+        '<p class="we-line">' + h(child.name) + '，樹洞裡傳來海浪聲，樹冠頂上的神祕寶箱也在發光！要走進樹洞去水島，還是爬上樹冠打開寶箱去金島？</p>' +
+        '<div class="pilot-acts"><button type="button" class="btn" data-wc="slide">🌊 走進樹洞去水島</button><button type="button" class="btn primary" data-wc="canopy">🎁 爬上樹冠去金島</button></div></div>';
       el.addEventListener('click', function (e) { var t = e.target.closest('[data-wc]'); if (!t) return; el.remove(); resolve(t.getAttribute('data-wc')); });
       document.body.appendChild(el);
     });
   }
-  function woodEnding(child, ev) {
+  /** 2026-12-15 家長：全通後木島結局「先問、再演」：選水島 → 從樹洞隧道溜滑梯演起；選金島 → 往上走到樹冠、打開寶箱、魔法隧道 */
+  async function woodEnding(child, ev) {
+    var toWater = GAME.waterOn && GAME.nextIsland && GAME.nextIsland('wood') === 'water';
+    var canopy = toWater && store.crossRoutes(child.id).filter(function (x) { return x.way === 'canopy'; })[0];
+    if (canopy && (await woodChoice(child)) === 'canopy') {
+      await crossGo(child, 'canopy', canopy);
+      announceAchievements(child.id);   // 沒有木島完成卡片，木島通關成就照常演出
+      return;
+    }
+    return woodSlideEnding(child, ev, toWater);
+  }
+  function woodSlideEnding(child, ev, toWater) {
     return new Promise(function (resolve) {
       var fast = window.__cgpFastEnding ? 0.08 : 1;   // 自動測試：縮短時間
-      var toWater = GAME.waterOn && GAME.nextIsland && GAME.nextIsland('wood') === 'water';
       var still = reduceMotion, FRAME = (still ? 900 : 1700) * fast, repeat = ev.clear.count > 1;
       var ready = preloadImages(WOOD_SLIDES.concat(['images/wood/region04.webp', 'images/wood/elf.webp']));
       var el = document.createElement('div');
@@ -3266,13 +3276,6 @@
           next: toWater ? '溜滑梯會帶你直接滑到「' + h(ev.clear.next) + '」！' : ev.clear.next ? '下次出發會先回到「' + h(ev.clear.next) + '」繼續冒險。' : '下次出發會從木島起點開始新的一輪。', ok: 'data-we-ok' });
         el.classList.add('done');
         el.querySelector('[data-we-ok]').onclick = async function () {
-          // 2026-12-15 五島全通第 2 批：全通後多一個選項「打開樹冠的神祕寶箱」去金島（原本溜滑梯 → 水島保留）
-          var canopy = store.crossRoutes(child.id).filter(function (x) { return x.way === 'canopy'; })[0];
-          if (canopy && toWater && (await woodChoice(child)) === 'canopy') {
-            el.remove(); document.body.classList.remove('pawn-acting');
-            await crossGo(child, 'canopy', canopy);
-            announceAchievements(child.id, ['woodClear1']); resolve(); return;
-          }
           var dest = toWater ? store.slideToWater(child.id) : null;   // 2026-11-28：溜完滑梯直接到水島，不再回木島第 100 格
           el.remove(); document.body.classList.remove('pawn-acting');
           if (dest) {

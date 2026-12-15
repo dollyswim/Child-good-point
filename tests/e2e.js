@@ -6522,20 +6522,26 @@ async function main() {
     await q.click('[data-cross=go]');
     assert.equal((await playCross('climb')).card, '', '第 2 次沒有星星卡片');
     assert.deepEqual(await st(), ['wood', 0, s0 + 3]);
-    // 3. 木島第 100 格結局演完 → 二選一 → 打開樹冠寶箱 → 金色隧道 → 金島第 0 格
-    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); s.setPlayerTile(cid, 97); p.bag.d6 = 1; s.data.adventure.rolls = []; s.random = () => 0.99; s.save(); }, kid);
-    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
-    await q.click('.dice-btn.d6');
-    await q.waitForSelector('#wood-ending', { timeout: 15000 });
-    for (let k = 0; k < 60 && !(await q.$('[data-we-ok]')); k++) { if (await q.$('[data-we-skip]')) await q.click('[data-we-skip]').catch(() => {}); else if (await q.$('[data-we-next]:visible')) await q.click('[data-we-next]').catch(() => {}); await q.waitForTimeout(150); }
-    await q.click('[data-we-ok]');
-    await q.waitForSelector('#wood-choice');
-    assert.match(await q.locator('#wood-choice').innerText(), /溜滑梯去水島[\s\S]*打開寶箱去金島/);
+    // 3. 木島第 100 格（全通後）先二選一，再演選的那條路（12-15 家長）：選水島 → 樹洞溜滑梯結局；選金島 → 樹冠寶箱 → 金色隧道 → 金島第 0 格
+    const toWood97 = async () => {
+      await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'wood'; s.setPlayerTile(cid, 97); p.bag.d6 = 1; s.data.adventure.rolls = []; s.save(); }, kid);
+      await q.goto(url + '#child-' + kid); await q.reload(); await q.evaluate(() => { window.__cgpStore.random = () => 0.99; }); await q.goto(url + '#map-' + kid);
+      await q.click('.dice-btn.d6');
+      await q.waitForSelector('#wood-choice', { timeout: 15000 });
+      assert.equal(await q.$('#wood-ending'), null, '先問，還沒演結局');
+    };
+    await toWood97();
+    assert.match(await q.locator('#wood-choice').innerText(), /走進樹洞去水島[\s\S]*爬上樹冠去金島/);
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-wood-choice.png') });
+    await q.click('[data-wc=slide]');
+    await q.waitForSelector('#wood-ending', { timeout: 5000 });
+    assert.match(await q.locator('#wood-ending .we-line').innerText(), /海浪聲/, '選水島：從樹洞隧道溜滑梯演起');
+    await toWood97();
     await q.click('[data-wc=canopy]');
     const cn = await playCross('canopy');
     assert.equal(cn.chest, 1, '點開寶箱');
     assert.deepEqual((await st()).slice(0, 2), ['gold', 0], '金色隧道到金島第 0 格');
+    assert.equal(await q.$('#wood-ending'), null, '選金島：不演溜滑梯');
     await c.close();
     console.log('✔ 五島全通第 2 批：火島潛水艇 → 水島、水島爬樹洞 → 木島（每天第一次 ⭐3）、木島結局樹冠寶箱 → 金島');
   }
