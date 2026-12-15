@@ -264,6 +264,7 @@
    * 島嶼地圖資料到貨後用 registerBoard() 加入 BOARDS 就會開放；還沒開放的島會被跳過。
    */
   var ISLAND_ORDER = ['gold', 'wood', 'water', 'fire', 'earth'];
+  var FIVE_TITLE = '五島冒險王';   // 2026-12-15 家長決定：五島全通稱號
   /**
    * 木島（2026-11-12 接入，Codex 第 2 版地圖）。格子類型沿用金島同格號（家長決定）；第 0 格起點、第 100 格全島終點（精靈巨樹樹洞）。
    * WOOD_OPEN＝false：資料與畫面都準備好，但孩子還不能前往（等滑梯正式圖與家長說開放）。開放時改成 true 即可。
@@ -447,6 +448,15 @@
     p.earth.resto = restoClean(p.earth.resto);
     p.earth.opened = !!p.earth.opened;   // 2026-12-15 第 100 格看過正式開幕（重玩可以略過劇情）
     p.earth.photo = photoClean(p.earth.photo);   // 2026-12-15 孩子排的大合照 {角色代號: [x×10, y×10, 波浪 0／1]}（沒有＝null）   // 2026-12-11 第 95 格餐廳進度（中途離開接著做；沒有＝null）
+    // 2026-12-15 五島全通（docs/earth/FIVE_ISLAND_CLEAR_SPEC.md 第 2 節）：allClear＝看過土島正式開幕；title＝稱號；
+    // flyDay＝阿翔第 100 格免費專機今天用過（日期）；climbStarDay＝爬樹洞今天給過星；replay＝逐格重玩紀錄（第 3 批）
+    p.allClear = !!p.allClear || !!p.story.opening;
+    if (typeof p.title !== 'string') p.title = '';
+    if (p.allClear && !p.title) p.title = FIVE_TITLE;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.flyDay || '')) p.flyDay = '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.climbStarDay || '')) p.climbStarDay = '';
+    if (!p.replay || typeof p.replay !== 'object') p.replay = {};
+    p.storyAsk = null;   // 舊的「整座島重置」詢問作廢（第 1 批拿掉）
     p.coins = Math.max(0, Math.floor(Number(p.coins)) || 0);   // 2026-12-12 島嶼幣（土島超市、餐廳用；不能和能量星星互換）
     p.restoDeco = decoClean(p.restoDeco);   // 2026-12-12 餐廳裝飾（重置任務不清掉）
     p.job = jobClean(p.job);   // 2026-12-12 小小職人：今天的打工 {date, place, kind, paid}（沒有＝null）
@@ -569,10 +579,10 @@
     { id: 'wings', name: '飛行翼', icon: '🪽', weight: 70 }, { id: 'door', name: '傳送門', icon: '🚪', weight: 30 },
     { id: 'airplane', name: '呼叫專機', icon: '✈️', weight: 40 }
   ];
-  var AIRPLANE_READY = false;
   Store.prototype._rollMysteryChest = function (childId) {
     this.getPlayer(childId).stats.mystery++;
-    // 呼叫專機「飛到其他島」的功能還沒做（AIRPLANE_READY），做好之前不開出（2026-11-09 家長決定：用不到的不給）；其餘 6 種依原本權重比例分配
+    // 呼叫專機：飛行學院訓練三完成才會開出（2026-11-09 家長決定：用不到的不給；12-15 五島全通規格 3-3）；其餘依原本權重比例分配
+    var AIRPLANE_READY = this.airplaneReady(childId);
     // 還沒開放的島，它的小遊戲道具不會開出（機率自動依比例分給其他寶物）
     var item = pickWeighted(this.random, MYSTERY_POOL.filter(function (x) { return (AIRPLANE_READY || x.id !== 'airplane') && !(x.island === 'water' && !waterOn) && !(x.island === 'fire' && !fireOn); }));
     this.getPlayer(childId).bag[item.id]++;
@@ -1530,7 +1540,6 @@
     var p = this.getPlayer(childId), tiles = this.getBoard(childId).tiles;
     p.pos = 0; p.tileId = tiles[0].id; p.looted = [];
     p.laps = (p.laps || 0) + 1;
-    this._offerStoryReset(childId);
   };
   /**
    * 在最後一格時的下一次移動：停在全島終點且有下一座已開放的島 → 前往該島起點；否則從起點開始新的一輪。
@@ -1540,13 +1549,56 @@
     var p = this.getPlayer(childId), board = this.getBoard(childId);
     var to = board.tiles[p.pos].type === 'end' ? nextIsland(p.island) : null;
     if (!to) { this._newLap(childId); return null; }
+    return this._goIsland(childId, to, 'next');
+  };
+  /**
+   * 2026-12-15 換島共用（五島全通規格 3-1）：保存原島進度 → 換到 to 第 0 格 → 記錄 travel。
+   * 不再詢問整座島重置（第 1 批拿掉）。how：next（往下一島）、flight（金島專機）、pilot（土島阿翔）、airplane（呼叫專機）
+   * @returns {{ island, name }}
+   */
+  Store.prototype._goIsland = function (childId, to, how) {
+    var p = this.getPlayer(childId), board = this.getBoard(childId), nb = BOARDS[to];
+    if (!nb || to === p.island) throw new Error('不能去這座島');
     p.islands[p.island] = { laps: p.laps || 0, maxReached: p.maxReached || 0 };   // 保存原島進度（回來時從起點出發）
-    var keep = p.islands[to] || {}, nb = BOARDS[to];
+    var keep = p.islands[to] || {};
     p.island = to; p.pos = 0; p.tileId = nb.tiles[0].id; p.looted = [];
     p.laps = keep.laps || 0; p.maxReached = keep.maxReached || 0;
-    this._logItem(childId, 'travel', to, 1, board.name, '前往' + nb.name);
-    this._offerStoryReset(childId);
+    var via = { pilot: '（阿翔的專機）', airplane: '（呼叫專機）', flight: '（專機）' }[how] || '';
+    this._logItem(childId, 'travel', to, 1, board.name, '前往' + nb.name + via);
     return { island: to, name: nb.name };
+  };
+  /** 2026-12-15 阿翔第 100 格免費專機可以去的島（全通後；土島以外的四島） */
+  var PILOT_ISLANDS = ['gold', 'wood', 'water', 'fire'];
+  /**
+   * 目前這格能走的跨島路線（五島全通規格 3-1）。有待前進的擲骰時沒有。
+   * @returns {Array<{ to, name, way, free }>} way：flight（金島專機）、pilot（土島阿翔每日專機）
+   */
+  Store.prototype.crossRoutes = function (childId) {
+    var p = this.getPlayer(childId), board = this.getBoard(childId);
+    if (p.pendingRoll) return [];
+    var atEnd = board.tiles[p.pos].type === 'end', out = [], today = this.today();
+    function add(to, way, free) { if (BOARDS[to] && to !== p.island) out.push({ to: to, name: BOARDS[to].name, way: way, free: free }); }
+    if (p.island === 'gold' && atEnd) {
+      var nx = nextIsland('gold');
+      if (nx) add(nx, 'flight', true);
+      if (p.allClear && nx !== 'earth') add('earth', 'flight', true);   // 全通後金島專機多「回土島」
+    }
+    if (p.island === 'earth' && atEnd && p.allClear && !this.fireRestToday(childId)) {
+      PILOT_ISLANDS.forEach(function (to) { add(to, 'pilot', p.flyDay !== today); });
+    }
+    return out;
+  };
+  /** 走一條跨島路線：阿翔專機每天免費 1 次（記 flyDay）。@returns {{ from, island, name, way }} */
+  Store.prototype.takeRoute = function (childId, to, way) {
+    this._requirePlay(childId);
+    var r = this.crossRoutes(childId).filter(function (x) { return x.to === to && x.way === way; })[0];
+    if (!r) throw new Error('現在不能從這裡去那座島');
+    if (way === 'pilot' && !r.free) throw new Error('今天的專機飛過囉，明天再來載你！');
+    var p = this.getPlayer(childId), from = this.getBoard(childId).name;
+    if (way === 'pilot') p.flyDay = this.today();
+    var dest = this._goIsland(childId, to, way);
+    this.save();
+    return { from: from, island: dest.island, name: dest.name, way: way };
   };
   /**
    * 金島 → 木島的專機（2026-11-14 家長設計）：通關金島、停在第 100 格時，地圖出現「搭專機前往木島」按鈕。
@@ -1554,10 +1606,8 @@
    * @returns {{ island, name }|null} 現在可以搭專機時回傳目的地
    */
   Store.prototype.flightReady = function (childId) {
-    var p = this.getPlayer(childId), board = this.getBoard(childId);
-    if (p.island !== 'gold' || p.pendingRoll || board.tiles[p.pos].type !== 'end') return null;
-    var to = nextIsland(p.island);
-    return to ? { island: to, name: BOARDS[to].name } : null;
+    var r = this.crossRoutes(childId).filter(function (x) { return x.way === 'flight'; })[0];   // 第一筆＝下一座島（木島）
+    return r ? { island: r.to, name: r.name } : null;
   };
   /**
    * 木島 → 水島（2026-11-28 家長回報修正）：木島結局溜滑梯演完就直接到水島第 0 格，
@@ -1589,13 +1639,40 @@
     return p.island === 'water' && p.pos >= board.tiles.length - 1 && !!nextIsland('water');
   };
   /** 搭專機：直接到下一座島的起點（第 0 格），原島進度照舊保存 */
-  Store.prototype.takeFlight = function (childId) {
+  Store.prototype.takeFlight = function (childId, to) {
     this._requirePlay(childId);
-    if (!this.flightReady(childId)) throw new Error('現在沒有專機可以搭');
+    var ready = this.flightReady(childId);
+    if (!ready) throw new Error('現在沒有專機可以搭');
+    return this.takeRoute(childId, to || ready.island, 'flight');
+  };
+  /**
+   * 呼叫專機（五島全通規格 3-3，家長 12-15）：飛行學院訓練三完成後才能用；只能飛去過的島、抵達第 0 格、每天最多 1 個。
+   * @returns {string[]} 現在可以飛去的島
+   */
+  Store.prototype.airplaneTargets = function (childId) {
+    var p = this.getPlayer(childId);
+    return ISLAND_ORDER.filter(function (k) {
+      return k !== p.island && !!BOARDS[k] && (k === 'gold' || !!p.islands[k] || !!(p.islandClears || {})[k]);
+    });
+  };
+  Store.prototype.airplaneReady = function (childId) { return !!this.getPlayer(childId).story.flight3; };
+  Store.prototype.useAirplane = function (childId, to) {
+    this._requirePlay(childId);
+    this._requireNoStoryRest(childId);
+    var p = this.getPlayer(childId);
+    if (!this.airplaneReady(childId)) throw new Error('要先完成飛行學院的三項訓練，才會開專機喔！');
+    if (p.pendingRoll) throw new Error('先完成上一次擲骰');
+    if (this.bookPage(childId) >= 0) throw new Error('尋寶書上不能呼叫專機喔！');
+    if (!(p.bag.airplane > 0)) throw new Error('背包裡沒有呼叫專機');
+    if (this._usesToday(childId, ['airplane']) >= 1) throw new Error('呼叫專機每天只能用 1 個，明天再用！');
+    if (this.airplaneTargets(childId).indexOf(to) < 0) throw new Error('只能飛去去過的島喔！');
     var from = this.getBoard(childId).name;
-    var dest = this._startNext(childId);
+    this._markDayStart(childId);
+    p.bag.airplane--;
+    this._logItem(childId, 'use', 'airplane', 1, '背包', from + ' → ' + BOARDS[to].name);
+    var dest = this._goIsland(childId, to, 'airplane');
     this.save();
-    return { from: from, island: dest.island, name: dest.name };
+    return { from: from, island: dest.island, name: dest.name, way: 'airplane' };
   };
   /** 移動類道具：溜冰鞋 3 格、飛行翼 20 格（不算擲骰次數；到目前開放的最後一格就停） */
   var MOVE_ITEMS = { skates: { steps: 3, name: '溜冰鞋' }, wings: { steps: 20, name: '飛行翼' } };
@@ -2104,21 +2181,19 @@
    * 任務重置（2026-11-16 家長決定）：重新回到一座島的起點時，如果這座島有做過的任務，先記下「要問孩子」；
    * 畫面詢問「這次要不要把任務重新來一次」。選要：這座島的任務全部重置，再完成一樣給 ⭐STORY_STARS；選不要：維持已完成。
    */
-  Store.prototype._offerStoryReset = function (childId) {
-    var p = this.getPlayer(childId);
-    p.storyAsk = storiesOf(p.island).some(function (id) { return p.story[id]; }) ? p.island : null;
-  };
-  /** @returns {{ island, name, count }|null} 現在要問孩子的島（count＝做過的任務數） */
-  Store.prototype.storyResetOffer = function (childId) {
-    var p = this.getPlayer(childId);
-    if (!p.storyAsk || p.storyAsk !== p.island) return null;
-    var n = storiesOf(p.island).filter(function (id) { return p.story[id]; }).length;
-    return n ? { island: p.island, name: this.getBoard(childId).name, count: n } : null;
-  };
-  /** 孩子的回答：yes＝重置這座島的任務（金島的能源塔也回到沒電）；不管選哪個，這一趟都不再問 */
+  // 2026-12-15 五島全通第 1 批：整座島重置拿掉（換島變頻繁，每到第 0 格都問太煩；之後改逐格重玩，docs/REPLAY_PLAN.md）。
+  // _offerStoryReset 不再被呼叫、storyResetOffer 一律回傳 null；函式留著讓舊畫面程式不出錯。
+  Store.prototype._offerStoryReset = function (childId) { this.getPlayer(childId).storyAsk = null; };
+  /** @returns {null} 已停用（原本回傳 { island, name, count }） */
+  Store.prototype.storyResetOffer = function () { return null; };
+  /**
+   * 重置這座島的任務（金島的能源塔也回到沒電）。2026-12-15 起畫面不再詢問、不會被觸發；
+   * 程式留著（測試用來把任務恢復成沒做過）。yes＝重置。
+   */
   Store.prototype.answerStoryReset = function (childId, yes) {
     this._requirePlay(childId);
-    var p = this.getPlayer(childId), offer = this.storyResetOffer(childId);
+    var p = this.getPlayer(childId), n = storiesOf(p.island).filter(function (id) { return p.story[id]; }).length;
+    var offer = n ? { island: p.island, name: this.getBoard(childId).name, count: n } : null;
     p.storyAsk = null;
     var droneOpen = p.fire && p.fire.droneOpen;   // 無人機小遊戲開著還沒結算：任務重置也保留
     if (offer && yes) {
@@ -2827,6 +2902,7 @@
     if (this.waterTaskHere(childId) !== 'opening') throw new Error('現在不在綠洲餐廳正式開幕');
     var p = this.getPlayer(childId);
     p.earth.opened = true;
+    if (!p.allClear) { p.allClear = true; p.title = FIVE_TITLE; }   // 五島全通（成就沿用 fiveClear，不另給星星）
     var ph = photoClean(photo); if (ph) p.earth.photo = ph;   // 孩子排的大合照（結束卡片、重玩用）
     this.completeStory(childId, 'opening');
     var ev = { tile: p.pos, type: 'end', title: '', text: '', stars: 0, items: {}, extraPath: [], backPath: [] };
@@ -2918,7 +2994,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { FIVE_TITLE: FIVE_TITLE, PILOT_ISLANDS: PILOT_ISLANDS, BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

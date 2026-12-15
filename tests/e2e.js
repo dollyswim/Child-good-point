@@ -2434,7 +2434,8 @@ async function main() {
       assert.deepEqual((await dk()).d, { on: { plant: 'monstera', wall: null, garland: null }, own: ['monstera'], gift: true }, '送的裝飾存起來、擺上去');
       await q.click('.rs-room [data-a=exit]'); await q.waitForFunction(() => !document.querySelector('.rs-room'));
       await q.evaluate((cid) => window.__cgpStore.addCoins(cid, 30), kid);
-      await q.goto(url + '#adventure-' + kid); await q.reload(); await q.waitForSelector('[data-testid=my-resto]');
+      await q.goto(url + '#adventure-' + kid);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-lobby.png') }); await q.reload(); await q.waitForSelector('[data-testid=my-resto]');
       assert.match(await q.textContent('[data-testid=my-resto]'), /島幣 30 元/, '主畫面：我的餐廳＋島幣');
       await q.click('[data-testid=my-resto]'); await q.waitForSelector('.rs-room');
       assert.equal(await q.locator('.rs-room .rs-deco[data-deco=plant] img[src*=monstera]').count(), 1, '我的餐廳：擺著送的龜背芋');
@@ -6382,6 +6383,85 @@ async function main() {
     for (const f of ['trip/f1_exit.webp', 'scene01_v2.webp', 'npc/fisherman.webp', 'items/fish_bucket.webp', 'task/memo_map.webp', 'fish/clown.webp', 'fish/jelly_v3.webp']) assert.ok(list.includes(f), '第 75 格預先下載 ' + f + '（實際：' + list.join(' ') + '）');
     await c.close();
     console.log('✔ 水島正式開放；木島第 70 格起在背景先下載水島開場、第一場景、漁夫、魚桶、藏寶圖、撈魚圖');
+  }
+
+  // ---------- 2026-12-15 五島全通第 1 批：大廳稱號、土島第 100 格阿翔每日專機、金島專機回土島、呼叫專機 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; window.__cgpFastEnding = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, G = window.CGPGame, a = s.addChild({ name: '小王' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done';
+      G.ISLAND_ORDER.forEach((k) => { G.storiesOf(k).forEach((id) => { p.story[id] = '2026-12-01'; }); p.islandClears[k] = 1; if (k !== 'earth') p.islands[k] = { laps: 1, maxReached: 100 }; });
+      p.allClear = true; p.title = G.FIVE_TITLE; p.earth.intro = true; p.earth.base = true; p.earth.opened = true; p.fire.intro = true; p.water.welcomed = true;
+      p.island = 'earth'; s.setPlayerTile(a.id, 100); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.island, p.pos, p.flyDay === window.__cgpStore.today()]; }, kid);
+    // 1. 大廳名字旁的稱號
+    await q.goto(url + '#adventure-' + kid);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-lobby.png') });
+    assert.match(await q.locator('[data-testid=five-title]').first().innerText(), /🏆 五島冒險王/);
+    // 2. 土島第 100 格：阿翔（頭上有「！」）→ 選火島 → 專機過場 → 火島第 0 格
+    await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#pilot .story-bang');
+    assert.match(await q.locator('.map-hint').innerText(), /阿翔在餐廳旁/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-earth-pilot.png') });
+    await q.click('#pilot', { force: true });
+    await q.waitForSelector('#pilot-talk');
+    assert.match(await q.locator('#pilot-talk').innerText(), /小王，今天要免費飛去哪一島？[\s\S]*金島[\s\S]*木島[\s\S]*水島[\s\S]*火島/);
+    assert.equal(await q.locator('#pilot-talk [data-pilot-to]:not([data-pilot-to=""])').count(), 4, '金木水火 4 個按鈕');
+    if (SHOT_DIR) { await q.evaluate(() => { const t = document.getElementById('toast'); if (t) t.hidden = true; }); await q.screenshot({ path: path.join(SHOT_DIR, 'five-pilot-pick.png') }); }
+    await q.click('#pilot-talk [data-pilot-to=fire]');
+    await q.waitForSelector('#flight .fl-frame');
+    assert.deepEqual(await st(), ['fire', 0, true], '先寫入：已在火島第 0 格、今天的專機用掉了');
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 8000 });
+    assert.match(await q.locator('[data-testid=flight-arrive]').innerText(), /抵達火島，降落！/);
+    await q.click('[data-fl-ok]');
+    await q.waitForSelector('#flight', { state: 'detached' });
+    assert.equal(await q.locator('[data-testid=pos]').innerText(), '0 / 100');
+    // 3. 回土島第 100 格：今天飛過了
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'earth'; s.setPlayerTile(cid, 100); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#pilot');
+    assert.equal(await q.locator('#pilot .story-bang').count(), 0, '今天用過：沒有「！」');
+    await q.click('#pilot', { force: true });
+    await q.waitForSelector('#pilot-talk');
+    assert.match(await q.locator('#pilot-talk').innerText(), /今天的專機飛過囉，明天再來載你！/);
+    await q.click('#pilot-talk [data-pilot-to=""]');
+    await q.waitForSelector('#pilot-talk', { state: 'detached' });
+    // 4. 金島第 100 格：全通後多「回土島」，過場先演金島小機場
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'gold'; s.setPlayerTile(cid, 100); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    await q.click('#pilot', { force: true });
+    await q.waitForSelector('#pilot-talk');
+    await q.click('[data-pilot=next]');
+    assert.match(await q.locator('#pilot-talk').innerText(), /等一下[\s\S]*回土島[\s\S]*好，出發！/);
+    await q.click('[data-pilot=earth]');
+    await q.waitForSelector('#flight .fl-start');
+    assert.deepEqual((await st()).slice(0, 2), ['earth', 0]);
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 8000 });
+    assert.match(await q.locator('[data-testid=flight-arrive]').innerText(), /抵達土島，降落！/);
+    await q.click('[data-fl-ok]');
+    await q.waitForSelector('#flight', { state: 'detached' });
+    assert.equal(await q.locator('#story-reset').count(), 0, '回到起點不再問整座島重置');
+    // 5. 呼叫專機（背包）：飛去過的島，扣 1 個
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.bag.airplane = 2; s.setPlayerTile(cid, 30); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    await q.click('[data-action=use-airplane]');
+    await q.waitForSelector('#pilot-talk');
+    assert.match(await q.locator('#pilot-talk').innerText(), /要飛去哪一島的起點/);
+    assert.equal(await q.locator('#pilot-talk [data-plane-to]:not([data-plane-to=""])').count(), 4, '去過的四島');
+    await q.click('#pilot-talk [data-plane-to=water]');
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 8000 });
+    assert.match(await q.locator('[data-testid=flight-arrive]').innerText(), /抵達水島，降落！/);
+    await q.click('[data-fl-ok]');
+    await q.waitForSelector('#flight', { state: 'detached' });
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.island, p.pos, p.bag.airplane]; }, kid), ['water', 0, 1]);
+    assert.ok(await q.locator('[data-action=use-airplane]').isDisabled(), '每天只能用 1 個');
+    await c.close();
+    console.log('✔ 五島全通第 1 批：大廳稱號、土島阿翔每日免費專機（今天用過說明天再來）、金島專機回土島、呼叫專機飛去過的島');
   }
 
   assert.deepEqual(errors, [], '頁面不得出現 JS 錯誤或原生對話框');
