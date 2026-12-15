@@ -7,6 +7,26 @@
 
 ## 0. 新對話開始先看這裡
 
+### ★ 2026-12-15 交接：下一個對話從這裡開始
+- **現況**：`main` 已推送、工作區乾淨；最新程式版本 `2026.12.15-472`（快取 `cgp-shell-v482`）；`npm test` 220 項通過；最近一次全部 E2E 通過（版本 472）。之後只推了文件。
+- **已完成（12-15 這個對話）**：第 100 格正式開幕＋孩子自己排的五島大合照（`js/finale.js`、`#finale-test`）；全遊戲角色身高比例統一（finale `HT` 表、地圖 NPC 一般人 ≈105 寬、小動物去貼紙底 `images/wood/party/*_cut.webp`）；火島劇情站圖維持原樣（家長決定）。
+- **規劃文件（都已推送）**：
+  - 五島全通施工規格 `docs/earth/FIVE_ISLAND_CLEAR_SPEC.md`（**家長已確認，下一步照這份寫**）
+  - 逐格重玩 `docs/REPLAY_PLAN.md`、金木島遊戲型任務 `docs/gold_wood/GOLD_WOOD_GAMES_PLAN.md`（第六節是決定）
+  - 小小職人 `docs/earth/LITTLE_PRO_PLAN.md`（第 9 節定案 9 種職業）、我的餐廳 `docs/earth/MY_RESTAURANT_PLAN.md`
+- **開發順序（家長定）**：五島全通（分 3 批）→ 金島 3 個任務 → 木島 3 個任務 → 小小職人＋我的餐廳。金、木島任務**先給美術提示詞，圖到了再寫程式**（不用暫代圖）。
+- **下一步：五島全通第 1 批**（規格第 1、3、4 節）：
+  1. `p.allClear`、`p.title='五島冒險王'`（`finishEarthOpening` 第一次完成時設；`migrate()` 舊存檔有 `p.story.opening` 補 true），大廳名字旁顯示稱號。
+  2. `_goIsland` 從 `_startNext` 抽出、`crossRoutes`／`takeRoute`；土島第 100 格站阿翔，每天免費 1 次飛金／木／水／火第 0 格（`p.flyDay`），用過說明天再來；過場沿用 `flightScene`。
+  3. 金島第 100 格專機全通後多「回土島」（`gold_airfield`、`gold_to_earth_fly`）。
+  4. 呼叫專機：`p.story.flight3` 完成才從神祕寶箱開出、背包可用；只能飛去過的島、到第 0 格、每天最多 1 個。
+  5. **拿掉整座島重置**：`_offerStoryReset` 不再呼叫、`storyResetOffer` 回傳 null、舊 `storyAsk` 清掉；改單元測試。
+  6. 單元測試＋E2E（測試注入直接設全通）→ 升版（下一版 `2026.12.15-473`／`cgp-shell-v483`）→ 更新本文件與 `docs/ACCEPTANCE_CHECKLIST.md`（新增 0-80）→ E2E 全過才推。
+- **E2E 跑法（背景、約 15 分鐘，過了才推）**：在 scratchpad 開 worktree（`git worktree add --detach`、`ln -s` 主目錄的 `node_modules`），`npm run test:e2e > log 2>&1; echo EXIT=$?`；`tail -2` 看到「全部 E2E 測試通過」和 EXIT=0 再另外一步 `git push origin <sha>:main`。只改文件／圖片的提交可以直接推。
+- **已知待確認**：土島地圖小莉縮小後（w 46～57），請家長在手機上看好不好點；`EARTH_OPEN` 仍是 false（土島還是預覽）。
+- **溝通提醒**：一律繁體中文（包括很短的回覆）；要家長決定的用可點選的選擇題、建議選項放第一個並標（建議）；每階段回報 修改檔案／新增功能／測試結果／已知問題／下一步，並講清楚推送了沒。
+
+
 ### 專案現況
 - Repo：**`dollyswim/Child-good-point`**，直接在 `main` 開發與推送（家長同意，不開 PR）；GitHub Pages：https://dollyswim.github.io/Child-good-point/
 - 純 HTML／CSS／JS 的 PWA，不需建置；資料存在手機瀏覽器 localStorage（自動備份存在 IndexedDB）。
