@@ -767,7 +767,7 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 
 ---
 
-## 第 100 格｜綠洲餐廳正式開幕（J 組，4～5 張；2026-12-15 草稿）
+## 第 100 格｜綠洲餐廳正式開幕（J 組，5 張；2026-12-15 草稿）
 > 分鏡見 `docs/earth/EARTH_FINALE_STORYBOARD.md`。招牌字、角色站圖都由程式疊上去：**場景圖不要畫字、J-1／J-2／J-4 不要畫主要角色**。做好的圖不放 SHELL。
 > 場景類每張開頭貼 `Cute 3D game scene, soft clay-toy style, children's mobile game.`；J-3（白底站圖）開頭貼第 4 天的「角色設定」那段。
 
@@ -794,7 +794,7 @@ Horizontal 4:3 (1200x900), full scene, no people, no animals, no text, no letter
 ```
 中文：小齒全身、面向我們、很驕傲地笑，兩手舉著自己做的早上清單（小夾板、5 行：床、牙刷、吐司、書包、鞋子的小圖，每行一個框框、全部打綠色勾，像小朋友用蠟筆畫的）；紙上**不要寫字**。白底，只有腳下淡淡的影子。
 
-### J-4 伊格尼的火箭降落在餐廳旁 `finale_rocket`（橫式 4:3，1200×900，滿版；建議）
+### J-4 伊格尼的火箭降落在餐廳旁 `finale_rocket`（橫式 4:3，1200×900，滿版；家長 12-15 要畫）
 附 `images/earth/land/land3.webp`（同一枝火箭）、J-1 `finale_front`（同一間餐廳、同一天），加 `the rocket looks exactly like the first attached image, and the restaurant and decorations look exactly like the second attached image`。
 ```
 Cute 3D game scene, soft clay-toy style, children's mobile game. Grand opening day at the oasis restaurant on the earth island, late afternoon golden light. On the open sand right next to the decorated restaurant (bunting flags, string lights, sunflower pots), a cute white and red retro rocket has just landed perfectly upright on its legs, a big puff of sand dust and a little white smoke rolling out around its base, small pebbles flying, the rocket door still closed. The restaurant is on the left, the rocket on the right side. Palm trees, cacti, red rock mesas, soft desert sky with a few clouds. Keep the lower left foreground as simple open sand for characters.
@@ -802,12 +802,18 @@ Horizontal 4:3 (1200x900), full scene, no people, no animals, no airplane, no te
 ```
 中文：開幕當天傍晚，掛著彩旗、燈串、向日葵的餐廳在左邊；右邊空沙地上，伊格尼的白紅色復古火箭（跟 `land3` 同一枝）剛剛**穩穩站著降落**，底部捲起一大團沙塵和白煙、小石子飛起來，艙門還關著。左下留空沙地；**不要人、不要飛機、不要字**。
 
-### J-5 大家笑成一團的合照 `finale_laugh`（橫式 4:3；可選，建議先不畫）
-角色太多，Gemini 很難每個都畫得跟原圖一樣。建議用 J-2 長桌＋程式疊站圖（尼尼、萊莫、小莉、伊格尼）＋旁白「大家開心地笑了起來」。若家長還是想要合照，再另外寫提示詞。
+### J-5 大家笑成一團的合照 `finale_laugh`（橫式 4:3，1200×900，滿版；家長 12-15 要畫）
+附 J-2 `finale_feast`（同一張長桌、同樣 5 道菜）、`images/earth/npc/nini_happy.webp`、`images/earth/npc/lemo_wave.webp`、`images/earth/npc/xiaoli_smile.webp`、`images/fire/npc/igni_calm2.webp`、`images/gold/pilot2.webp`，加 `the room, table and dishes look exactly like the first attached image, and the characters look exactly like the other attached images (a sand fox, a big friendly helper, a girl chef, a boy with orange spiky hair and goggles, a young pilot)`。
+> 角色多，Gemini 很難每個都一樣，可能要多生幾次；先看整體氣氛和每個人認不認得出來，小地方不完全一樣可以接受。小齒一家、4 位居民不放進來（人太多會擠）。
+```
+Cute 3D game scene, soft clay-toy style, children's mobile game. Inside the cozy oasis restaurant on its grand opening day, warm lamp light, bunting flags and string lights along the ceiling. Everyone is gathered around the long wooden banquet table with the five dishes (stone slab barbecue, takoyaki, hazelnut cake, golden bubble tea, vegetable soup), laughing happily together like a group photo: the boy with orange spiky hair and goggles in the middle holding a menu and laughing, the girl chef next to him covering her mouth giggling, the big friendly helper laughing with his arms up, the little sand fox with big ears laughing so hard it holds its tummy, the young pilot with a scarf grinning and clapping. Everyone faces the viewer, full upper bodies visible behind the table, warm and joyful.
+Horizontal 4:3 (1200x900), full scene, no text, no letters, no numbers, no watermark.
+```
+中文：開幕當天的餐廳裡，大家圍在擺滿 5 道菜的長桌後面笑成一團，像大合照：伊格尼在中間拿著菜單大笑、小莉摀著嘴偷笑、萊莫舉手大笑、尼尼笑到抱肚子、阿翔笑著拍手。大家面向我們，桌子後面看得到上半身。**不要字**。
 
 ## 第 100 格總表
 | 組 | 張數 | 檔名 | 白底 | 參考圖 |
 |---|---|---|---|---|
-| J 開幕 | 4（＋可選 1） | `finale_front`、`finale_feast`、`gear_kid_checklist`、`finale_rocket`（可選 `finale_laugh`） | 只有 J-3 | `earth_resto_land`、`resto_bg`、5 張菜、4 位居民、`gear-house/eat`、`land3` |
+| J 開幕 | 5 | `finale_front`、`finale_feast`、`gear_kid_checklist`、`finale_rocket`、`finale_laugh` | 只有 J-3 | `earth_resto_land`、`resto_bg`、5 張菜、4 位居民、`gear-house/eat`、`land3`、5 位角色站圖 |
 
-建議順序：J-1 → J-2 → J-3 → J-4（J-4 要附 J-1，所以 J-1 先生）。
+建議順序：J-1 → J-2 → J-3 → J-4 → J-5（J-4 要附 J-1、J-5 要附 J-2，所以 J-1、J-2 先生）。
