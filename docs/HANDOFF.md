@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-15｜App 版本 `2026.12.15-472`｜Service Worker 快取 `cgp-shell-v482`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-15｜App 版本 `2026.12.15-473`｜Service Worker 快取 `cgp-shell-v483`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -8,22 +8,17 @@
 ## 0. 新對話開始先看這裡
 
 ### ★ 2026-12-15 交接：下一個對話從這裡開始
-- **現況**：`main` 已推送、工作區乾淨；最新程式版本 `2026.12.15-472`（快取 `cgp-shell-v482`）；`npm test` 220 項通過；最近一次全部 E2E 通過（版本 472）。之後只推了文件。
-- **已完成（12-15 這個對話）**：第 100 格正式開幕＋孩子自己排的五島大合照（`js/finale.js`、`#finale-test`）；全遊戲角色身高比例統一（finale `HT` 表、地圖 NPC 一般人 ≈105 寬、小動物去貼紙底 `images/wood/party/*_cut.webp`）；火島劇情站圖維持原樣（家長決定）。
-- **規劃文件（都已推送）**：
-  - 五島全通施工規格 `docs/earth/FIVE_ISLAND_CLEAR_SPEC.md`（**家長已確認，下一步照這份寫**）
-  - 逐格重玩 `docs/REPLAY_PLAN.md`、金木島遊戲型任務 `docs/gold_wood/GOLD_WOOD_GAMES_PLAN.md`（第六節是決定）
-  - 小小職人 `docs/earth/LITTLE_PRO_PLAN.md`（第 9 節定案 9 種職業）、我的餐廳 `docs/earth/MY_RESTAURANT_PLAN.md`
-- **開發順序（家長定）**：五島全通（分 3 批）→ 金島 3 個任務 → 木島 3 個任務 → 小小職人＋我的餐廳。金、木島任務**先給美術提示詞，圖到了再寫程式**（不用暫代圖）。
-- **下一步：五島全通第 1 批**（規格第 1、3、4 節）：
-  1. `p.allClear`、`p.title='五島冒險王'`（`finishEarthOpening` 第一次完成時設；`migrate()` 舊存檔有 `p.story.opening` 補 true），大廳名字旁顯示稱號。
-  2. `_goIsland` 從 `_startNext` 抽出、`crossRoutes`／`takeRoute`；土島第 100 格站阿翔，每天免費 1 次飛金／木／水／火第 0 格（`p.flyDay`），用過說明天再來；過場沿用 `flightScene`。
-  3. 金島第 100 格專機全通後多「回土島」（`gold_airfield`、`gold_to_earth_fly`）。
-  4. 呼叫專機：`p.story.flight3` 完成才從神祕寶箱開出、背包可用；只能飛去過的島、到第 0 格、每天最多 1 個。
-  5. **拿掉整座島重置**：`_offerStoryReset` 不再呼叫、`storyResetOffer` 回傳 null、舊 `storyAsk` 清掉；改單元測試。
-  6. 單元測試＋E2E（測試注入直接設全通）→ 升版（下一版 `2026.12.15-473`／`cgp-shell-v483`）→ 更新本文件與 `docs/ACCEPTANCE_CHECKLIST.md`（新增 0-80）→ E2E 全過才推。
-- **E2E 跑法（背景、約 15 分鐘，過了才推）**：在 scratchpad 開 worktree（`git worktree add --detach`、`ln -s` 主目錄的 `node_modules`），`npm run test:e2e > log 2>&1; echo EXIT=$?`；`tail -2` 看到「全部 E2E 測試通過」和 EXIT=0 再另外一步 `git push origin <sha>:main`。只改文件／圖片的提交可以直接推。
-- **已知待確認**：土島地圖小莉縮小後（w 46～57），請家長在手機上看好不好點；`EARTH_OPEN` 仍是 false（土島還是預覽）。
+- **現況**：最新程式版本 `2026.12.15-473`（快取 `cgp-shell-v483`）；`npm test` 224 項通過；全部 E2E 通過（版本 473）。
+- **已完成（12-15）**：第 100 格正式開幕＋五島大合照（`js/finale.js`）；角色身高比例統一；**五島全通第 1 批**（見第 1 節「2026-12-15：五島全通第 1 批」）。
+- **規劃文件**：五島全通施工規格 `docs/earth/FIVE_ISLAND_CLEAR_SPEC.md`（家長已確認）、逐格重玩 `docs/REPLAY_PLAN.md`、金木島遊戲型任務 `docs/gold_wood/GOLD_WOOD_GAMES_PLAN.md`、小小職人 `docs/earth/LITTLE_PRO_PLAN.md`、我的餐廳 `docs/earth/MY_RESTAURANT_PLAN.md`。
+- **開發順序（家長定）**：五島全通（分 3 批）→ 金島 3 個任務 → 木島 3 個任務 → 小小職人＋我的餐廳。金、木島任務**先給美術提示詞，圖到了再寫程式**。
+- **下一步：五島全通第 2 批**（規格第 3-1、3-4、4-3 節）：三條新路線
+  1. 火島第 0 格小碼頭 `sub_big`（全通後才出現）→ `fire_harbor`→`sub_dive`→`sub_window`→`deep_sea_bg` → 水島第 0 格。
+  2. 水島第 0 格樹洞出口 → `climb.js` 爬 12 層（全通後不演撿木棍）→ 木島第 0 格；`finishClimb`：`p.climbStarDay !== 今天` 才給 ⭐3（欄位已在第 1 批加好）。
+  3. 木島第 100 格結局多一個選項「打開樹冠的神祕寶箱」→ `canopy_chest`→`canopy_open`→`gold_tunnel1～5`→`gold_mine_exit` → 金島第 0 格（原本溜滑梯 → 水島保留）。
+  - store 做法：在 `crossRoutes` 加 `way:'sub'／'climb'／'canopy'` 三筆（都要 `allClear`），走 `takeRoute`；過場新圖**不加入 `SHELL`**。
+- **E2E 跑法（背景、約 15 分鐘，過了才推）**：在 scratchpad 開 worktree（`git worktree add --detach`、`ln -s` 主目錄的 `node_modules`），`npm run test:e2e > log 2>&1; echo EXIT=$?`；`tail -2` 看到「全部 E2E 測試通過」和 EXIT=0 再推。只改文件／圖片的提交可以直接推。
+- **已知待確認**：土島第 100 格阿翔站的位置（餐廳右邊、第 98 格旁）請家長在手機上看；土島地圖小莉縮小後好不好點；`EARTH_OPEN` 仍是 false（土島還是預覽）。
 - **溝通提醒**：一律繁體中文（包括很短的回覆）；要家長決定的用可點選的選擇題、建議選項放第一個並標（建議）；每階段回報 修改檔案／新增功能／測試結果／已知問題／下一步，並講清楚推送了沒。
 
 
@@ -35,8 +30,8 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v482`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.15-472`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
-2. 測試：`npm test`（單元，約 1 秒，目前 220 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v483`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.15-473`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+2. 測試：`npm test`（單元，約 1 秒，目前 224 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
 
@@ -56,6 +51,17 @@
 ---
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
+
+### 2026-12-15：五島全通第 1 批（版本 2026.12.15-473）
+規格 `docs/earth/FIVE_ISLAND_CLEAR_SPEC.md` 第 1、3、4 節的第 1 批。
+- **全通旗標＋稱號**：`finishEarthOpening` 第一次完成時 `p.allClear = true`、`p.title = '五島冒險王'`（`GAME.FIVE_TITLE`）；舊存檔有 `p.story.opening` 在 `getPlayer` 補 true。大廳孩子名字旁顯示「🏆 五島冒險王」（`fiveTitle()`）。
+- **新存檔欄位**（`store.js` migrate＋`game.js` getPlayer）：`allClear`、`title`、`flyDay`、`climbStarDay`（第 2 批用）、`replay`（第 3 批用）；`storyAsk` 一律清成 null。
+- **換島共用**：`_goIsland(childId, to, how)` 從 `_startNext` 抽出；`crossRoutes(childId)` 回傳目前這格能走的路線 `[{to, name, way, free}]`；`takeRoute(childId, to, way)`。`flightReady`／`takeFlight(childId, to?)` 改呼叫它們（舊 E2E 照用）。
+- **土島第 100 格阿翔**（全通後）：地圖站在餐廳右邊（`EARTH_PILOT` 座標 800,190，第四場景）；點他選金／木／水／火，每天免費 1 次（`p.flyDay`），用過說「今天的專機飛過囉，明天再來載你！」；過場沿用 `flightScene`。
+- **金島第 100 格專機**：全通後阿翔小卡多「回土島」；過場先演 `gold_airfield`（金島小機場）→ `gold_to_earth_fly` → `earth_resto_land`。`flightScene` 依目的地換圖（木島才有降落圖 `land.webp`，其他島停在飛行圖）。
+- **呼叫專機**：`p.story.flight3` 完成才從神祕寶箱開出、背包可按（`airplaneReady`）；`airplaneTargets`＝去過的島（金島、`p.islands`／`islandClears` 有紀錄的）；`useAirplane` 到第 0 格、扣 1 個、寫道具紀錄、每天 1 個；尋寶書上不能用。
+- **拿掉整座島重置**：`_offerStoryReset` 只清 `storyAsk`、`storyResetOffer` 一律回傳 null（`storyResetAsk` 畫面因此不會跳出）；`answerStoryReset` 留著，只給測試把任務恢復成沒做過。第 3 批逐格重玩上線前暫時沒有重玩（家長已知）。
+- 測試：單元 224 項（新 4 項＋改寫 3 項）；E2E 新增「五島全通第 1 批」一段。
 
 ### 2026-12-08：每天餵小白鯨改成一條一條餵（家長，版本 2026.12.08-394）
 - 家長：孩子喜歡第 34 格一條一條餵小白鯨的橋段 → 背包「餵小白鯨」（每天 1 次）也開同一個視窗：小白鯨說肚子餓 → 點魚一條一條餵（每條冒愛心泡泡）→ 道謝；第 10 次另說送寶箱。
