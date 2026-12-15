@@ -1563,7 +1563,7 @@
     var keep = p.islands[to] || {};
     p.island = to; p.pos = 0; p.tileId = nb.tiles[0].id; p.looted = [];
     p.laps = keep.laps || 0; p.maxReached = keep.maxReached || 0;
-    var via = { pilot: '（阿翔的專機）', airplane: '（呼叫專機）', flight: '（專機）' }[how] || '';
+    var via = { pilot: '（阿翔的專機）', airplane: '（呼叫專機）', flight: '（專機）', sub: '（潛水艇）', climb: '（爬樹洞）', canopy: '（樹冠寶箱）' }[how] || '';
     this._logItem(childId, 'travel', to, 1, board.name, '前往' + nb.name + via);
     return { island: to, name: nb.name };
   };
@@ -1571,7 +1571,7 @@
   var PILOT_ISLANDS = ['gold', 'wood', 'water', 'fire'];
   /**
    * 目前這格能走的跨島路線（五島全通規格 3-1）。有待前進的擲骰時沒有。
-   * @returns {Array<{ to, name, way, free }>} way：flight（金島專機）、pilot（土島阿翔每日專機）
+   * @returns {Array<{ to, name, way, free }>} way：flight（金島專機）、pilot（土島阿翔每日專機）、sub（火島潛水艇）、climb（水島爬樹洞）、canopy（木島樹冠寶箱）
    */
   Store.prototype.crossRoutes = function (childId) {
     var p = this.getPlayer(childId), board = this.getBoard(childId);
@@ -1583,10 +1583,25 @@
       if (nx) add(nx, 'flight', true);
       if (p.allClear && nx !== 'earth') add('earth', 'flight', true);   // 全通後金島專機多「回土島」
     }
-    if (p.island === 'earth' && atEnd && p.allClear && !this.fireRestToday(childId)) {
-      PILOT_ISLANDS.forEach(function (to) { add(to, 'pilot', p.flyDay !== today); });
-    }
+    if (!p.allClear || this.fireRestToday(childId)) return out;
+    if (p.island === 'earth' && atEnd) PILOT_ISLANDS.forEach(function (to) { add(to, 'pilot', p.flyDay !== today); });
+    // 第 2 批（規格 3-1、4-3）：火島第 0 格潛水艇 → 水島、水島第 0 格爬樹洞 → 木島、木島第 100 格樹冠寶箱 → 金島
+    if (p.island === 'fire' && p.pos === 0) add('water', 'sub', true);
+    if (p.island === 'water' && p.pos === 0) add('wood', 'climb', true);
+    if (p.island === 'wood' && atEnd) add('gold', 'canopy', true);
     return out;
+  };
+  /** 爬樹洞每天第一次完成給的星星（家長 12-15 第 3 點） */
+  var CLIMB_STARS = 3;
+  /**
+   * 水島第 0 格爬樹洞到木島：爬完才換島（中途離開還在水島第 0 格），今天第一次爬完給 ⭐3，第 2 次起只當交通。
+   * @returns {{ from, island, name, way, stars }}
+   */
+  Store.prototype.finishClimb = function (childId) {
+    var r = this.takeRoute(childId, 'wood', 'climb'), p = this.getPlayer(childId), today = this.today();
+    r.stars = 0;
+    if (p.climbStarDay !== today) { p.climbStarDay = today; r.stars = CLIMB_STARS; this._ledger(childId, CLIMB_STARS, '爬樹洞去木島'); this.save(); }
+    return r;
   };
   /** 走一條跨島路線：阿翔專機每天免費 1 次（記 flyDay）。@returns {{ from, island, name, way }} */
   Store.prototype.takeRoute = function (childId, to, way) {
@@ -2994,7 +3009,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { FIVE_TITLE: FIVE_TITLE, PILOT_ISLANDS: PILOT_ISLANDS, BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { CLIMB_STARS: CLIMB_STARS, FIVE_TITLE: FIVE_TITLE, PILOT_ISLANDS: PILOT_ISLANDS, BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

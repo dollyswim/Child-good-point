@@ -4974,3 +4974,50 @@ test('呼叫專機：學院完成前不能用；完成後只能飛去過的島�
     assert.throws(() => store.useAirplane(a.id, 'gold'), /沒有呼叫專機/);
   } finally { dropFive(); }
 });
+
+test('五島全通第 2 批：火島第 0 格潛水艇 → 水島、水島第 0 格爬樹洞 → 木島、木島第 100 格樹冠寶箱 → 金島；全通前沒有；原本出口還在', () => {
+  const env = fiveStore(), { store, a } = env;
+  try {
+    const p = store.getPlayer(a.id);
+    const at = (isl, n) => { p.island = isl; store.setPlayerTile(a.id, n); };
+    const ways = () => store.crossRoutes(a.id).map((r) => [r.to, r.way]);
+    at('fire', 0); assert.deepEqual(ways(), [], '未全通：火島第 0 格沒有潛水艇');
+    at('water', 0); assert.deepEqual(ways(), []);
+    at('wood', 100); assert.deepEqual(ways(), []);
+    assert.equal(store.slideToWater(a.id).island, 'water', '原本木島溜滑梯 → 水島還在');
+    p.allClear = true;
+    at('fire', 1); assert.deepEqual(ways(), [], '火島只有第 0 格');
+    at('fire', 0); assert.deepEqual(ways(), [['water', 'sub']]);
+    assert.deepEqual(store.takeRoute(a.id, 'water', 'sub'), { from: '火島', island: 'water', name: '水島', way: 'sub' });
+    assert.deepEqual([p.island, p.pos], ['water', 0]);
+    assert.deepEqual(ways(), [['wood', 'climb']]);
+    assert.equal(store.storyResetOffer(a.id), null, '到了不問重置');
+    at('wood', 100); assert.deepEqual(ways(), [['gold', 'canopy']]);
+    assert.equal(store.takeRoute(a.id, 'gold', 'canopy').island, 'gold');
+    assert.deepEqual([p.island, p.pos], ['gold', 0]);
+    at('wood', 100); assert.equal(store.slideToWater(a.id).island, 'water', '全通後溜滑梯 → 水島也還在');
+    assert.ok(store.data.adventure.itemLog.some((x) => x.action === 'travel' && /潛水艇/.test(x.result)), '換島紀錄寫是怎麼去的');
+  } finally { dropFive(); }
+});
+
+test('爬樹洞：爬完才到木島第 0 格；每天第一次給 ⭐3、第 2 次起只當交通；換日再給', () => {
+  const env = fiveStore(), { store, a } = env;
+  try {
+    const p = store.getPlayer(a.id);
+    p.allClear = true; p.island = 'water'; store.setPlayerTile(a.id, 5);
+    assert.throws(() => store.finishClimb(a.id), /不能/, '不在水島第 0 格');
+    store.setPlayerTile(a.id, 0);
+    const s0 = store.getStarBalance(a.id);
+    const r = store.finishClimb(a.id);
+    assert.deepEqual([r.island, r.way, r.stars, p.island, p.pos], ['wood', 'climb', G.CLIMB_STARS, 'wood', 0]);
+    assert.equal(store.getStarBalance(a.id), s0 + 3);
+    p.island = 'water'; store.setPlayerTile(a.id, 0);
+    assert.equal(store.finishClimb(a.id).stars, 0, '今天第 2 次不給星');
+    assert.equal(store.getStarBalance(a.id), s0 + 3);
+    nextDay(env, '2026-11-07T10:00:00');
+    const s1 = store.getStarBalance(a.id);
+    p.island = 'water'; store.setPlayerTile(a.id, 0);
+    assert.equal(store.finishClimb(a.id).stars, 3, '隔天再給');
+    assert.equal(store.getStarBalance(a.id), s1 + 3);
+  } finally { dropFive(); }
+});

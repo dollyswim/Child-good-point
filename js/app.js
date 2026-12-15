@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.15-474';
+  var APP_VERSION = '2026.12.15-475';
   var store;
   try {
     store = new CGP.Store();
@@ -1519,11 +1519,65 @@
     document.body.classList.add('pawn-acting');
   }
 
+  // ---------- 2026-12-15 五島全通第 2 批：火島第 0 格的潛水艇、水島第 0 格樹幹洞口旁的魔法木棍（家長選，全通後才出現；規格 4-3） ----------
+  // 座標是該島第一場景的地圖座標；圖沿用尋寶書的 images/earth/trip/（不放 SHELL）
+  var CROSS_SPOT = {
+    sub: { island: 'fire', x: 925, y: 1335, w: 170, img: 'images/earth/trip/sub_big.webp', label: '伊格尼的潛水艇：點我去水島', ask: '坐伊格尼的潛水艇去水島嗎？', go: '好，出發！' },
+    climb: { island: 'water', x: 808, y: 1098, w: 28, img: 'images/earth/trip/magic_stick.webp', label: '洞口旁發光的魔法木棍：點我爬樹洞去木島', ask: '要用魔法木棍爬樹洞去木島嗎？', go: '好，爬上去！' }
+  };
+  function crossDecor(child, board, scene) {
+    return store.crossRoutes(child.id).map(function (r) {
+      var S = CROSS_SPOT[r.way];
+      if (!S || S.island !== board.id || (scene && board.tiles[0].regionId !== scene.id)) return '';
+      return '<div class="story-guide cross-spot cross-' + r.way + '" id="cross-' + r.way + '" data-tap="cross" data-way="' + r.way + '" style="left:' + S.x + 'px;top:' + S.y + 'px;width:' + S.w + 'px;z-index:' + Math.round(S.y / 6) + '" role="img" aria-label="' + S.label + '">' +
+        '<img src="' + S.img + '" alt="" draggable="false"><span class="story-bang" aria-hidden="true">！</span></div>';
+    }).join('');
+  }
+  /** 點潛水艇／魔法木棍：先問要不要去（爬樹洞會說今天還有沒有星星） */
+  function crossAsk(child, way) {
+    var S = CROSS_SPOT[way], r = store.crossRoutes(child.id).filter(function (x) { return x.way === way; })[0];
+    if (!S || !r || document.getElementById('pilot-talk') || ui.busy) return;
+    var p = store.getPlayer(child.id), extra = way === 'climb' ? (p.climbStarDay === store.today() ? '（今天已經拿過星星了，這次只當交通）' : '（今天第一次爬到頂送 ⭐' + GAME.CLIMB_STARS + '）') : '';
+    var el = document.createElement('div');
+    el.className = 'pilot-talk'; el.id = 'pilot-talk';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', S.label);
+    el.innerHTML = '<div class="we-talk pilot-box"><p class="we-line">' + h(child.name) + '，' + h(S.ask) + h(extra) + '</p>' +
+      '<div class="pilot-acts"><button type="button" class="btn" data-cross="">等一下</button><button type="button" class="btn primary" data-cross="go">' + h(S.go) + '</button></div></div>';
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-cross]');
+      if (!t) return;
+      el.remove(); document.body.classList.remove('pawn-acting');
+      if (t.getAttribute('data-cross')) crossGo(child, way, r);
+    });
+    document.body.appendChild(el);
+    document.body.classList.add('pawn-acting');
+  }
+  /** 走跨島路線：潛水艇、樹冠寶箱先寫入再演；爬樹洞爬到頂才寫入（中途離開還在水島第 0 格） */
+  async function crossGo(child, way, r) {
+    if (ui.busy) return;
+    ui.busy = true; document.body.classList.add('pawn-acting'); toastEl.hidden = true;
+    var ok = false;
+    try {
+      await preloadImages(FIRE.crossAssets(way), 3000);
+      if (way === 'climb') {
+        ok = await FIRE.crossTrip(child, 'climb', { onTop: function () { try { var got = store.finishClimb(child.id); render(); return got; } catch (err) { toast(err.message, 'neg'); return null; } } });
+      } else {
+        store.takeRoute(child.id, r.to, way);
+        render();   // 背後的地圖先換成新島嶼
+        ok = await FIRE.crossTrip(child, way);
+      }
+    } catch (err) { toast(err.message, 'neg'); }
+    finally { ui.busy = false; document.body.classList.remove('pawn-acting'); }
+    render();
+    if (ok && store.getPlayer(child.id).island === r.to) toast('🏝️ 抵達' + r.name + '的起點！新的冒險開始囉！', 'pos');
+  }
+
   /** 地圖上點到可互動的東西（地圖接管觸控，由 setupMap 的放開判斷呼叫） */
   function mapTap(child, el) {
     var kind = el.getAttribute('data-tap');
     if (kind === 'pick') { collectPick(el); return; }
     if (kind === 'pilot') { pilotTalk(child); return; }
+    if (kind === 'cross') { crossAsk(child, el.getAttribute('data-way')); return; }
     if (kind === 'house') { houseTap(child, el); return; }
     if (kind === 'folk') { techTalk(child, 3200, FOLK_THANKS[Math.floor(Math.random() * FOLK_THANKS.length)], el); return; }
     if (kind === 'guide') {
@@ -2105,7 +2159,7 @@
       '<div class="map-world" id="map-world" style="width:' + W + 'px;height:' + H + 'px" data-w="' + W + '" data-h="' + H + '"' + (scene ? ' data-scene="' + scene.id + '"' : '') + '>' +
       mapStrips(board, scene) +
       towerDecor(board, player) +
-      storyDecor(board, player, scene) + GEAR.houseDecor(board, player) + pilotDecor(child, board, scene) + waterDecor(child, board, player, scene) + FIRE.fireDecor(child, board, player, scene) + EARTH.earthDecor(child, board, player, scene) +
+      storyDecor(board, player, scene) + GEAR.houseDecor(board, player) + pilotDecor(child, board, scene) + crossDecor(child, board, scene) + waterDecor(child, board, player, scene) + FIRE.fireDecor(child, board, player, scene) + EARTH.earthDecor(child, board, player, scene) +
       tiles +
       store.getMapChests(child.id).filter(function (c) { return inScene(c.n); }).map(function (c) {
         var cp = worldXY(region, board.tiles[c.n]);
@@ -3175,6 +3229,19 @@
       return new Promise(function (res) { var im = new Image(); im.onload = im.onerror = function () { res(); }; im.src = u; });
     })), sleep(ms || 4000)]);
   }
+  /** 2026-12-15 木島結局演完（全通後）：「打開樹冠的神祕寶箱」去金島，或「溜滑梯去水島」 */
+  function woodChoice(child) {
+    return new Promise(function (resolve) {
+      var el = document.createElement('div');
+      el.className = 'pilot-talk wood-choice'; el.id = 'wood-choice';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '要去哪一座島');
+      el.innerHTML = '<div class="we-talk pilot-box">' + talkPortrait('images/wood/elf.webp') + '<span class="we-who">森林小精靈</span>' +
+        '<p class="we-line">' + h(child.name) + '，樹冠頂上的神祕寶箱在發光！要打開寶箱去金島，還是溜滑梯去水島？</p>' +
+        '<div class="pilot-acts"><button type="button" class="btn" data-wc="slide">🛝 溜滑梯去水島</button><button type="button" class="btn primary" data-wc="canopy">🎁 打開寶箱去金島</button></div></div>';
+      el.addEventListener('click', function (e) { var t = e.target.closest('[data-wc]'); if (!t) return; el.remove(); resolve(t.getAttribute('data-wc')); });
+      document.body.appendChild(el);
+    });
+  }
   function woodEnding(child, ev) {
     return new Promise(function (resolve) {
       var fast = window.__cgpFastEnding ? 0.08 : 1;   // 自動測試：縮短時間
@@ -3199,6 +3266,13 @@
           next: toWater ? '溜滑梯會帶你直接滑到「' + h(ev.clear.next) + '」！' : ev.clear.next ? '下次出發會先回到「' + h(ev.clear.next) + '」繼續冒險。' : '下次出發會從木島起點開始新的一輪。', ok: 'data-we-ok' });
         el.classList.add('done');
         el.querySelector('[data-we-ok]').onclick = async function () {
+          // 2026-12-15 五島全通第 2 批：全通後多一個選項「打開樹冠的神祕寶箱」去金島（原本溜滑梯 → 水島保留）
+          var canopy = store.crossRoutes(child.id).filter(function (x) { return x.way === 'canopy'; })[0];
+          if (canopy && toWater && (await woodChoice(child)) === 'canopy') {
+            el.remove(); document.body.classList.remove('pawn-acting');
+            await crossGo(child, 'canopy', canopy);
+            announceAchievements(child.id, ['woodClear1']); resolve(); return;
+          }
           var dest = toWater ? store.slideToWater(child.id) : null;   // 2026-11-28：溜完滑梯直接到水島，不再回木島第 100 格
           el.remove(); document.body.classList.remove('pawn-acting');
           if (dest) {

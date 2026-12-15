@@ -1850,6 +1850,79 @@
         return true;
       } finally { V.close(); }
     }
+    /* ---------- 2026-12-15 五島全通第 2 批：全通後的跨島路線過場（docs/earth/FIVE_ISLAND_CLEAR_SPEC.md 4-3；沿用尋寶書的圖，不放 SHELL） ---------- */
+    var CROSS = { sub: { bg: TP2.harbor, label: '坐潛水艇去水島', cls: 'trip-fireEnd' }, climb: { bg: TP3.hole, label: '爬樹洞去木島', cls: 'trip-woodArrive' },
+      canopy: { bg: TP3.chest, label: '樹冠的神祕寶箱', cls: 'trip-woodEnd' } };
+    function crossAssets(way) {
+      if (way === 'sub') return [TP2.harbor, TP2.sub, TP2.dive, TP2.window, TP2.sea, TP2.exit, IGNI.calm];
+      if (way === 'climb') return [TP3.hole, TP3.tree].concat(window.CGPClimb ? window.CGPClimb.assets() : []);
+      return [TP3.chest, TP3.open, TP3.sq, TP4.mine].concat(TP3.tunnel);
+    }
+    /**
+     * way：sub（火島第 0 格 → 水島第 0 格）、climb（水島第 0 格爬樹洞 → 木島，全通後不演撿木棍）、canopy（木島第 100 格 → 金島第 0 格）。
+     * sub、canopy 的換島資料在呼叫前就已寫入；climb 爬完才由 o.onTop() 寫入（中途離開還在水島第 0 格）。回傳 true＝演完
+     */
+    async function crossTrip(child, way, o) {
+      o = o || {};
+      var C = CROSS[way]; if (!C) return false;
+      var me = WHO.me(child), ig = WHO.igni, narr = function (t) { return line({ who: '', img: '' }, t); };
+      var V = sceneStage(C.bg, C.label);
+      V.el.classList.add('trip-part', 'cross-trip', C.cls);
+      V.el.setAttribute('data-testid', 'cross-' + way);
+      try {
+        if (way === 'sub') {
+          V.play.innerHTML = '<img class="tp2-sub dock" data-testid="tp2-sub" src="' + TP2.sub + '" alt="潛水艇" draggable="false"><i class="tp2-wake"></i>';
+          await standTalk(V, [line(ig('calm', true), child.name + '，要去水島嗎？坐我的潛水艇，一下子就到了！'), line(me, '好！出發！')]);
+          V.right(null); V.play.innerHTML = '';
+          await V.bg(TP2.dive, 700);
+          V.play.innerHTML = '<div class="tp2-bubs" data-testid="tp2-dive"><i class="tp2-bub"></i><i class="tp2-bub b2"></i><i class="tp2-bub b3"></i></div>';
+          await talkSeq([narr('（潛水艇咕嚕咕嚕，往海底沉下去……）')]);
+          V.play.innerHTML = '';
+          await V.bg(TP2.window, 700);
+          V.play.innerHTML = '<i class="tp2-win" data-testid="tp2-window"></i>';
+          var win = V.play.firstChild; void win.offsetWidth; win.classList.add('go');
+          await sleep(A.reduceMotion || window.__cgpFastEnding ? 100 : 2400);
+          V.el.classList.remove('trip-fireEnd');
+          V.play.innerHTML = '<img class="tp2-sub deep" src="' + TP2.sub + '" alt="潛水艇" draggable="false"><i class="tp2-beam"></i><i class="tp2-gloom" data-testid="tp2-gloom"></i>';
+          await V.bg(TP2.sea, 900);
+          await talkSeq([narr('（探照燈照亮深海，小魚從窗外游過去……潛水艇慢慢往上浮）')]);
+          void V.play.offsetWidth; V.play.classList.add('tp2-up');
+          await V.bg(TP2.exit, 900);
+          V.play.classList.remove('tp2-up');
+          V.play.innerHTML = '<img class="tp2-sub surface" data-testid="tp2-sub" src="' + TP2.sub + '" alt="潛水艇" draggable="false">';
+          V.el.classList.add('tp2-land');
+          await standTalk(V, [narr('（潛水艇浮出海面，停在水島的岸邊）'), line(me, '到水島了！謝謝你，伊格尼！'), line(ig('calm', true), '想回火島的時候，再到火島起點的碼頭找我！')]);
+        } else if (way === 'climb') {
+          await talkSeq([narr('（大樹幹的洞口旁，插著一支發光的魔法木棍）'), line(me, '拿起魔法木棍，爬樹洞去木島！')]);
+          if (!window.CGPClimb) return false;
+          V.el.hidden = true;   // 爬樹洞是全螢幕的，場景先藏起來
+          var r = await window.CGPClimb.play({ levels: window.__cgpClimbLevels || TP3.LEVELS, kidImg: me.img, name: child.name, reduceMotion: A.reduceMotion, sound: !A.soundOn || A.soundOn(),
+            firstFail: function (kind) { return kind === 'short' ? '太短了……沒關係，再試一次，長一點點！' : '太長了……沒關係，再試一次，短一點點！'; } });
+          var got = o.onTop ? o.onTop(r) : null;   // 爬到頂：換到木島第 0 格（給星由 store 判斷）
+          V.el.hidden = false;
+          await V.bg(TP3.tree, 700);
+          await talkSeq([narr('（爬上最上面的平台，樹根隧道上面有光……）'), line(me, '鑽出去就是木島了！')]);
+          if (got && got.stars) await stageCard(V, '<h2>🪵 爬到頂了！</h2><p>今天第一次爬樹洞成功！</p><p><b>⭐ +' + got.stars + ' 能量星星</b></p>', '好！', 'cross-climb-star');
+        } else if (way === 'canopy') {
+          V.el.classList.add('tp3-sq');
+          V.play.innerHTML = '<i class="tp3-isle" data-testid="tp3-isle"></i>';
+          await woodTalk(V, [narr('（樹冠頂層的神祕寶箱又在發光了）'), line(SQ, '吱！（拍拍寶箱，又指向遠方海上的金島）'), line(me, '要從這裡去金島嗎？好！')]);
+          await tapOn(V, '<button type="button" class="tp3-chest" data-testid="tp3-chest" aria-label="發光的神祕寶箱"></button>', '👆 點發光的寶箱，打開看看！');
+          V.flash();
+          await V.bg(TP3.open, 700);
+          await woodTalk(V, [narr('（往下的金色階梯又出現了）'), line(SQ, '吱吱！（揮揮手）'), line(me, '謝謝你，小松鼠！')]);
+          V.left(null);
+          V.el.hidden = true;
+          await goldTunnel();
+          V.el.hidden = false;
+          V.el.classList.remove('tp3-sq');
+          await V.bg(TP4.mine);
+          V.flash();
+          await talkSeq([narr('（隧道盡頭的光越來越亮……我從礦洞裡走了出來）'), line(me, '這裡是金島的起點！')]);
+        }
+        return true;
+      } finally { V.close(); }
+    }
     /* ---------- 2026-12-13 尋寶書木島頁（docs/earth/EARTH_TRIP_FINALE_SPEC.md 第四節、EARTH_TRIP_BOOK_SPEC.md 第三節） ---------- */
     var SQ = { who: '小松鼠', img: TP3.sq };
     /** 木島的對話：松鼠說話時站在左邊 */
@@ -2187,6 +2260,6 @@
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets, trip3Assets: trip3Assets, trip4Assets: trip4Assets, trip5Assets: function () { return [TP5.bg, TP5.dish, TP5.xl, TP5.xlTalk, TP5.xlHope, TP5.lemo, TP5.lemoWave, TP4.tea, TP4.pearls]; } };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
+    return { crossTrip: crossTrip, crossAssets: crossAssets, FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets, trip3Assets: trip3Assets, trip4Assets: trip4Assets, trip5Assets: function () { return [TP5.bg, TP5.dish, TP5.xl, TP5.xlTalk, TP5.xlHope, TP5.lemo, TP5.lemoWave, TP4.tea, TP4.pearls]; } };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();

@@ -2211,6 +2211,12 @@ html.font-on body { font-family: "jf-openhuninn", "jf-openhuninn-full", "Arial R
 .five-title { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 99px; background: linear-gradient(#ffe27a, #f5b92e); color: #6a3f00; font-size: .72rem; font-weight: 900; white-space: nowrap; vertical-align: middle; }
 .pilot-isles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 4px; }
 .pilot-isles .pilot-isle { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 0; padding: 4px 2px; border: 3px solid var(--c, #ccc); border-radius: 14px; background: #fff; font-size: .9rem; }
+.pilot-talk.wood-choice { z-index: 85; }
+.story-guide.cross-spot { position: absolute; transform: translate(-50%, -100%); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cross-spot img { width: 100%; display: block; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
+.cross-climb img { filter: drop-shadow(0 0 6px rgba(255, 236, 140, .95)) drop-shadow(0 0 14px rgba(255, 210, 90, .8)); animation: crossGlow 1.6s ease-in-out infinite alternate; }
+@keyframes crossGlow { from { filter: drop-shadow(0 0 4px rgba(255, 236, 140, .7)) drop-shadow(0 0 8px rgba(255, 210, 90, .5)); } to { filter: drop-shadow(0 0 8px rgba(255, 240, 160, 1)) drop-shadow(0 0 18px rgba(255, 215, 100, .9)); } }
+@media (prefers-reduced-motion: reduce) { .cross-climb img { animation: none; } }
 .pilot-isle img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; }
 .fl-msg { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 9%); transform: translateX(-50%); margin: 0; padding: 8px 18px; border-radius: 99px; background: rgba(255, 255, 255, .92); color: #2a5f8f; font-weight: 900; white-space: nowrap; max-width: 92vw; box-shadow: 0 4px 12px rgba(30, 70, 120, .18); }
 .flight.land .fl-msg { display: none; }

@@ -6459,6 +6459,87 @@ async function main() {
     console.log('✔ 五島全通第 1 批：大廳稱號、土島阿翔每日免費專機（今天用過說明天再來）、金島專機回土島、呼叫專機飛去過的島');
   }
 
+  // ---------- 2026-12-15 五島全通第 2 批：火島第 0 格潛水艇 → 水島、水島第 0 格爬樹洞（每天第一次 ⭐3）→ 木島、木島結局打開樹冠寶箱 → 金島 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; window.__cgpFastEnding = true; window.__cgpClimbLevels = 3; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, G = window.CGPGame, a = s.addChild({ name: '小路' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done';
+      G.ISLAND_ORDER.forEach((k) => { G.storiesOf(k).forEach((id) => { p.story[id] = '2026-12-01'; }); p.islandClears[k] = 1; p.islands[k] = { laps: 1, maxReached: 100 }; });
+      p.allClear = true; p.title = G.FIVE_TITLE; p.earth.intro = true; p.earth.base = true; p.earth.opened = true; p.fire.intro = true; p.water.welcomed = true; p.water.rulesSeen = true; p.bag.shield = 0;
+      p.island = 'fire'; s.setPlayerTile(a.id, 0); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [p.island, p.pos, s.getStarBalance(cid)]; }, kid);
+    /** 地圖上的東西可能在鏡頭外：直接送出「按下＋放開」給地圖（地圖接管觸控，放開時判斷點到什麼） */
+    const tapMap = (sel) => q.evaluate((sl) => { const el = document.querySelector(sl), o = { bubbles: true, pointerId: 7, clientX: 10, clientY: 10, isPrimary: true };
+      document.getElementById('map-view').setPointerCapture = () => {};
+      el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); }, sel);
+    /** 把跨島過場點完：對話、寶箱、爬樹洞（測試指定剛好）、星星卡片 */
+    const playCross = async (way) => {
+      let climbs = 0, chest = 0, card = '';
+      await q.waitForSelector('[data-testid=cross-' + way + ']', { timeout: 10000 });
+      for (let k = 0; k < 400; k++) {
+        if (!(await q.$('[data-testid=cross-' + way + ']')) && !(await q.$('#climb')) && !(await q.$('[data-testid=tp3-tunnel]'))) break;
+        if (await q.$('#climb[data-state=ready]')) { await q.evaluate(() => { window.__cgpClimbNext = ['ok']; }); await q.click('[data-testid=cl-tap]'); await q.waitForTimeout(60); await q.click('[data-testid=cl-tap]'); climbs++; await q.waitForTimeout(80); continue; }
+        if (await q.$('#fs5-card-ok')) { card = await q.textContent('.fc-card'); await q.click('#fs5-card-ok'); continue; }
+        if (await q.$('[data-testid=tp3-chest]')) { await q.click('[data-testid=tp3-chest]', { force: true }); chest++; continue; }
+        if (await q.$('#water-talk [data-talk]')) { await q.click('#water-talk [data-talk]:last-child', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(40); continue; }
+        await q.waitForTimeout(120);
+      }
+      return { climbs, chest, card };
+    };
+    // 1. 火島第 0 格：碼頭的潛水艇（全通後才有）→ 問 → 下潛 → 深海 → 水島第 0 格
+    await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#cross-sub .story-bang');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-fire-sub.png') });
+    await tapMap('#cross-sub');
+    await q.waitForSelector('#pilot-talk');
+    assert.match(await q.locator('#pilot-talk').innerText(), /小路，坐伊格尼的潛水艇去水島嗎？[\s\S]*等一下[\s\S]*好，出發！/);
+    await q.click('[data-cross=go]');
+    await playCross('sub');
+    assert.deepEqual((await st()).slice(0, 2), ['water', 0], '潛水艇到水島第 0 格');
+    // 2. 水島第 0 格：發光的小樹洞 → 爬樹洞（測試 3 層）→ 木島第 0 格，今天第一次 ⭐3
+    await q.waitForSelector('#cross-climb .story-bang');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-water-hole.png') });
+    const s0 = (await st())[2];
+    await tapMap('#cross-climb');
+    await q.waitForSelector('#pilot-talk');
+    assert.match(await q.locator('#pilot-talk').innerText(), /爬樹洞去木島嗎？（今天第一次爬到頂送 ⭐3）/);
+    await q.click('[data-cross=go]');
+    const cl = await playCross('climb');
+    assert.equal(cl.climbs, 3, '爬 3 層');
+    assert.match(cl.card, /今天第一次爬樹洞成功[\s\S]*⭐ \+3/);
+    assert.deepEqual(await st(), ['wood', 0, s0 + 3], '到木島第 0 格、⭐3');
+    // 同一天再爬一次：只當交通
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'water'; s.setPlayerTile(cid, 0); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    await tapMap('#cross-climb');
+    await q.waitForSelector('#pilot-talk');
+    assert.match(await q.locator('#pilot-talk').innerText(), /今天已經拿過星星了，這次只當交通/);
+    await q.click('[data-cross=go]');
+    assert.equal((await playCross('climb')).card, '', '第 2 次沒有星星卡片');
+    assert.deepEqual(await st(), ['wood', 0, s0 + 3]);
+    // 3. 木島第 100 格結局演完 → 二選一 → 打開樹冠寶箱 → 金色隧道 → 金島第 0 格
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); s.setPlayerTile(cid, 97); p.bag.d6 = 1; s.data.adventure.rolls = []; s.random = () => 0.99; s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#wood-ending', { timeout: 15000 });
+    for (let k = 0; k < 60 && !(await q.$('[data-we-ok]')); k++) { if (await q.$('[data-we-skip]')) await q.click('[data-we-skip]').catch(() => {}); else if (await q.$('[data-we-next]:visible')) await q.click('[data-we-next]').catch(() => {}); await q.waitForTimeout(150); }
+    await q.click('[data-we-ok]');
+    await q.waitForSelector('#wood-choice');
+    assert.match(await q.locator('#wood-choice').innerText(), /溜滑梯去水島[\s\S]*打開寶箱去金島/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-wood-choice.png') });
+    await q.click('[data-wc=canopy]');
+    const cn = await playCross('canopy');
+    assert.equal(cn.chest, 1, '點開寶箱');
+    assert.deepEqual((await st()).slice(0, 2), ['gold', 0], '金色隧道到金島第 0 格');
+    await c.close();
+    console.log('✔ 五島全通第 2 批：火島潛水艇 → 水島、水島爬樹洞 → 木島（每天第一次 ⭐3）、木島結局樹冠寶箱 → 金島');
+  }
+
   assert.deepEqual(errors, [], '頁面不得出現 JS 錯誤或原生對話框');
   await browser.close();
   server.close();
