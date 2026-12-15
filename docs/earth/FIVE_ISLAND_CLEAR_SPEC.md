@@ -48,7 +48,7 @@
 - `flightReady`／`takeFlight` 保留（金島舊路線、E2E 都在用），內部改呼叫 `crossRoutes`／`takeRoute`。
 
 ### 3-2 全通
-- `finishEarthOpening` 第一次完成時：`p.allClear = true`、`p.title = 稱號`（稱號文字見第 7 節）。成就沿用 `fiveClear`，不另給星星（家長 12-05 第 6 點）。
+- `finishEarthOpening` 第一次完成時：`p.allClear = true`、`p.title = '五島冒險王'`。成就沿用 `fiveClear`，不另給星星（家長 12-05 第 6 點）。
 
 ### 3-3 呼叫專機道具
 - `AIRPLANE_READY` 改成看孩子：`p.story.flight3`（飛行學院三項訓練完成）才會從神祕寶箱開出、背包按鈕才能按。
