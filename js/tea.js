@@ -26,7 +26,7 @@
       disp: T + 'water_dispenser.webp', milk: T + 'milk_bottle.webp', bucket: T + 'ice_bucket.webp', tongs: T + 'tongs.webp', lid: T + 'cup_lid.webp', straw: T + 'straw.webp',
       bag: T + 'wk_gold_teabag2.webp', pearls: T + 'wk_gold_pearls.webp', ladle: K + 'ladle.webp', sponge: K + 'sponge.webp', dish: 'images/earth/resto/dish_bubble_tea.webp',
       pot: function (st) { return st === 'empty' || st === 'clean' ? K + 'soup_pot.webp' : T + 'tea_pot_' + st + '.webp'; },   // empty／clean 沿用料理教室的空湯鍋
-      teapot: function (st) { return T + 'teapot_' + (st === 'clean' ? 'empty' : st) + '.webp'; }
+      teapot: function (st) { return T + 'teapot_' + ({ clean: 'empty', steep: 'tea', tea: 'tea_nobag' }[st] || st) + '.webp'; }   // steep＝泡茶中（茶包在壺裡）、tea＝拿出茶包後（12-15 新圖）
     };
     /** 特寫（1080×1350）上的位置：[中心 x, 中心 y, 寬]（%）。飲水機圖 264×512：藍鈕約 18%／47%、紅鈕 43%／48%、安全鎖 55%／53%、出水口 36%／62% */
     var P = {
@@ -270,7 +270,7 @@
           } else o += target('disp', [P.under.pot[0], P.under.pot[1] - 2], 26, 20, '飲水機下面', on.drop ? ' want' : '');
           if (S.teapot.at === 'counter') {
             o += '<div class="tc-o" data-teapot style="' + at(P.steep) + '">' + im(IMG.teapot(S.teapot.st === 'steep' ? 'water' : S.teapot.st)) +
-              (S.teapot.st === 'steep' ? im(IMG.teapot('tea'), 'tc-fade', 'opacity:' + S.steep.toFixed(2)) : '') + '</div>';
+              (S.teapot.st === 'steep' ? im(IMG.teapot('steep'), 'tc-fade', 'opacity:' + S.steep.toFixed(2)) : '') + '</div>';
             if (S.bag === 'tray') o += target('teapot', P.steep, 26, 20, '茶壺');
             if (S.bag === 'in') o += target('bag', [P.steep[0] + 2, P.steep[1] - 4], 16, 14, '茶包的線（拿出茶包）', S.steep >= 1 ? ' want' : '');
             if (S.teapot.st === 'steep') o += '<div class="tc-bar tea" data-bar><i style="width:' + Math.round(S.steep * 100) + '%"></i><span>' + (S.steep >= 1 ? '茶泡好了！' : '泡茶中…') + '</span></div>';
@@ -721,7 +721,7 @@
 
     /** 第 5 天要用的圖（不在 SHELL；第 97 格先下載） */
     function assets() {
-      return ['tea_pot_filled', 'tea_pot_water', 'tea_pot_pearls', 'tea_pot_dirty', 'teapot_empty', 'teapot_water', 'teapot_tea', 'teapot_dirty', 'water_dispenser', 'milk_bottle', 'ice_bucket', 'tongs', 'cup_lid', 'straw', 'wk_gold_teabag2', 'wk_gold_pearls']
+      return ['tea_pot_filled', 'tea_pot_water', 'tea_pot_pearls', 'tea_pot_dirty', 'teapot_empty', 'teapot_water', 'teapot_tea', 'teapot_tea_nobag', 'teapot_dirty', 'water_dispenser', 'milk_bottle', 'ice_bucket', 'tongs', 'cup_lid', 'straw', 'wk_gold_teabag2', 'wk_gold_pearls']
         .map(function (n) { return T + n + '.webp'; })
         .concat(['zoom_prep', 'zoom_stove', 'zoom_sink', 'soup_pot', 'ladle', 'sponge'].map(function (n) { return K + n + '.webp'; }))
         .concat([IMG.dish, 'images/earth/resto/resto_bg.webp'], ['talk', 'smile', 'cook2', 'hope'].map(function (k) { return NPC + 'xiaoli_' + k + '.webp'; }));

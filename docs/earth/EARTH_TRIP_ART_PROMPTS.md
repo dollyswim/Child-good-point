@@ -734,7 +734,7 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 | 組 | 張數 | 檔名 | 參考圖 |
 |---|---|---|---|
 | A 珍珠鍋 | 4 | `tea_pot_filled`、`tea_pot_water`、`tea_pot_pearls`、`tea_pot_dirty` | `kitchen/soup_pot` |
-| B 茶壺 | 4 | `teapot_empty`、`teapot_water`、`teapot_tea`、`teapot_dirty` | B-0、`wk_gold_teabag` |
+| B 茶壺 | 5 | `teapot_empty`、`teapot_water`、`teapot_tea`、`teapot_tea_nobag`（12-15 補：拿出茶包後）、`teapot_dirty` | B-0、`wk_gold_teabag` |
 | C 其他 | 6 | `water_dispenser`、`milk_bottle`、`ice_bucket`、`tongs`、`cup_lid`、`straw` | `resto/dish_bubble_tea`、C-0 |
 | **合計** | **14** | | |
 
