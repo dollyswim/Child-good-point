@@ -6629,6 +6629,56 @@ async function main() {
     await c.close();
     console.log('✔ 五島全通第 3 批 3a：逐格重玩（經過已完成任務格停下問、跳過走完剩下步數、重玩能源塔選島嶼幣、重玩礦車轉轍選星星、今天不再問）');
   }
+  // ---------- 2026-12-16 五島全通第 3 批 3b：逐格重玩（水島、火島） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', replay: true, story: true, wood: true, water: true, fire: true });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小水' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done';
+      p.island = 'water'; Object.assign(p.water, { welcomed: true, rulesSeen: true, bucket: true, bottle: true });
+      p.story.memo = '2026-12-01'; p.maxReached = 100; p.bag.d6 = 5;
+      s.setPlayerTile(a.id, 6); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [p.island, p.pos, p.coins, !!p.replayHold]; }, kid);
+    await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#pawn');
+    await q.evaluate(() => { window.__cgpStore.random = () => 2.5 / 6; document.getElementById('toast').textContent = ''; });
+    // 1. 水島第 6 格擲 3：經過第 8 格「神祕紙條」→ 重玩拼圖 → 選 ⭐3 → 走到第 9 格
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#replay-ask', { timeout: 10000 });
+    assert.deepEqual(await st(), ['water', 8, 0, true], '水島：停在第 8 格問');
+    const s0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    await q.click('[data-replay=play]');
+    for (let t = 0; t < 40 && !(await q.$('.memo-piece')); t++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]').catch(() => {}); await q.waitForTimeout(250); }   // 對話點完開拼圖
+    for (let k = 0; k < 20; k++) { await q.click('.memo-piece[data-piece="' + k + '"]'); await q.click('.memo-slot[data-slot="' + k + '"]'); }
+    await q.waitForSelector('#scene-ok');
+    await q.click('#scene-ok');
+    for (let t = 0; t < 40 && !(await q.$('#replay-reward')); t++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]').catch(() => {}); await q.waitForTimeout(250); }   // 拼完的對話點完 → 選獎勵
+    await q.click('[data-reward=star]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 9 && !document.body.classList.contains('pawn-acting'), kid, { timeout: 10000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid), s0 + 3, '水島重玩選 ⭐3');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).story.memo, kid), '2026-12-01', '任務紀錄不變');
+    // 2. 火島第 78 格擲 4：經過第 80 格「伊格尼和火箭」三天一組 → 問的時候提醒比較長 → 跳過 → 第 82 格
+    await q.waitForFunction(() => !document.getElementById('water-talk') && !document.querySelector('#replay-reward'), null, { timeout: 8000 });
+    if (await q.$('#confirm[open]')) await q.click('#confirm [data-yes]');
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'fire'; p.fire.intro = true; p.fire.friend = true; p.fire.block = true; for (let n = 1; n <= 100; n++) p.fire.seen['n' + n] = true;
+      ['otis', 'farm', 'dongdong', 'igniDay1', 'igniDay2', 'igniDay3'].forEach((id) => { p.story[id] = '2026-12-01'; }); s.data.adventure.rolls = []; s.setPlayerTile(cid, 78); s.save(); s.random = () => 3.5 / 6; }, kid);
+    await q.goto(url + '#home'); await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#pawn');
+    await q.waitForTimeout(800);
+    await q.evaluate(() => { document.getElementById('toast').textContent = ''; });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#replay-ask', { timeout: 10000 });
+    assert.match(await q.locator('#replay-ask').innerText(), /小水，要重玩「伊格尼和火箭」嗎？[\s\S]*一次演完，比較長/);
+    assert.deepEqual(await st(), ['fire', 80, 0, true], '火島：停在第 80 格問');
+    await q.click('[data-replay=skip]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 82 && !document.body.classList.contains('pawn-acting'), kid, { timeout: 10000 });
+    assert.deepEqual(await st(), ['fire', 82, 0, false], '跳過：走完剩下步數');
+    await c.close();
+    console.log('✔ 五島全通第 3 批 3b：逐格重玩（水島重玩拼圖選星星、火島三天一組提醒比較長、跳過走完剩下步數）');
+  }
 
   assert.deepEqual(errors, [], '頁面不得出現 JS 錯誤或原生對話框');
   await browser.close();

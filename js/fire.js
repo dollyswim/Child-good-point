@@ -198,6 +198,8 @@
      * 第 80 格三天（2026-12-03 第 5 批）：劇情日當天不能接著看下一天；第二次以上走火島（done80）三天一天連著演完。
      */
     async function fire80(child, id) {
+      // 2026-12-16 逐格重玩（child.replay，也是 preview：不寫存檔）：三天一次演完；中途離開回傳 false（不給重玩獎勵）
+      if (child.replay) { await fireDay1(child); if ((await fireDay2(child)) === false) return false; await fireDay3(child); return true; }
       if (!child.preview && store.fireRestToday(child.id)) { toast('今天的劇情冒險已經完成了，下次出發再繼續喔！'); return; }
       for (;;) {
         if (id === 'igniDay1') await fireDay1(child);
@@ -262,15 +264,17 @@
         line(WHO.mis('Upset'), '可惡！我們應該聯合村裡的居民，阻止岩石巨怪靠近我們的村莊！', { choices: [{ label: '我來看看田裡', val: true, primary: true }] })
       ]);
       await findBlock();
-      store.setFireFlag(child.id, 'block', true);
-      toast('🎒 「奇怪的黑塊」收進背包了！（故事物品）', 'pos');
+      if (!child.preview) {   // 重玩不再給故事物品（黑塊第 80 格第 1 天已經還給伊格尼）
+        store.setFireFlag(child.id, 'block', true);
+        toast('🎒 「奇怪的黑塊」收進背包了！（故事物品）', 'pos');
+      }
       await talkSeq([
         line(WHO.me(child), '這些黑塊的邊邊都好平……真的是石頭嗎？'),
         line(WHO.lolo('Happy'), '先收著吧，說不定以後用得到。'),
         line(WHO.lolo('Happy'), '不然我們帶著這些，去問問岩石巨怪吧！'),
         line(WHO.mis('Worried'), '好吧……你們要小心一點，說不定牠會攻擊你們。')
       ]);
-      fireDone(child, 'farm');
+      if (!child.preview) fireDone(child, 'farm');
     }
     /**
      * 田裡找出奇怪的黑塊（2026-11-29 家長改版：比照燈籠魚找東西，但不是黑暗場景，改用放大鏡）
@@ -930,7 +934,7 @@
       var narr = function (text) { return line({ who: '', img: '' }, text); };
       var V = coreStage();
       function talkSeq(arr) { return A.talkSeq(arr.map(function (L) { return Object.assign({}, L, { onShow: function () { V.ddLine(L.img); } }); })); }   // 咚咚輪到牠才出現
-      var step = (p.fire && p.fire.d1) || 0;
+      var step = child.replay ? 0 : (p.fire && p.fire.d1) || 0;   // 重玩：從頭演
       function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd1', n); }
       try {
         if (step > 0) { V.igni('calm'); V.dd('Nod'); toast('接著上次的地方繼續', 'pos'); await sleep(A.reduceMotion ? 100 : 600); }
@@ -1019,7 +1023,7 @@
         await talkSeq([narr('（伊格尼把要帶下山的資料，一張一張收進背包）'), line(lolo('Happy'), '你真的願意自己去跟村民說清楚嗎？'),
           line(ig('calm', true), '是我造成的，我應該親自面對。'), line(ig('calm', true), '明天我們搭隧道快車下山吧。')]);
         await new Promise(function (r) {
-          V.play.innerHTML = '<div class="fc-card" data-testid="fire-day1-card"><h2>⭐ 第 1 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p class="muted small">' + (store.fire80OneDay(child.id) ? '接著搭火山隧道快車下山！' : '下次出發：搭火山隧道快車下山') + '</p>' +
+          V.play.innerHTML = '<div class="fc-card" data-testid="fire-day1-card"><h2>⭐ 第 1 天完成！</h2>' + (child.replay ? '' : '<p>+' + GAME.STORY_STARS + ' 能量星星</p>') + '<p class="muted small">' + (child.replay || store.fire80OneDay(child.id) ? '接著搭火山隧道快車下山！' : '下次出發：搭火山隧道快車下山') + '</p>' +
             '<button type="button" class="btn primary block" id="fc-day-ok">好！</button></div>';
           V.play.querySelector('#fc-day-ok').onclick = r;
         });
@@ -1136,7 +1140,7 @@
     async function fireDay2(child) {
       var p = store.getPlayer(child.id), me = WHO.me(child), lolo = WHO.lolo, ig = WHO.igni, mis = WHO.mis, rumo = WHO.rumo, otis = WHO.otis;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
-      var step = (p.fire && p.fire.d2) || 0, oneDay = store.fire80OneDay(child.id);
+      var step = child.replay ? 0 : (p.fire && p.fire.d2) || 0, oneDay = !!child.replay || store.fire80OneDay(child.id);
       var V = sceneStage(step === 0 ? B5.garage : B5.plaza, '第 80 格第 2 天');
       function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd2', n); }
       function talk(arr) { return standTalk(V, arr); }
@@ -1224,9 +1228,9 @@
        
         await talk([line(otis('Smile'), '好……那我就借給你們。'), line(otis('Smile'), '石門很久沒用了，要充一個晚上的能量才能打開。'),
           line(ig('calm', true), oneDay ? '那我們準備好材料，等石門充好能量就出發！' : '那我們今晚準備好材料，明天一早出發！'), line(lolo('Happy'), oneDay ? '等一下，我們就能一起回基地幫忙了！' : '下次冒險，我們就能一起回基地幫忙了！')]);
-        await stageCard(V, '<h2>⭐ 第 2 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星、🎲 神奇骰子 ×1</p><p class="muted small">' + (oneDay ? '接著穿過祖傳石門！' : '下次出發：穿過祖傳石門') + '</p>', '好！', 'fire-day2-card');
+        await stageCard(V, '<h2>⭐ 第 2 天完成！</h2>' + (child.replay ? '' : '<p>+' + GAME.STORY_STARS + ' 能量星星、🎲 神奇骰子 ×1</p>') + '<p class="muted small">' + (oneDay ? '接著穿過祖傳石門！' : '下次出發：穿過祖傳石門') + '</p>', '好！', 'fire-day2-card');
       } finally { V.close(); }
-      if (child.preview || left) return;
+      if (child.preview || left) return !left;
       var first = store.finishFireDay2(child.id);
       if (first) toast('⭐ 完成「' + GAME.STORIES.igniDay2.name + '」：+' + GAME.STORY_STARS + ' 能量星星、🎲 神奇骰子 ×1', 'pos');
       if (!oneDay) toast('🚪 今天的劇情冒險完成了！下次出發穿過祖傳石門', 'pos');
@@ -1278,7 +1282,7 @@
     async function fireDay3(child) {
       var p = store.getPlayer(child.id), me = WHO.me(child), lolo = WHO.lolo, ig = WHO.igni, mis = WHO.mis, rumo = WHO.rumo, otis = WHO.otis;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
-      var step = (p.fire && p.fire.d3) || 0, oneDay = store.fire80OneDay(child.id);
+      var step = child.replay ? 0 : (p.fire && p.fire.d3) || 0, oneDay = !!child.replay || store.fire80OneDay(child.id);
       var V = sceneStage(step === 0 ? B5.gateIdle : CORE.bg, '第 80 格第 3 天');
       function setStep(n) { step = n; if (!child.preview) store.setFireFlag(child.id, 'd3', n); }
       function talk(arr) { return standTalk(V, arr); }
@@ -1310,7 +1314,7 @@
         V.right(null);   // 檢查時伊格尼不擋住右邊控制台的燈
         await safetyCheck(V);
         await talk([line(ig('calm', true), '停機確認、危險區隔開、裝備也戴好了。'), line(ig('calm', true), '故障的地方在基地更裡面，我們一步一步過去。'), line(me, '大家一起，出發！')]);
-        await stageCard(V, '<h2>⭐ 第 3 天完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p><p class="muted small">第 80 格的故事完成了！可以繼續往前走</p>', '好！', 'fire-day3-card');
+        await stageCard(V, '<h2>⭐ 第 3 天完成！</h2>' + (child.replay ? '' : '<p>+' + GAME.STORY_STARS + ' 能量星星</p>') + '<p class="muted small">第 80 格的故事完成了！可以繼續往前走</p>', '好！', 'fire-day3-card');
       } finally { V.close(); }
       if (child.preview) return;
       var first = store.finishFireDay3(child.id);
@@ -1480,7 +1484,7 @@
           line(WHO.giant('Nod', true), '（咚咚點點頭，把最後一捆材料放好）'), line(mis('Worried'), '基地修好了，可是我的田還沒修好喔。'),
           line(ig('sorry', true), '我記得。我每天都會去田裡幫忙，直到修好。')]);
         V.right(null); V.left(null);
-        await stageCard(V, '<h2>⭐ 火箭搶修隊完成！</h2><p>+' + GAME.STORY_STARS + ' 能量星星</p>' + (perfect ? '<p class="muted small">每一回合都一次就選對了，好厲害！</p>' : ''), '好！', 'f6-crew-card');
+        await stageCard(V, '<h2>⭐ 火箭搶修隊完成！</h2>' + (child.replay ? '' : '<p>+' + GAME.STORY_STARS + ' 能量星星</p>') + (perfect ? '<p class="muted small">每一回合都一次就選對了，好厲害！</p>' : ''), '好！', 'f6-crew-card');
       } finally { V.close(); }
       if (child.preview) return;
       var first = store.finishRocketCrew(child.id, perfect);
@@ -1723,6 +1727,7 @@
         await stageCard(V, '<h2>🚀 火箭會飛到哪裡呢？</h2><p class="muted small">（待續）</p>', '繼續', 'f6-tbc');
         ev = child.preview ? { clear: { first: !replay, next: '金島', island: 'fire' } } : store.finishFireLaunch(child.id);
       } finally { clearInterval(teleTimer); rumble(0, 0.3); V.close(); }
+      if (child.replay) return;   // 逐格重玩：演到火箭升空；通關由走到第 100 格的一般流程處理
       await fireClearCard(child, ev);
     }
     /** 火島通關卡片（沿用三座島共用的通關卡） */

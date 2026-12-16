@@ -3042,7 +3042,10 @@ test('水島第 100 格：先幫萊莫找到小被被才通關；第一次 1 個
     assert.equal(t.travel.island, 'gold', '水島之後（火島未做）回金島');
     // 第二輪：沒有重置任務 → 走到 100 直接通關 10 星
     p.island = 'water'; store.setPlayerTile(a.id, 97);
-    const r2 = roll(6);
+    const r1 = roll(6);
+    assert.equal(r1.event.type, 'replay', '2026-12-16 逐格重玩：停在第 100 格先問要不要重玩小被被');
+    store.skipReplay(a.id, 'blanket');
+    const r2 = store.resumeMove(a.id);
     assert.deepEqual([!!r2.event.waterBoss, r2.event.clear.count, r2.event.stars], [false, 2, G.GOLD_CLEAR_STARS]);
   } finally { delete G.BOARDS.water; }
 });
@@ -5090,4 +5093,25 @@ test('逐格重玩：停在重玩格時剛好走完（剩 0 步）→ 回答後�
   const m = store.resumeMove(a.id);
   assert.deepEqual([m.path, p.pos, p.replayHold], [[], 5, null]);
   assert.equal(m.event.tile, 5, '觸發第 5 格的事件');
+});
+
+test('逐格重玩 3b：水島、火島也會問；火島第 80 格三天是一組（一次演完）；停在第 100 格才問', () => {
+  const env = fiveStore(), { store, a } = env;
+  try {
+    const p = store.getPlayer(a.id);
+    G.storiesOf('water').concat(G.storiesOf('fire')).forEach((k) => { p.story[k] = '2026-11-01'; });
+    p.island = 'water'; store.setPlayerTile(a.id, 5); p.bag.d6 = 9; p.water.welcomed = true;
+    store.random = () => face(6);
+    store.rollDice(a.id, 'd6');
+    assert.deepEqual([p.pos, store.replayHold(a.id).group], [8, 'memo'], '水島第 8 格藏寶圖');
+    store.skipReplay(a.id, 'memo'); store.resumeMove(a.id);
+    assert.equal(p.pos, 11);
+    p.island = 'fire'; store.setPlayerTile(a.id, 77); p.fire.intro = true;
+    store.rollDice(a.id, 'd6');
+    const h = store.replayHold(a.id);
+    assert.deepEqual([p.pos, h.group, h.name, h.long], [80, 'igniDay1', '伊格尼和火箭', true], '三天合成一組');
+    store.skipReplay(a.id, 'igniDay1'); store.resumeMove(a.id);
+    assert.equal(p.pos, 83);
+    assert.equal(store.replayAt(a.id, 100).group, 'launch', '第 100 格安全發射：停在那格才問（走到終點就停）');
+  } finally { dropFive(); }
 });

@@ -395,7 +395,7 @@
       if (have0 < GOAL) {
         var full = await fillBucket(child, have0 ? [line(B, '咕嚕～還是好餓……'), line(WHO.me(child), '魚桶裡有 ' + have0 + ' 條了，再撈 ' + (GOAL - have0) + ' 條就夠了！')]
           : [line(B, '咕嚕～我肚子好餓喔……'), line(WHO.me(child), '我的魚桶是空的……我去撈 ' + GOAL + ' 條魚給你吃！')]);
-        if (!full) return;   // 先休息：關卡還在，下次接著撈
+        if (!full) return false;   // 先休息：關卡還在，下次接著撈（重玩：不給重玩獎勵）
       }
       await talkSeq([line(B, '咕嚕～我肚子好餓喔……'), line(WHO.me(child), '魚桶裝滿了！一條一條餵你吃！')]);
       await feedPanel(10);
@@ -541,7 +541,7 @@
         };
       });
       P.shade.remove();
-      if (res.first) toast('⭐ 完成任務「大鯊魚攔路」：+' + GAME.STORY_STARS + ' 能量星星' + (res.shield ? '，防護罩補償 +' + res.stars : ''), 'pos');
+      if (res.first && !child.replay) toast('⭐ 完成任務「大鯊魚攔路」：+' + GAME.STORY_STARS + ' 能量星星' + (res.shield ? '，防護罩補償 +' + res.stars : ''), 'pos');
       await talkSeq(res.paid ? [line(WHO.shark(), '哼，亮晶晶的星星……好吧，這次讓你過去！'), line(WHO.me(child), '謝謝大鯊魚！')]
         : res.shield ? [line(WHO.shark(), '哇，防護罩好厲害！過去吧！'), line(WHO.me(child), '謝謝大鯊魚！')]
         : [line(WHO.shark(), '等等！你去哪裡！'), line(WHO.me(child), '我們趕路，先走囉～')]);   // 2026-11-18 家長改台詞（擲出 11、12）
@@ -863,6 +863,7 @@
       await new Promise(function (r) { setTimeout(r, A.reduceMotion ? 300 : 1800); });   // 先讓孩子看到小被被從箱子裡冒出來，再關掉視窗
       P.shade.remove();
       await talkSeq([line(WHO.monster('blanket'), '找到啦！小被被，你都沒長高，我怎麼會找不到你！'), line(me, '原來最重要的寶……是小被被！'), line(WHO.monster('blanket'), '它從我小時候就陪著我，有它就安心了。')]);   // 2026-11-18 家長：前兩句互換
+      if (child.replay) { await talkSeq([line(M, '謝謝你又陪我找一次小被被！')]); return; }   // 2026-12-16 逐格重玩：演到找回小被被；通關由走到第 100 格的一般流程處理
       // 通關：⭐3＋第一次 1 個神祕寶箱（之後 10 星）
       var ev = child.preview ? { clear: { first: true, next: '金島' }, text: '\n通關獎勵：🎁 神祕寶箱 ×1（不用鑰匙）（預覽，沒有存檔）' } : store.finishWaterBoss(child.id);
       if (ev.clear.first) {

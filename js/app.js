@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.16-478';
+  var APP_VERSION = '2026.12.16-479';
   var store;
   try {
     store = new CGP.Store();
@@ -2098,13 +2098,25 @@
       document.body.appendChild(el);
     });
   }
-  /** 重玩一個任務組的演出（不寫主線進度、不給第一次的物品） */
+  /** 重玩一個任務組的演出（不寫主線進度、不給第一次的物品）；回傳 false＝中途離開（不給獎勵） */
   async function replayRun(child, hold) {
     var id = hold.group;
-    if (id === 'meal') { await mealStory(child, true); return; }   // 齒輪小屋本來就能重玩（每天 1 個寶箱照舊）
-    if (id === 'tower') { await towerReplay(child); return; }
+    if (id === 'meal') { await mealStory(child, true); return true; }   // 齒輪小屋本來就能重玩（每天 1 個寶箱照舊）
+    if (id === 'tower') { await towerReplay(child); return true; }
+    var board = store.getBoard(child.id), sp = (ISLAND_STORY[board.id] || {}).spots;
+    sp = sp && sp[id];
+    if (sp && (sp.type === 'water' || sp.type === 'fire')) {   // 2026-12-16 3b 水島、火島：任務用預覽模式（child.replay）演，不寫存檔、不給第一次的物品
+      var kid = Object.assign({}, child, { preview: true, replay: true }), ok;
+      document.body.classList.add('pawn-acting', 'story-on');
+      try {
+        if (ui.cam) { var wc = storyXY(board, id, sp.cam); ui.cam.cx = wc.x; ui.cam.cy = wc.y; applyCam(true); await sleep(reduceMotion ? 50 : 600); }
+        ok = sp.type === 'fire' ? await FIRE.fireTask(kid, id) : await waterTask(kid, id, sp, null);
+      } finally { document.body.classList.remove('pawn-acting', 'story-on'); }
+      return ok !== false;   // 中途離開（先休息）：不給重玩獎勵
+    }
     ui.replayStory = id; render();
     try { runStory.inMove = true; await runStory(child, id, true); } finally { runStory.inMove = false; ui.replayStory = null; }
+    return true;
   }
   /** 金島能源塔重玩：塔先變暗 → 充電 → 亮起（不改走過的格數） */
   async function towerReplay(child) {
@@ -2134,7 +2146,11 @@
       render(); followPawn(true);   // 上方「位置」先更新成停下的那格
       var ans = window.__cgpNoReplay ? 'skip' : await replayAsk(child, hold);   // __cgpNoReplay：自動測試用（舊流程不停下來問），重玩另有專門測試
       if (ans === 'play') {
-        try { store.startReplay(child.id, hold.group); await replayRun(child, hold); await replayReward(child, hold); }
+        try {
+          store.startReplay(child.id, hold.group);
+          if (await replayRun(child, hold)) await replayReward(child, hold);
+          else toast('下次經過再來重玩吧！', 'pos');
+        }
         catch (err) { toast(err.message, 'neg'); }
       } else store.skipReplay(child.id, hold.group);
       ui.busy = true; document.body.classList.remove('pawn-acting');

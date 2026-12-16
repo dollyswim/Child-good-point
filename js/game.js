@@ -2194,7 +2194,7 @@
   // ---------- 2026-12-15 逐格重玩（五島全通第 3 批；docs/REPLAY_PLAN.md、FIVE_ISLAND_CLEAR_SPEC 3-6） ----------
   // 任務組：同一格的任務合成一組（多天任務重玩一次演完、獎勵算一次）。p.replay[組] = { day: 今天問過／玩過, paid: 今天領過獎勵 }
   var REPLAY_STARS = 3, REPLAY_COINS = 6;
-  var REPLAY_ISLANDS = ['gold', 'wood'];   // 3a 金島、木島；3b 水島、火島；3c 土島（各島接好重玩演出再加進來）
+  var REPLAY_ISLANDS = ['gold', 'wood', 'water', 'fire'];   // 3a 金島、木島；3b 水島、火島（12-16）；3c 土島（接好重玩演出再加進來）
   var REPLAY_NAMES = { igniDay1: '伊格尼和火箭', list65: '萊莫的購物清單', cookPrep: '小莉的料理教室', resto1: '綠洲餐廳開幕準備', trip1: '四島之旅' };
   var REPLAY = (function () {
     var out = {};
