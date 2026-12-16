@@ -6679,6 +6679,85 @@ async function main() {
     await c.close();
     console.log('✔ 五島全通第 3 批 3b：逐格重玩（水島重玩拼圖選星星、火島三天一組提醒比較長、跳過走完剩下步數）');
   }
+  // ---------- 2026-12-16 五島全通第 3 批 3c：逐格重玩（土島） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', replay: true, story: true, wood: true, water: true, fire: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    const talkUntil = async (sel) => { for (let i = 0; i < 150 && !(await q.$(sel)); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child', { timeout: 3000 }).catch(() => {}); await q.waitForTimeout(80); } assert.ok(await q.$(sel), '等到 ' + sel); };
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小土' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass', 'resto1', 'resto2', 'resto3', 'trip1', 'trip2', 'trip3', 'trip4', 'trip5'].forEach((k) => { p.story[k] = '2026-12-01'; });
+      p.earth = { intro: true, base: true, seen: {}, market: {}, split: true };
+      for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      p.maxReached = 99; p.bag.d6 = 9; p.bag.shield = 0; s.setPlayerTile(a.id, 0); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [p.island, p.pos, p.coins, !!p.replayHold]; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#pawn');
+    await q.waitForTimeout(800);
+    // 1. 第 0 格出發：先問「火星前進基地」→ 跳過 → 走完 3 步
+    await q.evaluate(() => { window.__cgpStore.random = () => 2.5 / 6; document.getElementById('toast').textContent = ''; });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#replay-ask', { timeout: 10000 });
+    assert.match(await q.locator('#replay-ask').innerText(), /小土，要重玩「火星前進基地」嗎？/);
+    assert.deepEqual(await st(), ['earth', 0, 0, true], '停在第 0 格問');
+    await q.click('[data-replay=skip]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 3 && !document.body.classList.contains('pawn-acting'), kid, { timeout: 10000 });
+    // 2. 第 43 格擲 2：停在第 45 格「學院外遇見萊莫」→ 重玩對話 → 選 🪙6
+    await q.waitForFunction(() => !!document.querySelector('#confirm[open]') || document.getElementById('toast').textContent.indexOf('停在第 3 格') >= 0, null, { timeout: 10000 });   // 等移動流程跑完
+    if (await q.$('#confirm[open]')) await q.click('#confirm [data-yes]');
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 43); s.save(); s.random = () => 1.5 / 6; }, kid);
+    await q.goto(url + '#home'); await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#pawn');
+    await q.waitForTimeout(800);
+    await q.evaluate(() => { document.getElementById('toast').textContent = ''; });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#replay-ask', { timeout: 10000 });
+    assert.match(await q.locator('#replay-ask').innerText(), /學院外遇見萊莫/);
+    await q.click('[data-replay=play]');
+    await talkUntil('#replay-reward');
+    await q.click('[data-reward=coin]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 45 && !document.body.classList.contains('pawn-acting'), kid, { timeout: 10000 });
+    assert.deepEqual(await st(), ['earth', 45, 6, false], '島嶼幣 +6');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).story.lemoMeet, kid), '2026-12-01', '任務紀錄不變');
+    // 3. 第 48 格擲 2：停在第 50 格重玩超市 → 中途離開 → 不給獎勵
+    await q.waitForTimeout(500);
+    for (let t = 0; t < 10 && (await q.$('#confirm[open], #water-talk')); t++) { if (await q.$('#confirm[open]')) await q.click('#confirm [data-yes]'); else await q.click('#water-talk [data-talk]:last-child', { timeout: 3000 }).catch(() => {}); await q.waitForTimeout(300); }
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 48); s.save(); s.random = () => 1.5 / 6; }, kid);
+    await q.goto(url + '#home'); await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#pawn');
+    await q.waitForTimeout(800);
+    await q.evaluate(() => { document.getElementById('toast').textContent = ''; });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#replay-ask', { timeout: 10000 });
+    await q.click('[data-replay=play]');
+    await talkUntil('#market [data-a=exit]');
+    await q.$eval('#market [data-a=exit]', (b) => b.click());   // 對話框蓋在上面：直接按離開
+    for (let t = 0; t < 20 && (await q.$('#market')); t++) { const y = await q.$('#market [data-a=yes], #market [data-a=leave], #confirm[open] [data-yes]'); if (y) await y.click().catch(() => {}); await q.waitForTimeout(300); }
+    await q.waitForFunction(() => document.getElementById('toast').textContent.indexOf('下次經過再來重玩吧') >= 0, null, { timeout: 10000 });
+    assert.equal(await q.$('#replay-reward'), null, '中途離開不給獎勵');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 50 && !document.body.classList.contains('pawn-acting'), kid, { timeout: 10000 });
+    assert.deepEqual(await st(), ['earth', 50, 6, false]);
+    // 4. 第 95 格擲 3：經過第 97 格「四島之旅」→ 提醒比較長 → 跳過
+    await q.waitForTimeout(500);
+    for (let t = 0; t < 10 && (await q.$('#confirm[open], #water-talk')); t++) { if (await q.$('#confirm[open]')) await q.click('#confirm [data-yes]'); else await q.click('#water-talk [data-talk]:last-child', { timeout: 3000 }).catch(() => {}); await q.waitForTimeout(300); }
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 96); s.save(); s.random = () => 0.5 / 6; }, kid);
+    await q.goto(url + '#home'); await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('#pawn');
+    await q.waitForTimeout(800);
+    await q.evaluate(() => { document.getElementById('toast').textContent = ''; });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#replay-ask', { timeout: 10000 });
+    assert.match(await q.locator('#replay-ask').innerText(), /小土，要重玩「四島之旅」嗎？[\s\S]*一次演完，比較長/);
+    assert.deepEqual(await st(), ['earth', 97, 6, true], '停在第 97 格問');
+    await q.click('[data-replay=skip]');
+    await q.waitForFunction((cid) => !window.__cgpStore.getPlayer(cid).replayHold, kid, { timeout: 10000 });
+    await c.close();
+    console.log('✔ 五島全通第 3 批 3c：逐格重玩（土島第 0 格出發前先問、跳過走完；第 45 格重玩遇見萊莫選島嶼幣；第 50 格重玩超市中途離開不給獎勵；第 97 格四島之旅提醒比較長）');
+  }
 
   assert.deepEqual(errors, [], '頁面不得出現 JS 錯誤或原生對話框');
   await browser.close();

@@ -122,6 +122,52 @@
       render();
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
+    /**
+     * 2026-12-16 五島全通第 3 批 3c：逐格重玩（docs/REPLAY_PLAN.md）。child 是 { preview: true, replay: true } 的複本：
+     * 用試玩版的跑法（不寫存檔、不給第一次的星星和物品）；多天的任務一次演完。回傳 true＝演完（給重玩獎勵），false＝中途離開。
+     */
+    async function replay(child, group) {
+      style();
+      var p = store.getPlayer(child.id), r;
+      var art = { boardArt: p.boardArt, boardChars: store.boardChars(child.id) };   // 小板板照存檔的樣子顯示（重玩不改）
+      if (group === 'earthBase') { await landing(child); r = await A.EBASE.play(child, {}); return !!(r && r.done); }
+      if (group === 'lemoMeet') return lemoMeet(child);
+      if (/^flight[123]$/.test(group)) {
+        if (!A.ACADEMY) return false;
+        r = group === 'flight1' ? await A.ACADEMY.maintenance(child) : group === 'flight2' ? await A.ACADEMY.focusFlight(child) : await A.ACADEMY.finalFlight(child);
+        return !!(r && r.done);
+      }
+      if (group === 'market50' || group === 'market55' || group === 'list65') {
+        if (!A.MARKET) return false;
+        if (A.preloadImages) await Promise.race([A.preloadImages(A.MARKET.assets(), 6000), sleep(6000)]);
+        r = await A.MARKET.play(child, Object.assign({ part: group === 'market50' ? '50' : group === 'market55' ? '55' : '65', replay: true, exit: true }, art));
+        return !!(r && r.done);
+      }
+      if (group === 'cookPrep') {
+        if (!A.KITCHEN) return false;
+        if (A.preloadImages) await Promise.race([A.preloadImages(A.KITCHEN.assets(), 6000), sleep(6000)]);
+        r = await A.KITCHEN.play(child, { cook: null, exit: true, until: 0 });
+        return !!(r && r.done);
+      }
+      if (group === 'resto1') {
+        if (!A.RESTO) return false;
+        if (A.preloadImages) await Promise.race([A.preloadImages(A.RESTO.assets(), 6000), sleep(6000)]);
+        r = await A.RESTO.play(child, { day: 1, resto: { done: 0, t: 0 }, to: 3, deco: p.restoDeco.on, exit: true });
+        return !!(r && r.done);
+      }
+      if (group === 'trip1') {   // 尋寶書 4 頁（試玩的書：骰子不限次數）→ 黃金珍珠奶茶
+        if (!A.BOOK) return false;
+        if (!(await A.BOOK.open(child, { page: 0 }))) return false;
+        return teaDay(child, 0);
+      }
+      if (group === 'opening') {
+        if (!A.FINALE) return false;
+        var skip = await talkSeq([line(WHO.nini('happy'), '綠洲餐廳又要開幕囉！要再看一次開幕典禮嗎？', { choices: [{ label: '再看一次', val: 'watch', primary: true }, { label: '⏩ 直接排大合照', val: 'skip' }] })]) === 'skip';
+        await A.FINALE.play(child, { skip: skip, saved: p.earth.photo });
+        return true;
+      }
+      return false;
+    }
     /** 土島任務入口（runStory 遇到土島時改走這裡） */
     async function earthTask(child, id) {
       if (id === 'earthBase') return earthWelcome(child);
@@ -288,13 +334,14 @@
       style();
       var step = real ? store.getPlayer(child.id).earth.tripStep || 0 : from || 0;
       if (A.preloadImages) await Promise.race([A.preloadImages(A.TEA.assets().concat(A.FIRE.trip5Assets()), 6000), sleep(6000)]);
-      if (step === 0 && !(await A.FIRE.tripPart(child, 'teaOpen'))) return;
+      if (step === 0 && !(await A.FIRE.tripPart(child, 'teaOpen'))) return false;
       var r = await A.TEA.play(child, { from: step, exit: true, onSave: real ? function (k) { store.setTripStep(child.id, k); } : null });
-      if (!r || !r.done) { if (real) toast('做到哪裡都幫你記下來了，下次點第 97 格（或小莉）接著做！'); return; }
+      if (!r || !r.done) { if (real) toast('做到哪裡都幫你記下來了，下次點第 97 格（或小莉）接著做！'); return false; }
       await A.FIRE.tripPart(child, 'teaEnd');
-      var fr = real ? earthDone(child, 'trip5') : { first: true };
+      var fr = real ? earthDone(child, 'trip5') : { first: !child.replay };
       await dayCard('<h2>🧋 做好黃金珍珠奶茶！</h2><p>四樣開幕食材都到齊了！</p>' + (fr.first ? '<p>⭐ +' + GAME.STORY_STARS + ' 能量星星</p>' : '') +
-        '<p class="muted small">下一站：走到第 100 格，綠洲餐廳正式開幕！</p>' + (real ? '' : '<p class="muted small">（試玩，不會存檔）</p>'), '好！');
+        (child.replay ? '' : '<p class="muted small">下一站：走到第 100 格，綠洲餐廳正式開幕！</p>') + (real || child.replay ? '' : '<p class="muted small">（試玩，不會存檔）</p>'), '好！');
+      return true;
     }
     /** 家長試玩 #tea-test（不存檔）：從頭、從存檔點 ①、② 開始 */
     function teaTest() {
@@ -368,7 +415,7 @@
       paid(child);
     }
     async function lemoMeet(child) {
-      if (store.waterTaskHere(child.id) !== 'lemoMeet') return;
+      if (!child.preview && store.waterTaskHere(child.id) !== 'lemoMeet') return;
       var me = WHO.me(child), box = WHO.lemo('box'), wave = WHO.lemo('wave'), oops = WHO.lemo('surprised'), list = WHO.lemo('list'), ni = WHO.nini('happy'), narr = WHO.narr();
       await talkSeq([
         line(box, '哇！剛才那架飛機飛進彩虹裡面了耶！'),
@@ -388,6 +435,7 @@
         line(list, '原本的任務……對！我要把貨物送回超市！'),
         line(wave, '對了！你還沒去過我工作的地方吧？要不要一起來看看？')
       ]);
+      if (child.preview) return true;
       earthDone(child, 'lemoMeet');
     }
 
@@ -461,6 +509,6 @@
     }
 
     style();
-    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES, tripTest: tripTest, teaTest: teaTest, finaleTest: finaleTest };
+    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, replay: replay, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES, tripTest: tripTest, teaTest: teaTest, finaleTest: finaleTest };
   };
 })();

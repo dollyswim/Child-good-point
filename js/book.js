@@ -159,7 +159,7 @@
       function bar() {
         var btn = el.querySelector('[data-testid=bk-roll]'), left = rollsLeft(), d6 = real ? store.getPlayer(child.id).bag.d6 : 9;
         el.setAttribute('data-busy', busy ? '1' : '0');   // 自動測試用：還在擲骰、走路、演場景
-        el.querySelector('[data-testid=bk-left]').textContent = !real ? '🧪 試玩：骰子不限次數、不存檔' : left <= 0 ? '🌙 今天的骰子用完了，明天再來翻開尋寶書！'
+        el.querySelector('[data-testid=bk-left]').textContent = !real ? (child.replay ? '🔁 重玩：骰子不限次數' : '🧪 試玩：骰子不限次數、不存檔') : left <= 0 ? '🌙 今天的骰子用完了，明天再來翻開尋寶書！'
           : d6 <= 0 ? '背包裡沒有 6 面骰了！在這裡就能買（一顆 ⭐' + D6_PRICE + '，你有 ⭐' + store.getStarBalance(child.id) + '）' : '🎲 今天還可以擲 ' + left + ' 次・背包 6 面骰 ×' + d6;
         btn.textContent = mgGo ? '🎮 開始小遊戲' : '🎲 擲 6 面骰';
         btn.disabled = busy || (!mgGo && (left <= 0 || d6 <= 0));
@@ -183,7 +183,7 @@
       }
       var finish;
       var closed = new Promise(function (r) { finish = r; });
-      function close() { el.remove(); if (A.render) A.render(); finish(); }
+      function close(done) { el.remove(); if (A.render) A.render(); finish(!!done); }   // done＝整本走完（重玩用）
       /** 試玩：照 store 的規則模擬一次（不存檔） */
       function simRoll() {
         var q = window.__cgpBookDice;
@@ -240,7 +240,7 @@
           var res = o.done ? o.done(GAME.BOOK.PAGES[page].story) : null;
           draw();
           await bookCard(el, '<h2>' + f.icon + ' 拿到' + h(f.name) + '！</h2>' + (res && res.first ? '<p>⭐ +' + GAME.STORY_STARS + ' 能量星星</p>' : '') + '<p class="muted small">放進背包的「開幕食材」了。往前走到 ' + PAGES[page].go + (PAGES[page + 1] ? '，就要出發去下一座島！' : '，搭專機回土島！') + '</p>');
-        } else { S.target = true; draw(); await bookCard(el, '<h2>' + f.icon + ' 拿到' + h(f.name) + '！</h2><p class="muted small">（試玩，不會存檔）</p>'); }
+        } else { S.target = true; draw(); await bookCard(el, '<h2>' + f.icon + ' 拿到' + h(f.name) + '！</h2>' + (child.replay ? '' : '<p class="muted small">（試玩，不會存檔）</p>')); }
         say('繼續往前走吧！');
       }
       /** 第 15 格：演換島 → 翻到下一頁 */
@@ -268,11 +268,11 @@
           }
         } else {
           if (!PAGES[page + 1]) await bookCard(el, '<h2>📖 開幕大餐尋寶書走完了！</h2><p>🪨 🐙 🌰 🫖 四座島的食材都拿到了！</p>' +
-            '<p>下次出發：在第 97 格和小莉做黃金珍珠奶茶！</p>' +
-            (real ? '' : '<p class="muted small">（試玩，不會存檔；做珍珠奶茶在「🧋 做黃金珍珠奶茶試玩」）</p>'), '闔上書');
+            (child.replay ? '<p>接著和小莉做黃金珍珠奶茶！</p>' : '<p>下次出發：在第 97 格和小莉做黃金珍珠奶茶！</p>') +
+            (real || child.replay ? '' : '<p class="muted small">（試玩，不會存檔；做珍珠奶茶在「🧋 做黃金珍珠奶茶試玩」）</p>'), '闔上書');
           else await bookCard(el, '<h2>📖 ' + h(PAGES[page].name) + '走完了！</h2>' + (PAGES[page + 1] ? '<p>下一頁（' + PAGES[page + 1].icon + ' ' + h(PAGES[page + 1].name) + '）還在準備中，請等下一版！</p>' : '') +
             (real ? '<p class="muted small">現在可以從第 97 格繼續往前走。</p>' : '<p class="muted small">（試玩，不會存檔）</p>'), '闔上書');
-          close();
+          close(!next);
         }
       }
       draw();

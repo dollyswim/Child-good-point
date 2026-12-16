@@ -2065,7 +2065,7 @@
       }
 
       // part 'board'：只玩小板板拼字卡（自動測試、家長檢查用；opt.board＝1 或 2）
-      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? (opt.test ? tile65().then(tile65b) : tile65()) : part === '65b' ? tile65b() : part === 'clerk' ? clerk() : part === 'job' ? job() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
+      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? (opt.test || opt.replay ? tile65().then(tile65b) : tile65()) : part === '65b' ? tile65b() : part === 'clerk' ? clerk() : part === 'job' ? job() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
       // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');

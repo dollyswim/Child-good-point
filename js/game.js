@@ -867,6 +867,9 @@
     // 抵達目前開放區域的最後一格（第 30 格木門）即停止，多餘步數捨棄
     // 水島：走到還沒完成的必要關卡也停下，剩下的步數作廢（2026-11-16 家長決定）
     // 2026-12-15 逐格重玩（五島全通第 3 批）：replay＝走路移動（擲骰、道具），經過已完成、今天還沒問過的任務格就停下，剩下步數記在 p.replayHold
+    // 2026-12-16 3c 土島第 0 格（前進基地）：停在起點、要出發時先問重玩（剩下步數＝全部）
+    var r0 = replay && steps > 0 && p.pos === 0 ? this.replayAt(childId, 0) : null;
+    if (r0) { p.replayHold = { group: r0.group, tile: 0, left: steps }; return path; }
     for (var i = 0; i < steps && p.pos < end && p.pos !== gate; i++) {
       p.pos++; path.push(p.pos);
       if (!replay) continue;
@@ -2194,7 +2197,7 @@
   // ---------- 2026-12-15 逐格重玩（五島全通第 3 批；docs/REPLAY_PLAN.md、FIVE_ISLAND_CLEAR_SPEC 3-6） ----------
   // 任務組：同一格的任務合成一組（多天任務重玩一次演完、獎勵算一次）。p.replay[組] = { day: 今天問過／玩過, paid: 今天領過獎勵 }
   var REPLAY_STARS = 3, REPLAY_COINS = 6;
-  var REPLAY_ISLANDS = ['gold', 'wood', 'water', 'fire'];   // 3a 金島、木島；3b 水島、火島（12-16）；3c 土島（接好重玩演出再加進來）
+  var REPLAY_ISLANDS = ['gold', 'wood', 'water', 'fire', 'earth'];   // 3a 金島、木島；3b 水島、火島（12-16）；3c 土島（接好重玩演出再加進來）
   var REPLAY_NAMES = { igniDay1: '伊格尼和火箭', list65: '萊莫的購物清單', cookPrep: '小莉的料理教室', resto1: '綠洲餐廳開幕準備', trip1: '四島之旅' };
   var REPLAY = (function () {
     var out = {};

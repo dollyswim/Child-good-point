@@ -5115,3 +5115,28 @@ test('逐格重玩 3b：水島、火島也會問；火島第 80 格三天是一�
     assert.equal(store.replayAt(a.id, 100).group, 'launch', '第 100 格安全發射：停在那格才問（走到終點就停）');
   } finally { dropFive(); }
 });
+
+test('逐格重玩 3c：土島第 0 格出發前先問、跳過再走全部步數；第 65／78／95／97 格多天一組；第 100 格開幕', () => {
+  const env = fiveStore(), { store, a } = env;
+  try {
+    const p = store.getPlayer(a.id);
+    G.storiesOf('earth').forEach((k) => { p.story[k] = '2026-11-01'; });
+    p.island = 'earth'; store.setPlayerTile(a.id, 0); p.bag.d6 = 9; p.earth.intro = true;
+    store.random = () => face(3);
+    const r = store.rollDice(a.id, 'd6');
+    const h = store.replayHold(a.id);
+    assert.deepEqual([p.pos, r.event.type, h.group, h.left, h.long], [0, 'replay', 'earthBase', 3, false], '停在第 0 格先問前進基地');
+    store.skipReplay(a.id, 'earthBase'); store.resumeMove(a.id);
+    assert.equal(p.pos, 3, '跳過：走完 3 步');
+    store.setPlayerTile(a.id, 4);
+    store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 7, '今天問過第 0 格：不再問');
+    const at = (n) => { const x = store.replayAt(a.id, n); return x && [x.group, x.name, x.long]; };
+    assert.deepEqual(at(65), ['list65', '萊莫的購物清單', true]);
+    assert.deepEqual(at(78), ['cookPrep', '小莉的料理教室', true]);
+    assert.deepEqual(at(95), ['resto1', '綠洲餐廳開幕準備', true]);
+    assert.deepEqual(at(97), ['trip1', '四島之旅', true]);
+    assert.deepEqual(at(20), ['flight1', G.STORIES.flight1.name, false]);
+    assert.deepEqual(at(100), ['opening', G.STORIES.opening.name, false]);
+  } finally { dropFive(); }
+});

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.16-479';
+  var APP_VERSION = '2026.12.16-480';
   var store;
   try {
     store = new CGP.Store();
@@ -2105,12 +2105,12 @@
     if (id === 'tower') { await towerReplay(child); return true; }
     var board = store.getBoard(child.id), sp = (ISLAND_STORY[board.id] || {}).spots;
     sp = sp && sp[id];
-    if (sp && (sp.type === 'water' || sp.type === 'fire')) {   // 2026-12-16 3b 水島、火島：任務用預覽模式（child.replay）演，不寫存檔、不給第一次的物品
+    if (sp && (sp.type === 'water' || sp.type === 'fire' || sp.type === 'earth')) {   // 2026-12-16 3b 水島、火島（3c 土島）：任務用預覽模式（child.replay）演，不寫存檔、不給第一次的物品
       var kid = Object.assign({}, child, { preview: true, replay: true }), ok;
       document.body.classList.add('pawn-acting', 'story-on');
       try {
         if (ui.cam) { var wc = storyXY(board, id, sp.cam); ui.cam.cx = wc.x; ui.cam.cy = wc.y; applyCam(true); await sleep(reduceMotion ? 50 : 600); }
-        ok = sp.type === 'fire' ? await FIRE.fireTask(kid, id) : await waterTask(kid, id, sp, null);
+        ok = sp.type === 'earth' ? await EARTH.replay(kid, id) : sp.type === 'fire' ? await FIRE.fireTask(kid, id) : await waterTask(kid, id, sp, null);
       } finally { document.body.classList.remove('pawn-acting', 'story-on'); }
       return ok !== false;   // 中途離開（先休息）：不給重玩獎勵
     }
