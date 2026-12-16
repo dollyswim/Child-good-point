@@ -2739,6 +2739,25 @@
     this.save();
     return out;
   };
+  /**
+   * 2026-12-16 金島第 53 格齒輪小屋：小齒起床的重玩入口（docs/gold_wood/GOLD_WOOD_GAMES_PLAN.md 第二節第 3 項）。
+   * 第 97 格尋寶書金島頁（trip4）做過才開放。家長 12-16：獎勵比照小齒吃飯＝一般寶箱每天最多 1 個（和吃飯各算各的）；
+   * 小小職人開放後改成比照小小職人的獎勵（有小齒媽媽當幫手，見 docs/earth/LITTLE_PRO_PLAN.md）。耐心獎勵只在第一次（金島頁）給。
+   */
+  Store.prototype.wakeOpen = function (childId) { return !!this.getPlayer(childId).story.trip4; };
+  /** @returns {{ chest: boolean, best: boolean }} best＝刷新最早出門紀錄 */
+  Store.prototype.finishWakeReplay = function (childId, r) {
+    if (!this.wakeOpen(childId)) throw new Error('先在第 97 格尋寶書的金島頁幫小齒起床，才能在這裡再玩');
+    var p = this.getPlayer(childId), g = p.gearHouse, today = this.today(), out = { chest: false, best: false };
+    var t = Math.max(0, Math.floor(Number(r && r.t)) || 0);
+    if (!p.earth.wakeBest || t < p.earth.wakeBest.t) { p.earth.wakeBest = { t: t, refused: Math.max(0, Math.floor(Number(r && r.refused)) || 0) }; out.best = true; }
+    if (g.wakeChestDate !== today) {
+      g.wakeChestDate = today; p.bag.chest++; out.chest = true;
+      this._logItem(childId, 'grant', 'chest', 1, '齒輪小屋', '再幫小齒起床');
+    }
+    this.save();
+    return out;
+  };
   // ---------- 2026-12-13 開幕大餐尋寶書（第 97 格；docs/earth/EARTH_TRIP_BOOK_SPEC.md） ----------
   /** 現在用不用尋寶書：停在土島第 97 格、還有沒走完的頁、而且這一頁的劇情做好了 @returns {number} 第幾頁，-1＝不用 */
   Store.prototype.bookPage = function (childId) {

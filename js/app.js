@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.16-481';
+  var APP_VERSION = '2026.12.16-482';
   var store;
   try {
     store = new CGP.Store();
@@ -2475,7 +2475,9 @@
       if (!replay) {   // 任務還沒完成：媽媽先在地圖上喊人，按「好！」才進小屋
         asked = (await GEAR.call(child)) === 'ok';
       }
-      var r = replay || asked ? await GEAR.play(child, { replay: replay, asked: asked }) : { later: true };
+      var pick = replay && store.wakeOpen(child.id) && window.CGPWake ? await gearPick(child) : 'meal';   // 2026-12-16 小齒起床也在這裡重玩
+      if (pick === 'wake') { await wakeReplay(child); followPawn(true); return; }
+      var r = pick === 'later' ? { later: true } : replay || asked ? await GEAR.play(child, { replay: replay, asked: asked }) : { later: true };
       if (r.done) {   // 2026-11-20 家長：完成任務 ⭐3；神祕寶箱（免鑰匙）只給一次；之後再完成給一般寶箱，每天最多 1 個
         var rw = store.finishMealGame(child.id), got = [];
         if (rw.stars) got.push('⭐ 完成任務「' + GAME.STORIES.meal.name + '」：+' + rw.stars + ' 能量星星');
@@ -2488,6 +2490,31 @@
       followPawn(true);
     } finally { ui.busy = false; document.body.classList.remove('pawn-acting', 'story-on'); }   // 比照水島任務：結束就解除鎖定（擲骰途中觸發也一樣）
     if (!hold) render();
+  }
+  /** 2026-12-16 齒輪小屋重玩：選陪小齒吃飯或幫小齒起床（尋寶書金島頁做過才有起床） → 'meal'／'wake'／'later' */
+  function gearPick(child) {
+    return new Promise(function (resolve) {
+      var g = store.getPlayer(child.id).gearHouse, today = store.today();
+      var el = document.createElement('div');
+      el.className = 'pilot-talk replay-ask gear-pick'; el.id = 'gear-pick';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '齒輪小屋');
+      el.innerHTML = '<div class="we-talk pilot-box">' + talkPortrait('images/gold/gear-house/mom.webp') + '<span class="we-who">小齒媽媽</span>' +
+        '<p class="we-line">' + h(child.name) + '，你來啦！今天要陪小齒做什麼？</p>' +
+        '<div class="gear-acts"><button type="button" class="btn primary" data-gp="meal">🍚 陪小齒吃飯<small>' + (g.chestDate === today ? '今天的寶箱拿過了' : '完成送 🧰 一般寶箱') + '</small></button>' +
+        '<button type="button" class="btn primary" data-gp="wake">⏰ 幫小齒起床出門<small>' + (g.wakeChestDate === today ? '今天的寶箱拿過了' : '完成送 🧰 一般寶箱') + '</small></button>' +
+        '<button type="button" class="btn" data-gp="later">下次再來</button></div></div>';
+      el.addEventListener('click', function (e) { var t = e.target.closest('[data-gp]'); if (!t) return; el.remove(); resolve(t.getAttribute('data-gp')); });
+      document.body.appendChild(el);
+    });
+  }
+  /** 2026-12-16 第 53 格重玩小齒起床（js/wake.js，從頭玩、不存中途進度）：完成送一般寶箱每天 1 個（store.finishWakeReplay） */
+  async function wakeReplay(child) {
+    preloadImages(window.CGPWake.assets(), 6000);
+    var r = await window.CGPWake.play({ name: child.name, kidImg: 'images/characters/v2/' + charIdOf(child) + '.webp', reduceMotion: reduceMotion, sound: soundOn() });
+    if (!r || r.end === 'error') { toast('齒輪小屋會一直在這裡，準備好了再點小屋！'); return; }
+    var w;
+    try { w = store.finishWakeReplay(child.id, r); } catch (err) { toast(err.message, 'neg'); return; }
+    toast('🏫 ' + window.CGPWake.fmt(r.t) + ' 出門！' + (w.best ? '（最早出門新紀錄！）' : '') + '\n' + (w.chest ? '🧰 得到一個一般寶箱，放進背包了！' : '謝謝你又來幫小齒！今天的寶箱已經拿過了，明天再來喔！'), 'pos');
   }
   /** 點地圖上的齒輪小屋：還沒走到第 53 格 → 提示；任務還沒完成 → 開始任務；完成了 → 再玩一次 */
   function houseTap(child, el) {

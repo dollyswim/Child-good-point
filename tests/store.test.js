@@ -5168,3 +5168,22 @@ test('第 97 格選一頁重做：特產各 ×3、每種最多 9 份、每頁每
     assert.deepEqual(q.tripRedo, {});
   } finally { dropFive(); }
 });
+
+test('金島第 53 格重玩小齒起床：尋寶書金島頁做過才開放；一般寶箱每天 1 個（和吃飯各算各的）；刷新最早出門紀錄', () => {
+  const env = fiveStore(), { store, a } = env;
+  try {
+    const p = store.getPlayer(a.id);
+    p.story.trip4 = '';
+    delete p.story.trip4;
+    assert.equal(store.wakeOpen(a.id), false);
+    assert.throws(() => store.finishWakeReplay(a.id, { t: 50 }), /先在第 97 格/);
+    p.story.trip4 = '2026-12-01'; p.earth.wakeBest = { t: 60, refused: 2 };
+    const c0 = p.bag.chest, m0 = store.getStarBalance(a.id);
+    let r = store.finishWakeReplay(a.id, { t: 55, refused: 1, perfect: true, end: 'severe' });
+    assert.deepEqual([r.chest, r.best, p.bag.chest - c0, p.earth.wakeBest.t, store.getStarBalance(a.id) - m0], [true, true, 1, 55, 0], '寶箱 1 個、新紀錄、不給耐心星星');
+    r = store.finishWakeReplay(a.id, { t: 70 });
+    assert.deepEqual([r.chest, r.best, p.bag.chest - c0], [false, false, 1], '同一天不再給寶箱');
+    p.gearHouse.giftDone = '2026-12-01';
+    assert.equal(store.finishMealGame(a.id).chest, true, '吃飯的寶箱另外算');
+  } finally { dropFive(); }
+});

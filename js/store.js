@@ -510,7 +510,7 @@
             // 齒輪小屋（2026-11-19；2026-11-23 補上：之前重新載入會被洗掉，神祕寶箱可能重複給）
             gearHouse: (function () {
               var g = p.gearHouse && typeof p.gearHouse === 'object' ? p.gearHouse : {}, day = function (d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined; };
-              return { plays: Math.max(0, toInt(g.plays, 0)), giftDone: day(g.giftDone), chestDate: day(g.chestDate) };
+              return { plays: Math.max(0, toInt(g.plays, 0)), giftDone: day(g.giftDone), chestDate: day(g.chestDate), wakeChestDate: day(g.wakeChestDate) };   // wakeChestDate：2026-12-16 第 53 格重玩小齒起床拿寶箱的日期
             })(),
             lavaBest: (function () { var b = p.lavaBest && typeof p.lavaBest === 'object' ? p.lavaBest : {}, o = {}; ['easy', 'hard', 'king'].forEach(function (k) { if (typeof b[k] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b[k])) o[k] = b[k]; }); return o; })(),   // 熔岩跳跳路各關第一次正常過關日期（成就）
             lavaDemo: typeof p.lavaDemo === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.lavaDemo) ? p.lavaDemo : undefined,   // 熔岩跳跳路：洛洛示範看過的日期

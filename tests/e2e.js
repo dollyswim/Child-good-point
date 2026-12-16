@@ -6770,6 +6770,45 @@ async function main() {
     await c.close();
     console.log('✔ 五島全通第 3 批 3c：逐格重玩（土島第 0 格出發前先問、跳過走完；第 45 格重玩遇見萊莫選島嶼幣；第 50 格重玩超市中途離開不給獎勵；第 97 格四島之旅選一頁重做、中途闔上書沒有特產）');
   }
+  // ---------- 2026-12-16 金島第 53 格：齒輪小屋重玩小齒起床（尋寶書金島頁做過才有；寶箱每天 1 個） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true });
+    await c.addInitScript(() => { window.__cgpWakeFast = true; window.__cgpWakeWait = 0.6; window.__cgpWakePlan = { green: ['face', 'shoes'], refuse: [] }; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const id = await q.evaluate(() => { const s = window.__cgpStore; const a = s.addChild({ name: '小起' }); const it = s.addItem({ kind: 'bonus', name: '大', points: 100 }); s.recordItem(a.id, it.id); s.settleToday(a.id);
+      s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
+      const p = s.getPlayer(a.id); p.tutorial = 'done'; ['ore', 'rail', 'meal', 'trip4'].forEach((k) => { p.story[k] = '2026-12-01'; }); p.gearHouse.giftDone = '2026-12-01'; p.towerIntro = true;
+      s.setPlayerTile(a.id, 60); p.maxReached = 60; s.save(); return a.id; });
+    const tapHouse = () => q.evaluate(() => { const el = document.getElementById('gear-house'), o = { bubbles: true, pointerId: 7, clientX: 10, clientY: 10, isPrimary: true };
+      const v = document.getElementById('map-view'); v.setPointerCapture = () => {};
+      el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); });
+    const chest = () => q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.chest, id);
+    await q.goto(url + '#map-' + id); await q.waitForSelector('#pawn'); await q.waitForTimeout(600);
+    const c0 = await chest(), s0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id);
+    await tapHouse();
+    await q.waitForSelector('#gear-pick', { timeout: 10000 });
+    assert.match(await q.locator('#gear-pick').innerText(), /小起，你來啦！[\s\S]*陪小齒吃飯[\s\S]*幫小齒起床出門[\s\S]*完成送 🧰 一般寶箱[\s\S]*下次再來/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'gear-pick.png') });
+    await q.click('[data-gp=wake]');
+    await q.waitForSelector('#wake', { timeout: 10000 });
+    const o = { dawdle: 0 };
+    for (let k = 0; k < 400 && await wakeStep(q, o); k++);
+    await q.waitForFunction(() => !document.getElementById('wake') && !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
+    assert.match(await q.textContent('#toast'), /出門！[\s\S]*一般寶箱/);
+    assert.deepEqual([await chest() - c0, await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id) - s0], [1, 0], '一般寶箱 +1、不給星星');
+    // 同一天再點：起床的寶箱拿過了；選「下次再來」
+    await tapHouse();
+    await q.waitForSelector('#gear-pick', { timeout: 10000 });
+    assert.match(await q.locator('[data-gp=wake]').innerText(), /今天的寶箱拿過了/);
+    assert.match(await q.locator('[data-gp=meal]').innerText(), /完成送 🧰 一般寶箱/, '吃飯的寶箱另外算');
+    await q.click('[data-gp=later]');
+    await q.waitForSelector('#gear-pick', { state: 'detached' });
+    assert.equal(await chest() - c0, 1);
+    await c.close();
+    console.log('✔ 金島第 53 格齒輪小屋：重玩小齒起床（選吃飯或起床、完成送一般寶箱每天 1 個、和吃飯各算各的、不給星星）');
+  }
 
   assert.deepEqual(errors, [], '頁面不得出現 JS 錯誤或原生對話框');
   await browser.close();

@@ -3597,3 +3597,7 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .trip-pages { display: grid; gap: 6px; margin: 8px 0; }
 .trip-pages .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 10px; }
 .trip-pages .btn small { font-size: .75rem; font-weight: 600; opacity: .85; }
+/* 2026-12-16 金島第 53 格齒輪小屋：選陪小齒吃飯或幫小齒起床 */
+.gear-acts { display: grid; gap: 6px; margin-top: 8px; }
+.gear-acts .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.gear-acts .btn small { font-size: .75rem; font-weight: 600; opacity: .85; }
