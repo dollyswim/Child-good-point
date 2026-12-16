@@ -5035,7 +5035,7 @@ test('逐格重玩：經過已完成任務格就停下問；跳過走完剩下�
   const r = store.rollDice(a.id, 'd6');
   assert.deepEqual(r.path, [3, 4, 5], '停在第 5 格（礦工求助）');
   assert.equal(r.event.type, 'replay');
-  assert.deepEqual(store.replayHold(a.id), { group: 'ore', tile: 5, left: 3, name: '礦工求助', long: false });
+  assert.deepEqual(store.replayHold(a.id), { group: 'ore', tile: 5, left: 3, name: '礦工求助', long: false, pick: false });
   assert.throws(() => store.rollDice(a.id, 'd6'), /先回答要不要重玩「礦工求助」/, '回答前不能再擲');
   assert.deepEqual(store.crossRoutes(a.id), []);
   store.skipReplay(a.id, 'ore');
@@ -5116,7 +5116,7 @@ test('逐格重玩 3b：水島、火島也會問；火島第 80 格三天是一�
   } finally { dropFive(); }
 });
 
-test('逐格重玩 3c：土島第 0 格出發前先問、跳過再走全部步數；第 65／78／95／97 格多天一組；第 100 格開幕', () => {
+test('逐格重玩 3c：土島第 0 格出發前先問、跳過再走全部步數；第 65／78／95 格多天一組、第 97 格選一頁；第 100 格開幕', () => {
   const env = fiveStore(), { store, a } = env;
   try {
     const p = store.getPlayer(a.id);
@@ -5135,8 +5135,36 @@ test('逐格重玩 3c：土島第 0 格出發前先問、跳過再走全部步�
     assert.deepEqual(at(65), ['list65', '萊莫的購物清單', true]);
     assert.deepEqual(at(78), ['cookPrep', '小莉的料理教室', true]);
     assert.deepEqual(at(95), ['resto1', '綠洲餐廳開幕準備', true]);
-    assert.deepEqual(at(97), ['trip1', '四島之旅', true]);
+    assert.deepEqual(at(97), ['trip1', '四島之旅', false], '第 97 格改成選一頁重做（不再一次演完）');
+    assert.equal(store.replayAt(a.id, 97).pick, true);
     assert.deepEqual(at(20), ['flight1', G.STORIES.flight1.name, false]);
     assert.deepEqual(at(100), ['opening', G.STORIES.opening.name, false]);
+  } finally { dropFive(); }
+});
+
+test('第 97 格選一頁重做：特產各 ×3、每種最多 9 份、每頁每天 1 次、不給島嶼幣也不能再選 ⭐／🪙', () => {
+  const env = fiveStore(), { store, a } = env;
+  try {
+    const p = store.getPlayer(a.id);
+    G.storiesOf('earth').forEach((k) => { p.story[k] = '2026-11-01'; });
+    p.island = 'earth'; store.setPlayerTile(a.id, 97);
+    assert.deepEqual(Object.keys(p.specials), ['spice', 'octo', 'nut', 'teabag', 'pearl']);
+    assert.throws(() => store.finishTripRedo(a.id, 1), /今天還沒重玩/);
+    store.startReplay(a.id, 'trip1');
+    const coins0 = p.coins, stars0 = store.getStarBalance(a.id);
+    const r = store.finishTripRedo(a.id, 3);
+    assert.deepEqual(r.items.map((x) => [x.id, x.add, x.have, x.full]), [['teabag', 3, 3, false], ['pearl', 3, 3, false]], '金島頁：紅茶包＋黃金珍珠各 3');
+    assert.deepEqual([p.coins, store.getStarBalance(a.id)], [coins0, stars0], '不給島嶼幣、不給星星');
+    assert.equal(store.tripRedoOpen(a.id, 3), false, '這一頁今天做過了');
+    assert.throws(() => store.finishTripRedo(a.id, 3), /今天已經重做過/);
+    assert.throws(() => store.finishReplay(a.id, 'trip1', 'coin'), /特產/, '不能再選 ⭐／🪙');
+    p.specials.octo = 8;
+    const r2 = store.finishTripRedo(a.id, 1);
+    assert.deepEqual(r2.items.map((x) => [x.id, x.add, x.have, x.full]), [['octo', 1, 9, true]], '最多 9 份，多的放不下');
+    // 舊存檔：沒有 specials／超過 9 份 → 補預設、修到 9
+    p.specials = { octo: 99, nut: -2 }; p.tripRedo = null;
+    const q = store.getPlayer(a.id);
+    assert.deepEqual([q.specials.octo, q.specials.nut, q.specials.spice], [9, 0, 0]);
+    assert.deepEqual(q.tripRedo, {});
   } finally { dropFive(); }
 });

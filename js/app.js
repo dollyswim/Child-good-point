@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.16-480';
+  var APP_VERSION = '2026.12.16-481';
   var store;
   try {
     store = new CGP.Store();
@@ -2070,7 +2070,8 @@
       el.className = 'pilot-talk replay-ask'; el.id = 'replay-ask';
       el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '要不要重玩任務');
       el.innerHTML = '<div class="we-talk pilot-box' + (g.cls === 'wood-elf' ? ' we-elf' : '') + '">' + (g.img ? talkPortrait(g.img) : '') + '<span class="we-who">' + h(g.label || '導遊') + '</span>' +
-        '<p class="we-line">' + h(child.name) + '，要重玩「' + h(hold.name) + '」嗎？玩完可以選 ⭐' + GAME.REPLAY_STARS + ' 或 🪙' + GAME.REPLAY_COINS + ' 島嶼幣！</p>' +
+        '<p class="we-line">' + h(child.name) + '，要重玩「' + h(hold.name) + '」嗎？' + (hold.pick ? '選尋寶書的一頁重新走一次，可以拿到那座島的特產 ×' + GAME.SPECIAL_GIVE + '！'   // 2026-12-16 第 97 格選一頁重做
+          : '玩完可以選 ⭐' + GAME.REPLAY_STARS + ' 或 🪙' + GAME.REPLAY_COINS + ' 島嶼幣！') + '</p>' +
         (hold.long ? '<p class="muted small">這個任務會一次演完，比較長喔！</p>' : '') +
         '<div class="pilot-acts"><button type="button" class="btn" data-replay="skip">跳過，繼續走</button><button type="button" class="btn primary" data-replay="play">🔁 重玩</button></div></div>';
       el.addEventListener('click', function (e) { var t = e.target.closest('[data-replay]'); if (!t) return; el.remove(); resolve(t.getAttribute('data-replay')); });
@@ -2099,8 +2100,51 @@
     });
   }
   /** 重玩一個任務組的演出（不寫主線進度、不給第一次的物品）；回傳 false＝中途離開（不給獎勵） */
+  /**
+   * 2026-12-16 第 97 格選一頁重做（docs/earth/COIN_ECONOMY_PLAN.md 第七、十一節）：選頁 → 只走那一頁 → 那座島的特產各 ×3（每種最多 9 份）。
+   * 重做的頁不給島嶼幣、不選 ⭐／🪙；每頁每天 1 次。回傳 'got'＝拿到特產，false＝沒選或中途闔上書。
+   */
+  function tripPagePick(child) {
+    return new Promise(function (resolve) {
+      var p = store.getPlayer(child.id), el = document.createElement('div');
+      el.className = 'pilot-talk replay-ask trip-pick'; el.id = 'trip-pick';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '選一頁重做');
+      el.innerHTML = '<div class="we-talk pilot-box"><span class="we-who">📖 開幕大餐尋寶書</span><p class="we-line">要重做哪一頁？走完拿那座島的特產 ×' + GAME.SPECIAL_GIVE + '（每種最多存 ' + GAME.SPECIAL_MAX + ' 份）</p>' +
+        '<div class="trip-pages">' + GAME.BOOK.PAGES.map(function (P, i) {
+          var sp = GAME.SPECIALS.filter(function (s) { return s.page === i; }), open = store.tripRedoOpen(child.id, i);
+          return '<button type="button" class="btn' + (open ? ' primary' : '') + '" data-page="' + i + '"' + (open ? '' : ' disabled') + '>' + h(TRIP_PAGE_NAME[P.id] || P.id) + '<small>' +
+            sp.map(function (s) { return s.icon + ' ' + h(s.name) + ' ' + (p.specials[s.id] || 0) + '/' + GAME.SPECIAL_MAX; }).join('・') + (open ? '' : '・今天做過了') + '</small></button>';
+        }).join('') + '</div>' +
+        '<div class="pilot-acts"><button type="button" class="btn" data-page="-1">今天不重做了</button></div></div>';
+      el.addEventListener('click', function (e) { var t = e.target.closest('[data-page]'); if (!t || t.disabled) return; el.remove(); resolve(Number(t.getAttribute('data-page'))); });
+      document.body.appendChild(el);
+    });
+  }
+  var TRIP_PAGE_NAME = { fire: '🌋 火島頁', water: '🌊 水島頁', wood: '🌳 木島頁', gold: '⚙️ 金島頁' };
+  async function tripRedo(child) {
+    var page = await tripPagePick(child);
+    if (page < 0) return false;
+    var kid = Object.assign({}, child, { preview: true, replay: true }), done;
+    document.body.classList.add('pawn-acting', 'story-on');
+    try { done = await EARTH.replayPage(kid, page); } finally { document.body.classList.remove('pawn-acting', 'story-on'); }
+    if (!done) return false;
+    var r = store.finishTripRedo(child.id, page);
+    await new Promise(function (resolve) {
+      var el = document.createElement('div');
+      el.className = 'pilot-talk replay-reward'; el.id = 'trip-special';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '拿到特產');
+      el.innerHTML = '<div class="we-talk pilot-box"><span class="we-who">🧺 拿到特產！</span>' +
+        r.items.map(function (it) { return '<p class="we-line">' + it.icon + ' ' + h(it.name) + (it.add ? ' +' + it.add : '') + '（現在 ' + it.have + ' 份）' + (it.full ? '：冰箱放不下了！' : '') + '</p>'; }).join('') +
+        '<p class="muted small">之後在我的餐廳做菜用得到喔！</p><div class="pilot-acts"><button type="button" class="btn primary" data-ok>好！</button></div></div>';
+      el.querySelector('[data-ok]').addEventListener('click', function () { el.remove(); resolve(); });
+      document.body.appendChild(el);
+    });
+    render();
+    return 'got';
+  }
   async function replayRun(child, hold) {
     var id = hold.group;
+    if (hold.pick) return tripRedo(child);
     if (id === 'meal') { await mealStory(child, true); return true; }   // 齒輪小屋本來就能重玩（每天 1 個寶箱照舊）
     if (id === 'tower') { await towerReplay(child); return true; }
     var board = store.getBoard(child.id), sp = (ISLAND_STORY[board.id] || {}).spots;
@@ -2148,8 +2192,9 @@
       if (ans === 'play') {
         try {
           store.startReplay(child.id, hold.group);
-          if (await replayRun(child, hold)) await replayReward(child, hold);
-          else toast('下次經過再來重玩吧！', 'pos');
+          var ran = await replayRun(child, hold);
+          if (ran === true) await replayReward(child, hold);
+          else if (!ran) toast('下次經過再來重玩吧！', 'pos');   // 'got'＝第 97 格重做頁已經給了特產
         }
         catch (err) { toast(err.message, 'neg'); }
       } else store.skipReplay(child.id, hold.group);
@@ -5554,7 +5599,9 @@
           } else if (ik === 'tripBook' && childId) { BOOK.view(childId);   // 2026-12-13 看尋寶書的封面和 4 頁
           } else if (ik === 'tripFood' && childId) {   // 2026-12-12 四島之旅：列出拿到的開幕食材
             var fd = store.getPlayer(childId).earth.food || {};
-            showInfo('道具說明', '🧺 開幕食材：四島之旅為綠洲餐廳開幕大餐找來的特殊食材。\n' + GAME.TRIP.FOOD.map(function (f) { return (fd[f.id] ? '✅ ' : '⬜ ') + f.icon + ' ' + f.name; }).join('\n'));
+            var spx = store.getPlayer(childId).specials;   // 2026-12-16 第 97 格重做頁拿到的外島特產
+            showInfo('道具說明', '🧺 開幕食材：四島之旅為綠洲餐廳開幕大餐找來的特殊食材。\n' + GAME.TRIP.FOOD.map(function (f) { return (fd[f.id] ? '✅ ' : '⬜ ') + f.icon + ' ' + f.name; }).join('\n') +
+              '\n\n外島特產（第 97 格重做尋寶書一頁拿到，每種最多 ' + GAME.SPECIAL_MAX + ' 份）：\n' + GAME.SPECIALS.map(function (s) { return s.icon + ' ' + s.name + ' ×' + (spx[s.id] || 0); }).join('\n'));
           } else showInfo('道具說明', ITEM_INFO[ik] || '');
           break;
         }

@@ -483,6 +483,9 @@
             flyDay: /^\d{4}-\d{2}-\d{2}$/.test(p.flyDay || '') ? p.flyDay : '',
             climbStarDay: /^\d{4}-\d{2}-\d{2}$/.test(p.climbStarDay || '') ? p.climbStarDay : '',
             replay: p.replay && typeof p.replay === 'object' ? JSON.parse(JSON.stringify(p.replay)) : {},
+            // 2026-12-16 外島特產庫存、第 97 格每頁重做日期（數值在 game.js getPlayer 再檢查上限）
+            specials: p.specials && typeof p.specials === 'object' ? JSON.parse(JSON.stringify(p.specials)) : {},
+            tripRedo: p.tripRedo && typeof p.tripRedo === 'object' ? JSON.parse(JSON.stringify(p.tripRedo)) : {},
             replayHold: p.replayHold && typeof p.replayHold === 'object' && p.replayHold.left >= 0 ? { group: String(p.replayHold.group || ''), tile: Number(p.replayHold.tile) || 0, left: Math.max(0, Math.floor(p.replayHold.left)) } : null,
             story: (function () {   // 金島劇情完成日期 { ore, rail, tower }
               var o = {}, src2 = p.story && typeof p.story === 'object' ? p.story : {};

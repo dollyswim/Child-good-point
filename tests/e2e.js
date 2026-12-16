@@ -6741,7 +6741,7 @@ async function main() {
     assert.equal(await q.$('#replay-reward'), null, '中途離開不給獎勵');
     await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 50 && !document.body.classList.contains('pawn-acting'), kid, { timeout: 10000 });
     assert.deepEqual(await st(), ['earth', 50, 6, false]);
-    // 4. 第 95 格擲 3：經過第 97 格「四島之旅」→ 提醒比較長 → 跳過
+    // 4. 第 96 格擲 1：停在第 97 格「四島之旅」→ 2026-12-16 改成選一頁重做（特產 ×3）→ 選水島頁 → 中途闔上書不給特產
     await q.waitForTimeout(500);
     for (let t = 0; t < 10 && (await q.$('#confirm[open], #water-talk')); t++) { if (await q.$('#confirm[open]')) await q.click('#confirm [data-yes]'); else await q.click('#water-talk [data-talk]:last-child', { timeout: 3000 }).catch(() => {}); await q.waitForTimeout(300); }
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 96); s.save(); s.random = () => 0.5 / 6; }, kid);
@@ -6751,12 +6751,24 @@ async function main() {
     await q.evaluate(() => { document.getElementById('toast').textContent = ''; });
     await q.click('.dice-btn.d6');
     await q.waitForSelector('#replay-ask', { timeout: 10000 });
-    assert.match(await q.locator('#replay-ask').innerText(), /小土，要重玩「四島之旅」嗎？[\s\S]*一次演完，比較長/);
+    assert.match(await q.locator('#replay-ask').innerText(), /小土，要重玩「四島之旅」嗎？選尋寶書的一頁重新走一次，可以拿到那座島的特產 ×3！/);
+    assert.doesNotMatch(await q.locator('#replay-ask').innerText(), /比較長|🪙6/);
     assert.deepEqual(await st(), ['earth', 97, 6, true], '停在第 97 格問');
-    await q.click('[data-replay=skip]');
+    await q.click('[data-replay=play]');
+    await q.waitForSelector('#trip-pick');
+    assert.equal(await q.locator('#trip-pick [data-page]:not([data-page="-1"])').count(), 4, '四頁可以選');
+    assert.match(await q.locator('#trip-pick').innerText(), /火山香料 0\/9[\s\S]*章魚 0\/9[\s\S]*榛果 0\/9[\s\S]*紅茶包 0\/9・🟡 黃金珍珠 0\/9/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'trip-pick.png') });
+    await q.click('#trip-pick [data-page="1"]');
+    await q.waitForSelector('[data-testid=bk-roll]', { timeout: 15000 });
+    assert.match(await q.locator('[data-testid=bk-left]').innerText(), /重玩：骰子不限次數/);
+    assert.equal(await q.locator('[data-testid=book]').getAttribute('data-page'), 'water', '只開水島頁');
+    await q.click('[data-testid=bk-close]');
+    await q.waitForFunction(() => !document.querySelector('[data-testid=book]'), null, { timeout: 10000 });
     await q.waitForFunction((cid) => !window.__cgpStore.getPlayer(cid).replayHold, kid, { timeout: 10000 });
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.pos, p.coins, p.specials.octo]; }, kid), [97, 6, 0], '中途闔上書：沒有特產');
     await c.close();
-    console.log('✔ 五島全通第 3 批 3c：逐格重玩（土島第 0 格出發前先問、跳過走完；第 45 格重玩遇見萊莫選島嶼幣；第 50 格重玩超市中途離開不給獎勵；第 97 格四島之旅提醒比較長）');
+    console.log('✔ 五島全通第 3 批 3c：逐格重玩（土島第 0 格出發前先問、跳過走完；第 45 格重玩遇見萊莫選島嶼幣；第 50 格重玩超市中途離開不給獎勵；第 97 格四島之旅選一頁重做、中途闔上書沒有特產）');
   }
 
   assert.deepEqual(errors, [], '頁面不得出現 JS 錯誤或原生對話框');

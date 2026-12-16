@@ -113,7 +113,8 @@
 
     /**
      * 打開尋寶書。真的存檔：規則都在 store（bookRoll／bookEnd）；試玩（child.preview）：在這裡模擬、不存檔。
-     * o.done(storyId)＝完成目標食材（earth.js 的 earthDone：⭐3＋開幕食材）；o.page＝試玩從第幾頁開始
+     * o.done(storyId)＝完成目標食材（earth.js 的 earthDone：⭐3＋開幕食材）；o.page＝試玩從第幾頁開始；o.only＝只走這一頁（第 97 格重做）
+     * 回傳的 Promise 在闔上書時帶「走完了沒」（true＝整本／o.only 那一頁走完）
      */
     async function open(child, o) {
       o = o || {};
@@ -215,7 +216,8 @@
       }
       async function tile(ev) {
         var P = PAGES[st.page];
-        if (ev.type === 'coin') { say('🎁 ' + P.coin + ' ' + ev.coins + ' 枚島嶼幣！'); toast('🪙 島嶼幣 +' + ev.coins, 'pos'); }
+        if (ev.type === 'coin' && child.replay) say('🎁 ' + P.coin + '……重做的頁不撿島嶼幣，走完這頁拿特產喔！');   // 2026-12-16 家長：重做頁不給島嶼幣
+        else if (ev.type === 'coin') { say('🎁 ' + P.coin + ' ' + ev.coins + ' 枚島嶼幣！'); toast('🪙 島嶼幣 +' + ev.coins, 'pos'); }
         else if (ev.type === 'back') {
           if (ev.shield) say('↩️ ' + P.back + '……🛡️ 防護罩擋住了，不用退！');
           else { say('↩️ ' + P.back); await sleep(A.reduceMotion ? 50 : 600); pawnTo(ev.n - 1); await sleep(A.reduceMotion ? 30 : 260); pawnTo(ev.to); }
@@ -223,7 +225,7 @@
           var g = GAME_NAME[ev.minigame.game] || '小遊戲';
           say('🎮 小遊戲格：' + g + '！（算今天的小遊戲）');
           mgGo = function () { mgGo = null; close(); if (A.openMinigame) A.openMinigame(child.id, '開幕大餐尋寶書・' + P.name); };
-        } else if (ev.type === 'mgTry') say('🎮 小遊戲格（試玩：小遊戲先略過）');
+        } else if (ev.type === 'mgTry') say(child.replay ? '🎮 小遊戲格（重做的頁先略過）' : '🎮 小遊戲格（試玩：小遊戲先略過）');
         else if (ev.type === 'mgDone') say('🎮 今天的小遊戲已經玩過了，明天再來挑戰！');
         else if (ev.type === 'target') await target();
         else if (ev.type === 'end') await end();
@@ -246,6 +248,10 @@
       /** 第 15 格：演換島 → 翻到下一頁 */
       async function end() {
         var page = st.page;
+        if (o.only) {   // 2026-12-16 第 97 格選一頁重做：走到終點就結束（不演換島、不翻頁）
+          await bookCard(el, '<h2>📖 ' + h(PAGES[page].name) + '走完了！</h2>', '好！');
+          close(true); return;
+        }
         el.hidden = true;
         var ok = await scene(child, page, 'end');
         el.hidden = false;

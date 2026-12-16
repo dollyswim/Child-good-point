@@ -3592,3 +3592,8 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .wk-outbottle { position: absolute; right: 16%; bottom: 0; width: 17%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .3)); animation: wkOut .35s ease-out both; }
 @keyframes wkOut { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .wk-outbottle { animation: none; } }
+/* 2026-12-16 第 97 格選一頁重做：四頁按鈕一頁一行，下面小字是特產庫存 */
+.trip-pick .pilot-acts, #trip-special .pilot-acts { grid-template-columns: 1fr; }
+.trip-pages { display: grid; gap: 6px; margin: 8px 0; }
+.trip-pages .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 10px; }
+.trip-pages .btn small { font-size: .75rem; font-weight: 600; opacity: .85; }

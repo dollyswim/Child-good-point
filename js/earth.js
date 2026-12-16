@@ -155,11 +155,7 @@
         r = await A.RESTO.play(child, { day: 1, resto: { done: 0, t: 0 }, to: 3, deco: p.restoDeco.on, exit: true });
         return !!(r && r.done);
       }
-      if (group === 'trip1') {   // 尋寶書 4 頁（試玩的書：骰子不限次數）→ 黃金珍珠奶茶
-        if (!A.BOOK) return false;
-        if (!(await A.BOOK.open(child, { page: 0 }))) return false;
-        return teaDay(child, 0);
-      }
+      if (group === 'trip1') return false;   // 第 97 格改成選一頁重做（replayPage）
       if (group === 'opening') {
         if (!A.FINALE) return false;
         var skip = await talkSeq([line(WHO.nini('happy'), '綠洲餐廳又要開幕囉！要再看一次開幕典禮嗎？', { choices: [{ label: '再看一次', val: 'watch', primary: true }, { label: '⏩ 直接排大合照', val: 'skip' }] })]) === 'skip';
@@ -167,6 +163,12 @@
         return true;
       }
       return false;
+    }
+    /** 2026-12-16 第 97 格選一頁重做（COIN_ECONOMY_PLAN 第七節）：只走那一頁（試玩的書：骰子不限次數、不撿島嶼幣）；回傳 true＝走完 */
+    async function replayPage(child, page) {
+      style();
+      if (!A.BOOK) return false;
+      return !!(await A.BOOK.open(child, { page: page, only: true }));
     }
     /** 土島任務入口（runStory 遇到土島時改走這裡） */
     async function earthTask(child, id) {
@@ -509,6 +511,6 @@
     }
 
     style();
-    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, replay: replay, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES, tripTest: tripTest, teaTest: teaTest, finaleTest: finaleTest };
+    return { jobHere: jobHere, doJob: doJob, marketJob: marketJob, restoJob: restoJob, earthPreload: earthPreload, landingAssets: landingAssets, landing: landing, earthWelcome: earthWelcome, earthTask: earthTask, replay: replay, replayPage: replayPage, earthNotes: earthNotes, earthDecor: earthDecor, NOTES: NOTES, tripTest: tripTest, teaTest: teaTest, finaleTest: finaleTest };
   };
 })();
