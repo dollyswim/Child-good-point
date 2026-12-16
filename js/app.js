@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.15-477';
+  var APP_VERSION = '2026.12.16-478';
   var store;
   try {
     store = new CGP.Store();
@@ -1403,8 +1403,34 @@
     return PILOT.img ? '<img class="' + cls + '" src="' + PILOT.img + '" alt="" draggable="false">' : '<span class="pilot-emoji ' + cls + '" aria-hidden="true">' + PILOT.emoji + '</span>';
   }
   /** 對話視窗上方的人物大圖（半身：只露出上半部），比照成就視窗的大圖；孩子說話時放在右邊 */
+  // ---------- 2026-12-16 對話大頭像照身高比較表（家長）----------
+  // 基準：一般大人（小齒爸爸技師圖）維持上一版大小＝「看得到的身體」約 2.03 個頭像框寬、頭約 0.405 個框寬。
+  // 其他角色照身高倍數（finale.js 的 HT）縮放；Q 版大頭角色照身高算出來頭會比大人還大時，改用頭部對齊（頭和大人一樣大，
+  // 比大人高的萊莫、咚咚頭最多放大到身高倍數），不會變超大頭。頭頂對齊框的上緣、身體置中，框外的部分裁掉。
+  // PORT_BB：圖寬、圖高、看得到的身體範圍 [左, 上, 右, 下]（不透明像素，量圖腳本：圖片 alpha > 100 的範圍）
+  var PORT_BB = { 'characters/drop': [300, 310, 1, 42, 299, 309], 'characters/flame': [300, 310, 2, 11, 298, 309], 'characters/horn': [300, 310, 1, 21, 299, 309], 'characters/longear': [300, 310, 1, 64, 299, 309], 'characters/roundear': [300, 310, 17, 11, 283, 309], 'characters/sprout': [300, 310, 10, 11, 290, 309], 'characters/stone': [300, 310, 1, 14, 299, 309], 'characters/v2/drop': [600, 620, 8, 2, 591, 618], 'characters/v2/flame': [600, 620, 66, 2, 533, 618], 'characters/v2/horn': [600, 620, 70, 2, 529, 618], 'characters/v2/longear': [600, 620, 2, 6, 598, 618], 'characters/v2/roundear': [600, 620, 35, 2, 564, 618], 'characters/v2/sprout': [600, 620, 66, 2, 533, 618], 'characters/v2/stone': [600, 620, 2, 4, 598, 618], 'characters/v2/wing': [600, 620, 2, 26, 598, 618], 'characters/wing': [300, 310, 1, 55, 299, 309], 'earth/npc/lemo_awkward': [640, 640, 118, 21, 522, 630], 'earth/npc/lemo_box': [640, 640, 99, 23, 540, 627], 'earth/npc/lemo_confused': [640, 640, 102, 21, 537, 630], 'earth/npc/lemo_list': [640, 640, 141, 23, 499, 628], 'earth/npc/lemo_surprised': [640, 640, 142, 23, 498, 628], 'earth/npc/lemo_wave': [640, 640, 108, 23, 532, 628], 'earth/npc/nini_confused': [518, 640, 0, 0, 518, 640], 'earth/npc/nini_distracted': [501, 640, 0, 0, 501, 640], 'earth/npc/nini_happy': [497, 640, 0, 0, 497, 640], 'earth/npc/nini_nervous': [637, 640, 0, 0, 637, 640], 'earth/npc/nini_peek': [640, 537, 0, 0, 640, 537], 'earth/npc/xiaoli_cook2': [510, 640, 0, 0, 510, 640], 'earth/npc/xiaoli_hope': [414, 640, 2, 2, 412, 638], 'earth/npc/xiaoli_smile': [411, 640, 0, 0, 411, 640], 'earth/npc/xiaoli_talk': [433, 640, 0, 0, 433, 640], 'fire/npc/dongdong_carry': [640, 640, 49, 1, 590, 639], 'fire/npc/dongdong_fix': [640, 640, 18, 70, 623, 623], 'fire/npc/dongdong_hold': [640, 640, 1, 33, 639, 607], 'fire/npc/dongdong_lead': [640, 640, 17, 109, 623, 623], 'fire/npc/dongdong_nod': [640, 640, 17, 74, 623, 623], 'fire/npc/dongdong_sad': [640, 640, 17, 79, 623, 623], 'fire/npc/dongdong_shake': [640, 640, 17, 73, 623, 623], 'fire/npc/dongdong_stack': [640, 640, 17, 48, 623, 623], 'fire/npc/igni_annoyed': [640, 640, 161, 17, 479, 623], 'fire/npc/igni_calm2': [640, 640, 191, 17, 449, 623], 'fire/npc/igni_control2': [640, 640, 108, 0, 532, 640], 'fire/npc/igni_freeze2': [640, 640, 177, 16, 463, 624], 'fire/npc/igni_rage2': [640, 640, 149, 17, 490, 623], 'fire/npc/igni_shock2': [640, 640, 193, 16, 446, 624], 'fire/npc/igni_sorry2': [640, 640, 170, 17, 470, 623], 'fire/npc/lolo_climb': [640, 640, 200, 1, 440, 639], 'fire/npc/lolo_happy': [640, 640, 113, 29, 527, 623], 'fire/npc/lolo_telescope': [640, 640, 85, 28, 554, 623], 'fire/npc/lolo_worried': [640, 640, 155, 29, 485, 623], 'fire/npc/mis_fix2': [640, 640, 95, 0, 545, 639], 'fire/npc/mis_happy': [640, 640, 118, 18, 522, 623], 'fire/npc/mis_upset': [640, 640, 137, 18, 503, 623], 'fire/npc/mis_worried': [640, 640, 136, 18, 504, 623], 'fire/npc/otis_close': [640, 640, 113, 17, 527, 623], 'fire/npc/otis_peek': [640, 640, 110, 18, 526, 622], 'fire/npc/otis_smile': [640, 640, 152, 1, 488, 639], 'fire/npc/otis_talk': [640, 640, 78, 1, 562, 639], 'fire/npc/rumo_rope2': [640, 640, 32, 1, 609, 640], 'fire/npc/rumo_sorry': [640, 640, 173, 18, 466, 605], 'fire/npc/rumo_unsure': [640, 640, 138, 18, 495, 605], 'gold/gear-house/mom': [346, 781, 6, 6, 340, 775], 'gold/pilot2': [346, 480, 0, 0, 346, 480], 'gold/technician2': [373, 769, 6, 6, 367, 763], 'water/npc/fisherman': [640, 640, 139, 18, 500, 621], 'water/npc/monster_blanket': [640, 640, 156, 18, 483, 622], 'water/npc/monster_confused': [640, 640, 117, 18, 523, 622], 'water/npc/monster_lying_v2': [900, 578, 1, 1, 899, 578], 'water/npc/monster_surprised': [640, 640, 142, 18, 497, 622], 'wood/elf': [203, 300, 0, 0, 203, 300] };
+  var PORT_KIND = [[/^gold\/technician/, 'dad'], [/^gold\/gear-house\/mom$/, 'mom'], [/^gold\/pilot2$/, 'axiang'], [/^wood\/elf$/, 'elf'],
+    [/^water\/npc\/fisherman$/, 'fisher'], [/^water\/npc\/monster_/, 'lemo'], [/^earth\/npc\/lemo_/, 'lemo'], [/^earth\/npc\/xiaoli_/, 'xiaoli'], [/^earth\/npc\/nini_/, 'nini'],
+    [/^fire\/npc\/lolo_/, 'lolo'], [/^fire\/npc\/igni_/, 'igni'], [/^fire\/npc\/otis_/, 'otis'], [/^fire\/npc\/mis_/, 'mis'], [/^fire\/npc\/dongdong_(?!stack)/, 'dd'],
+    [/^fire\/npc\/rumo_/, 'rumo'], [/^characters\//, 'me']];
+  // [身高倍數（一般人＝1，同 finale.js 的 HT）, 頭占身體高度的比例（頭頂到下巴，含帽子、耳朵、鬍子）, 身體最多放大到大人的幾倍（預設 1.5）]
+  var PORT_HT = { dad: [1, 0.2], mom: [1, 0.2], axiang: [0.82, 0.32], elf: [0.68, 0.37], fisher: [0.68, 0.42], lemo: [1.5, 0.45], xiaoli: [0.68, 0.45], nini: [0.63, 0.45],
+    lolo: [0.5, 0.4], igni: [0.8, 0.35], otis: [0.68, 0.42], mis: [0.8, 0.4], dd: [2, 0.2, 1], rumo: [1, 0.3], me: [0.65, 0.55] };
+  window.__cgpPortraitStyle = function (src) { return portraitStyle(src); };   // 自動測試、對照圖用
+  var PORT_BODY = 2.03, PORT_HEAD = 0.405, PORT_TOP = 0.03;
+  /** 頭像圖的位置與大小（以頭像框寬為單位；margin-top 的 % 也是以框寬計算）；表上沒有的圖（小白鯨、鯊魚等）維持原樣 */
+  function portraitStyle(src) {
+    var k = String(src || '').replace(/^images\//, '').replace(/\.webp$/, ''), bb = PORT_BB[k], kind = null;
+    if (!bb) return '';
+    PORT_KIND.some(function (r) { if (r[0].test(k)) { kind = r[1]; return true; } return false; });
+    var m = kind && PORT_HT[kind];
+    if (!m) return '';
+    var body = Math.min(PORT_BODY * m[0], PORT_HEAD * Math.max(1, m[0]) / m[1], PORT_BODY * (m[2] || 1.5)), sc = body / (bb[5] - bb[3]);   // 最大到萊莫的大小；咚咚（第 3 個數字）最大和大人一樣，不然 2 倍高時頭像框裡只剩一團石頭
+    return 'position:absolute;max-width:none;height:auto;object-fit:fill;width:' + (bb[0] * sc * 100).toFixed(1) + '%;left:' + ((0.5 - (bb[2] + bb[4]) / 2 * sc) * 100).toFixed(1) + '%;top:0;margin-top:' + ((PORT_TOP - bb[3] * sc) * 100).toFixed(1) + '%';
+  }
   function talkPortrait(src, right) {
-    return '<span class="we-portrait' + (right ? ' we-me' : '') + '" aria-hidden="true"><img src="' + h(src) + '" alt="" draggable="false"></span>';
+    var st = portraitStyle(src);
+    return '<span class="we-portrait' + (right ? ' we-me' : '') + '" aria-hidden="true"><img src="' + h(src) + '" alt="" draggable="false"' + (st ? ' style="' + st + '"' : '') + '></span>';
   }
   // 2026-12-15 五島全通：土島第 100 格（綠洲餐廳旁）站阿翔，每天免費載孩子飛一次（土島地圖第四場景座標）
   var EARTH_PILOT = { x: 505, y: 245 };   // 12-15 家長圈選：第 100 格左邊（餐廳和路之間）
