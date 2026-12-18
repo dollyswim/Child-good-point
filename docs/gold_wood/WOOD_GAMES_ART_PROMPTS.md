@@ -2,10 +2,10 @@
 
 > 依據：`docs/gold_wood/GOLD_WOOD_GAMES_PLAN.md` 第三、三之一、六節。家長 12-15 決定：先給提示詞，**圖到了再寫程式**（不做程式畫的暫代版）；森林合唱團的聲音用程式合成，靜音時靠動物跳一下＋發光。
 >
-> 三個任務共 **22 張必做＋2 張選做**：
-> - 啄木鳥抓蟲 8 張（＋1 張選做）
+> 三個任務共 **23 張**（家長 12-18：蟲 2 種就好、地圖上要放新樹屋）：
+> - 啄木鳥抓蟲 8 張
 > - 森林合唱團 7 張
-> - 疊木頭蓋樹屋 7 張（＋1 張選做）
+> - 疊木頭蓋樹屋 8 張
 >
 > 圖放 `images/wood/games/`。木島的圖**不放 `SHELL`**，第一次玩到才下載。
 
@@ -33,7 +33,7 @@ Cute 3D clay-toy style children's mobile game background, bright warm sunny fore
 
 ---
 
-## 一、第 20 格：啄木鳥幫樹抓蟲（8 張＋1 張選做）
+## 一、第 20 格：啄木鳥幫樹抓蟲（8 張）
 
 **玩法草案（給畫圖參考，寫程式時再細調）**：
 - 正面看一棵大樹的樹幹，上面有 6～9 個樹洞。蟲會從洞裡探出頭，孩子點蟲，啄木鳥飛過去啄掉。
@@ -84,12 +84,6 @@ Cute 3D clay-toy style children's mobile game background, bright warm sunny fore
 
 下緣都切平。**要一眼看得出和蟲不一樣**（顏色柔和、表情乖）。
 
-### 1-6 選做：第三種蟲 `wp_bug_grub.webp`
-```
-[物品共用風格] Only the UPPER HALF of a cute cheeky round orange-and-brown striped bark beetle larva with a tiny helmet-like head peeking up out of a hole seen from the FRONT, mischievous grin, the bottom edge is cut straight.
-```
-中文：選做，第三種蟲：橘棕條紋的小幼蟲（頭像戴小頭盔）。沒有也可以，程式用 2 種蟲輪流。
-
 ---
 
 ## 二、第 50 格：森林合唱團（7 張）
@@ -138,7 +132,7 @@ Cute 3D clay-toy style children's mobile game background, bright warm sunny fore
 
 ---
 
-## 三、第 59 格：疊木頭蓋樹屋（7 張＋1 張選做）
+## 三、第 59 格：疊木頭蓋樹屋（8 張）
 
 **玩法草案**（家長 12-14 定案：放上去就受重力）：
 - 在大樹分岔的平台上疊木頭，材料有限（例如長木板 2、短木頭 3、圓木 2、三角屋頂 1）。
@@ -197,12 +191,12 @@ Cute 3D clay-toy style children's mobile game background, bright warm sunny fore
 ```
 中文：蓋好的可愛小樹屋：用長木板、短木塊、圓木疊成，上面是葉綠色三角屋頂，站在木頭平台上；有小圓窗、小門、屋頂一面小旗子，小紅松鼠從門口開心揮手。附長木板成品當參考，木頭風格一致。
 
-### 3-8 選做：地圖上的新樹屋 `th_map.webp`
+### 3-8 地圖上的新樹屋 `th_map.webp`
 物品類（白底）。過關後疊在木島地圖第 59 格旁邊的空草地上（地圖座標大約 [240, 2500]）。
 ```
 [物品共用風格] A small cute wooden tree house with a leaf-green triangle roof sitting on a short tree stump, seen slightly from above like a map icon, same style as the attached tree house, tiny and simple, readable at small size.
 ```
-中文：選做。地圖用的小樹屋（略俯視、像地圖小圖示），和 3-7 同一個風格。要不要做請家長決定（計劃第三之一節）。
+中文：地圖用的小樹屋（略俯視、像地圖小圖示），和 3-7 同一個風格。家長 12-18 決定要做：過關後孩子回到地圖就看得到自己蓋的樹屋。
 
 ---
 
