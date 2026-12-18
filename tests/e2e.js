@@ -2779,6 +2779,48 @@ async function main() {
     await q.click('#tea-menu [data-from=exit]');
     await q.waitForFunction(() => location.hash === '#home', null, { timeout: 10000 });
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '做珍珠奶茶試玩不寫存檔');
+    // 2026-12-18 礦車轉軌道試玩 #railgame-test（js/railgame.js）：從第 2 關開始，第一台故意開錯（繞回來、不扣分）→ 之後照 need() 切轉轍器 → 2 關都完成；不寫存檔
+    await q.evaluate(() => { window.__cgpRailFast = 3; });
+    await q.goto(url + '#railgame-test');
+    await q.waitForSelector('[data-testid=rg-menu]', { timeout: 10000 });
+    assert.equal(await q.locator('[data-testid=rg-menu] [data-from]').count(), 4, '試玩：從頭、第 2 關、第 3 關、回上一頁');
+    await q.click('[data-testid=rg-from-1]');
+    await q.click('[data-testid=rg-start]');
+    assert.equal(await q.locator('[data-testid^=rg-sw-]').count(), 2, '第 2 關有 2 個轉轍器');
+    let rgWrong = false, rgNext = 0;
+    for (let k = 0; k < 1500; k++) {
+      if (await q.$('[data-testid=rg-end]')) break;
+      if (await q.isVisible('[data-testid=rg-next]').catch(() => false)) {
+        await q.click('[data-testid=rg-next]'); rgNext++;
+        assert.equal(await q.locator('[data-testid^=rg-sw-]').count(), 3, '第 3 關有 3 個轉轍器');
+        continue;
+      }
+      if (!rgWrong) rgWrong = (await q.textContent('[data-testid=rg-say]')).includes('繞一圈回來');
+      const list = await q.evaluate(() => window.CGPRail.need());
+      const done = new Set();
+      for (const n of list) {
+        if (done.has(n.k) || n.rest > 520) continue;
+        done.add(n.k);
+        const want = rgWrong ? n.dir : 1 - n.dir;   // 還沒開錯過：故意切錯
+        if (n.now !== want) await q.click('[data-testid=rg-sw-' + n.k + ']', { timeout: 2000 }).catch(() => {});
+      }
+      await q.waitForTimeout(30);
+    }
+    assert.equal(rgNext, 1, '第 2 關完成後進第 3 關');
+    assert.ok(rgWrong, '開錯車站：說「繞一圈回來」');
+    assert.match(await q.textContent('.rg-card'), /礦車全部送到了！.*送對 14 台・繞回來 [1-9]\d* 次/s);
+    await q.click('[data-testid=rg-end]');
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('railgame'), null, { timeout: 10000 });
+    assert.match(await q.textContent('#toast'), /礦車全部送到了！送對 14 台/);
+    // 中途離開
+    await q.goto(url + '#railgame-test');
+    await q.waitForSelector('[data-testid=rg-menu]', { timeout: 10000 });
+    await q.click('[data-testid=rg-from-0]');
+    await q.click('[data-testid=rg-start]');
+    await q.click('[data-testid=rg-quit]');
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('railgame'), null, { timeout: 10000 });
+    assert.match(await q.textContent('#toast'), /先玩到這裡/);
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '礦車轉軌道試玩不寫存檔');
     // 2026-12-15 綠洲餐廳正式開幕試玩 #finale-test：直接排大合照 → 拖一位到湖裡（問波浪）→ 幫我排好 → 拍照 → 土島完成卡片，不寫存檔
     await q.evaluate(() => { window.__cgpFastEnding = true; });
     await q.goto(url + '#finale-test');

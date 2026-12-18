@@ -3601,3 +3601,31 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .gear-acts { display: grid; gap: 6px; margin-top: 8px; }
 .gear-acts .btn { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .gear-acts .btn small { font-size: .75rem; font-weight: 600; opacity: .85; }
+/* 2026-12-18 礦車轉軌道（js/railgame.js）：直式 9:16 畫面、程式畫軌道、轉轍器按鈕、說明卡 */
+.railgame { position: fixed; inset: 0; z-index: 68; display: grid; place-items: center; background: #3a2614; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.rg-box { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); height: min(100dvh, calc(100vw * 16 / 9)); overflow: hidden; }
+.rg-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rg-sws { position: absolute; inset: 0; pointer-events: none; }
+.rg-sw { position: absolute; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 240, 200, .35); box-shadow: 0 0 0 3px rgba(255, 230, 128, .7); pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s; }
+.rg-sw img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
+.rg-sw:active { transform: scale(.92); }
+.rg-sw.hint { animation: rgHint .8s ease-in-out infinite; }
+.rg-hud { position: absolute; left: 8px; top: calc(env(safe-area-inset-top) + 8px); z-index: 5; display: flex; gap: 10px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 248, 232, .92); color: #4a2d1c; font-weight: 800; pointer-events: none; }
+.rg-x { position: absolute; right: 8px; top: calc(env(safe-area-inset-top) + 8px); z-index: 6; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 248, 232, .92); color: #4a2d1c; font-size: 1.1rem; font-weight: 800; cursor: pointer; }
+.rg-say { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 5; margin: 0; padding: 8px 12px; border-radius: 14px; background: rgba(255, 248, 232, .94); color: #4a2d1c; font-weight: 700; text-align: center; pointer-events: none; }
+.rg-say:empty { visibility: hidden; }
+.rg-card { position: absolute; left: 50%; top: 50%; z-index: 7; width: min(92%, 360px); max-height: 90%; overflow: auto; transform: translate(-50%, -50%); padding: 16px; border-radius: 18px; background: #fff8e8; color: #4a2d1c; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); text-align: center; }
+.rg-card[hidden] { display: none; }
+.rg-card h3 { margin: 0 0 8px; }
+.rg-card p { margin: 6px 0; }
+.rg-menu { position: relative; left: auto; top: auto; transform: none; }
+.rg-acts { display: grid; gap: 8px; margin-top: 10px; }
+.rg-acts .btn small { display: block; font-weight: 400; opacity: .8; }
+.rg-speed { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
+.rg-speed .btn.on { background: #ffd66b; }
+.rg-legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 8px 0; font-size: .9rem; font-weight: 700; }
+.rg-legend span { display: flex; align-items: center; gap: 6px; }
+.rg-legend img { width: 30px; height: 40px; object-fit: contain; }
+.rg-note, .rg-sum { font-size: .9rem; opacity: .85; }
+@keyframes rgHint { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 3px rgba(255, 230, 128, .7); } 50% { transform: scale(1.12); box-shadow: 0 0 0 10px rgba(255, 230, 128, .25); } }
+@media (prefers-reduced-motion: reduce) { .rg-sw.hint { animation: none; box-shadow: 0 0 0 6px #ffe680; } }
