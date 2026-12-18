@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.18-483';
+  var APP_VERSION = '2026.12.18-484';
   var store;
   try {
     store = new CGP.Store();
@@ -80,7 +80,7 @@
    * 路由格式：#home、#child-<id>（任務）、#challenge-<id>、#shop-<id>（兌換）、#report（紀錄）、#rules、#rules-<分頁>
    * （只用英數與連字號，在各種嵌入環境都能正常運作；仍相容舊版 #/child/<id> 格式）
    */
-  var tripTesting = false, climbTesting = false, wakeTesting = false, finaleTesting = false, railTesting = false;   // 2026-12-12 #trip-test 試玩進行中（render 會重跑，避免開兩次）
+  var tripTesting = false, climbTesting = false, wakeTesting = false, finaleTesting = false, railTesting = false, gemTesting = false;   // 2026-12-12 #trip-test 試玩進行中（render 會重跑，避免開兩次）
   function route() {
     var hs = location.hash.replace(/^#/, '');
     if (hs.charAt(0) === '/') {
@@ -103,7 +103,8 @@
     if (hs === 'trip-test') return { name: 'trip-test', arg: null };
     if (hs === 'wake-test') return { name: 'wake-test', arg: null };   // 2026-12-14 家長試玩幫小齒起床出門上學（js/wake.js，不存檔）
     if (hs === 'tea-test') return { name: 'tea-test', arg: null };
-    if (hs === 'railgame-test') return { name: 'railgame-test', arg: null };   // 2026-12-18 家長試玩礦車轉軌道（js/railgame.js，不存檔）
+    if (hs === 'railgame-test') return { name: 'railgame-test', arg: null };
+    if (hs === 'gemsort-test') return { name: 'gemsort-test', arg: null };   // 2026-12-18 家長試玩分類寶石（js/gemsort.js，不存檔）   // 2026-12-18 家長試玩礦車轉軌道（js/railgame.js，不存檔）
     if (hs === 'finale-test') return { name: 'finale-test', arg: null };   // 2026-12-15 家長試玩第 100 格正式開幕（js/finale.js，不存檔）   // 2026-12-14 家長試玩第 97 格第 5 天做黃金珍珠奶茶（js/tea.js，不存檔）
     if (hs === 'climb-test') return { name: 'climb-test', arg: null };   // 2026-12-13 家長試玩爬樹洞（js/climb.js，12 層，不存檔）   // 2026-12-12 家長試玩土島第 97 格四島之旅（不存檔）   // 家長試玩土島第 95 格綠洲餐廳（2026-12-11，不存檔）   // 家長試玩土島小莉的料理教室（第 78 格；2026-12-09，不存檔）
     if (hs === 'tunnel-test') return { name: 'tunnel-test', arg: null };     // 家長試玩火島「火山隧道快車」灰盒原型（2026-12-02）
@@ -330,6 +331,16 @@
           toast(r2.done ? '🚃 礦車全部送到了！送對 ' + r2.right + ' 台・繞回來 ' + r2.wrong + ' 次（試玩，不會存檔）' : '🚃 先玩到這裡：送對 ' + r2.right + ' 台・繞回來 ' + r2.wrong + ' 次', r2.done ? 'pos' : '');
         });
       }).then(function () { railTesting = false; location.replace('#home'); render(); });
+    }
+    if (r.name === 'gemsort-test' && !gemTesting && window.CGPGem) {
+      gemTesting = true;
+      window.CGPGem.testMenu().then(function (pick) {
+        if (!pick) return null;
+        if (preloadImages) preloadImages(window.CGPGem.assets(), 20000);
+        return window.CGPGem.play({ from: pick.from, speed: pick.speed, name: '小朋友', reduceMotion: reduceMotion, sound: soundOn() }).then(function (r2) {
+          toast(r2.done ? '💎 寶石全部分好了！放對 ' + r2.right + ' 顆・放錯再試 ' + r2.wrong + ' 次（試玩，不會存檔）' : '💎 先玩到這裡：放對 ' + r2.right + ' 顆', r2.done ? 'pos' : '');
+        });
+      }).then(function () { gemTesting = false; location.replace('#home'); render(); });
     }
     if (r.name === 'wake-test' && !document.getElementById('wake') && !wakeTesting && window.CGPWake) {
       wakeTesting = true;
@@ -4607,7 +4618,7 @@
     var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
       '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、第 50／55 格萊莫的超市、沿路短句；第 65 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
       // 2026-12-08 家長：試玩入口放進設定（不存檔、不給星星）
-      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁、金島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a><a class="btn small" href="#wake-test">⏰ 幫小齒起床出門試玩（金島頁第 10 格）</a><a class="btn small" href="#tea-test">🧋 做黃金珍珠奶茶試玩（第 97 格第 5 天）</a><a class="btn small" href="#finale-test" data-testid="finale-try">🎉 綠洲餐廳正式開幕試玩（第 100 格）</a><a class="btn small" href="#railgame-test" data-testid="railgame-try">🚃 礦車轉軌道試玩（金島第 30 格，新遊戲）</a></div>' +
+      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁、金島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a><a class="btn small" href="#wake-test">⏰ 幫小齒起床出門試玩（金島頁第 10 格）</a><a class="btn small" href="#tea-test">🧋 做黃金珍珠奶茶試玩（第 97 格第 5 天）</a><a class="btn small" href="#finale-test" data-testid="finale-try">🎉 綠洲餐廳正式開幕試玩（第 100 格）</a><a class="btn small" href="#railgame-test" data-testid="railgame-try">🚃 礦車轉軌道試玩（金島第 30 格，新遊戲）</a><a class="btn small" href="#gemsort-test" data-testid="gemsort-try">💎 分類寶石試玩（金島第 48 格，新遊戲）</a></div>' +
       '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
       (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +

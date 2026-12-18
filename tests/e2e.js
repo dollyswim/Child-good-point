@@ -2821,6 +2821,59 @@ async function main() {
     await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('railgame'), null, { timeout: 10000 });
     assert.match(await q.textContent('#toast'), /先玩到這裡/);
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '礦車轉軌道試玩不寫存檔');
+    // 2026-12-18 分類寶石試玩 #gemsort-test（js/gemsort.js）：從第 2 關（看形狀）開始，先故意放錯一顆（彈回來），用拖的放對一顆，其他點寶石再點礦車 → 第 3 關（顏色和形狀都要對）→ 完成；不寫存檔
+    await q.evaluate(() => { window.__cgpGemFast = 2; });
+    await q.goto(url + '#gemsort-test');
+    await q.waitForSelector('[data-testid=gs-menu]', { timeout: 10000 });
+    assert.equal(await q.locator('[data-testid=gs-menu] [data-from]').count(), 4, '試玩：從頭、第 2 關、第 3 關、回上一頁');
+    await q.click('[data-testid=gs-from-1]');
+    await q.click('[data-testid=gs-start]');
+    assert.match(await q.textContent('.gs-card'), /第 2 關：看形狀/);
+    await q.click('[data-testid=gs-go]');
+    const gsGem = async (id) => { const b = await q.locator('[data-testid=gs-gem][data-id="' + id + '"]').boundingBox(); return b && [b.x + b.width / 2, b.y + b.height / 2]; };
+    const gsCart = async (k) => { const b = await q.locator('[data-testid=gs-cart-' + k + '] .gs-cartbtn').boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    let gsWrong = false, gsDrag = false, gsNext = 0;
+    for (let k = 0; k < 400; k++) {
+      if (await q.$('[data-testid=gs-end]')) break;
+      if (await q.isVisible('[data-testid=gs-next]').catch(() => false)) {
+        assert.match(await q.textContent('.gs-card'), /下一關：顏色和形狀都要對/);
+        await q.click('[data-testid=gs-next]'); gsNext++;
+        assert.equal(await q.locator('.gs-cart .gs-rule b', { hasText: '其他' }).count(), 1, '第 3 關有一台「其他」');
+        continue;
+      }
+      const list = (await q.evaluate(() => window.CGPGem.need())).filter((g) => g.state === 'belt' && g.x > 0.08 && g.x < 0.9);
+      if (!list.length) { await q.waitForTimeout(80); continue; }
+      const g = list[0], p = await gsGem(g.id); if (!p) continue;
+      const cart = gsWrong ? g.cart : (g.cart + 1) % 3;   // 第一顆故意放錯
+      if (gsWrong && !gsDrag) {   // 用拖的
+        await q.mouse.move(p[0], p[1]); await q.mouse.down();
+        const c = await gsCart(cart);
+        for (let s = 1; s <= 6; s++) await q.mouse.move(p[0] + (c[0] - p[0]) * s / 6, p[1] + (c[1] - p[1]) * s / 6);
+        await q.mouse.up(); gsDrag = true;
+        assert.match(await q.textContent('[data-testid=gs-say]'), /放進「/, '拖到對的礦車');
+        continue;
+      }
+      await q.mouse.click(p[0], p[1]);
+      const c = await gsCart(cart); await q.mouse.click(c[0], c[1]);
+      if (!gsWrong) {
+        assert.match(await q.textContent('[data-testid=gs-say]'), /哎呀，這是.*再看看/, '放錯：彈回來');
+        assert.equal(await q.locator('[data-testid=gs-gem][data-id="' + g.id + '"]').count(), 1, '放錯的寶石還在輸送帶上');
+        gsWrong = true;
+      }
+    }
+    assert.equal(gsNext, 1, '第 2 關完成後進第 3 關');
+    assert.match(await q.textContent('.gs-card'), /寶石全部分好了！.*放對 18 顆・放錯再試 1 次/s);
+    await q.click('[data-testid=gs-end]');
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('gemsort'), null, { timeout: 10000 });
+    assert.match(await q.textContent('#toast'), /寶石全部分好了！放對 18 顆/);
+    await q.goto(url + '#gemsort-test');
+    await q.waitForSelector('[data-testid=gs-menu]', { timeout: 10000 });
+    await q.click('[data-testid=gs-from-0]');
+    await q.click('[data-testid=gs-start]'); await q.click('[data-testid=gs-go]');
+    await q.click('[data-testid=gs-quit]');
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('gemsort'), null, { timeout: 10000 });
+    assert.match(await q.textContent('#toast'), /先玩到這裡/);
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '分類寶石試玩不寫存檔');
     // 2026-12-15 綠洲餐廳正式開幕試玩 #finale-test：直接排大合照 → 拖一位到湖裡（問波浪）→ 幫我排好 → 拍照 → 土島完成卡片，不寫存檔
     await q.evaluate(() => { window.__cgpFastEnding = true; });
     await q.goto(url + '#finale-test');
