@@ -2249,10 +2249,11 @@
     this.save();
     return { page: page, items: items };
   };
-  /** 這一格（目前所在島）有沒有可以問的重玩：任務組全部完成過、今天還沒問過 → 回傳 { group, tile, name, long } */
+  /** 這一格（目前所在島）有沒有可以問的重玩：這座島通關過、任務組全部完成過、今天還沒問過 → 回傳 { group, tile, name, long } */
   Store.prototype.replayAt = function (childId, tile) {
     var p = this.getPlayer(childId), today = this.today();
     if (REPLAY_ISLANDS.indexOf(p.island) < 0) return null;
+    if (!(p.island === 'gold' ? p.goldClears > 0 : (p.islandClears[p.island] || 0) > 0)) return null;   // 家長 12-18：整座島通關過才問（剛做完的任務不要馬上問要不要重玩）
     var g = Object.keys(REPLAY).filter(function (k) { var r = REPLAY[k]; return r.island === p.island && r.tile === tile; })[0];
     if (!g || !REPLAY[g].ids.every(function (id) { return p.story[id]; })) return null;
     if (p.replay[g] && p.replay[g].day === today) return null;

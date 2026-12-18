@@ -43,9 +43,11 @@
       '#academy-maint .am-gauge b{position:absolute;left:calc(50% - 2px);top:16%;width:4px;height:28%;border-radius:2px;background:#33261c;transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,1.4,.6,1)}',
       '#academy-maint .am-gauge b::after{content:"";position:absolute;left:-5px;bottom:-7px;width:14px;height:14px;border-radius:50%;background:#33261c}',
       '#academy-maint .am-dip{position:absolute;left:50%;top:3%;transform:translateX(-50%);width:64%;padding:6px 10px 8px;border-radius:12px;background:#fff8ecf2;box-shadow:0 2px 6px #0005;font-size:13px;text-align:center}',
-      '#academy-maint .am-dip i{display:block;position:relative;height:16px;margin:6px 4px 0 10px;border-radius:8px 3px 3px 8px;background:linear-gradient(90deg,#e05a4a 0 25%,#5cb85c 25% 60%,#e05a4a 60% 85%,#c9ced3 85%)}',
-      '#academy-maint .am-dip i::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--oil);border-radius:8px 0 0 8px;background:#5a3a1255;border-right:3px solid #3a2410;box-sizing:border-box}',
-      '#academy-maint .am-dip i::after{content:"";position:absolute;right:-12px;top:-5px;width:18px;height:18px;border:5px solid #d8473a;border-radius:50%;box-sizing:border-box;background:none}',
+      '#academy-maint .am-dip i{display:block;position:relative;height:16px;margin:26px 4px 0 10px;border-radius:8px 3px 3px 8px;background:linear-gradient(90deg,#e05a4a 0 25%,#5cb85c 25% 60%,#e05a4a 60% 85%,#c9ced3 85%)}',
+      '#academy-maint .am-dip i::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:var(--oil);border-radius:6px 4px 4px 6px;background:repeating-linear-gradient(90deg,#4a2c0ccc 0 6px,#6b4214cc 6px 9px);box-shadow:0 0 0 1px #fff8}',   /* 沾到油的那一段：深褐色油漬 */
+      '#academy-maint .am-dip i::after{content:"";position:absolute;right:-12px;top:-4px;width:16px;height:16px;border:4px solid #9aa1aa;border-radius:50%;box-sizing:border-box;background:none}',   /* 油尺的拉環：灰色，不要和油的位置搞混（家長 12-18） */
+      '#academy-maint .am-dip i em{position:absolute;left:var(--oil);bottom:calc(100% + 1px);transform:translateX(-50%);padding:1px 7px 0;border-radius:8px;background:#4a2c0c;color:#fff;font-style:normal;font-size:12px;font-weight:700;white-space:nowrap}',
+      '#academy-maint .am-dip i em::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#4a2c0c}',   /* 「油到這裡」指示：家長 12-18 原本的黑線和拉環很像，看不出油在哪 */
       '#academy-maint .am-dip small{display:block;position:relative;height:14px;margin:3px 4px 0 10px;font-size:11px;color:#7a5236}',
       '#academy-maint .am-dip small span{position:absolute;transform:translateX(-50%);white-space:nowrap}',
       '#academy-maint .am-tip{margin:6px 10px 0;padding:7px 12px;border-radius:14px;background:#fff8ec;min-height:42px;font-size:16px;line-height:1.35}',
@@ -179,7 +181,7 @@
           g.querySelector('b').style.transform = 'rotate(' + needle(st.gauge ? st.gauge : st.air) + 'deg)';
           var d = $('dip');
           d.hidden = !(st.fuelOpen || st.dip);
-          if (!d.hidden) d.innerHTML = '油尺拉出來了：油沾到哪一段？<i style="--oil:45%"></i><small><span style="left:12%">太少</span><span style="left:42%">剛剛好</span><span style="left:72%">太多</span></small>';
+          if (!d.hidden) d.innerHTML = '油尺拉出來了：油沾到哪一段？<i style="--oil:45%"><em>💧 油到這裡</em></i><small><span style="left:12%">太少</span><span style="left:42%">剛剛好</span><span style="left:72%">太多</span></small>';
         }
         function drawActs() {
           if (demo.on) return;
@@ -379,7 +381,8 @@
           }
         });
         draw(); st.busy = true;
-        talkSeq([L(AX, '咦？你不是之前搭過我專機的小冒險家嗎？'), L(AX, '我現在是飛行學院的教官。歡迎你們！'), L(AX, '開飛機之前，第一件事是檢查飛機。'),
+        talkSeq([L(NI, '阿翔教官，有人也想要學開飛機呢！'),   // 家長 12-18：第一次到飛行學院，尼尼先跟阿翔說
+          L(AX, '咦？你不是之前搭過我專機的小冒險家嗎？'), L(AX, '我現在是飛行學院的教官。歡迎你們！'), L(AX, '開飛機之前，第一件事是檢查飛機。'),
           L(AX, '照著清單一步一步做，一步都不能跳過。'), L(AX, '工具牆上的每個工具，都有自己的影子。'), L(AX, '用完放回影子上，少了哪一個，一眼就看得出來！'),
           L(AX, '我先示範一次每樣工具怎麼用，看仔細喔！')
         ]).then(runDemo).then(function () {

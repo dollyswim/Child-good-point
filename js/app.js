@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.18-484';
+  var APP_VERSION = '2026.12.18-485';
   var store;
   try {
     store = new CGP.Store();
@@ -1329,8 +1329,9 @@
         earthBase: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '伊格尼', img: 'images/fire/npc/igni_calm2.webp', iw: 640, ih: 640, w: 88 }, hint: '伊格尼在火箭旁邊等你，一起蓋前進基地！' },
         // 2026-12-07 第 1 批：飛行學院（阿翔教官站在保養廠／跑道旁）、第 45 格學院門口的萊莫（走到就停）
         flight1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 62 }, hint: '飛行學院的保養廠到了！走到第 20 格參加訓練一！' },
-        flight2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 62 }, hint: '阿翔教官在跑道等你們，走到第 30 格開始專注飛行！' },
-        flight3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 62 }, hint: '最後一項訓練！走到第 40 格綜合飛行，拿飛行學員證！' },
+        // 家長 12-18：阿翔站在第 30、40 格上會被格子蓋住 → 第 30 格的阿翔站到跑道旁的塔台前、第 40 格的站到上方草地（scene02 座標）
+        flight2: { type: 'earth', guide: [-14, -185], cam: [0, -120], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 62 }, hint: '阿翔教官在跑道等你們，走到第 30 格開始專注飛行！' },
+        flight3: { type: 'earth', guide: [8, -135], cam: [0, -100], npc: { cls: 'water-npc', label: '阿翔教官', img: 'images/gold/pilot2.webp', iw: 346, ih: 480, w: 62 }, hint: '最後一項訓練！走到第 40 格綜合飛行，拿飛行學員證！' },
         lemoMeet: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 167 }, hint: '學院門口有個藍紫色的身影抱著箱子……走到第 45 格看看！' },
         // 2026-12-08 第 2 批：萊莫的超市（走到就停；中途離開不算完成）
         market50: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 167 }, hint: '萊莫的超市到了！走到第 50 格幫萊莫找東西！' },

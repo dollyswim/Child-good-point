@@ -5031,6 +5031,8 @@ test('逐格重玩：經過已完成任務格就停下問；跳過走完剩下�
   const p = store.getPlayer(a.id);
   p.story.ore = '2026-11-01'; p.story.rail = '2026-11-01';
   store.setPlayerTile(a.id, 2); p.bag.d6 = 5;
+  assert.equal(store.replayAt(a.id, 5), null, '家長 12-18：金島還沒通關過，不問重玩');
+  p.goldClears = 1;
   store.random = () => face(6);
   const r = store.rollDice(a.id, 'd6');
   assert.deepEqual(r.path, [3, 4, 5], '停在第 5 格（礦工求助）');
@@ -5054,7 +5056,7 @@ test('逐格重玩：經過已完成任務格就停下問；跳過走完剩下�
 test('逐格重玩：重玩演完二選一 ⭐3／🪙6；每任務每天領 1 次；不改任務紀錄、不給第一次的獎勵', () => {
   const env = p3Store(), { store, a } = env;
   const p = store.getPlayer(a.id);
-  p.story.rail = '2026-11-01';
+  p.story.rail = '2026-11-01'; p.goldClears = 1;
   store.setPlayerTile(a.id, 28); p.bag.d6 = 5;
   store.random = () => face(4);
   store.rollDice(a.id, 'd6');
@@ -5083,7 +5085,7 @@ test('逐格重玩：重玩演完二選一 ⭐3／🪙6；每任務每天領 1 �
 test('逐格重玩：停在重玩格時剛好走完（剩 0 步）→ 回答後觸發那格事件；存檔重開還在等回答', () => {
   const env = p3Store(), { store, a } = env;
   const p = store.getPlayer(a.id);
-  p.story.ore = '2026-11-01';
+  p.story.ore = '2026-11-01'; p.goldClears = 1;
   store.setPlayerTile(a.id, 3); p.bag.d6 = 5;
   store.random = () => face(2);
   store.rollDice(a.id, 'd6');
@@ -5100,6 +5102,7 @@ test('逐格重玩 3b：水島、火島也會問；火島第 80 格三天是一�
   try {
     const p = store.getPlayer(a.id);
     G.storiesOf('water').concat(G.storiesOf('fire')).forEach((k) => { p.story[k] = '2026-11-01'; });
+    p.islandClears.water = 1; p.islandClears.fire = 1;
     p.island = 'water'; store.setPlayerTile(a.id, 5); p.bag.d6 = 9; p.water.welcomed = true;
     store.random = () => face(6);
     store.rollDice(a.id, 'd6');
@@ -5122,6 +5125,8 @@ test('逐格重玩 3c：土島第 0 格出發前先問、跳過再走全部步�
     const p = store.getPlayer(a.id);
     G.storiesOf('earth').forEach((k) => { p.story[k] = '2026-11-01'; });
     p.island = 'earth'; store.setPlayerTile(a.id, 0); p.bag.d6 = 9; p.earth.intro = true;
+    assert.equal(store.replayAt(a.id, 0), null, '家長 12-18：土島還沒通關（剛做完前進基地），不問重玩');
+    p.islandClears.earth = 1;
     store.random = () => face(3);
     const r = store.rollDice(a.id, 'd6');
     const h = store.replayHold(a.id);

@@ -3402,7 +3402,7 @@ body > :not(#app) :is(input, textarea, [contenteditable]) { -webkit-touch-callou
 .bk-cover.big { max-width: 560px; }
 .bk-map.locked .bk-art { filter: grayscale(.8) brightness(.8); }
 .bk-lock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 14px; border-radius: 12px; background: rgba(255, 248, 232, .92); font-weight: 800; }
-.dice-btn.book-open .dice-icon { object-fit: contain; }
+.dice-btn.book-open .dice-icon { width: 56px; height: 56px; margin-bottom: 2px; object-fit: contain; }   /* 家長 12-18：圖原本用 256 的原尺寸，撐出按鈕 */
 .fire-village.trip-fireEnd .tp2-win, .fire-village.trip-waterTarget .tp2-win { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #040c22; opacity: 0; transition: opacity 3s ease-in; pointer-events: none; }
 .fire-village.trip-fireEnd .tp2-win.go, .fire-village.trip-waterTarget .tp2-win { opacity: .9; }   /* 水島頁走到章魚格：一開始還在艙裡，窗外暗暗的 */
 .tp2-bubs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

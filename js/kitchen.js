@@ -321,7 +321,7 @@
         var f = onCheck; onCheck = null; f();
       });
       // 完整食譜卡：食材（拿到的打勾）＋ 7 個步驟（做到哪裡）
-      function openBook() {
+      function openBook(onClose) {
         if (el.querySelector('.kc-rb')) return;
         $('[data-a=book]').classList.remove('want');
         var d = document.createElement('div');
@@ -331,10 +331,10 @@
           '</div><p class="kc-sea">調味：' + ['broth', 'salt', 'pepper'].map(function (id) { return im(SEA[id].src) + SEA[id].name; }).join('、') + '</p><h4>做法</h4><ol>' +
           RECIPE.map(function (r, i) { return '<li class="' + (i < cur ? 'done' : i === cur ? 'now' : '') + '">' + r.icon + ' ' + r.name + (r.note ? '<small>（' + r.note + '）</small>' : '') + (i < cur ? ' ✔' : i === cur ? '　← 現在' : '') + '</li>'; }).join('') +
           '</ol><button type="button" class="btn primary" data-a="bookx">看好了</button></div>';
-        d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-a=bookx]')) d.remove(); });
+        d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-a=bookx]')) { d.remove(); if (typeof onClose === 'function') onClose(); } });
         el.appendChild(d);
       }
-      $('[data-a=book]').addEventListener('click', openBook);
+      $('[data-a=book]').addEventListener('click', function () { openBook(); });
       // 💡 提示：把現在的說明再跳一次（檯面空的時候說明本來就在檯面上，就閃一下）
       $('[data-a=hint]').addEventListener('click', function () { var p = $('[data-a=tip]'); tip(p.textContent, p.classList.contains('warn')); if (p.animate) p.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 400 }); });
       function waitCheck() {
@@ -662,8 +662,12 @@
           '</div><button type="button" class="btn" data-a="shut">關上' + ZN[panel] + '</button></div>';
       }
       function stepPick() {
-        scene('bg'); want(['fridge', 'pantry']);
-        tip('打開冰箱和食材櫃，拿出食譜上的 3 樣食材。');
+        scene('bg');
+        // 家長 12-18：小莉和萊莫說完，先跳出食譜讓孩子看要拿什麼；關掉後提示「📖 看食譜」可以再打開
+        return new Promise(function (r) { openBook(r); }).then(function () {
+        want(['fridge', 'pantry']);
+        var bk = $('[data-a=book]'); bk.classList.add('want'); later(function () { bk.classList.remove('want'); }, 2600);
+        tip('食譜忘記了，點下面的「📖 看食譜」可以再看一次！現在打開冰箱和食材櫃，拿出食譜上的 3 樣食材。');
         return new Promise(function (resolve) {
           waitZone = function (z) {
             if (z !== 'fridge' && z !== 'pantry') { tip('這裡是' + ZN[z] + '。食材放在冰箱和食材櫃喔！', true); return; }
@@ -685,6 +689,7 @@
             if (e.target.closest('[data-a=shut]')) { panel = null; draw(); want(['fridge', 'pantry']); tip('還有食材在' + (S.got.potato ? '冰箱' : '食材櫃') + '裡喔！'); }
           }
           stage.addEventListener('click', onPanel);
+        });
         });
       }
       // 2 清洗：拖到水槽，左右滑（或一直點）冒泡泡，洗好出現 ✨

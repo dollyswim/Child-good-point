@@ -86,14 +86,14 @@
       '#earth-base .eb-acts .btn{min-width:150px}',
       '.eb-float{position:fixed;z-index:61;pointer-events:none;width:72px;height:72px;transform:translate(-50%,-80%);filter:drop-shadow(0 4px 4px #0006)}',
       '#earth-base.freeze .eb-stage{filter:grayscale(.8)}',
-      '#earth-base .eb-peek{position:absolute;left:57.8%;bottom:89.6%;width:15%;z-index:2;transform-origin:50% 100%;animation:ebPeekIn .8s ease-out,ebPeek 1.4s .8s ease-in-out infinite alternate}',   /* 爪子扒在大圓石頂上 */
+      '#earth-base .eb-peek{position:absolute;left:57.8%;bottom:87.6%;width:15%;z-index:2;transform-origin:50% 100%;animation:ebPeekIn .8s ease-out,ebPeek 1.4s .8s ease-in-out infinite alternate}',   /* 爪子扒在大圓石頂上（家長 12-18：原本浮在石頭上方，往下 2%、晃動角度變小） */
       '#earth-base .eb-peek img{width:100%}',
       '@keyframes ebFlow{to{stroke-dashoffset:-4}}',
       '@keyframes ebPop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}',
       '@keyframes ebOpen{0%{transform:scaleY(.55) scaleX(1.1);opacity:.4}60%{transform:scaleY(1.1)}100%{transform:none;opacity:1}}',
       '@keyframes ebWant{from{box-shadow:0 0 0 2px #ffd23f99,0 0 10px 4px #ffd23f66}to{box-shadow:0 0 0 5px #ffd23f,0 0 22px 10px #ffe46baa}}',
       '@keyframes ebCharge{0%{width:10%}100%{width:95%}}',
-      '@keyframes ebPeekIn{from{opacity:0;transform:translateY(25%) scaleY(.6)}to{opacity:1;transform:none}}@keyframes ebPeek{from{transform:rotate(6deg)}to{transform:rotate(-6deg)}}',
+      '@keyframes ebPeekIn{from{opacity:0;transform:translateY(25%) scaleY(.6)}to{opacity:1;transform:none}}@keyframes ebPeek{from{transform:rotate(3deg)}to{transform:rotate(-3deg)}}',
       '#base-menu{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}',
       '#base-menu .card{background:#fff8ec;border-radius:20px;padding:18px;max-width:380px;width:100%;color:#4a2d1c}',
       '#base-menu h2{margin:0 0 4px}#base-menu p{margin:0 0 12px;font-size:14px}#base-menu .btn{display:block;width:100%;margin:8px 0;text-align:left}'

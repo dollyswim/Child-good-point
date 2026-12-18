@@ -2036,6 +2036,10 @@ async function main() {
     const intro = async () => { await q.waitForSelector('#water-talk', { timeout: 2000 }).catch(() => {}); await talkDone(); };   // 每一步開頭小莉說一句
     const FOODS = ['carrot', 'potato', 'tomato'];
     const doPick = async () => {
+      await q.waitForSelector('#kitchen .kc-rb', { timeout: 8000 });   // 家長 12-18：開始先跳出食譜
+      assert.match(await q.locator('#kitchen .kc-rb li.now').innerText(), /確認食材/);
+      await q.click('#kitchen [data-a=bookx]');
+      await tipIs(/點下面的「📖 看食譜」可以再看一次/);
       await zone('fridge');
       await q.click('#kitchen [data-food=egg]');
       assert.match(await tip(), /食譜上沒有雞蛋/, '拿錯：提示看食譜');
@@ -6652,7 +6656,7 @@ async function main() {
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小重' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
       s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done';
-      ['ore', 'rail', 'tower'].forEach((id) => { p.story[id] = '2026-12-01'; }); p.towerIntro = true; p.maxReached = 100; p.bag.d6 = 5;
+      ['ore', 'rail', 'tower'].forEach((id) => { p.story[id] = '2026-12-01'; }); p.towerIntro = true; p.maxReached = 100; p.goldClears = 1; p.bag.d6 = 5;
       s.setPlayerTile(a.id, 2); s.save(); return a.id; });
     const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [p.pos, p.coins, !!p.replayHold]; }, kid);
     await q.goto(url + '#map-' + kid);
@@ -6734,7 +6738,7 @@ async function main() {
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小水' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
       s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done';
-      p.island = 'water'; Object.assign(p.water, { welcomed: true, rulesSeen: true, bucket: true, bottle: true });
+      p.island = 'water'; p.islandClears.water = 1; Object.assign(p.water, { welcomed: true, rulesSeen: true, bucket: true, bottle: true });
       p.story.memo = '2026-12-01'; p.maxReached = 100; p.bag.d6 = 5;
       s.setPlayerTile(a.id, 6); s.save(); return a.id; });
     const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return [p.island, p.pos, p.coins, !!p.replayHold]; }, kid);
@@ -6759,7 +6763,7 @@ async function main() {
     // 2. 火島第 78 格擲 4：經過第 80 格「伊格尼和火箭」三天一組 → 問的時候提醒比較長 → 跳過 → 第 82 格
     await q.waitForFunction(() => !document.getElementById('water-talk') && !document.querySelector('#replay-reward'), null, { timeout: 8000 });
     if (await q.$('#confirm[open]')) await q.click('#confirm [data-yes]');
-    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'fire'; p.fire.intro = true; p.fire.friend = true; p.fire.block = true; for (let n = 1; n <= 100; n++) p.fire.seen['n' + n] = true;
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'fire'; p.islandClears.fire = 1; p.fire.intro = true; p.fire.friend = true; p.fire.block = true; for (let n = 1; n <= 100; n++) p.fire.seen['n' + n] = true;
       ['otis', 'farm', 'dongdong', 'igniDay1', 'igniDay2', 'igniDay3'].forEach((id) => { p.story[id] = '2026-12-01'; }); s.data.adventure.rolls = []; s.setPlayerTile(cid, 78); s.save(); s.random = () => 3.5 / 6; }, kid);
     await q.goto(url + '#home'); await q.goto(url + '#map-' + kid);
     await q.waitForSelector('#pawn');
@@ -6785,7 +6789,7 @@ async function main() {
     await q.goto(url);
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小土' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
-      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth'; p.islandClears.earth = 1;
       ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65', 'cookPrep', 'cookClass', 'resto1', 'resto2', 'resto3', 'trip1', 'trip2', 'trip3', 'trip4', 'trip5'].forEach((k) => { p.story[k] = '2026-12-01'; });
       p.earth = { intro: true, base: true, seen: {}, market: {}, split: true };
       for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
