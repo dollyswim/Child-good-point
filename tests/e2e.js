@@ -1578,7 +1578,8 @@ async function main() {
     assert.deepEqual((await q.$$eval('.bd-chars [data-ch]', (b) => b.map((x) => x.getAttribute('data-ch')))).slice(0, 5), ['lemo', 'lemo2', 'nini', 'axiang', 'xiaoli'], '土島角色在前');
     assert.ok(await q.$('.bd-char.empty'), '還沒選角色：顯示空格');
     await q.click('.bd-chars [data-ch=beluga]');
-    assert.match(await q.getAttribute('.bd-char img', 'src'), /beluga\.webp/, '選了小白鯨');
+    assert.ok(await q.$('.bd-chars [data-ch=beluga].on'), '選了小白鯨');
+    assert.match(await q.getAttribute('.bd-char img', 'src'), /beluga\.webp|^data:image\/png/, '格子裡是小白鯨（裁掉透明邊後會換成 data: 網址，看載入快慢）');
     await q.click('.bd-wrap [data-done]');
     await q.waitForSelector('#market [data-a=ok]');
     assert.match(await q.textContent('#market .mk-boardwrap'), /萊莫的小板板[\s\S]*東西都有自己的家/);
