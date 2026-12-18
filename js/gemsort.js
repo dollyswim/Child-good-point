@@ -101,12 +101,12 @@
     var right = 0, wrong = 0, fell = 0;
     var el = document.createElement('div');
     el.id = 'gemsort'; el.className = 'gemsort'; el.setAttribute('data-testid', 'gemsort');
-    el.innerHTML = '<div class="gs-box"><div class="gs-belt"></div><div class="gs-carts"></div><div class="gs-gems"></div>' +
+    el.innerHTML = '<div class="gs-box"><div class="gs-belt"><div class="gs-band"></div></div><div class="gs-carts"></div><div class="gs-gems"></div>' +
       '<div class="gs-hud"><span class="gs-lv" data-testid="gs-level"></span><span class="gs-prog" data-testid="gs-prog"></span></div>' +
       '<button type="button" class="gs-x" data-testid="gs-quit" aria-label="離開">✕</button>' +
       '<p class="gs-say" data-testid="gs-say" aria-live="polite"></p><div class="gs-card" hidden></div></div>';
     document.body.appendChild(el);
-    var box = el.querySelector('.gs-box'), belt = el.querySelector('.gs-belt'), cartBox = el.querySelector('.gs-carts'), gemBox = el.querySelector('.gs-gems');
+    var box = el.querySelector('.gs-box'), band = el.querySelector('.gs-band'), cartBox = el.querySelector('.gs-carts'), gemBox = el.querySelector('.gs-gems');
     var hudLv = el.querySelector('.gs-lv'), hudProg = el.querySelector('.gs-prog'), sayEl = el.querySelector('.gs-say'), card = el.querySelector('.gs-card');
     var W = 1, H = 1;
     function measure() { var r = box.getBoundingClientRect(); W = r.width; H = r.height; }
@@ -218,7 +218,7 @@
         var pile = cartBox.querySelectorAll('.gs-pile')[k];
         if (pile.children.length < 12) {
           var m = document.createElement('i'); m.innerHTML = gemSvg(g.color, g.shape);
-          var n = pile.children.length; m.style.left = (8 + (n % 4) * 21 + Math.random() * 4) + '%'; m.style.bottom = (Math.floor(n / 4) * 14 + Math.random() * 3) + '%';
+          var n = pile.children.length; m.style.left = ((n % 4) * 24 + Math.random() * 3) + '%'; m.style.bottom = (Math.floor(n / 4) * 22 + Math.random() * 3) + '%';   // 放在車斗開口裡（家長 12-18）
           pile.appendChild(m);
         }
         g.el.remove();
@@ -244,7 +244,7 @@
     function step(dt) {
       var v = lv.speed * mult;
       beltX += v * dt * W;
-      belt.style.backgroundPositionX = beltX + 'px';
+      band.style.backgroundPositionX = beltX + 'px';   // 只有皮帶在走，轉軸和支架不動（家長 12-18）
       spawnT += dt;
       var onBelt = gems.filter(function (g) { return g.state !== 'gone'; }).length;
       if (spawnT >= lv.every / mult && onBelt < 5) spawn();

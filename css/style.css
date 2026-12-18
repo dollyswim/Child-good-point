@@ -3633,6 +3633,8 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .gemsort { position: fixed; inset: 0; z-index: 68; display: grid; place-items: center; background: #2b2430; touch-action: none; user-select: none; -webkit-user-select: none; }
 .gs-box { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); height: min(100dvh, calc(100vw * 16 / 9)); overflow: hidden; background: #3b3340 url(../images/gold/gem_sort_bg.webp) center / 100% 100% no-repeat; container-type: inline-size; }
 .gs-belt { position: absolute; left: 0; right: 0; top: 44.5%; height: 11.5%; background: url(../images/gold/gem_belt.webp) 0 0 / auto 100% repeat-x; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .4)); }
+/* 只有皮帶那一條（圖的第 33～91 列，共 289 列）會移動；上面的背板、下面的轉軸和支架留在 .gs-belt 不動（家長 12-18） */
+.gs-band { position: absolute; inset: 0; background: inherit; filter: none; clip-path: inset(11.4% 0 68.5% 0); }
 .gs-gems { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 .gs-gem { position: absolute; left: 0; top: 0; width: 13%; aspect-ratio: 1; padding: 0; border: 0; background: none; pointer-events: auto; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .45)); transition: filter .15s; }
 .gs-gem svg, .gs-rule svg, .gs-pile svg, .gs-legend svg { display: block; width: 100%; height: 100%; }
@@ -3651,8 +3653,8 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .gs-rule b { font-size: 3.4cqw; line-height: 1.1; white-space: nowrap; }
 .gs-cartbtn { position: relative; width: 100%; margin-top: -14%; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s; }
 .gs-cartbtn img { display: block; width: 100%; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .4)); }
-.gs-pile { position: absolute; left: 18%; width: 64%; top: 4%; height: 40%; pointer-events: none; }
-.gs-pile i { position: absolute; width: 22%; aspect-ratio: 1; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .4)); }
+.gs-pile { position: absolute; left: 25%; width: 50%; top: 4%; height: 26%; pointer-events: none; }
+.gs-pile i { position: absolute; width: 26%; aspect-ratio: 1; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .4)); }
 .gs-carts.pick .gs-cartbtn { animation: gsPick 1s ease-in-out infinite; }
 .gs-cart.over .gs-cartbtn { transform: scale(1.08); filter: drop-shadow(0 0 10px #ffe680); }
 .gs-cart.no .gs-cartbtn { animation: gsNo .45s ease-in-out; }
