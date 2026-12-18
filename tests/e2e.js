@@ -2035,11 +2035,17 @@ async function main() {
     const check = async (i) => { await q.waitForSelector(`#kitchen [data-ck="${i}"].ready`); await q.click(`#kitchen [data-ck="${i}"]`); await q.waitForSelector(`#kitchen [data-ck="${i}"].done`); };
     const intro = async () => { await q.waitForSelector('#water-talk', { timeout: 2000 }).catch(() => {}); await talkDone(); };   // 每一步開頭小莉說一句
     const FOODS = ['carrot', 'potato', 'tomato'];
-    const doPick = async () => {
-      await q.waitForSelector('#kitchen .kc-rb', { timeout: 8000 });   // 家長 12-18：開始先跳出食譜
+    let autoBookClosed = false;
+    const closeAutoBook = async () => {   // 家長 12-18：第 1 步開始先跳出食譜，關掉後提示可以再打開
+      autoBookClosed = true;
+      await q.waitForSelector('#kitchen .kc-rb', { timeout: 8000 });
       assert.match(await q.locator('#kitchen .kc-rb li.now').innerText(), /確認食材/);
       await q.click('#kitchen [data-a=bookx]');
       await tipIs(/點下面的「📖 看食譜」可以再看一次/);
+    };
+    const doPick = async () => {
+      if (!autoBookClosed) await closeAutoBook();
+      autoBookClosed = false;   // 下一次從第 1 步開始又會跳出來
       await zone('fridge');
       await q.click('#kitchen [data-food=egg]');
       assert.match(await tip(), /食譜上沒有雞蛋/, '拿錯：提示看食譜');
@@ -2173,6 +2179,7 @@ async function main() {
     await q.goto(url + '#kitchen-test');
     await q.click('#kitchen-menu [data-from="0"]');
     await talkDone();
+    await closeAutoBook();
     assert.equal(await q.locator('#kitchen [data-ck]').count(), 7, '食譜 7 步隨時看得到');
     await q.click('#kitchen [data-ck="0"]'); assert.match(await tip(), /還有食材沒拿出來/, '沒做完不能勾');
     await q.click('#kitchen [data-ck="3"]'); assert.match(await tip(), /先做第 1 步「確認食材」/, '不能跳到後面');
