@@ -1948,6 +1948,7 @@
   var STORIES = {
     // 2026-12-19 家長：第 30 格升級成「轉轍器開場＋礦車轉軌道任務版」，改成走到就停（gate）；已經完成的存檔不受影響
     ore: { island: 'gold', tile: 5, name: '礦工求助' }, rail: { island: 'gold', tile: 30, name: '礦車轉軌道', gate: true },
+    gemsort: { island: 'gold', tile: 48, name: '分類寶石', gate: true },   // 2026-12-19 家長：第 48 格大石叔叔（技師的同事），走到就停；完成後金島小遊戲加入分類寶石
     meal: { island: 'gold', tile: 53, name: '齒輪小屋' },   // 2026-11-19 家長企劃：陪小齒吃飯（第二區左上的齒輪小屋；計畫 docs/gold/GEAR_HOUSE_PLAN.md）
     tower: { island: 'gold', tile: 80, name: '能源主塔' },
     // 2026-11-09 家長決定：木島劇情改成「森林派對」（木島尚未上線，沒有既有存檔，代號直接換新）

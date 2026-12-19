@@ -5,7 +5,7 @@
  *   不扣分、不懲罰：放錯車，寶石彈回輸送帶；來不及掉下去，等一下會再送過來。
  * 不碰存檔：結果交給呼叫的人（app.js）寫入。家長試玩 #gemsort-test。
  * 模式（家長 12-19，比照火山隧道快車）：story＝第 48 格任務版（看顏色、看形狀 2 關，不會失敗）；challenge＝一般挑戰版（3 關）；
- *   king＝👑 王者挑戰版（速度 2 倍、3 顆寶石生命，放錯一次碎一顆，碎光就結束；掉下去不扣）。
+ *   king＝👑 王者挑戰版（速度 2 倍、5 顆寶石生命，放錯一次碎一顆，碎光就結束；掉下去不扣）。
  * 圖（金島，放 SHELL）：images/gold/gem_sort_bg.webp（背景 9:16）、gem_belt.webp（輸送帶，左右可以無縫接）、gem_cart.webp、gem_sign.webp（已去白底）。
  * 座標：以畫面寬 W、高 H 的比例計算。
  * 自動測試：window.__cgpGemFast（速度倍數）；CGPGem.need() 回傳輸送帶上每顆寶石要放哪台車。
@@ -35,7 +35,7 @@
     fallAt: 1.04                                  // 寶石中心走到這裡就掉下去
   };
   var SPEEDS = { slow: 0.75, normal: 1, fast: 1.3 };
-  var LIVES = 3;
+  var LIVES = 5;
   var MODES = { story: '任務版', challenge: '一般挑戰版', king: '👑 王者挑戰版' };
   var OUT_LINE = '唉呀，放錯的寶石太多了，我們先告一段落，回去工作室整理吧！';   // 家長 12-19
   var cur = null;   // 自動測試用（play 進行中才有）
@@ -332,7 +332,7 @@
       measure(); startLevel(lvIdx);
       var legend = '<div class="gs-legend">' + CKEYS.map(function (c, i) { return '<span>' + gemSvg(c, SKEYS[i]) + '</span>'; }).join('') + '</div>';
       showCard('<h3>💎 分類寶石' + (mode === 'story' ? '' : '・' + MODES[mode]) + '</h3><p>礦車運出來的寶石混在一起了！<br>寶石會在輸送帶上跑，<b>按住寶石拖到對的礦車</b>（也可以點寶石，再點礦車）。</p>' + legend +
-        (king ? '<p class="gs-note gs-king">👑 王者挑戰：速度 2 倍！有 3 顆寶石，放錯一次寶石就碎掉一顆；碎光就結束。掉下去的不扣。</p>' : '<p class="gs-note">放錯了寶石會彈回來；來不及也沒關係，掉下去的寶石等一下會再送過來。</p>') +
+        (king ? '<p class="gs-note gs-king">👑 王者挑戰：速度 2 倍！有 5 顆寶石，放錯一次寶石就碎掉一顆；碎光就結束。掉下去的不扣。</p>' : '<p class="gs-note">放錯了寶石會彈回來；來不及也沒關係，掉下去的寶石等一下會再送過來。</p>') +
         (mode === 'story' ? '<p class="gs-note">要過 2 關喔！</p>' : ''), [{ label: '開始 ▶', tid: 'gs-start' }])
         .then(function () { return showCard(ruleCard(lvIdx), [{ label: '好！', tid: 'gs-go' }]); })
         .then(go);

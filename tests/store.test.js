@@ -1575,7 +1575,8 @@ test('飛行翼：前進 20 格、到第 30 格就停、落點觸發事件、不
   const { store, a } = p3Store();
   const bag = store.getPlayer(a.id).bag;
   bag.wings = 2;
-  store.getPlayer(a.id).story.rail = '2026-01-01';          // 2026-12-19 第 30 格改成走到就停：先當作完成
+  store.getPlayer(a.id).story.rail = '2026-01-01';          // 2026-12-19 第 30、48 格改成走到就停：先當作完成
+  store.getPlayer(a.id).story.gemsort = '2026-01-01';
   store.setPlayerTile(a.id, 2);
   store.random = () => 0.5;                                  // 機會卡抽到礦石（不移動）
   const r = store.useWings(a.id);
@@ -2372,7 +2373,7 @@ test('家長重置今天的次數上限：骰子、小遊戲、前進道具、�
 test('金島劇情：第一次完成各給 ⭐3、不重複給；四個都完成解鎖「金島小英雄」（更新前已點亮能源塔也算）；存檔重開保留', () => {
   const { store, a, storage } = p3Store();
   const bal = store.getStarBalance(a.id);
-  assert.deepEqual(G.storiesOf('gold'), ['ore', 'rail', 'meal', 'tower']);
+  assert.deepEqual(G.storiesOf('gold'), ['ore', 'rail', 'gemsort', 'meal', 'tower'], '2026-12-19 新增第 48 格分類寶石（不算進金島小英雄）');
   assert.equal(store.completeStory(a.id, 'ore'), true);
   assert.equal(store.completeStory(a.id, 'ore'), false, '不重複給');
   assert.equal(store.getStarBalance(a.id), bal + 3);
@@ -2808,6 +2809,8 @@ test('傳送門不能跳過還沒完成的任務格：最遠到前方第一個�
   assert.throws(() => store.useDoor(a.id, 40), /第 30 格的任務「礦車轉軌道」還沒完成/, '下一個限制是第 30 格');
   assert.equal(store.useDoor(a.id, 20).path[0], 20, '任務格之前的格子都可以');
   store.completeStory(a.id, 'rail');
+  assert.throws(() => store.useDoor(a.id, 50), /第 48 格的任務「分類寶石」還沒完成/, '2026-12-19 新增：第 48 格分類寶石');
+  store.completeStory(a.id, 'gemsort');
   assert.throws(() => store.useDoor(a.id, 60), /第 53 格的任務「齒輪小屋」還沒完成/, '2026-11-19 新增：第 53 格齒輪小屋');
   store.completeStory(a.id, 'meal'); store.completeStory(a.id, 'tower');
   assert.equal(store.doorLimit(a.id), null, '任務都完成：沒有限制');
@@ -5252,4 +5255,21 @@ test('存檔（2026-12-19）：今天還沒玩的小遊戲種類重新整理後�
     const back = migrate(JSON.parse(storage.getItem(STORAGE_KEY)));
     assert.equal(back.adventure.minigames.find((m) => m.id === 'm1').game, g, g);
   });
+});
+
+test('金島第 48 格（2026-12-19）：大石叔叔分類寶石走到就停；完成後金島小遊戲加入分類寶石', () => {
+  const { store, a } = p3Store();
+  const p = store.getPlayer(a.id);
+  p.story.ore = p.story.rail = '2026-11-01';
+  assert.deepEqual([G.STORIES.gemsort.tile, G.STORIES.gemsort.gate], [48, true]);
+  store.setPlayerTile(a.id, 45);
+  store.random = () => 5.5 / 6;
+  p.bag.d6 = 1;
+  store.rollDice(a.id, 'd6');
+  assert.equal(p.pos, 48, '擲 6 也停在第 48 格');
+  assert.equal(store.waterTaskHere(a.id), 'gemsort');
+  assert.deepEqual(store.goldGames(a.id), ['rail']);
+  store.completeStory(a.id, 'gemsort');
+  assert.equal(store.waterTaskHere(a.id), null);
+  assert.deepEqual(store.goldGames(a.id), ['rail', 'gem']);
 });

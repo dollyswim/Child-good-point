@@ -36,8 +36,8 @@ async function railAuto(q, o = {}) {
   let next = 0, card = '';
   const tok = Math.random();   // 只玩開始時畫面上的這一局（下一局出現就停）
   for (let k = 0; k < 2500; k++) {
-    const st = await q.evaluate((t) => { const r = document.getElementById('railgame'); if (!r) return null; if (!r.__tok) r.__tok = t; if (r.__tok !== t) return null;
-      const c = r.querySelector('.rg-card:not([hidden])'); return { sw1: r.classList.contains('rg-switch1'), card: c ? c.textContent : '', btn: c ? (c.querySelector('button') || {}).dataset.testid : null }; }, tok);
+    const st = await q.evaluate(([t, first]) => { const r = document.getElementById('railgame'); if (!r) return null; if (first) r.__tok = t; if (r.__tok !== t) return null;
+      const c = r.querySelector('.rg-card:not([hidden])'); return { sw1: r.classList.contains('rg-switch1'), card: c ? c.textContent : '', btn: c ? (c.querySelector('button') || {}).dataset.testid : null }; }, [tok, k === 0]);
     if (!st) break;
     if (st.btn) { card = st.card; if (st.btn === 'rg-next') next++; await q.click('[data-testid=' + st.btn + ']', { timeout: 2000 }).catch(() => {}); continue; }
     if (st.sw1) { if (await q.getAttribute('[data-testid=rg-sw-0]', 'data-dir').catch(() => '') === 'right') await q.click('[data-testid=rg-sw-0]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(60); continue; }
@@ -2925,14 +2925,14 @@ async function main() {
     await q.click('[data-testid=gs-end]');
     await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('gemsort'), null, { timeout: 10000 });
     assert.match(await q.textContent('#toast'), /寶石全部分好了！放對 18 顆/);
-    // 2026-12-19 王者挑戰：放錯 3 次，寶石碎光 → 大石叔叔說先告一段落
+    // 2026-12-19 王者挑戰：放錯 5 次，寶石碎光 → 大石叔叔說先告一段落
     await q.goto(url + '#gemsort-test');
     await q.waitForSelector('[data-testid=gs-menu]', { timeout: 10000 });
     await q.click('[data-testid=gs-mode-king]');
     await q.click('[data-testid=gs-from-0]');
     assert.match(await q.textContent('.gs-card'), /王者挑戰：速度 2 倍/);
     await q.click('[data-testid=gs-start]'); await q.click('[data-testid=gs-go]');
-    assert.equal(await q.locator('[data-testid=gs-lives] i:not(.broken)').count(), 3, '3 顆寶石生命');
+    assert.equal(await q.locator('[data-testid=gs-lives] i:not(.broken)').count(), 5, '5 顆寶石生命');
     for (let k = 0; k < 400 && !(await q.$('[data-testid=gs-out]')); k++) {
       const list = (await q.evaluate(() => window.CGPGem.need())).filter((g) => g.state === 'belt' && g.x > 0.08 && g.x < 0.85);
       if (!list.length) { await q.waitForTimeout(60); continue; }
@@ -5475,6 +5475,33 @@ async function main() {
     await q.waitForFunction(() => !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
     if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
     assert.ok(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).story.rail, id));
+    // 2026-12-19 第 48 格：大石叔叔（新圖）叫孩子名字 → 分類寶石任務版 2 關（看顏色、看形狀）→ ⭐3，叫孩子去第 53 格；完成後解鎖分類寶石小遊戲
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 45); s.save(); }, id);
+    await q.reload(); await q.waitForSelector('.story-guide[data-story=gemsort] img[src*="gold/miner"]');
+    await q.evaluate(() => { window.__cgpGemFast = 3; window.__cgpStore.random = () => 5.5 / 6;
+      window.__bub = []; new MutationObserver(() => { const b = document.getElementById('tech-bubble'); if (b && window.__bub[window.__bub.length - 1] !== b.textContent) window.__bub.push(b.textContent); })
+        .observe(document.body, { childList: true, subtree: true, characterData: true }); });
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('[data-testid=gs-start]', { timeout: 20000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, id), 48, '擲 6 也停在第 48 格');
+    assert.match(await q.evaluate(() => window.__bub.join('｜')), /大石叔叔[\s\S]*小樂，你就是齒輪叔叔說的小幫手吧/);
+    assert.match(await q.textContent('.gs-card'), /要過 2 關/);
+    let gsNext48 = 0;
+    for (let k = 0; k < 600 && !(await q.$('[data-testid=gs-end]')); k++) {
+      for (const t of ['gs-start', 'gs-go', 'gs-next']) if (await q.isVisible('[data-testid=' + t + ']').catch(() => false)) { if (t === 'gs-next') gsNext48++; await q.click('[data-testid=' + t + ']'); }
+      const list = (await q.evaluate(() => window.CGPGem.need())).filter((g) => g.state === 'belt' && g.x > 0.08 && g.x < 0.9);
+      if (!list.length) { await q.waitForTimeout(60); continue; }
+      const g = list[0], b = await q.locator('[data-testid=gs-gem][data-id="' + g.id + '"]').boundingBox(); if (!b) continue;
+      await q.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await q.click('[data-testid=gs-cart-' + g.cart + '] .gs-cartbtn', { force: true, timeout: 2000 }).catch(() => {});
+    }
+    assert.equal(gsNext48, 1, '任務版：看顏色完成後只再玩看形狀');
+    await q.click('[data-testid=gs-end]');
+    await q.waitForFunction(() => /分好了！[^｜]*第 53 格[^｜]*⭐3/.test(window.__bub.join('｜')), null, { timeout: 10000 });
+    await q.waitForFunction(() => !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
+    if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
+    assert.ok(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).story.gemsort, id));
+    assert.deepEqual(await q.evaluate((cid) => window.__cgpStore.goldGames(cid), id), ['rail', 'gem']);
     // 2026-12-19 金島小遊戲：完成第 30 格後，小遊戲格可能是礦車轉軌道；開始畫面選一般／王者，等一下再玩會留著；王者寶石碎光照過關數結算（⭐1）
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames = s.data.adventure.minigames.filter((m) => m.childId !== cid);
       s.data.adventure.minigames.push({ id: 'mgrail', childId: cid, date: s.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'rail' }); s.save(); }, id);
@@ -5514,7 +5541,7 @@ async function main() {
     await q.waitForSelector('#pawn'); await q.waitForTimeout(1200);
     assert.equal(await q.locator('#story-reset').count(), 0, '回到起點不再問重置');
     assert.equal(await q.evaluate((cid) => Object.keys(window.__cgpStore.getPlayer(cid).story).length, id), doneN, '任務維持已完成');
-    console.log('✔ 金島劇情：齒輪叔叔導遊提示、第 5 格撿礦石、第 30 格走到就停（叫名字、轉轍器開場、中途離開不算、礦車轉軌道任務版 2 關）、各 ⭐3、不重複；機會卡礦車按上車才前進；回到起點不再問重置');
+    console.log('✔ 金島劇情：齒輪叔叔導遊提示、第 5 格撿礦石、第 30 格走到就停（叫名字、轉轍器開場、中途離開不算、礦車轉軌道任務版 2 關）、第 48 格大石叔叔分類寶石任務版 2 關、各 ⭐3、不重複；機會卡礦車按上車才前進；回到起點不再問重置');
     await cs.close();
   }
 
