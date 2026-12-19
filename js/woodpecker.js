@@ -7,7 +7,7 @@
  *   king＝👑 王者挑戰版（限時 1 分鐘，蟲越冒越快，算抓到幾隻）。
  * 不碰存檔：結果交給呼叫的人寫入。家長試玩 #woodpecker-test。
  * 圖（木島，不放 SHELL，第一次用才下載）：images/wood/games/wp_*.webp（物品圖已去除與外框相連的白底）。
- * 自動測試：window.__cgpWpFast（時間倍數，>1 比較快）、window.__cgpQuickSec（王者秒數）；CGPWood.peek() 回傳現在探頭的洞。
+ * 自動測試：window.__cgpWpFast（時間倍數，>1 比較快）、window.__cgpWpFake（有小鳥寶寶的關卡改用這個機率）、window.__cgpQuickSec（王者秒數）；CGPWood.peek() 回傳現在探頭的洞。
  */
 (function () {
   'use strict';
@@ -112,7 +112,8 @@
       var free = holes.filter(function (H) { return !H.kind && !H.cool; });
       if (free.length && upCount() < P.max) {
         var H = free[Math.floor(Math.random() * free.length)];
-        var kind = Math.random() < P.fake ? FAKES[Math.floor(Math.random() * 2)] : BUGS[Math.floor(Math.random() * 2)];
+        var fk = P.fake && window.__cgpWpFake != null ? Number(window.__cgpWpFake) : P.fake;   // 自動測試可以調高冒出小鳥寶寶／松鼠的機率
+        var kind = Math.random() < fk ? FAKES[Math.floor(Math.random() * 2)] : BUGS[Math.floor(Math.random() * 2)];
         H.kind = kind; H.btn.querySelector('img').src = src(kind);
         H.btn.setAttribute('aria-label', BUGS.indexOf(kind) >= 0 ? '探頭的蟲' : FAKE_NAME[kind]); H.btn.tabIndex = 0; H.btn.removeAttribute('aria-hidden');
         H.el.setAttribute('data-kind', kind); H.el.classList.add('up');

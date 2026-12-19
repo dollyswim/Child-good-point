@@ -3369,7 +3369,7 @@ async function main() {
   // ---------- 2026-12-19 木島第 20 格「啄木鳥幫樹抓蟲」試玩 #woodpecker-test（js/woodpecker.js）：任務版 2 關（點小鳥寶寶／松鼠只提示、不算）、王者挑戰限時算抓幾隻；不寫存檔 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true });
-    await c.addInitScript(() => { window.__cgpWpFast = 2.5; window.__cgpQuickSec = 8; });
+    await c.addInitScript(() => { window.__cgpWpFast = 2.5; window.__cgpQuickSec = 8; window.__cgpWpFake = 0.5; });
     const q = await c.newPage();
     q.on('pageerror', (e) => errors.push(e.message));
     await q.goto(url + '#home');
