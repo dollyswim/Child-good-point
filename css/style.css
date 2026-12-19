@@ -3712,7 +3712,7 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .wp-hole.hit .wp-pop { transform: translateY(60%) scale(.6); transition-duration: .22s; }
 .wp-hole.shy .wp-h { animation: wpShy .35s ease-in-out; }
 @keyframes wpShy { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-5%); } 70% { transform: translateX(5%); } }
-.wp-bird { position: absolute; left: 82%; top: 88%; width: 18%; transform: translate(-50%, -50%); transition: left .16s ease-out, top .16s ease-out; pointer-events: none; z-index: 3; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
+.wp-bird { position: absolute; left: 80%; top: 86%; width: 32%;   /* 家長 12-19：鳥要比蟲大 */ transform: translate(-50%, -50%); transition: left .16s ease-out, top .16s ease-out; pointer-events: none; z-index: 3; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
 .wp-bird.peck { transform: translate(-40%, -50%) rotate(-8deg); }
 .wp-rm .wp-pop, .wp-rm .wp-bird { transition: none; }
 .wp-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; font-weight: 800; }

@@ -130,7 +130,7 @@
     var birdT = 0;
     function flyTo(H) {   // 啄木鳥飛到洞的左邊（面向右）啄
       var p = SPOTS[H.k];
-      bird.style.left = (p[0] - 11) + '%'; bird.style.top = p[1] + '%';
+      bird.style.left = (p[0] - 15) + '%'; bird.style.top = p[1] + '%';
       bird.src = IMG + 'wp_bird_peck.webp'; bird.classList.add('peck');
       clearTimeout(birdT); birdT = setTimeout(function () { bird.src = IMG + 'wp_bird_idle.webp'; bird.classList.remove('peck'); }, 320);
     }
