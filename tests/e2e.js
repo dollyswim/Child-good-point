@@ -6290,6 +6290,33 @@ async function main() {
     await q.waitForFunction(() => !document.getElementById('mg') && location.hash === '#home');
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), snapLeaf, '試玩不動存檔');
     console.log('✔ 木島小遊戲：落葉找松果 3 回合、翻錯 3 次進下一回合、11 顆換 6 星、家長試玩 #leaf-test');
+    // 2026-12-19 木島小遊戲：完成第 20 格後小遊戲格可能是啄木鳥幫樹抓蟲；先選一般／王者，等一下再玩會留著；王者限時算抓幾隻
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames = s.data.adventure.minigames.filter((m) => m.childId !== cid);
+      s.data.adventure.minigames.push({ id: 'mgwp', childId: cid, date: s.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'woodpecker' }); s.save(); }, id);
+    await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id); await q.waitForSelector('[data-action=play-minigame]');
+    await q.evaluate(() => { window.__cgpWpFast = 2.5; window.__cgpQuickSec = 6; window.__cgpWpFake = 0; });
+    const wpMg0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id);
+    await q.click('[data-action=play-minigame]');
+    await q.waitForSelector('[data-testid=wood-choose]');
+    assert.match(await q.textContent('[data-testid=wood-choose]'), /啄木鳥幫樹抓蟲[\s\S]*一般挑戰版[\s\S]*王者挑戰版[\s\S]*1 分鐘[\s\S]*30 隻以上有神祕寶箱[\s\S]*兩種都算今天的 1 次小遊戲/);
+    await q.click('[data-testid=wood-mode-later]');
+    await q.waitForFunction(() => /啄木鳥幫樹抓蟲留著/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    await q.click('[data-action=play-minigame]');
+    await q.click('[data-testid=wood-mode-king]');
+    await q.click('[data-testid=wp-start]');
+    let wpKingGot = 0;
+    for (let k = 0; k < 600 && !(await q.$('[data-testid=wp-end]:visible')); k++) {
+      const b = (await q.evaluate(() => window.CGPWood.peek())).find((x) => x.bug);
+      if (b) { await q.click(`#woodpecker [data-hole="${b.hole}"] .wp-pop`, { force: true, timeout: 1500 }).catch(() => {}); }
+      else await q.waitForTimeout(60);
+    }
+    wpKingGot = +(await q.textContent('.rg-card b'));
+    await q.click('[data-testid=wp-end]');
+    const wpKingStars = await q.evaluate((n) => window.CGPGame.woodKingStars(n), wpKingGot);
+    await q.waitForFunction(([n, st]) => document.getElementById('toast').textContent.includes('啄木鳥幫樹抓蟲（王者）：抓到 ' + n + ' 隻蟲，得到 ⭐' + st), [wpKingGot, wpKingStars], { timeout: 8000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id), wpMg0 + wpKingStars);
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPendingMinigame(cid), id), null, '今天的小遊戲用掉了');
+    console.log('✔ 木島小遊戲：啄木鳥幫樹抓蟲（選一般／王者、等一下再玩留著、王者限時照抓到幾隻給星）');
     // 木島機會卡「前進 2 格」：藤蔓垂下來，按「抓住！」才前進（效果同金島礦車）
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.getPlayer(cid).bag.d6 = 2; s.setPlayerTile(cid, 1); s.save(); }, id);
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id); await q.waitForSelector('#pawn');

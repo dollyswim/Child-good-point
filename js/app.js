@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.19-494';
+  var APP_VERSION = '2026.12.19-495';
   var store;
   try {
     store = new CGP.Store();
@@ -3725,6 +3725,36 @@
       });
     });
   }
+  /** 2026-12-19 木島小遊戲「啄木鳥幫樹抓蟲」（完成第 20 格後和落葉找松果平分；js/woodpecker.js）：先選一般／王者，或等一下再玩 */
+  function openWoodGame(childId, subtitle, game) {
+    var M = window.CGPWood;
+    if (!M || document.getElementById('gold-choose') || document.getElementById('woodpecker')) return;
+    var G = GAME.WOOD_GAMES[game], child = store.getChild(childId), K = GAME.WOOD_KING;
+    preloadImages(M.assets(), 20000);
+    document.body.classList.add('mg-open');
+    var el = document.createElement('div');
+    el.id = 'gold-choose'; el.className = 'railgame'; el.setAttribute('data-testid', 'wood-choose');
+    el.innerHTML = '<div class="rg-card rg-menu"><h3>🐦 ' + G.name + '</h3>' + (subtitle ? '<p class="rg-note">' + h(subtitle) + '</p>' : '') +
+      '<p>蟲在咬大樹！蟲探出頭的時候點牠，啄木鳥就會飛過去啄掉。</p><div class="rg-acts">' +
+      '<button type="button" class="btn primary" data-mode="challenge" data-testid="wood-mode-challenge">一般挑戰版<small>3 關・不限時・最多 ⭐6，全過有一般寶箱</small></button>' +
+      '<button type="button" class="btn" data-mode="king" data-testid="wood-mode-king">👑 王者挑戰版<small>1 分鐘・抓越多星星越多・最多 ⭐8，' + K[0][0] + ' 隻以上有神祕寶箱</small></button>' +
+      '<button type="button" class="btn" data-mode="" data-testid="wood-mode-later">等一下再玩</button></div><p class="rg-note">兩種都算今天的 1 次小遊戲</p></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mode]'); if (!b) return;
+      var mode = b.getAttribute('data-mode'); el.remove();
+      if (!mode) { document.body.classList.remove('mg-open'); toast(G.name + '留著，等一下再玩'); render(); return; }
+      M.play({ mode: mode, sound: soundOn(), reduceMotion: reduceMotion, name: child ? child.name : '', npc: '森林小精靈', seconds: window.__cgpQuickSec }).then(function (res) {
+        document.body.classList.remove('mg-open');
+        if (!res.done) { toast(G.name + '留著，等一下再玩'); render(); return; }
+        try {
+          var r = store.finishWoodGame(childId, game, { mode: res.mode, levels: res.levels, got: res.got });
+          toast('🐦 ' + G.name + (r.mode === 'king' ? '（王者）：抓到 ' + r.got + ' 隻蟲' : '：過了 ' + r.levels + ' 關') + '，得到 ⭐' + r.stars + ' 能量星星' + (r.chest ? '、' + (r.chestKind === 'chest' ? '一般寶箱' : '神祕寶箱') + ' ×1（在背包）' : ''), 'pos');
+        } catch (err) { toast(err.message, 'neg'); }
+        render(); announceAchievements(childId);
+      });
+    });
+  }
   function openMinigame(childId, subtitle, opts) {
     var practice = !!(opts && opts.practice);   // 試玩模式：不寫入存檔、不給星星、不算每日次數
     if (document.getElementById('mg')) return;
@@ -3735,6 +3765,7 @@
     if (!practice && store.getPendingMinigame(childId).game === 'flight') { openFlightGame(childId, subtitle); return; }   // 土島：飛行學院（2026-12-19）
     if (!practice && store.getPendingMinigame(childId).game === 'market') { openMarketGame(childId, subtitle); return; }   // 土島：萊莫的快手補貨（2026-12-19）
     if (!practice && store.getPendingMinigame(childId).game === 'resto') { openMarketGame(childId, subtitle, 'resto'); return; }   // 土島：小莉的忙碌午餐（2026-12-19）
+    if (!practice && GAME.WOOD_GAMES[store.getPendingMinigame(childId).game]) { openWoodGame(childId, subtitle, store.getPendingMinigame(childId).game); return; }   // 木島：啄木鳥幫樹抓蟲（2026-12-19）
     if (!practice && GAME.GOLD_GAMES[store.getPendingMinigame(childId).game]) { openGoldGame(childId, subtitle, store.getPendingMinigame(childId).game); return; }   // 金島：礦車轉軌道、分類寶石（2026-12-19）
     if (practice ? opts.fish : store.getPendingMinigame(childId).game === 'fish') { document.body.classList.remove('mg-open'); openFishMinigame(childId, subtitle, opts); return; }   // 水島：珊瑚灣撈魚趣
     var MAX = GAME.MINIGAME_MAX_STARS, SEC = GAME.MINIGAME_SECONDS;

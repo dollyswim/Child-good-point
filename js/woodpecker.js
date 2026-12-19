@@ -26,7 +26,8 @@
   var KING = { sec: 60, holes: [0, 1, 2, 3, 4, 5, 6, 7, 8], up: [1300, 800], gap: [800, 450], max: 3, fake: 0.3 };   // 王者：時間越後面越快（up、gap 從前面的值慢慢變到後面的值）
   /** 王者挑戰給星（1 分鐘抓幾隻）：0～9 ⭐1、10～19 ⭐3、20～29 ⭐5、30 以上 ⭐8＋神祕寶箱（家長試玩後再調） */
   var KING_STARS = [[30, 8], [20, 5], [10, 3], [0, 1]];
-  function kingStars(n) { n = Math.max(0, Math.floor(Number(n) || 0)); return KING_STARS.filter(function (r) { return n >= r[0]; })[0][1]; }
+  function kingStars(n) { if (window.CGPGame && window.CGPGame.woodKingStars) return window.CGPGame.woodKingStars(n);   // 正式規則在 game.js（WOOD_KING）
+    n = Math.max(0, Math.floor(Number(n) || 0)); return KING_STARS.filter(function (r) { return n >= r[0]; })[0][1]; }
   var BUGS = ['caterpillar', 'beetle'], FAKES = ['baby_bird', 'squirrel_peek'];
   var FAKE_NAME = { baby_bird: '小鳥寶寶', squirrel_peek: '小松鼠' };
   var MODES = { story: '任務版', challenge: '一般挑戰版', king: '👑 王者挑戰版' };

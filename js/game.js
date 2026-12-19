@@ -1021,6 +1021,10 @@
           var el = self.earthGames(childId), ef = typeof window !== 'undefined' && window.__cgpEarthGame;   // __cgpEarthGame：自動測試用
           if (el.length && ef !== 'stars') g = el.indexOf(ef) >= 0 ? ef : el[Math.min(el.length - 1, Math.floor(self.random() * el.length))];   // 自動測試可以固定 'stars'（其他流程不開 3D）
         }
+        if (g === 'leaf' && island === 'wood') {   // 2026-12-19 家長：完成第 20 格後，木島小遊戲格落葉找松果、啄木鳥幫樹抓蟲平分
+          var wl = ['leaf'].concat(self.woodGames(childId)), wf = typeof window !== 'undefined' && window.__cgpWoodGame;   // __cgpWoodGame：自動測試用
+          g = wl.indexOf(wf) >= 0 ? wf : wl[Math.min(wl.length - 1, Math.floor(self.random() * wl.length))];
+        }
         if (g === 'lava' && self.tunnelUnlocked(childId)) {   // 2026-12-03 家長：快車解鎖後，火島小遊戲格一半熔岩跳跳路、一半火山隧道快車
           var force = typeof window !== 'undefined' && window.__cgpFireGame;   // 自動測試用
           g = force || (self.random() < 0.5 ? 'tunnel' : 'lava');
@@ -1037,7 +1041,7 @@
         if (game !== 'stars') mg.game = game;
         this.data.adventure.minigames.push(mg);
         ev.minigame = { id: mg.id };
-        ev.text = game === 'market' ? '客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。' : game === 'resto' ? '中午客人好多！看點餐卡，把蔬菜湯、湯匙、餐巾送到客人面前。' : game === 'flight' ? '開飛機穿過金環！選一般挑戰版或王者挑戰版，穿過越多金環星星越多。' : game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : game === 'gem' ? '把輸送帶上的寶石分進對的礦車！' : game === 'tunnel' ? '開著火山隧道快車穿過火山！閃過障礙、收集星星，安全抵達村莊。' : game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
+        ev.text = game === 'woodpecker' ? '蟲在咬大樹！蟲探出頭的時候點牠，啄木鳥就會飛過去啄掉。' : game === 'market' ? '客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。' : game === 'resto' ? '中午客人好多！看點餐卡，把蔬菜湯、湯匙、餐巾送到客人面前。' : game === 'flight' ? '開飛機穿過金環！選一般挑戰版或王者挑戰版，穿過越多金環星星越多。' : game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : game === 'gem' ? '把輸送帶上的寶石分進對的礦車！' : game === 'tunnel' ? '開著火山隧道快車穿過火山！閃過障礙、收集星星，安全抵達村莊。' : game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
       } else if (mg.status === 'pending') {
         leaf = mg.game === 'leaf'; game = mg.game || 'stars';
         ev.minigame = { id: mg.id };
@@ -1458,6 +1462,33 @@
     if (chest) { p.bag[kind]++; this._logItem(childId, 'grant', kind, 1, G.name, mode === 'king' ? '王者挑戰版的神祕寶箱' : '一般挑戰版的一般寶箱'); }
     this.save();
     return { stars: n, chest: chest, chestKind: kind, mode: mode, levels: levels, name: G.name };
+  };
+  /**
+   * 木島小遊戲（2026-12-19 家長，比照金島）：啄木鳥幫樹抓蟲 woodpecker（完成第 20 格解鎖，和落葉找松果平分）。
+   * 一般挑戰版 3 關（抓到幾隻就過關、不限時）過 0～3 關 → ⭐1／2／4／6，全過一般寶箱；
+   * 王者挑戰版限時 1 分鐘算抓幾隻：0～9 ⭐1、10～19 ⭐3、20～29 ⭐5、30 以上 ⭐8＋神祕寶箱（暫定，等家長手機試玩再調）
+   */
+  var WOOD_GAMES = { woodpecker: { name: '啄木鳥幫樹抓蟲', story: 'woodpecker' } };
+  var WOOD_KING = [[30, 8], [20, 5], [10, 3], [0, 1]], WOOD_KING_CHEST = 30;
+  function woodKingStars(got) { var g = Math.max(0, Math.floor(Number(got) || 0)); return WOOD_KING.filter(function (r) { return g >= r[0]; })[0][1]; }
+  Store.prototype.woodGames = function (childId) {
+    var p = this.getPlayer(childId);
+    return Object.keys(WOOD_GAMES).filter(function (g) { return !!p.story[WOOD_GAMES[g].story]; });
+  };
+  /** 結算（只一次）：res＝{ mode: 'challenge'|'king', levels: 0～3（一般）, got: 抓到幾隻（王者） }；回傳 { stars, chest, chestKind, mode, levels, got, name } */
+  Store.prototype.finishWoodGame = function (childId, game, res) {
+    this._requirePlay(childId);
+    var G = WOOD_GAMES[game], m = this.getPendingMinigame(childId);
+    if (!G || !m || m.game !== game) throw new Error('今天沒有可以玩的' + (G ? G.name : '小遊戲'));
+    res = res || {};
+    var king = res.mode === 'king', levels = Math.max(0, Math.min(3, Math.floor(Number(res.levels) || 0))), got = Math.max(0, Math.min(999, Math.floor(Number(res.got) || 0)));
+    var n = king ? woodKingStars(got) : goldGameStars(levels, 'challenge'), chest = (king ? got >= WOOD_KING_CHEST : levels >= 3) ? 1 : 0, kind = king ? 'giftMysteryChest' : 'chest';
+    var p = this.getPlayer(childId);
+    m.status = 'done'; m.caught = n; m.stars = n; m.doneTs = this.now().getTime();
+    this._ledger(childId, n, '小遊戲：' + G.name + (king ? '（王者）' : ''));
+    if (chest) { p.bag[kind]++; this._logItem(childId, 'grant', kind, 1, G.name, king ? '王者挑戰版的神祕寶箱' : '一般挑戰版的一般寶箱'); }
+    this.save();
+    return { stars: n, chest: chest, chestKind: kind, mode: king ? 'king' : 'challenge', levels: levels, got: got, name: G.name };
   };
   /** 2026-12-19 家長：土島小遊戲格（完成飛行學院後只輪流已開放的；還沒完成前是抓住星星） */
   var EARTH_GAMES = { flight: { name: '飛行學院', story: 'flight3' }, market: { name: '萊莫的快手補貨', story: 'list65' }, resto: { name: '小莉的忙碌午餐', story: 'resto3' } };
@@ -3269,7 +3300,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { CLIMB_STARS: CLIMB_STARS, REPLAY: REPLAY, REPLAY_STARS: REPLAY_STARS, REPLAY_COINS: REPLAY_COINS, SPECIALS: SPECIALS, SPECIAL_GIVE: SPECIAL_GIVE, SPECIAL_MAX: SPECIAL_MAX, FIVE_TITLE: FIVE_TITLE, PILOT_ISLANDS: PILOT_ISLANDS, BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, EARTH_GAMES: EARTH_GAMES, quickKingStars: quickKingStars, GOLD_GAME_STARS: GOLD_GAME_STARS, GOLD_GAMES: GOLD_GAMES, goldGameStars: goldGameStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { CLIMB_STARS: CLIMB_STARS, REPLAY: REPLAY, REPLAY_STARS: REPLAY_STARS, REPLAY_COINS: REPLAY_COINS, SPECIALS: SPECIALS, SPECIAL_GIVE: SPECIAL_GIVE, SPECIAL_MAX: SPECIAL_MAX, FIVE_TITLE: FIVE_TITLE, PILOT_ISLANDS: PILOT_ISLANDS, BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, EARTH_GAMES: EARTH_GAMES, quickKingStars: quickKingStars, GOLD_GAME_STARS: GOLD_GAME_STARS, GOLD_GAMES: GOLD_GAMES, goldGameStars: goldGameStars, WOOD_GAMES: WOOD_GAMES, WOOD_KING: WOOD_KING, woodKingStars: woodKingStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

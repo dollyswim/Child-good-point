@@ -5416,3 +5416,40 @@ test('木島第 20 格（2026-12-19）：森林小精靈帶路啄木鳥抓蟲，
     assert.ok(!s2.getPlayer(a.id).story.woodpecker, '還沒走到第 20 格：之後要玩');
   } finally { delete G.BOARDS.wood; }
 });
+
+test('木島小遊戲・啄木鳥幫樹抓蟲（2026-12-19）：完成第 20 格後和落葉找松果平分；一般 3 關 ⭐1／2／4／6＋一般寶箱；王者 1 分鐘抓 0～9／10～19／20～29／30 以上 → ⭐1／3／5／8，30 隻以上神祕寶箱；只結算一次；存檔保留', () => {
+  assert.deepEqual([0, 9, 10, 19, 20, 29, 30, 99].map(G.woodKingStars), [1, 1, 3, 3, 5, 5, 8, 8]);
+  const { store, a, push, storage } = p3Store();
+  G.registerBoard('wood', fakeWood());
+  try {
+    const p = store.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-01-004'; store.save();
+    assert.deepEqual(store.woodGames(a.id), []);
+    store.buyItem(a.id, 'd6'); store.buyItem(a.id, 'd6');
+    push(face(3), 0.9);                            // 第 7 格小遊戲；還沒完成第 20 格：一定是落葉找松果
+    store.rollDice(a.id, 'd6');
+    assert.equal(store.getPendingMinigame(a.id).game, 'leaf');
+    store.data.adventure.minigames = [];
+    p.story.woodpecker = '2026-11-01';
+    assert.deepEqual(store.woodGames(a.id), ['woodpecker']);
+    store.setPlayerTile(a.id, 4);
+    push(face(3), 0.9);                            // 0.9 → 第 2 種（啄木鳥）
+    store.rollDice(a.id, 'd6');
+    assert.equal(store.getPendingMinigame(a.id).game, 'woodpecker');
+    const s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.equal(s2.getPendingMinigame(a.id).game, 'woodpecker', '重新整理還是啄木鳥');
+    const bal = store.getStarBalance(a.id), chests = p.bag.chest;
+    assert.throws(() => store.finishWoodGame(a.id, 'leaf', {}), /今天沒有可以玩的/);
+    const r = store.finishWoodGame(a.id, 'woodpecker', { mode: 'challenge', levels: 3 });
+    assert.deepEqual([r.stars, r.chest, r.chestKind], [6, 1, 'chest']);
+    assert.equal(store.getStarBalance(a.id), bal + 6);
+    assert.equal(p.bag.chest, chests + 1);
+    assert.throws(() => store.finishWoodGame(a.id, 'woodpecker', { mode: 'challenge', levels: 3 }), /今天沒有可以玩的/, '只結算一次');
+    // 王者：照抓到幾隻
+    const mk = () => { store.data.adventure.minigames = [{ id: 'w' + Math.random(), childId: a.id, date: store.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'woodpecker' }]; };
+    mk(); assert.deepEqual((({ stars, chest }) => [stars, chest])(store.finishWoodGame(a.id, 'woodpecker', { mode: 'king', got: 12 })), [3, 0]);
+    mk(); const myst = p.bag.giftMysteryChest || 0;
+    const k = store.finishWoodGame(a.id, 'woodpecker', { mode: 'king', got: 31 });
+    assert.deepEqual([k.stars, k.chest, k.chestKind, k.got], [8, 1, 'giftMysteryChest', 31]);
+    assert.equal(p.bag.giftMysteryChest, myst + 1);
+  } finally { delete G.BOARDS.wood; }
+});
