@@ -1896,6 +1896,73 @@ async function main() {
     await c.close();
     console.log('✔ 土島小遊戲：完成飛行學院後小遊戲格是飛行學院（沒有抓住星星）、離開留著、王者 3 環 ⭐8＋神祕寶箱、打不開改抓住星星');
   }
+  // ---------- 2026-12-19 土島小遊戲「萊莫的快手補貨」：試玩一般挑戰 3 關 × 3 位（拿錯只提示、彈回去）、王者挑戰限時（拿對幾樣）；主線第 65 格完成後小遊戲格可能是快手補貨（選一般／王者／等一下再玩） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, earthGame: 'market' });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; window.__cgpQuickSec = 12; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    /** 自動玩快手補貨：until＝停下的條件；wrong＝第一次先拿一樣錯的 */
+    const qkAuto = async (until, o = {}) => {
+      let wrongDone = !o.wrong, n = 0;
+      for (let k = 0; k < 900 && !(await until()); k++) {
+        if (await q.$('#water-talk [data-talk]')) { await q.click('#water-talk [data-talk]:last-child').catch(() => {}); await q.waitForTimeout(60); continue; }
+        const row = await q.$('[data-testid=qk-order] b[data-want]:not(.ok)');
+        if (!row) { await q.waitForTimeout(80); continue; }
+        const id = await row.getAttribute('data-want'), zone = await row.getAttribute('data-zone');
+        if (!(await q.$('#market .mk-cu'))) { await q.click(`#market [data-zone=${zone}]`, { force: true }).catch(() => {}); await q.waitForTimeout(60); continue; }
+        if (!wrongDone) {
+          const other = await q.$$eval('#market .mk-cu [data-zi]', (bs, want) => bs.map((b) => b.getAttribute('data-zi')).filter((x) => x !== 'close' && !want.includes(x)), await q.$$eval('[data-testid=qk-order] b[data-want]', (bs) => bs.map((b) => b.getAttribute('data-want'))));
+          if (other.length) {
+            await q.click(`#market [data-zi=${other[0]}]`);
+            assert.match(await q.textContent('#market [data-a=tip]'), /沒有要買喔/, '拿錯：只提示');
+            assert.equal(await q.locator('#market .qk-got').count(), 0, '拿錯的彈回去，沒有放進籃子');
+            wrongDone = true; continue;
+          }
+        }
+        if (await q.$(`#market .mk-cu [data-zi=${id}]`)) { await q.click(`#market .mk-cu [data-zi=${id}]`).catch(() => {}); n++; }
+        else await q.click('#market [data-zi=close]').catch(() => {});
+        await q.waitForTimeout(40);
+      }
+      return n;
+    };
+    await q.goto(url + '#market-test');
+    await q.click('[data-testid=mk-quick-challenge]');
+    let maxLv = 0;
+    await qkAuto(async () => { const t = (await q.textContent('#market [data-a=step]').catch(() => '')) || ''; const m = t.match(/第 (\d) 關/); if (m) maxLv = Math.max(maxLv, +m[1]); return !!(await q.$('#market-menu:not([hidden])')); }, { wrong: true });
+    assert.equal(maxLv, 3, '一般挑戰：3 關');
+    await q.waitForFunction(() => /快手補貨：過了 3 關/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    await q.click('[data-testid=mk-quick-king]');
+    const kt0 = Date.now();
+    await qkAuto(async () => !!(await q.$('#market-menu:not([hidden])')));
+    assert.ok(Date.now() - kt0 < 40000, '王者挑戰：時間到就結束');
+    await q.waitForFunction(() => /王者挑戰|快手補貨：拿對 \d+ 樣，小遊戲會得到 ⭐\d/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    assert.match(await q.textContent('#toast'), /快手補貨：拿對 \d+ 樣/);
+    await q.click('#market-menu [data-part=exit]');
+    // 主線：小遊戲格是快手補貨 → 選擇畫面（等一下再玩留著）→ 一般挑戰 3 關 ⭐6＋一般寶箱
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小快' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'market65', 'list65'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {} };
+      for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      s.data.adventure.minigames.push({ id: 'mgqk', childId: a.id, date: s.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'market' });
+      s.setPlayerTile(a.id, 74); s.save(); return a.id; });
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('[data-action=play-minigame]');
+    await q.click('[data-action=play-minigame]');
+    await q.waitForSelector('[data-testid=earth-choose]');
+    assert.match(await q.textContent('[data-testid=earth-choose]'), /萊莫的快手補貨[\s\S]*一般挑戰版[\s\S]*王者挑戰版[\s\S]*2 分鐘/);
+    await q.click('[data-testid=earth-mode-later]');
+    await q.waitForFunction(() => /萊莫的快手補貨留著/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    const qs0 = await q.evaluate((cid) => [window.__cgpStore.getStarBalance(cid), window.__cgpStore.getPlayer(cid).bag.chest], kid);
+    await q.click('[data-action=play-minigame]');
+    await q.click('[data-testid=earth-mode-challenge]');
+    await qkAuto(async () => !(await q.$('#market')));
+    await q.waitForFunction(() => /萊莫的快手補貨：過了 3 關，得到 ⭐6 能量星星、一般寶箱 ×1/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    const qs1 = await q.evaluate((cid) => [window.__cgpStore.getStarBalance(cid), window.__cgpStore.getPlayer(cid).bag.chest], kid);
+    assert.deepEqual([qs1[0] - qs0[0], qs1[1] - qs0[1]], [6, 1]);
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPendingMinigame(cid), kid), null, '今天的小遊戲用掉了');
+    await c.close();
+    console.log('✔ 土島小遊戲・萊莫的快手補貨：試玩一般挑戰 3 關（拿錯只提示、彈回去）、王者挑戰時間到結束算拿對幾樣；主線選擇畫面（等一下再玩留著）、一般挑戰 ⭐6＋一般寶箱');
+  }
   // ---------- 2026-12-10 超市小店員（試玩 #market-test 與主線）：前 4 位客人固定內容——陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉）、犰狳阿姨籃子有數量錯／多拿／少拿、狐獴小弟 10 元超過要放回一樣；主線第 65 格完成後在土島地圖道具列，每天第 1 次 ⭐5 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });

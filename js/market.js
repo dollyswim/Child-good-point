@@ -35,6 +35,7 @@
         hint: function (n) { return n + '不是吃的，是生活用品喔！'; } }
     ];
     /** 16 樣商品（p＝價格，家長 12-12 定的商品價格表，元；結帳、之後餐廳買菜共用）：s＝總覽上的寬度（場景寬 %）；slot＝固定的家（那區的第幾格：2 層 × 3 格，0～2 上層、3～5 下層；總覽位置查 OVER） */
+    var QUICK = { need: null };   // 2026-12-19 快手補貨：自動測試讀現在客人要的東西
     var ITEMS = [
       { id: 'milk', name: '牛奶', zone: 'cold', s: 7, slot: 0, p: 3 },
       { id: 'egg', name: '雞蛋', zone: 'cold', s: 4.5, slot: 1, p: 6 },
@@ -353,6 +354,7 @@
       '#market .co-bowl{--cb:calc(var(--u) * 12);position:absolute;transform:translate(-50%,-62%);border:none;background:none;padding:0;display:flex}#market .co-bowl .co-coin+.co-coin{margin-left:calc(var(--cb) * var(--s) * -.8);margin-top:-6%}',
       // 2026-12-10 超市小店員：客人的清單（劃掉的刪除線）、狐獴小弟選一樣放回
       '#market .gm-list{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;padding:5px 10px;border-radius:12px;background:#fffdf3;box-shadow:inset 0 0 0 2px #e0c79a;font-size:14px}',
+      '#market .qk-order .qk-face{width:30px;height:30px;border-radius:50%;background:#fff;object-fit:contain}#market .qk-order b.ok{color:#2f8a4b}#market .qk-got{display:flex;align-items:center;gap:1px;height:36px;border-radius:10px;background:#fff8ec;font-size:14px;font-weight:800;padding:0 6px;color:#4a2d1c!important}#market .qk-got img{width:24px;height:24px;object-fit:contain}#market .qk-got.pop{animation:qkPop .35s}@keyframes qkPop{50%{transform:scale(1.25)}}',
       '#market .gm-list b{display:inline-flex;align-items:center;gap:2px}#market .gm-list img{width:22px;height:22px;object-fit:contain}#market .gm-list s{color:#b5453a;opacity:.8}',
       '#market .co-q b{color:#c0392b}#market .co-picks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}',
       '#market .co-picks button{display:flex;flex-direction:column;align-items:center;gap:2px;width:29%;padding:6px 4px;border:none;border-radius:14px;background:#fff;box-shadow:0 2px 6px #0003;font:inherit;font-size:calc(var(--u) * 3.6);color:#4a2d1c}',
@@ -2064,14 +2066,106 @@
           .then(function () { if (opt.test) toast('🛒 第 55 格完成：主線會得到星星和「萊莫的小板板」（試玩，不會存檔）', 'pos'); });
       }
 
+      // ================= 2026-12-19 土島小遊戲「萊莫的快手補貨」（docs/earth/EARTH_MINIGAMES_PLAN.md） =================
+      // 客人說要買什麼（上面有單子：圖＋字），孩子到對的貨架拿進籃子；拿錯只提示、彈回去，不扣分；要的都拿對才換下一位。
+      // opt.mode：'challenge'＝一般挑戰（3 關 × 3 位客人：1 樣、2 樣、3 樣含數量，不限時）／'king'＝王者挑戰（限時 2 分鐘，客人一位接一位，算拿對幾樣）
+      var qres = null;
+      var QUICK_LV = [{ kinds: 1, maxN: 1 }, { kinds: 2, maxN: 1 }, { kinds: 3, maxN: 2 }], QUICK_GUESTS = ['tortoise', 'marmot', 'armadillo', 'meerkat'];
+      function quickRows(lv) {
+        return shuffle(ITEMS.map(function (it) { return it.id; })).slice(0, lv.kinds).map(function (id) { return { id: id, n: 1 + rnd(lv.maxN) }; });
+      }
+      /** 一位客人：拿齊了 resolve(true)；o.stop() 回傳 true（時間到）就 resolve(false)。o.onRow()：每拿對一樣（數量剛好）呼叫一次 */
+      function quickFetch(g, rows, o) {
+        return new Promise(function (resolve) {
+          var bk = {}, want = {}, over = false;
+          rows.forEach(function (r) { want[r.id] = r.n; });
+          zoneEls().forEach(function (z) { z.classList.add('pickme'); });
+          QUICK.need = function () { return rows.map(function (r) { return { id: r.id, n: r.n, have: bk[r.id] || 0, zone: itemOf(r.id).zone }; }); };
+          function draw(look) {
+            var list = rows.map(function (r) { var ok = (bk[r.id] || 0) >= r.n; return '<b data-want="' + r.id + '" data-zone="' + itemOf(r.id).zone + '" data-left="' + (r.n - (bk[r.id] || 0)) + '"' + (ok ? ' class="ok"' : '') + '>' + pic(r.id) + itemOf(r.id).name + ' ' + r.n + ' ' + unit(r.id) + (ok ? ' ✔' : '') + '</b>'; }).join('');
+            var b = Object.keys(bk).map(function (id) { return '<span class="qk-got' + (look === id ? ' pop' : '') + '">' + pic(id) + '×' + bk[id] + '</span>'; }).join('');
+            bottom.innerHTML = '<div class="mk-shop"><div class="gm-list qk-order" data-testid="qk-order" aria-label="' + g.who + '要買的東西"><img src="' + h(g.ask) + '" alt="" class="qk-face">' + g.who + '要：' + list + '</div>' +
+              '<div class="mk-bk" aria-label="' + g.who + '的籃子"><img src="' + h(M + 'basket.webp') + '" alt="籃子">' + (b || '<span>' + g.who + '的籃子還是空的</span>') + '</div></div>';
+          }
+          function end(v) {
+            if (over) return; over = true; clearInterval(chk);
+            closeCu(); zoneEls().forEach(function (z) { z.classList.remove('pickme'); });
+            stage.removeEventListener('click', onStage); QUICK.need = null; resolve(v);
+          }
+          var chk = setInterval(function () { if (o.stop && o.stop()) end(false); }, 200);
+          function onStage(e) {
+            if (over) return;
+            var zi = e.target.closest('[data-zi]');
+            if (zi && cu) {
+              var id = zi.getAttribute('data-zi');
+              if (id === 'close') { closeCu(); tip('再點一個貨架，拿' + g.who + '要的東西。'); return; }
+              if (!want[id]) { shake(zi); tip('「' + itemOf(id).name + '」' + g.who + '沒有要買喔！看看下面的單子。', true); return; }   // 拿錯：彈回去，只提示
+              if ((bk[id] || 0) >= want[id]) { shake(zi); tip(itemOf(id).name + '已經拿夠 ' + want[id] + ' ' + unit(id) + '了！', true); return; }
+              bk[id] = (bk[id] || 0) + 1; fly(id, zi.getBoundingClientRect()); draw(id);
+              if (bk[id] === want[id]) {
+                if (o.onRow) o.onRow();
+                var left = rows.filter(function (r) { return (bk[r.id] || 0) < r.n; });
+                if (!left.length) { tip('全部拿齊了！'); setTimeout(function () { end(true); }, 450); return; }
+                if (!left.some(function (r) { return itemOf(r.id).zone === cu.zid; })) closeCu();   // 這一區要的都拿了：自動關掉特寫
+                tip('拿好了' + itemOf(id).name + '！還要' + left.map(function (r) { return itemOf(r.id).name; }).join('、') + '。');
+              } else tip('拿了 1 ' + unit(id) + itemOf(id).name + '，還要 ' + (want[id] - bk[id]) + ' ' + unit(id) + '。');
+              return;
+            }
+            var z = e.target.closest('.mk-zone');
+            if (z && !cu) { openCu(z.getAttribute('data-zone'), 'gm', {}); tip('點商品，放進' + g.who + '的籃子。'); }
+          }
+          stage.addEventListener('click', onStage);
+          draw(); tip(o.tip || '點貨架，拿' + g.who + '要的東西！');
+        });
+      }
+      function quick() {
+        setup65();
+        var king = opt.mode === 'king', got = 0, cnt = 0;
+        qres = { mode: king ? 'king' : 'challenge', levels: 0, got: 0 };
+        function guest() { var k = QUICK_GUESTS[cnt++ % QUICK_GUESTS.length]; return GUESTS[k]; }
+        if (!king) {
+          var lv = 0, i = 0;
+          var lvLoop = function () {
+            if (lv >= QUICK_LV.length) return talkSeq([L(lemo('wave'), '3 關都完成了！你是最厲害的快手小幫手！')]);
+            return talkSeq([L(lemo('list'), '第 ' + (lv + 1) + ' 關：每位客人要買 ' + QUICK_LV[lv].kinds + ' 樣' + (QUICK_LV[lv].maxN > 1 ? '，還要看清楚數量' : '') + '！')]).then(function () {
+              i = 0;
+              var one = function () {
+                if (i >= 3) { lv++; qres.levels = lv; return lvLoop(); }
+                step('🛒 快手補貨｜第 ' + (lv + 1) + ' 關 ' + (i + 1) + '／3');
+                var g = guest(), rows = quickRows(QUICK_LV[lv]);
+                say({ who: g.who, img: g.ask }, '我要買' + sayOrder(rows) + '！', 2200);
+                return quickFetch(g, rows, {}).then(function () { say({ who: g.who, img: g.ok }, '謝謝你！', 900); i++; return wait(500).then(one); });
+              };
+              return one();
+            });
+          };
+          return talkSeq([L(lemo('wave'), (child ? child.name + '，' : '') + '今天客人好多！'), L(lemo('list'), '照客人的單子，到貨架把東西拿進籃子！拿錯會彈回去，再找找看就好。')]).then(lvLoop);
+        }
+        var SEC = Math.max(5, Number(opt.seconds) || 120), t0 = 0, timer = null, done = false;
+        function hud() { if (!el.isConnected) { clearInterval(timer); done = true; return; } var left = Math.max(0, SEC - Math.floor((Date.now() - t0) / 1000)); step('👑 快手補貨｜⏱ ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2) + '｜拿對 ' + got + ' 樣'); if (!left) done = true; }
+        return talkSeq([L(lemo('wave'), '王者挑戰！2 分鐘內，客人一位接一位來。'), L(lemo('list'), '看你能拿對幾樣！拿錯會彈回去，不扣分，但是會浪費時間喔！')]).then(function () {
+          t0 = Date.now(); hud(); timer = setInterval(hud, 250);
+          var one = function () {
+            if (done) return;
+            var g = guest(), rows = quickRows({ kinds: 1 + rnd(3), maxN: 2 });
+            return quickFetch(g, rows, { stop: function () { return done; }, onRow: function () { got++; qres.got = got; hud(); }, tip: '⏱ 快！拿' + g.who + '要的東西！' })
+              .then(function (ok) { if (ok && !done) { say({ who: g.who, img: g.ok }, '謝謝！', 700); return one(); } });
+          };
+          return one();
+        }).then(function () {
+          clearInterval(timer); qres.got = got; step('👑 快手補貨｜時間到！');
+          bottom.innerHTML = '';
+          return talkSeq([L(lemo('wave'), '時間到！你拿對了 ' + got + ' 樣東西！')]);
+        });
+      }
       // part 'board'：只玩小板板拼字卡（自動測試、家長檢查用；opt.board＝1 或 2）
-      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? tile65() : part === '65b' ? tile65b() : part === '59+65' ? tile65b().then(tile65) : part === 'clerk' ? clerk() : part === 'job' ? job() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
+      var flow = part === 'quick' ? quick() : part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? tile65() : part === '65b' ? tile65b() : part === '59+65' ? tile65b().then(tile65) : part === 'clerk' ? clerk() : part === 'job' ? job() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
       // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');
         if (b) b.addEventListener('click', function () { var t = document.getElementById('water-talk'); if (t) t.remove(); r({ done: false }); });
       });
-      return Promise.race([flow.then(function () { return { done: true, findLog: log1, findLog2: log2 }; }), quit])
+      return Promise.race([flow.then(function () { return { done: true, findLog: log1, findLog2: log2, quick: qres }; }), quit])
         .then(function (r) { window.removeEventListener('resize', setU); closeCu(); el.remove(); return r; });
     }
 
@@ -2089,6 +2183,9 @@
           '<button type="button" class="btn" data-part="65b">3️⃣ 第 59 格：陸龜奶奶來買東西＋結帳</button>' +
           '<button type="button" class="btn" data-part="65">4️⃣ 第 65 格：萊莫的購物清單（做清單、採買、小板板（二））</button>' +
           '<button type="button" class="btn" data-part="granny">🐢 只玩結帳：陸龜奶奶</button>' +
+          '<p style="margin:4px 0 0">🎮 土島小遊戲（第 65 格完成後，小遊戲格會出現）：</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 6px">' +
+          '<button type="button" class="btn" data-part="quick" data-mode="challenge" data-testid="mk-quick-challenge">🛒 快手補貨・一般挑戰</button>' +
+          '<button type="button" class="btn" data-part="quick" data-mode="king" data-testid="mk-quick-king">👑 快手補貨・王者挑戰</button></div>' +
           '<button type="button" class="btn" data-part="job" data-job="shelf">🧑‍🍳 小小職人打工：📦 整理貨架（補貨＋隨機小狀況＋整理放錯）</button>' +
           '<p style="margin:4px 0 0">整理貨架指定小狀況：</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 6px">' +
           '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="blanket">🧸 箱底的小被被</button>' +
@@ -2105,8 +2202,9 @@
           if (part === 'exit') { el.remove(); resolve(); return; }
           el.hidden = true;
           var gs = b.getAttribute('data-g');
-          var r = await play(null, { part: part, findLog: last, test: true, guests: gs ? gs.split(',') : null, clerkN: gs ? 0 : 4, job: b.getAttribute('data-job'), event: b.getAttribute('data-ev') });
+          var r = await play(null, { part: part, mode: b.getAttribute('data-mode'), seconds: window.__cgpQuickSec, exit: part === 'quick', findLog: last, test: true, guests: gs ? gs.split(',') : null, clerkN: gs ? 0 : 4, job: b.getAttribute('data-job'), event: b.getAttribute('data-ev') });
           if (r && r.findLog) last = r.findLog;
+          if (r && r.quick) toast(r.quick.mode === 'king' ? '👑 快手補貨：拿對 ' + r.quick.got + ' 樣，小遊戲會得到 ⭐' + ([[12, 8], [8, 5], [4, 3], [0, 1]].filter(function (x) { return r.quick.got >= x[0]; })[0][1]) + (r.quick.got >= 12 ? '＋神祕寶箱' : '') + '（試玩，不會存檔）' : '🛒 快手補貨：過了 ' + r.quick.levels + ' 關，小遊戲會得到 ⭐6＋一般寶箱（試玩，不會存檔）', 'pos');
           el.hidden = false;
         });
         document.body.appendChild(el);
@@ -2120,6 +2218,6 @@
         .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp', 'images/water/items/blanket.webp']);   // 小被被：打工小狀況
     }
 
-    return { boardHtml: boardHtml, decorate: decorate, boardPng: boardPng, showBoard: showBoard, STICKERS: STICKERS, CHARS: CHARS, play: play, testMenu: testMenu, assets: assets, ZONES: ZONES, ITEMS: ITEMS };
+    return { quickNeed: function () { return QUICK.need ? QUICK.need() : null; }, boardHtml: boardHtml, decorate: decorate, boardPng: boardPng, showBoard: showBoard, STICKERS: STICKERS, CHARS: CHARS, play: play, testMenu: testMenu, assets: assets, ZONES: ZONES, ITEMS: ITEMS };
   };
 })();

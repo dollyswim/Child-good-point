@@ -5318,3 +5318,34 @@ test('土島小遊戲（2026-12-19）：完成飛行學院（訓練三）前是�
     assert.equal(store.getPendingMinigame(a.id).game, undefined, '打不開：今天改玩抓住星星');
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
+
+test('土島小遊戲・萊莫的快手補貨（2026-12-19）：第 65 格完成後加入輪流；一般 3 關 ⭐6＋一般寶箱；王者 2 分鐘拿對 0～3／4～7／8～11／12 以上 → ⭐1／3／5／8，12 樣以上神祕寶箱', () => {
+  const { store, a } = p3Store();
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'earth'; p.story.flight3 = '2026-11-01';
+    assert.deepEqual(store.earthGames(a.id), ['flight']);
+    p.story.list65 = '2026-11-02';
+    assert.deepEqual(store.earthGames(a.id), ['flight', 'market'], '第 65 格完成：加入快手補貨');
+    const pick = (r) => {
+      store.data.adventure.minigames = store.data.adventure.minigames.filter(m => m.childId !== a.id);
+      store.setPlayerTile(a.id, 74); store.random = () => r;
+      const ev = store._resolveTile(a.id, 0);
+      return [store.getPendingMinigame(a.id).game, ev.title];
+    };
+    assert.deepEqual(pick(0.2), ['flight', '🎮 小遊戲：飛行學院']);
+    assert.deepEqual(pick(0.8), ['market', '🎮 小遊戲：萊莫的快手補貨'], '兩種平分');
+    assert.deepEqual([0, 3, 4, 7, 8, 11, 12, 30].map(G.quickKingStars), [1, 1, 3, 3, 5, 5, 8, 8]);
+    const bal0 = store.getStarBalance(a.id), chest0 = p.bag.chest, gift0 = p.bag.giftMysteryChest;
+    let r = store.finishEarthGame(a.id, 'market', { mode: 'challenge', levels: 3 });
+    assert.deepEqual([r.stars, r.chest, p.bag.chest - chest0], [6, 1, 1], '一般 3 關：⭐6＋一般寶箱');
+    assert.throws(() => store.finishEarthGame(a.id, 'market', { levels: 3 }), /沒有可以玩的萊莫的快手補貨/, '不能重複領');
+    pick(0.8); r = store.finishEarthGame(a.id, 'market', { mode: 'king', got: 9 });
+    assert.deepEqual([r.stars, r.chest], [5, 0], '王者 9 樣 ⭐5');
+    pick(0.8); r = store.finishEarthGame(a.id, 'market', { mode: 'king', got: 12 });
+    assert.deepEqual([r.stars, p.bag.giftMysteryChest - gift0], [8, 1], '王者 12 樣 ⭐8＋神祕寶箱');
+    assert.equal(store.getStarBalance(a.id) - bal0, 19);
+    pick(0.2); assert.throws(() => store.finishEarthGame(a.id, 'market', { got: 3 }), /沒有可以玩/);
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});
