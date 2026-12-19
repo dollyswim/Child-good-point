@@ -5448,9 +5448,11 @@ async function main() {
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 27); s.save(); window.__cgpRailFast = 4; }, id);
     await q.reload(); await q.waitForSelector('.story-guide[data-story=rail]');
     await q.evaluate(() => { window.__cgpRailFast = 4; window.__cgpStore.random = () => 5.5 / 6; });
+    await q.evaluate(() => {   // 記下齒輪叔叔說過的每一句（泡泡 3 秒多就消失，機器慢時不一定看得到）
+      window.__bub = []; new MutationObserver(() => { const b = document.getElementById('tech-bubble'); if (b && window.__bub[window.__bub.length - 1] !== b.textContent) window.__bub.push(b.textContent); })
+        .observe(document.body, { childList: true, subtree: true, characterData: true }); });
     await q.click('.dice-btn.d6');
-    await q.waitForFunction(() => /小樂，轉轍器卡住了，礦車過不去/.test((document.getElementById('tech-bubble') || {}).textContent || ''), null, { timeout: 15000 });
-    assert.match(await q.locator('#tech-bubble').innerText(), /齒輪叔叔/, '名牌是齒輪叔叔');
+    await q.waitForFunction(() => /齒輪叔叔[\s\S]*小樂，轉轍器卡住了，礦車過不去/.test(window.__bub.join('｜')), null, { timeout: 15000 });
     await q.waitForSelector('#railgame.rg-switch1', { timeout: 15000 });
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, id), 30, '擲 6 也停在第 30 格');
     await q.click('[data-testid=rg-quit]');
@@ -5460,8 +5462,8 @@ async function main() {
     await q.click('.dice-btn.d6');   // 停在關卡上：點擲骰直接開任務（不擲骰）
     await q.waitForSelector('#railgame.rg-switch1', { timeout: 15000 });
     await railAuto(q);   // 開場：點轉轍器轉過來
-    await q.waitForFunction(() => /每台礦車要開到同顏色的車站/.test((document.getElementById('tech-bubble') || {}).textContent || ''), null, { timeout: 10000 });
-    await q.waitForSelector('[data-testid=rg-start]', { timeout: 10000 });
+    await q.waitForSelector('[data-testid=rg-start]', { timeout: 15000 });
+    assert.match(await q.evaluate(() => window.__bub.join('｜')), /每台礦車要開到同顏色的車站/, '齒輪叔叔說明怎麼玩');
     assert.match(await q.textContent('.rg-card'), /要過 2 關/);
     const rs = await railAuto(q);
     assert.equal(rs.next, 1, '任務版：第 1 關完成後只再玩第 2 關');
@@ -5469,7 +5471,7 @@ async function main() {
     await q.waitForSelector('#scene-art.solved', { timeout: 8000 });
     assert.match(await q.locator('#story-panel').innerText(), /礦車都送到了[\s\S]*太好了/);
     await q.click('#scene-ok');
-    await q.waitForFunction(() => /礦車都開到水晶礦谷了[\s\S]*⭐3/.test((document.getElementById('tech-bubble') || {}).textContent || ''), null, { timeout: 8000 });
+    await q.waitForFunction(() => /礦車都開到水晶礦谷了[^｜]*⭐3/.test(window.__bub.join('｜')), null, { timeout: 8000 });
     await q.waitForFunction(() => !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
     if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
     assert.ok(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).story.rail, id));
