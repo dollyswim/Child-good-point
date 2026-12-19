@@ -6055,11 +6055,11 @@ async function main() {
       G.registerBoard('wood', { name: '木島', goalName: '精靈巨樹', totalTiles: 100, world: g.world, regions: g.regions,
         tiles: g.tiles.map((t) => Object.assign({}, t, { id: t.id.replace('gold', 'wood'), regionId: t.regionId.replace('gold', 'wood') })) });
       const a = s.addChild({ name: '小樂' }); const it = s.addItem({ kind: 'bonus', name: '大', points: 100 }); s.recordItem(a.id, it.id); s.settleToday(a.id);
-      const p = s.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-01-006'; p.bag.d6 = 5; s.save(); return a.id; });
+      const p = s.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-01-006'; p.bag.d6 = 6; s.save(); return a.id; });
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);   // 用 hash 換頁，保留假地圖
     await q.waitForSelector('.story-guide.wood-elf[data-story=pinecone] .story-bang');
     assert.match(await q.locator('.plaque h1').innerText(), /木島/);
-    assert.equal(await q.locator('.wood-elf').count(), 4, '四個任務都有小精靈導遊');
+    assert.equal(await q.locator('.wood-elf').count(), 5, '五個任務都有小精靈導遊（2026-12-19 加第 20 格啄木鳥）');
     assert.equal(await q.locator('.gold-tech').count(), 0, '木島沒有金島技師');
     await q.click('.story-guide[data-story=pinecone]', { force: true });
     await q.waitForSelector('#tech-bubble');
@@ -6091,6 +6091,34 @@ async function main() {
     if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
     assert.ok(await q.evaluate(([cid, s0]) => window.__cgpStore.getStarBalance(cid) >= s0 + 3 && !!window.__cgpStore.getPlayer(cid).story.pinecone, [id, stars0]), '完成松果任務 ⭐3');
     assert.equal(await q.locator('.story-guide[data-story=pinecone]').count(), 0, '完成後小精靈離開');
+    // 2026-12-19 第 20 格：森林小精靈帶路，走到就停（擲 6 也停）→ 叫孩子名字 → 啄木鳥幫樹抓蟲任務版 2 關 → ⭐3
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 16); s.random = () => 5.5 / 6; s.save(); }, id);
+    await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);
+    await q.waitForSelector('.story-guide.wood-elf[data-story=woodpecker] img');
+    await q.evaluate(() => { window.__cgpWpFast = 2.5; window.__cgpWpFake = 0;
+      window.__bub = []; new MutationObserver(() => { const b = document.getElementById('tech-bubble'); if (b && window.__bub[window.__bub.length - 1] !== b.textContent) window.__bub.push(b.textContent); })
+        .observe(document.body, { childList: true, subtree: true, characterData: true }); });
+    const wpS0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id);
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('[data-testid=wp-start]', { timeout: 20000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, id), 20, '擲 6 也停在第 20 格');
+    assert.match(await q.evaluate(() => window.__bub.join('｜')), /小樂，你看！蟲在咬大樹/);
+    assert.match(await q.textContent('.rg-card'), /要過 2 關/);
+    await q.click('[data-testid=wp-start]');
+    let wpNext20 = 0;
+    for (let k = 0; k < 1500 && !(await q.$('[data-testid=wp-end]:visible')); k++) {
+      if (await q.$('[data-testid=wp-next]:visible')) { wpNext20++; await q.click('[data-testid=wp-next]'); continue; }
+      const b = (await q.evaluate(() => window.CGPWood.peek())).find((x) => x.bug);
+      if (b) await q.click(`#woodpecker [data-hole="${b.hole}"] .wp-pop`, { force: true, timeout: 1500 }).catch(() => {});
+      else await q.waitForTimeout(60);
+    }
+    assert.equal(wpNext20, 1, '任務版 2 關');
+    await q.click('[data-testid=wp-end]');
+    await q.waitForFunction(() => /大樹的蟲都抓光了[^｜]*⭐3/.test(window.__bub.join('｜')), null, { timeout: 10000 });
+    await q.waitForFunction(() => !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
+    if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
+    assert.ok(await q.evaluate(([cid, s0]) => window.__cgpStore.getStarBalance(cid) >= s0 + 3 && !!window.__cgpStore.getPlayer(cid).story.woodpecker, [id, wpS0]), '完成啄木鳥任務 ⭐3');
+    assert.equal(await q.locator('.story-guide[data-story=woodpecker]').count(), 0, '完成後小精靈離開');
     // 第 40 格：採花摘莓果（視窗：點 5 朵花＋5 顆莓果，飛進籃子）
     const SD = process.env.SHOT_DIR;
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 38); s.random = () => 1.5 / 6; s.save(); }, id);
@@ -6272,7 +6300,7 @@ async function main() {
     await q.click('#cart-btn');
     await q.waitForFunction(() => document.getElementById('pawn').dataset.pos === '5', null, { timeout: 8000 });
     console.log('✔ 木島機會卡：藤蔓「抓住！」才前進 2 格');
-    console.log('✔ 木島劇情森林派對（假地圖）：小精靈導遊、第 8 格找松果、第 40 格採花摘莓果、第 65 格拖曳貼紙做邀請卡並送給 3 隻動物、第 92 格布置派對、各 ⭐3、木島小英雄');
+    console.log('✔ 木島劇情森林派對（假地圖）：小精靈導遊、第 8 格找松果、第 20 格走到就停啄木鳥抓蟲 2 關、第 40 格採花摘莓果、第 65 格拖曳貼紙做邀請卡並送給 3 隻動物、第 92 格布置派對、各 ⭐3、木島小英雄');
     await cw.close();
   }
 

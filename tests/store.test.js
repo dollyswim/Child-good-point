@@ -2391,9 +2391,9 @@ test('金島劇情：第一次完成各給 ⭐3、不重複給；四個都完成
 
 test('木島劇情（森林派對）：四個任務（每區 1 個、都在一般格）各給 ⭐3、不重複；四個都完成解鎖「木島小英雄」；不影響金島小英雄；存檔重開保留', () => {
   const { store, a, storage } = p3Store();
-  assert.deepEqual(G.storiesOf('wood'), ['pinecone', 'flowers', 'invite', 'party']);
+  assert.deepEqual(G.storiesOf('wood'), ['pinecone', 'woodpecker', 'flowers', 'invite', 'party'], '2026-12-19 新增第 20 格啄木鳥（不算進木島小英雄）');
   // 每區 1 個：第一區 1～30、第二區 31～55、第三區 56～80、第四區 81～100
-  assert.deepEqual(G.storiesOf('wood').map(k => G.STORIES[k].tile), [8, 40, 65, 92]);
+  assert.deepEqual(['pinecone', 'flowers', 'invite', 'party'].map(k => G.STORIES[k].tile), [8, 40, 65, 92]);
   const bal = store.getStarBalance(a.id);
   ['pinecone', 'flowers', 'invite'].forEach(k => assert.equal(store.completeStory(a.id, k), true));
   assert.equal(store.completeStory(a.id, 'flowers'), false, '不重複給');
@@ -2455,6 +2455,7 @@ test('木島卡片：機會卡／命運卡效果與機率不變，文字換森�
     assert.equal(r3.event.text, '踩到滑滑的青苔，往回滑了 2 格！');
     store.data.adventure.rolls = [];             // 每日 3 骰：測試用清掉
     store.setPlayerTile(a.id, 18);
+    store.getPlayer(a.id).story.woodpecker = '2026-01-01';   // 2026-12-19 第 20 格改成走到就停：先當作完成
     push(face(3), 0.95, 0);                     // 第 21 格命運；路障
     const r4 = store.rollDice(a.id, 'd6');
     assert.ok(G.CARD_TEXT.wood.roadblocks.some(t => r4.event.text === '路障：' + t + '（這次沒有影響，下次繼續前進）'), '森林路障');
@@ -2774,7 +2775,7 @@ test('木島正式地圖：已開放（2026-11-13）、101 格、格子類型沿
   for (let n = 1; n <= 100; n++) assert.equal(w.tiles[n].type, g.tiles[n].type, '第 ' + n + ' 格類型和金島相同');
   assert.equal(new Set(w.tiles.map(t => t.id)).size, 101);
   for (const t of w.tiles) { const r = w.regions.find(x => x.id === t.regionId); assert.ok(t.gy >= r.stripY && t.gy < r.stripY + 1350, '第 ' + t.n + ' 格在所屬區域內'); if (t.n) assert.ok(t.n >= r.from && t.n <= r.to); }
-  assert.deepEqual(Object.keys(w.guideSpots), ['8', '40', '65', '92'], '四個劇情格都有小精靈站位');
+  assert.deepEqual(Object.keys(w.guideSpots), ['8', '20', '40', '65', '92'], '劇情格都有小精靈站位（2026-12-19 加第 20 格啄木鳥）');
   G.registerBoard('wood', w);
   try {
     assert.equal(G.nextIsland('gold'), 'wood', '金島通關後下一座是木島');
@@ -5376,4 +5377,42 @@ test('土島小遊戲・小莉的忙碌午餐（2026-12-19）：第 95 格試營
     assert.deepEqual([r.stars, r.chest], [3, 0], '王者送對 5 樣 ⭐3');
     assert.equal(store.getStarBalance(a.id) - bal0, 9);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});
+
+test('木島第 20 格（2026-12-19）：森林小精靈帶路啄木鳥抓蟲，走到就停、⭐3、不算木島小英雄；更新前已走過第 20 格或通關過木島的存檔直接算完成（不補演、不補星星）', () => {
+  assert.deepEqual([G.STORIES.woodpecker.island, G.STORIES.woodpecker.tile, G.STORIES.woodpecker.gate], ['wood', 20, true]);
+  const { store, a, push, storage } = p3Store();
+  G.registerBoard('wood', fakeWood());
+  try {
+    const p = store.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-01-016'; p.story.pinecone = '2026-11-01'; store.save();
+    store.setPlayerTile(a.id, 16);
+    store.buyItem(a.id, 'd6');
+    push(face(6));
+    store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 20, '擲 6 也停在第 20 格');
+    assert.equal(store.waterTaskHere(a.id), 'woodpecker');
+    const bal = store.getStarBalance(a.id);
+    assert.equal(store.completeStory(a.id, 'woodpecker'), true);
+    assert.equal(store.getStarBalance(a.id), bal + 3);
+    assert.equal(store.waterTaskHere(a.id), null);
+    assert.ok(!store.checkAchievements(a.id).some(x => x.id === 'woodHero'));
+    // 舊存檔：拿掉一次性旗標、模擬更新前的進度，重新開啟
+    const d = store.data.adventure.players;
+    d[a.id].story = {}; d[a.id].maxReached = 35; delete d[a.id].wp20; store.save();
+    let s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(s2.getPlayer(a.id).story.woodpecker, '在木島走過第 20 格：算完成');
+    assert.equal(s2.getPlayer(a.id).wp20, true);
+    // 只做一次：之後新走到第 20 格的不會被自動完成
+    const q = s2.getPlayer(a.id); q.story = {}; q.maxReached = 20; s2.save();
+    s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(!s2.getPlayer(a.id).story.woodpecker, '一次性：不會再自動完成');
+    // 在其他島、木島通關過
+    const r = s2.getPlayer(a.id); r.island = 'gold'; r.maxReached = 3; r.islandClears = { wood: 1 }; delete r.wp20; s2.save();
+    s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(s2.getPlayer(a.id).story.woodpecker, '木島通關過：算完成');
+    // 木島還沒走到第 20 格：要玩
+    const t = s2.getPlayer(a.id); t.story = {}; t.islandClears = {}; t.islands = { wood: { laps: 0, maxReached: 12 } }; delete t.wp20; s2.save();
+    s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(!s2.getPlayer(a.id).story.woodpecker, '還沒走到第 20 格：之後要玩');
+  } finally { delete G.BOARDS.wood; }
 });

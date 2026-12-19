@@ -479,6 +479,7 @@
             storyAsk: null,   // 2026-12-15 整座島重置拿掉：舊的詢問一律清掉
             // 2026-12-15 五島全通（docs/earth/FIVE_ISLAND_CLEAR_SPEC.md 第 2 節）；舊存檔看過開幕（story.opening）的補 allClear 在 game.js getPlayer
             allClear: !!p.allClear,
+            wp20: !!p.wp20,   // 2026-12-19 木島第 20 格啄木鳥：舊存檔補完成只做一次（game.js getPlayer）
             title: typeof p.title === 'string' ? p.title.slice(0, 20) : '',
             flyDay: /^\d{4}-\d{2}-\d{2}$/.test(p.flyDay || '') ? p.flyDay : '',
             climbStarDay: /^\d{4}-\d{2}-\d{2}$/.test(p.climbStarDay || '') ? p.climbStarDay : '',

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.19-493';
+  var APP_VERSION = '2026.12.19-494';
   var store;
   try {
     store = new CGP.Store();
@@ -1299,6 +1299,10 @@
         pinecone: { type: 'leaf', guide: [90, -20], cam: [40, -60],   // 2026-11-08 家長決定：改成「落葉找松果」記憶遊戲（劇情版：看 3 秒、找齊 5 顆、不會失敗）
           title: '幫小精靈找回松果！', sub: '松果被吹進 25 堆落葉裡了',
           hint: '我的松果被風吹進落葉堆裡了…走到第 8 格幫我找回來！', intro: '一陣風把我的松果吹進落葉堆裡了！看清楚它們藏在哪裡，再幫我翻出來！', done: '松果都找回來了！森林的小動物冬天有糧食了，謝謝你！' },
+        // 2026-12-19 家長：第 20 格森林小精靈帶路，啄木鳥幫樹抓蟲任務版（js/woodpecker.js，2 關）；走到就停，中途離開下次再從頭
+        woodpecker: { type: 'woodpecker', guide: [100, -20], cam: [60, -60],
+          hint: '大樹被蟲咬了，啄木鳥需要幫手…走到第 20 格！', intro: '{name}，你看！蟲在咬大樹，啄木鳥忙不過來了。我們一起幫牠抓蟲吧！',
+          done: '大樹的蟲都抓光了！啄木鳥說謝謝你！' },
         // 2026-11-09 家長決定：木島劇情改成「森林派對」——第 40、65、92 格都在跳出的視窗裡進行（不依賴木島地圖位置）
         flowers: { type: 'meadow', guide: [-90, -10], cam: [0, -80],
           title: '採花摘莓果！', sub: '點草地上的花和莓果，放進籃子裡', doneTitle: '🧺 籃子裝滿了！', doneSub: '派對要用的花和莓果都準備好了',
@@ -2236,6 +2240,11 @@
         preloadImages(window.CGPGem.assets(), 20000);
         var gr = await window.CGPGem.play({ mode: 'story', sound: soundOn(), reduceMotion: reduceMotion, name: child.name, npc: '大石叔叔' });
         if (!gr.done) { toast('💎 寶石還在等你，下次出發再幫大石叔叔！'); followPawn(true); return; }
+      } else if (sp.type === 'woodpecker') {   // 木島第 20 格：啄木鳥幫樹抓蟲任務版（2 關、不會失敗）
+        if (!window.CGPWood) return;
+        preloadImages(window.CGPWood.assets(), 20000);
+        var wr = await window.CGPWood.play({ mode: 'story', sound: soundOn(), reduceMotion: reduceMotion, name: child.name, npc: '森林小精靈' });
+        if (!wr.done) { toast('🐦 啄木鳥還在等你，下次出發再一起抓蟲！'); followPawn(true); return; }
       } else if (sp.type === 'meadow') await storyMeadow(sp);
       else if (sp.type === 'invite') await storyInvite(sp);
       else if (sp.type === 'party') await storyParty(sp);
@@ -2272,7 +2281,8 @@
     if (board.id === 'fire') setTimeout(function () { FIRE.firePreload(board, player); }, 800);   // 火島第 1、2 批的角色與物件圖（不在 SHELL）
     if (board.id === 'fire' && player.pos >= 94 && GAME.BOARDS.earth) setTimeout(function () { preloadImages(EARTH.landingAssets(), 20000); }, 1500);   // 快到發射台：先下載土島降落過場
     if (board.id === 'earth') setTimeout(function () { EARTH.earthPreload(board, player); }, 800);   // 土島的圖（不在 SHELL）
-    if (board.id === 'gold') setTimeout(function () { GEAR.preload(board, player); }, 800);   // 齒輪小屋：第 45 格起先下載餐廳圖   // 2026-11-18：先在背景下載前方會用到的圖
+    if (board.id === 'gold') setTimeout(function () { GEAR.preload(board, player); }, 800);
+    if (board.id === 'wood' && !player.story.woodpecker && player.pos >= 10 && window.CGPWood) setTimeout(function () { preloadImages(window.CGPWood.assets(), 20000); }, 1200);   // 2026-12-19 快到第 20 格：先下載啄木鳥的圖（不在 SHELL）   // 齒輪小屋：第 45 格起先下載餐廳圖   // 2026-11-18：先在背景下載前方會用到的圖
     // 水島（多場景）：一次只顯示一個場景。顯示哪個場景：移動演出中的位置 → 家長／孩子切換瀏覽的場景 → 角色所在場景
     var hold = ui.pawnHold && ui.pawnHold.childId === child.id ? ui.pawnHold.n : null;
     var shownN = hold != null ? hold : player.pos;

@@ -481,6 +481,11 @@
       if (p.story.list65 && !(p.bag.lemoBoard2 > 0)) p.bag.lemoBoard2 = 1;
       p.earth.s59 = true;
     }
+    if (!p.wp20) {   // 2026-12-19 木島第 20 格啄木鳥加入以前的存檔（只做一次）：已經走過第 20 格或通關過木島的算完成（不補演、不補星星）
+      var wi = p.islands.wood || {};
+      if (!p.story.woodpecker && ((p.island === 'wood' && ((p.maxReached || 0) >= 20 || (p.laps || 0) > 0)) || (wi.maxReached || 0) >= 20 || (wi.laps || 0) > 0 || (p.islandClears.wood || 0) > 0)) p.story.woodpecker = this.today();
+      p.wp20 = true;
+    }
     var ba = p.boardArt && typeof p.boardArt === 'object' ? p.boardArt : {};   // 2026-12-09 萊莫的小板板創作 {1: {d, s}, 2: {d, s}}（紀念品，重置任務不清）
     p.boardArt = {}; [1, 2].forEach(function (n) { var c = boardArtClean(ba[n]); if (c) p.boardArt[n] = c; });
     var ck = p.earth.clerk && typeof p.earth.clerk === 'object' ? p.earth.clerk : {};   // 2026-12-10 超市小店員：n＝接過幾位客人（前 4 位依序）、day＝最近一次領星的日期
@@ -1179,7 +1184,7 @@
     { id: 'woodClear1', cat: 'adventure', icon: '🌳', name: '木島通關', desc: '走完木島 100 格，滑進精靈巨樹的神祕樹洞', check: function (s, c) { return (s.getPlayer(c).islandClears.wood || 0) >= 1; } },   // 2026-11-12 新增
     { id: 'woodHero', cat: 'adventure', icon: '🧚', name: '木島小英雄', desc: '幫森林小精靈準備森林派對：撿回松果、採花摘莓果、做邀請卡、布置派對', check: function (s, c) {
       var p = s.getPlayer(c);
-      return storiesOf('wood').every(function (k) { return !!p.story[k]; }); } },
+      return ['pinecone', 'flowers', 'invite', 'party'].every(function (k) { return !!p.story[k]; }); } },   // 2026-12-19 第 20 格啄木鳥不算進來（成就說明不變）
     { id: 'chest1', cat: 'collect', icon: '🧰', name: '第一個寶箱', desc: '開過第一個一般寶箱', check: function (s, c) { return s.getPlayer(c).stats.chests >= 1; } },
     { id: 'chests10', cat: 'collect', icon: '📦', name: '寶箱獵人', desc: '開過 10 個一般寶箱', check: function (s, c) { return s.getPlayer(c).stats.chests >= 10; } },
     { id: 'mystery1', cat: 'collect', icon: '🎁', name: '一個大秘寶', desc: '打開第一個神祕寶箱', check: function (s, c) { return s.getPlayer(c).stats.mystery >= 1; } },
@@ -2010,7 +2015,11 @@
     meal: { island: 'gold', tile: 53, name: '齒輪小屋' },   // 2026-11-19 家長企劃：陪小齒吃飯（第二區左上的齒輪小屋；計畫 docs/gold/GEAR_HOUSE_PLAN.md）
     tower: { island: 'gold', tile: 80, name: '能源主塔' },
     // 2026-11-09 家長決定：木島劇情改成「森林派對」（木島尚未上線，沒有既有存檔，代號直接換新）
-    pinecone: { island: 'wood', tile: 8, name: '撿回松果' }, flowers: { island: 'wood', tile: 40, name: '採花摘莓果' },
+    pinecone: { island: 'wood', tile: 8, name: '撿回松果' },
+    // 2026-12-19 家長：第 20 格森林小精靈帶路「啄木鳥幫樹抓蟲」（js/woodpecker.js 任務版 2 關），走到就停；不算進木島小英雄。
+    // 更新前已經走過第 20 格（或通關過木島）的存檔不補演，migrate() 直接算完成（不補星星），之後從重玩、小遊戲玩
+    woodpecker: { island: 'wood', tile: 20, name: '啄木鳥幫樹抓蟲', gate: true },
+    flowers: { island: 'wood', tile: 40, name: '採花摘莓果' },
     invite: { island: 'wood', tile: 65, name: '派對邀請卡' }, party: { island: 'wood', tile: 92, name: '森林派對' },
     // 2026-11-16 水島「深海失落的寶藏」：6 個必要關卡（走到就停、剩下步數作廢，完成前不能往前）
     memo: { island: 'water', tile: 8, name: '神祕藏寶圖', gate: true }, potion: { island: 'water', tile: 16, name: '漁夫的潛水藥水', gate: true },
