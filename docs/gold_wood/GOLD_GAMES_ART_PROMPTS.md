@@ -8,6 +8,8 @@
 > **12-18 進度**：礦車轉軌道的圖已交、審過（礦坑口是斜前方角度，放在畫面最上面可以用，不重畫），已去背放進 `images/gold/`，試玩頁 `#railgame-test` 做好了（版本 2026.12.18-483）。分類寶石 4 張也交了（背景 756×1344 先用；輸送帶拉正透視、裁成可以無縫接），試玩頁 `#gemsort-test` 做好了（版本 2026.12.18-484）。
 >
 > 兩個任務共 **15 張圖**：礦車轉軌道 11 張、分類寶石 4 張。寶石由程式畫（顏色 × 形狀），不用畫。
+>
+> **12-19 新增 1 張**：技師的同事「礦工叔叔」（見二之一），守第 48 格。第 30 格的拉桿畫面改用礦車轉軌道的圖做，不用新圖。
 
 ## 使用方式
 1. 一張只畫一個東西，**圖上不要有任何字**。物品類白底，生好傳給我審查，我只去除與外框相連的白底再接上遊戲；背景是滿版，不去背。
@@ -110,6 +112,19 @@ Cute 3D clay-toy style game asset, a long horizontal conveyor belt seen from the
 中文：空白的小木頭標示牌（中間奶油色空白），插在礦車上方；程式在上面畫這台車要收的顏色、形狀。
 
 ---
+
+## 二之一、技師的同事：礦工叔叔（1 張，家長 12-19 新增）
+
+守在第 48 格水晶礦谷的藍水晶洞口，負責寶石分類；技師把孩子介紹給他。名字暫定「**大石叔叔**」（家長可以改）。
+
+### `miner.webp`
+請**附上技師圖 `images/gold/technician2.webp` 一起上傳**當畫風參考。
+```
+A tall, gentle, friendly miner uncle character, the same clay-toy 3D art style and proportions as the attached technician image, but a different person: taller and broader with a big kind build, a round friendly face with rosy cheeks, a short neat dark-brown beard, warm smiling eyes. Wearing a yellow miner's hard hat with a small round headlamp on the front, a moss-green long-sleeve work shirt with rolled sleeves, a brown leather work vest with pockets, dark brown work trousers, sturdy boots. One hand resting on a wooden-handled pickaxe standing on the ground beside him, the other hand holding up a small sparkling blue crystal and smiling at it. Full body, standing, facing front slightly to the left, centered with margin. Plain white background, no shadow, no text, no logos. Vertical portrait about 1:2 proportion.
+```
+中文：高大溫和的礦工叔叔，畫風和技師一樣但不是同一個人：比技師高、壯，圓臉紅臉頰、短短的深棕色鬍子、笑瞇瞇。黃色礦工安全帽（前面有小頭燈）、苔綠色長袖工作服（袖子捲起來）、棕色皮背心、深棕褲子、工作靴。一手扶著立在地上的十字鎬，一手拿著一小顆發亮的藍水晶微笑看著。全身、正面稍微朝左、白底、不要影子。
+
+> 衣服顏色刻意和技師（藍色吊帶褲）錯開：綠衣服＋黃帽子，地圖上一眼分得出是兩個人。
 
 ## 三、交圖後我會做的事
 1. 審圖：大小、角度一致；物品圖只去除與外框相連的白底（先回報）。
