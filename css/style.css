@@ -3562,6 +3562,7 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 /* 金島頁第 0 格、第 15 格（js/fire.js tripPart gold*） */
 .fire-village.tp4 .fs5-right { left: 78%; width: 15.5%; }   /* 家長 12-15：小齒爸爸照正常人比例（約畫面高 42%），比礦洞矮 */
 .fire-village.tp4 .fs5-left { left: 22%; width: 34%; }
+.fire-village.tp4-mine .fs5-right { left: 47%; top: 97%; }   /* 家長 12-19：小齒爸爸站在礦洞出來的軌道旁（工具箱右邊），不站在畫面最右邊 */
 .fire-village.tp4-field .fs5-right { left: 84%; width: 28%; }   /* 金島小機場：阿翔站右下角 */
 .fire-village.tp4-land .fs5-left { left: 13%; width: 17%; }   /* 降落在土島餐廳旁：小莉站左下角、萊莫右下角（家長 12-15：小莉比正常人略矮、約畫面高 35%） */
 .fire-village.tp4-land .fs5-right { left: 85%; width: 46%; }   /* 萊莫是正常人的 1.5 倍高（約畫面高 58%；圖左右有留白） */

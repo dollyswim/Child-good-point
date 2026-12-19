@@ -3073,7 +3073,7 @@ async function main() {
     await q.click('[data-testid=rg-mode-king]');
     await q.click('[data-testid=rg-from-0]');
     await q.waitForSelector('[data-testid=rg-start]');
-    assert.match(await q.textContent('.rg-card'), /王者挑戰：速度 2 倍/);
+    assert.match(await q.textContent('.rg-card'), /王者挑戰：速度變快/);
     const rk = await railAuto(q, { wrong: true });
     assert.match(rk.card, /寶石都碎掉了.*齒輪叔叔：唉呀，放錯的寶石太多了，我們先告一段落，回去工作室整理吧！.*過了 0 關/s);
     await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('railgame'), null, { timeout: 10000 });

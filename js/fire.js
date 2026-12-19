@@ -2026,13 +2026,13 @@
     /** 第 0 格：金色隧道盡頭的白光 → 從礦洞走出來，遇到正在修礦車的小齒爸爸 */
     async function goldArrive(V, child) {
       var me = WHO.me(child), narr = function (t) { return line({ who: '', img: '' }, t); };
-      V.el.classList.add('tp4');
+      V.el.classList.add('tp4', 'tp4-mine');   // 小齒爸爸站在礦車軌道旁（家長 12-19）
       V.flash();
       await goldTalk(V, [narr('（隧道盡頭的光越來越亮……一眨眼，我從一個礦洞裡走了出來）'), line(me, '這裡是……金島！'),
         line(DAD, '咦？' + child.name + '！你怎麼會從礦洞裡跑出來？'), line(me, '小齒爸爸！我在找做珍珠奶茶的材料，土島的餐廳要開幕了！'),
         line(DAD, '珍珠奶茶？那要找小齒媽媽！她今天要做金礦紅茶包和黃金珍珠。'), line(DAD, '不過……小齒一定又在賴床了，媽媽一個人忙不過來。'),
         line(DAD, '我修好這台礦車就回家。你先沿著礦車軌道往前走，看到屋頂有大齒輪的房子，就是小齒家！'), line(me, '好！我先去小齒家幫忙！')]);
-      V.right(null);
+      V.right(null); V.el.classList.remove('tp4-mine');
     }
     /**
      * 第 10 格：幫小齒起床出門上學（js/wake.js）。存檔點 tripStep ① 看完開場 ② 刷完牙 ③ 穿好鞋 ④ 演完（還沒拿食材）；狀態存在 earth.wake。

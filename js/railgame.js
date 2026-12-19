@@ -6,7 +6,7 @@
  * 不碰存檔：結果交給呼叫的人（app.js）寫入。家長試玩 #railgame-test。
  * 模式（家長 12-19，比照火山隧道快車）：
  *   story＝第 30 格任務版（只玩前 2 關、不會失敗）；challenge＝金島小遊戲一般挑戰版（3 關）；
- *   king＝👑 王者挑戰版（速度 2 倍、5 顆寶石生命，開錯車站碎一顆，碎光就結束）；
+ *   king＝👑 王者挑戰版（速度變快：KING_SPEED 倍（家長 2026-12-19：2 倍太快，調慢一點點成 1.8 倍）、5 顆寶石生命，開錯車站碎一顆，碎光就結束）；
  *   switch＝第 30 格開場「轉轍器卡住了」（一台車停在岔路前，點轉轍器轉到另一邊，車開到車站就結束）。
  * 圖（金島，放 SHELL）：images/gold/rail_*.webp（物品圖已去除與外框相連的白底）。軌道由程式畫。
  * 座標：邏輯畫面 1080×1920（9:16），y 往下。
@@ -42,6 +42,7 @@
     swBtn: 150                              // 轉轍器按鈕大小
   };
   var SPEEDS = { slow: 0.75, normal: 1, fast: 1.3 };
+  var KING_SPEED = 1.8;   // 王者挑戰的速度倍數（原本 2，家長 12-19 調慢一點點）
   var LIVES = 5;   // 王者挑戰版的寶石生命
   var MODES = { story: '任務版', challenge: '一般挑戰版', king: '👑 王者挑戰版' };
   var OUT_LINE = '唉呀，放錯的寶石太多了，我們先告一段落，回去工作室整理吧！';   // 家長 12-19
@@ -134,7 +135,7 @@
     o = o || {};
     var mode = o.mode === 'story' || o.mode === 'king' || o.mode === 'switch' ? o.mode : 'challenge';
     var king = mode === 'king', sw1 = mode === 'switch';
-    var rm = !!o.reduceMotion, mult = (SPEEDS[o.speed] || 1) * (window.__cgpRailFast || 1) * (king ? 2 : 1);
+    var rm = !!o.reduceMotion, mult = (SPEEDS[o.speed] || 1) * (window.__cgpRailFast || 1) * (king ? KING_SPEED : 1);
     var lastLv = mode === 'story' ? 1 : LEVELS.length - 1;   // 任務版只玩前 2 關
     var lvIdx = sw1 ? 0 : Math.max(0, Math.min(lastLv, o.from || 0)), startLv = lvIdx;
     var right = 0, wrong = 0, lives = LIVES;
@@ -446,7 +447,7 @@
       [pic.bg, pic.tunnel].concat(ORDER.map(function (c) { return pic.st[c]; })).forEach(function (i) { i.addEventListener('load', function () { if (!running) draw(); }); });
       if (sw1) { go(); return; }   // 開場：直接開始，礦車自己開出來
       showCard('<h3>🚃 礦車轉軌道' + (mode === 'story' ? '' : '・' + MODES[mode]) + '</h3><p>礦車要送寶石去車站！<br>點 <b>轉轍器</b> 換方向，讓每一台礦車開到<b>一樣顏色、一樣寶石</b>的車站。</p>' + legend(ORDER) +
-        (king ? '<p class="rg-note rg-king">👑 王者挑戰：速度 2 倍！有 5 顆寶石，礦車開錯車站，寶石就會碎掉一顆；碎光就結束。</p>' : '<p class="rg-note">開錯了也沒關係，礦車會繞一圈回來再試一次。</p>') +
+        (king ? '<p class="rg-note rg-king">👑 王者挑戰：速度變快！有 5 顆寶石，礦車開錯車站，寶石就會碎掉一顆；碎光就結束。</p>' : '<p class="rg-note">開錯了也沒關係，礦車會繞一圈回來再試一次。</p>') +
         (mode === 'story' ? '<p class="rg-note">要過 2 關喔！</p>' : ''),
         [{ v: 'go', label: '開始 ▶', tid: 'rg-start', primary: true }]).then(function () { go(); });
     });
