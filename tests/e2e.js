@@ -3366,6 +3366,62 @@ async function main() {
     console.log('✔ 土島第 97 格開幕大餐尋寶書：試玩不寫存檔（火島頁→水島頁→木島頁）、爬樹洞試玩（連錯 3 次有提示）；主線走到第 97 格、小莉送書、萊莫擔心、碎片傳送、書上只能用 6 面骰（12 面骰提醒）、撿島嶼幣、目標食材格一定停、中途離開接著演、火山岩板 ⭐3、小遊戲格算今天的小遊戲、第 15 格潛水艇下潛＋圓窗變暗、翻到水島頁、抓章魚 ⭐3、浮出水面、木島頁（撿木棍、爬樹洞中途離開從第 6 層接著爬、摘 4 串榛果、樹冠寶箱、金色隧道 5 張）、金島頁（走出礦洞遇到小齒爸爸、幫小齒起床＋耐心獎勵、阿翔的專機回土島）、書走完照舊往前、背包看尋寶書');
     await c.close();
   }
+  // ---------- 2026-12-19 木島第 20 格「啄木鳥幫樹抓蟲」試玩 #woodpecker-test（js/woodpecker.js）：任務版 2 關（點小鳥寶寶／松鼠只提示、不算）、王者挑戰限時算抓幾隻；不寫存檔 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true });
+    await c.addInitScript(() => { window.__cgpWpFast = 2.5; window.__cgpQuickSec = 8; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    await q.goto(url + '#woodpecker-test');
+    await q.waitForSelector('[data-testid=wp-menu]', { timeout: 10000 });
+    await q.click('[data-testid=wp-mode-story]');
+    await q.click('[data-testid=wp-from-0]');
+    assert.match(await q.textContent('.rg-card'), /啄木鳥幫樹抓蟲[\s\S]*要啄[\s\S]*不要啄[\s\S]*要過 2 關/);
+    await q.click('[data-testid=wp-start]');
+    assert.equal(await q.locator('#woodpecker .wp-hole').count(), 6, '第 1 關 6 個樹洞');
+    let oopsSeen = false, lv2 = false;
+    for (let k = 0; k < 1500 && !(await q.$('[data-testid=wp-end]:visible')); k++) {
+      if (await q.$('[data-testid=wp-next]:visible')) { await q.click('[data-testid=wp-next]'); lv2 = true; assert.equal(await q.locator('#woodpecker .wp-hole').count(), 9, '第 2 關 9 個樹洞'); continue; }
+      const p = await q.evaluate(() => window.CGPWood.peek());
+      const fake = p.find((x) => !x.bug);
+      if (fake && !oopsSeen) {
+        const before = await q.textContent('[data-testid=wp-prog]');
+        await q.click(`#woodpecker [data-hole="${fake.hole}"] .wp-pop`, { force: true, timeout: 1500 }).catch(() => {});
+        if (/不是蟲喔/.test(await q.textContent('[data-testid=wp-say]'))) { oopsSeen = true; assert.equal(await q.textContent('[data-testid=wp-prog]'), before, '點到小鳥寶寶／松鼠不算'); }
+        continue;
+      }
+      const b = p.find((x) => x.bug);
+      if (b) await q.click(`#woodpecker [data-hole="${b.hole}"] .wp-pop`, { force: true, timeout: 1500 }).catch(() => {});
+      else await q.waitForTimeout(60);
+    }
+    assert.ok(lv2 && oopsSeen, '第 2 關有小鳥寶寶或松鼠，點到只提示');
+    assert.match(await q.textContent('.rg-card'), /大樹的蟲都抓光了/);
+    await q.click('[data-testid=wp-end]');
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('woodpecker'), null, { timeout: 10000 });
+    assert.match(await q.textContent('#toast'), /抓到 1[4-9] 隻蟲・過了 2 關（試玩，不會存檔）/);
+    // 王者挑戰：限時（測試 8 秒），時間到算抓幾隻
+    await q.goto(url + '#woodpecker-test');
+    await q.waitForSelector('[data-testid=wp-menu]', { timeout: 10000 });
+    await q.click('[data-testid=wp-mode-king]');
+    await q.click('[data-testid=wp-from-0]');
+    assert.match(await q.textContent('.rg-card'), /王者挑戰：8 秒內/);
+    await q.click('[data-testid=wp-start]');
+    const kt0 = Date.now();
+    for (let k = 0; k < 600 && !(await q.$('[data-testid=wp-end]:visible')); k++) {
+      const b = (await q.evaluate(() => window.CGPWood.peek())).find((x) => x.bug);
+      if (b) await q.click(`#woodpecker [data-hole="${b.hole}"] .wp-pop`, { force: true, timeout: 1500 }).catch(() => {});
+      else await q.waitForTimeout(60);
+    }
+    assert.ok(Date.now() - kt0 < 20000, '時間到就結束');
+    const kn = +(await q.textContent('.rg-card')).match(/抓到了 (\d+) 隻蟲/)[1];
+    assert.ok(kn > 0, '王者有抓到蟲');
+    await q.click('[data-testid=wp-end]');
+    await q.waitForFunction(() => /抓到 \d+ 隻蟲：小遊戲會得到 ⭐\d/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data-v1') === null || !/woodpecker/.test(localStorage.getItem('cgp-data-v1'))), true, '不寫存檔');
+    await c.close();
+    console.log('✔ 木島第 20 格啄木鳥幫樹抓蟲（試玩）：任務版 2 關（6／9 個樹洞、點小鳥寶寶或松鼠只提示不算）、王者挑戰時間到算抓幾隻；不寫存檔');
+  }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });
