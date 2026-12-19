@@ -491,6 +491,11 @@
       if (!p.story.chorus && ((p.island === 'wood' && ((p.maxReached || 0) >= 50 || (p.laps || 0) > 0)) || (wj.maxReached || 0) >= 50 || (wj.laps || 0) > 0 || (p.islandClears.wood || 0) > 0)) p.story.chorus = this.today();
       p.ch50 = true;
     }
+    if (!p.th59) {   // 2026-12-19 木島第 59 格疊木頭蓋樹屋加入以前的存檔（只做一次）：已經走過第 59 格或通關過木島的算完成（不補演、不補星星；地圖上照樣出現新樹屋）
+      var wk = p.islands.wood || {};
+      if (!p.story.treehouse && ((p.island === 'wood' && ((p.maxReached || 0) >= 59 || (p.laps || 0) > 0)) || (wk.maxReached || 0) >= 59 || (wk.laps || 0) > 0 || (p.islandClears.wood || 0) > 0)) p.story.treehouse = this.today();
+      p.th59 = true;
+    }
     var ba = p.boardArt && typeof p.boardArt === 'object' ? p.boardArt : {};   // 2026-12-09 萊莫的小板板創作 {1: {d, s}, 2: {d, s}}（紀念品，重置任務不清）
     p.boardArt = {}; [1, 2].forEach(function (n) { var c = boardArtClean(ba[n]); if (c) p.boardArt[n] = c; });
     var ck = p.earth.clerk && typeof p.earth.clerk === 'object' ? p.earth.clerk : {};   // 2026-12-10 超市小店員：n＝接過幾位客人（前 4 位依序）、day＝最近一次領星的日期
@@ -1046,7 +1051,7 @@
         if (game !== 'stars') mg.game = game;
         this.data.adventure.minigames.push(mg);
         ev.minigame = { id: mg.id };
-        ev.text = game === 'chorus' ? '森林合唱團在排練！仔細聽大家唱歌的順序，再照順序點回去。' : game === 'woodpecker' ? '蟲在咬大樹！蟲探出頭的時候點牠，啄木鳥就會飛過去啄掉。' : game === 'market' ? '客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。' : game === 'resto' ? '中午客人好多！看點餐卡，把蔬菜湯、湯匙、餐巾送到客人面前。' : game === 'flight' ? '開飛機穿過金環！選一般挑戰版或王者挑戰版，穿過越多金環星星越多。' : game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : game === 'gem' ? '把輸送帶上的寶石分進對的礦車！' : game === 'tunnel' ? '開著火山隧道快車穿過火山！閃過障礙、收集星星，安全抵達村莊。' : game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
+        ev.text = game === 'treehouse' ? '幫森林的朋友蓋樹屋！照角落的設計圖把木頭疊上平台，蓋得越像越好。' : game === 'chorus' ? '森林合唱團在排練！仔細聽大家唱歌的順序，再照順序點回去。' : game === 'woodpecker' ? '蟲在咬大樹！蟲探出頭的時候點牠，啄木鳥就會飛過去啄掉。' : game === 'market' ? '客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。' : game === 'resto' ? '中午客人好多！看點餐卡，把蔬菜湯、湯匙、餐巾送到客人面前。' : game === 'flight' ? '開飛機穿過金環！選一般挑戰版或王者挑戰版，穿過越多金環星星越多。' : game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : game === 'gem' ? '把輸送帶上的寶石分進對的礦車！' : game === 'tunnel' ? '開著火山隧道快車穿過火山！閃過障礙、收集星星，安全抵達村莊。' : game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
       } else if (mg.status === 'pending') {
         leaf = mg.game === 'leaf'; game = mg.game || 'stars';
         ev.minigame = { id: mg.id };
@@ -1473,11 +1478,13 @@
    * 一般挑戰版 3 關（抓到幾隻就過關、不限時）過 0～3 關 → ⭐1／2／4／6，全過一般寶箱；
    * 王者挑戰版（king：[至少幾, 星星]；第一列以上＝神祕寶箱，暫定，等家長手機試玩再調）：
    *   啄木鳥限時 1 分鐘算抓幾隻：0～9 ⭐1、10～19 ⭐3、20～29 ⭐5、30 以上 ⭐8；
-   *   合唱團一直加長、錯 3 次結束，算最長記到幾個音：0～3 ⭐1、4～5 ⭐3、6～7 ⭐5、8 以上 ⭐8
+   *   合唱團一直加長、錯 3 次結束，算最長記到幾個音：0～3 ⭐1、4～5 ⭐3、6～7 ⭐5、8 以上 ⭐8；
+   *   疊木頭蓋樹屋（完成第 59 格解鎖）照最難的設計圖蓋 2 分鐘，時間到（或按蓋好了）和設計圖的相似度（%）：0～49 ⭐1、50～74 ⭐3、75～89 ⭐5、90 以上 ⭐8
    */
   var WOOD_GAMES = {
     woodpecker: { name: '啄木鳥幫樹抓蟲', story: 'woodpecker', king: [[30, 8], [20, 5], [10, 3], [0, 1]] },
-    chorus: { name: '森林合唱團', story: 'chorus', king: [[8, 8], [6, 5], [4, 3], [0, 1]] }
+    chorus: { name: '森林合唱團', story: 'chorus', king: [[8, 8], [6, 5], [4, 3], [0, 1]] },
+    treehouse: { name: '疊木頭蓋樹屋', story: 'treehouse', king: [[90, 8], [75, 5], [50, 3], [0, 1]] }   // 王者：2 分鐘照設計圖蓋，相似度（%）
   };
   var WOOD_KING = WOOD_GAMES.woodpecker.king;
   function woodKingStars(got, game) { var g = Math.max(0, Math.floor(Number(got) || 0)), K = (WOOD_GAMES[game] || WOOD_GAMES.woodpecker).king; return K.filter(function (r) { return g >= r[0]; })[0][1]; }
@@ -2062,6 +2069,7 @@
     woodpecker: { island: 'wood', tile: 20, name: '啄木鳥幫樹抓蟲', gate: true },
     flowers: { island: 'wood', tile: 40, name: '採花摘莓果' },
     chorus: { island: 'wood', tile: 50, name: '森林合唱團', gate: true },   // 2026-12-19 家長：第 50 格森林小精靈指揮（js/chorus.js 任務版 2 關），走到就停；不算木島小英雄；舊存檔不補演（ch50）
+    treehouse: { island: 'wood', tile: 59, name: '疊木頭蓋樹屋', gate: true },   // 2026-12-19 家長：第 59 格森林小精靈帶路在空地蓋新樹屋（js/treehouse.js 任務版 1 關），走到就停；不算木島小英雄；舊存檔不補演（th59）
     invite: { island: 'wood', tile: 65, name: '派對邀請卡' }, party: { island: 'wood', tile: 92, name: '森林派對' },
     // 2026-11-16 水島「深海失落的寶藏」：6 個必要關卡（走到就停、剩下步數作廢，完成前不能往前）
     memo: { island: 'water', tile: 8, name: '神祕藏寶圖', gate: true }, potion: { island: 'water', tile: 16, name: '漁夫的潛水藥水', gate: true },

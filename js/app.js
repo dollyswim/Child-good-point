@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.19-497';
+  var APP_VERSION = '2026.12.19-498';
   var store;
   try {
     store = new CGP.Store();
@@ -80,7 +80,7 @@
    * 路由格式：#home、#child-<id>（任務）、#challenge-<id>、#shop-<id>（兌換）、#report（紀錄）、#rules、#rules-<分頁>
    * （只用英數與連字號，在各種嵌入環境都能正常運作；仍相容舊版 #/child/<id> 格式）
    */
-  var tripTesting = false, climbTesting = false, wakeTesting = false, finaleTesting = false, railTesting = false, gemTesting = false, wpTesting = false, chTesting = false;   // 2026-12-12 #trip-test 試玩進行中（render 會重跑，避免開兩次）
+  var tripTesting = false, climbTesting = false, wakeTesting = false, finaleTesting = false, railTesting = false, gemTesting = false, wpTesting = false, chTesting = false, thTesting = false;   // 2026-12-12 #trip-test 試玩進行中（render 會重跑，避免開兩次）
   function route() {
     var hs = location.hash.replace(/^#/, '');
     if (hs.charAt(0) === '/') {
@@ -105,6 +105,7 @@
     if (hs === 'tea-test') return { name: 'tea-test', arg: null };
     if (hs === 'railgame-test') return { name: 'railgame-test', arg: null };
     if (hs === 'woodpecker-test') return { name: 'woodpecker-test', arg: null };
+    if (hs === 'treehouse-test') return { name: 'treehouse-test', arg: null };   // 2026-12-19 家長試玩疊木頭蓋樹屋（js/treehouse.js，不存檔）
     if (hs === 'chorus-test') return { name: 'chorus-test', arg: null };   // 2026-12-19 家長試玩森林合唱團（js/chorus.js，不存檔）   // 2026-12-19 家長試玩啄木鳥幫樹抓蟲（js/woodpecker.js，不存檔）
     if (hs === 'gemsort-test') return { name: 'gemsort-test', arg: null };   // 2026-12-18 家長試玩分類寶石（js/gemsort.js，不存檔）   // 2026-12-18 家長試玩礦車轉軌道（js/railgame.js，不存檔）
     if (hs === 'finale-test') return { name: 'finale-test', arg: null };   // 2026-12-15 家長試玩第 100 格正式開幕（js/finale.js，不存檔）   // 2026-12-14 家長試玩第 97 格第 5 天做黃金珍珠奶茶（js/tea.js，不存檔）
@@ -334,6 +335,19 @@
           toast(r2.done ? '🐦 抓到 ' + r2.got + ' 隻蟲' + (r2.mode === 'king' ? '' : '・過了 ' + r2.levels + ' 關') + gs + '（試玩，不會存檔）' : '🐦 先玩到這裡：抓到 ' + r2.got + ' 隻蟲', r2.done ? 'pos' : '');
         });
       }).then(function () { wpTesting = false; location.replace('#home'); render(); });
+    }
+    if (r.name === 'treehouse-test' && !thTesting && window.CGPTreehouse) {
+      thTesting = true;
+      window.CGPTreehouse.testMenu().then(function (pick) {
+        if (!pick) return;
+        if (preloadImages) preloadImages(window.CGPTreehouse.assets(), 20000);
+        return window.CGPTreehouse.play({ mode: pick.mode, test: true, from: pick.from, name: '小朋友', reduceMotion: reduceMotion, sound: soundOn(), seconds: window.__cgpQuickSec }).then(function (r2) {
+          if (r2.error) { toast(r2.error, 'neg'); return; }
+          var kc = GAME.WOOD_GAMES.treehouse.king[0][0];
+          var gs = r2.mode === 'king' ? '：小遊戲會得到 ⭐' + GAME.woodKingStars(r2.best, 'treehouse') + (r2.best >= kc ? '＋神祕寶箱' : '') : r2.mode === 'challenge' ? '：小遊戲會得到 ⭐' + GAME.goldGameStars(r2.levels, 'challenge') + (r2.levels >= 3 ? '＋一般寶箱' : '') : '';
+          if (r2.done) toast('🏠 ' + (r2.mode === 'king' ? '和設計圖有 ' + r2.best + '% 像' : '過了 ' + r2.levels + ' 關') + gs + '（試玩，不會存檔）', 'pos');
+        });
+      }).then(function () { thTesting = false; location.replace('#home'); render(); });
     }
     if (r.name === 'chorus-test' && !chTesting && window.CGPChorus) {
       chTesting = true;
@@ -1320,6 +1334,10 @@
         chorus: { type: 'chorus', guide: [100, -20], cam: [60, -60],
           hint: '森林合唱團在排練派對要唱的歌…走到第 50 格！', intro: '{name}，森林合唱團要在派對上表演！我來指揮，你幫忙記住大家唱歌的順序吧！',
           done: '排練成功！合唱團答應來森林派對表演，謝謝你！' },
+        // 2026-12-19 家長：第 59 格森林小精靈帶路，在樹屋村入口的空地蓋新樹屋（js/treehouse.js 任務版 1 關）；走到就停，中途離開下次再從頭；蓋好後地圖空草地出現新樹屋
+        treehouse: { type: 'treehouse', guide: [100, -20], cam: [-120, -60],
+          hint: '小紅松鼠沒有家…走到第 59 格幫牠蓋樹屋！', intro: '{name}，小紅松鼠想住在樹屋村，可是沒有房子。我們用木頭幫牠蓋一間樹屋吧！',
+          done: '樹屋蓋好了！小紅松鼠搬進新家，說要邀請大家來玩，謝謝你！' },
         // 2026-11-09 家長決定：木島劇情改成「森林派對」——第 40、65、92 格都在跳出的視窗裡進行（不依賴木島地圖位置）
         flowers: { type: 'meadow', guide: [-90, -10], cam: [0, -80],
           title: '採花摘莓果！', sub: '點草地上的花和莓果，放進籃子裡', doneTitle: '🧺 籃子裝滿了！', doneSub: '派對要用的花和莓果都準備好了',
@@ -1451,6 +1469,13 @@
     document.body.appendChild(el);
     document.body.classList.add('pawn-acting');
     return true;
+  }
+  /** 2026-12-19 木島第 59 格：蓋好樹屋後，樹屋村入口的空草地多一間新樹屋（家長 12-18；th_map.webp，腳底中央 x、y 為木島長地圖座標） */
+  var WOOD_HOUSE = { x: 865, y: 2550, w: 340 };   // 12-19 家長：放大 2 倍、放在第 59～61 格右邊的空草地（樹屋村這一側；圖下方有約 23 的透明邊）
+  function woodHouseDecor(board, player) {
+    if (board.id !== 'wood' || !player.story.treehouse) return '';
+    return '<div class="wood-treehouse" data-testid="wood-treehouse" style="left:' + WOOD_HOUSE.x + 'px;top:' + WOOD_HOUSE.y + 'px;width:' + WOOD_HOUSE.w + 'px;z-index:' + Math.round(WOOD_HOUSE.y / 6) + '" role="img" aria-label="你蓋的新樹屋">' +
+      '<img src="images/wood/games/th_map.webp" alt="" width="512" height="512" draggable="false"></div>';
   }
   /** 還沒完成的劇情：導遊站在劇情地點（頭上有「！」），點他會提示要去哪一格 */
   function storyDecor(board, player, scene) {
@@ -2257,6 +2282,12 @@
         preloadImages(window.CGPGem.assets(), 20000);
         var gr = await window.CGPGem.play({ mode: 'story', sound: soundOn(), reduceMotion: reduceMotion, name: child.name, npc: '大石叔叔' });
         if (!gr.done) { toast('💎 寶石還在等你，下次出發再幫大石叔叔！'); followPawn(true); return; }
+      } else if (sp.type === 'treehouse') {   // 木島第 59 格：疊木頭蓋樹屋任務版（1 關、掉下去回材料區、不會失敗）
+        if (!window.CGPTreehouse) return;
+        preloadImages(window.CGPTreehouse.assets(), 20000);
+        var tr = await window.CGPTreehouse.play({ mode: 'story', sound: soundOn(), reduceMotion: reduceMotion, name: child.name });
+        if (tr.error) toast(tr.error, 'neg');
+        if (!tr.done) { toast('🏠 小紅松鼠還在等你，下次出發再一起蓋樹屋！'); followPawn(true); return; }
       } else if (sp.type === 'chorus') {   // 木島第 50 格：森林合唱團任務版（2 關、點錯重唱不會失敗）
         if (!window.CGPChorus) return;
         preloadImages(window.CGPChorus.assets(), 20000);
@@ -2305,7 +2336,8 @@
     if (board.id === 'earth') setTimeout(function () { EARTH.earthPreload(board, player); }, 800);   // 土島的圖（不在 SHELL）
     if (board.id === 'gold') setTimeout(function () { GEAR.preload(board, player); }, 800);
     if (board.id === 'wood' && !player.story.woodpecker && player.pos >= 10 && window.CGPWood) setTimeout(function () { preloadImages(window.CGPWood.assets(), 20000); }, 1200);
-    if (board.id === 'wood' && !player.story.chorus && player.pos >= 40 && window.CGPChorus) setTimeout(function () { preloadImages(window.CGPChorus.assets(), 20000); }, 1400);   // 快到第 50 格：先下載合唱團的圖   // 2026-12-19 快到第 20 格：先下載啄木鳥的圖（不在 SHELL）   // 齒輪小屋：第 45 格起先下載餐廳圖   // 2026-11-18：先在背景下載前方會用到的圖
+    if (board.id === 'wood' && !player.story.chorus && player.pos >= 40 && window.CGPChorus) setTimeout(function () { preloadImages(window.CGPChorus.assets(), 20000); }, 1400);
+    if (board.id === 'wood' && !player.story.treehouse && player.pos >= 50 && window.CGPTreehouse) setTimeout(function () { preloadImages(window.CGPTreehouse.assets(), 20000); window.CGPTreehouse.loadMatter().catch(function () {}); }, 1600);   // 快到第 59 格：先下載樹屋的圖和物理引擎   // 快到第 50 格：先下載合唱團的圖   // 2026-12-19 快到第 20 格：先下載啄木鳥的圖（不在 SHELL）   // 齒輪小屋：第 45 格起先下載餐廳圖   // 2026-11-18：先在背景下載前方會用到的圖
     // 水島（多場景）：一次只顯示一個場景。顯示哪個場景：移動演出中的位置 → 家長／孩子切換瀏覽的場景 → 角色所在場景
     var hold = ui.pawnHold && ui.pawnHold.childId === child.id ? ui.pawnHold.n : null;
     var shownN = hold != null ? hold : player.pos;
@@ -2374,7 +2406,7 @@
       '<div class="map-world" id="map-world" style="width:' + W + 'px;height:' + H + 'px" data-w="' + W + '" data-h="' + H + '"' + (scene ? ' data-scene="' + scene.id + '"' : '') + '>' +
       mapStrips(board, scene) +
       towerDecor(board, player) +
-      storyDecor(board, player, scene) + GEAR.houseDecor(board, player) + pilotDecor(child, board, scene) + crossDecor(child, board, scene) + waterDecor(child, board, player, scene) + FIRE.fireDecor(child, board, player, scene) + EARTH.earthDecor(child, board, player, scene) +
+      storyDecor(board, player, scene) + woodHouseDecor(board, player) + GEAR.houseDecor(board, player) + pilotDecor(child, board, scene) + crossDecor(child, board, scene) + waterDecor(child, board, player, scene) + FIRE.fireDecor(child, board, player, scene) + EARTH.earthDecor(child, board, player, scene) +
       tiles +
       store.getMapChests(child.id).filter(function (c) { return inScene(c.n); }).map(function (c) {
         var cp = worldXY(region, board.tiles[c.n]);
@@ -3753,7 +3785,9 @@
     woodpecker: { icon: '🐦', M: function () { return window.CGPWood; }, el: 'woodpecker', say: '蟲在咬大樹！蟲探出頭的時候點牠，啄木鳥就會飛過去啄掉。',
       king: function (K) { return '1 分鐘・啄錯休息 2 秒・抓越多星星越多・最多 ⭐8，' + K[0][0] + ' 隻以上有神祕寶箱'; }, got: function (r) { return r.got; }, unit: function (n) { return '抓到 ' + n + ' 隻蟲'; } },
     chorus: { icon: '🎶', M: function () { return window.CGPChorus; }, el: 'chorus', say: '森林合唱團在排練！仔細聽大家唱歌的順序，再照順序點回去。',
-      king: function (K) { return '一直加長、越唱越快・點錯 3 次結束・最多 ⭐8，記住 ' + K[0][0] + ' 個音以上有神祕寶箱'; }, got: function (r) { return r.best; }, unit: function (n) { return '最長記住 ' + n + ' 個音'; } }
+      king: function (K) { return '一直加長、越唱越快・點錯 3 次結束・最多 ⭐8，記住 ' + K[0][0] + ' 個音以上有神祕寶箱'; }, got: function (r) { return r.best; }, unit: function (n) { return '最長記住 ' + n + ' 個音'; } },
+    treehouse: { icon: '🏠', M: function () { return window.CGPTreehouse; }, el: 'treehouse', say: '幫森林的朋友蓋樹屋！照角落的設計圖把木頭疊上平台，蓋得越像越好。',
+      king: function (K) { return '最難的設計圖・2 分鐘照著蓋・最多 ⭐8，和設計圖 ' + K[0][0] + '% 以上像有神祕寶箱'; }, got: function (r) { return r.best; }, unit: function (n) { return '和設計圖有 ' + n + '% 像'; } }
   };
   function openWoodGame(childId, subtitle, game) {
     var Q = WOOD_QUICK[game], M = Q && Q.M();
@@ -3775,6 +3809,7 @@
       if (!mode) { document.body.classList.remove('mg-open'); toast(G.name + '留著，等一下再玩'); render(); return; }
       M.play({ mode: mode, sound: soundOn(), reduceMotion: reduceMotion, name: child ? child.name : '', npc: '森林小精靈', seconds: window.__cgpQuickSec }).then(function (res) {
         document.body.classList.remove('mg-open');
+        if (res.error) toast(res.error, 'neg');
         if (!res.done) { toast(G.name + '留著，等一下再玩'); render(); return; }
         try {
           var r = store.finishWoodGame(childId, game, { mode: res.mode, levels: res.levels, got: Q.got(res) });
@@ -4769,7 +4804,7 @@
     var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
       '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、第 50／55 格萊莫的超市、沿路短句；第 65 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
       // 2026-12-08 家長：試玩入口放進設定（不存檔、不給星星）
-      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁、金島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a><a class="btn small" href="#wake-test">⏰ 幫小齒起床出門試玩（金島頁第 10 格）</a><a class="btn small" href="#tea-test">🧋 做黃金珍珠奶茶試玩（第 97 格第 5 天）</a><a class="btn small" href="#finale-test" data-testid="finale-try">🎉 綠洲餐廳正式開幕試玩（第 100 格）</a><a class="btn small" href="#railgame-test" data-testid="railgame-try">🚃 礦車轉軌道試玩（金島第 30 格，新遊戲）</a><a class="btn small" href="#gemsort-test" data-testid="gemsort-try">💎 分類寶石試玩（金島第 48 格，新遊戲）</a><a class="btn small" href="#woodpecker-test" data-testid="woodpecker-try">🐦 啄木鳥幫樹抓蟲試玩（木島第 20 格，新遊戲）</a><a class="btn small" href="#chorus-test" data-testid="chorus-try">🎶 森林合唱團試玩（木島第 50 格，新遊戲）</a></div>' +
+      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁、金島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a><a class="btn small" href="#wake-test">⏰ 幫小齒起床出門試玩（金島頁第 10 格）</a><a class="btn small" href="#tea-test">🧋 做黃金珍珠奶茶試玩（第 97 格第 5 天）</a><a class="btn small" href="#finale-test" data-testid="finale-try">🎉 綠洲餐廳正式開幕試玩（第 100 格）</a><a class="btn small" href="#railgame-test" data-testid="railgame-try">🚃 礦車轉軌道試玩（金島第 30 格，新遊戲）</a><a class="btn small" href="#gemsort-test" data-testid="gemsort-try">💎 分類寶石試玩（金島第 48 格，新遊戲）</a><a class="btn small" href="#woodpecker-test" data-testid="woodpecker-try">🐦 啄木鳥幫樹抓蟲試玩（木島第 20 格，新遊戲）</a><a class="btn small" href="#chorus-test" data-testid="chorus-try">🎶 森林合唱團試玩（木島第 50 格，新遊戲）</a><a class="btn small" href="#treehouse-test" data-testid="treehouse-try">🏠 疊木頭蓋樹屋試玩（木島第 59 格，新遊戲）</a></div>' +
       '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
       (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +

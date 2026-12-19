@@ -882,6 +882,14 @@
       "position": "right of vine bridge (chorus, 2026-12-19)"
     },
     {
+      "tileId": 59,
+      "x": 260,
+      "y": 2370,
+      "width": 80,
+      "height": 120,
+      "position": "left lawn at tree house village entrance (tree house, 2026-12-19)"
+    },
+    {
       "tileId": 65,
       "x": 190,
       "y": 2235,

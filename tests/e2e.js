@@ -58,6 +58,14 @@ async function railAuto(q, o = {}) {
  * 2026-12-14 幫小齒起床出門（js/wake.js）自動玩一步：點發光的地方／道具、書包圖卡（先點一次枕頭看提醒；12-15 起放進書包就自動打勾）、最後檢查、選第一個能選的方法。
  * o.dawdle＝前幾次要選方法時故意不選（等 __cgpWakeWait 秒算拖延）。回傳 false＝畫面上沒有小遊戲了。
  */
+/** 2026-12-19 疊木頭蓋樹屋：用和孩子一樣的放法（CGPTreehouse.drop）照設計圖一塊一塊放，等每一塊落穩再放下一塊 */
+async function thBuild(q, list) {
+  for (const [k, x, r] of list) {
+    assert.ok(await q.evaluate(([k, x, r]) => window.CGPTreehouse.drop(k, x, r), [k, x, r]), '放得下 ' + k);
+    await q.waitForTimeout(450);
+  }
+}
+const TH_HOUSE = [['block', 300, 1], ['block', 600, 1], ['log', 450, 0], ['plank', 450, 0], ['roof', 450, 0]];   // 任務版設計圖
 /** 2026-12-19 森林合唱團自動玩：輪到孩子就照順序點；o.wrong＝第一次輪到時故意點錯 1 次。回傳 { card, wrongs } */
 async function chAuto(q, o = {}) {
   let wrongs = 0, wrongLeft = o.wrong ? 1 : 0;
@@ -1043,7 +1051,9 @@ async function main() {
     // 小精靈站在地圖預留的空地（第 8 格右上的草地）
     const elf = await q.locator('.story-guide[data-story=pinecone]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
     assert.deepEqual(elf, [670, 4905]);
-    assert.equal(await q.locator('.story-guide.wood-elf').count(), 6, '2026-12-19 加第 20 格啄木鳥、第 50 格合唱團');
+    assert.equal(await q.locator('.story-guide.wood-elf').count(), 7, '2026-12-19 加第 20 格啄木鳥、第 50 格合唱團、第 59 格樹屋');
+    assert.deepEqual(await q.locator('.story-guide[data-story=treehouse]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]), [300, 2480], '第 59 格樹屋村入口左邊的空草地');
+    assert.equal(await q.locator('[data-testid=wood-treehouse]').count(), 0, '還沒蓋樹屋：地圖上沒有新樹屋');
     assert.deepEqual(await q.locator('.story-guide[data-story=chorus]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]), [720, 2976], '第 50 格藤蔓吊橋右邊');
     assert.deepEqual(await q.locator('.story-guide[data-story=woodpecker]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]), [792, 4446], '第 20 格右邊大樹下');
     if (SHOT_DIR) await q.locator('#map-view').screenshot({ path: path.join(SHOT_DIR, 'wood-map.png') });
@@ -1128,7 +1138,7 @@ async function main() {
       const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id);
       const p = s.getPlayer(a.id); p.island = 'wood'; s.setPlayerTile(a.id, 99);
-      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'chorus', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
+      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'chorus', 'treehouse', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
       p.bag.d6 = 3; s.save(); return a.id;
     });
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
@@ -3385,6 +3395,111 @@ async function main() {
     console.log('✔ 土島第 97 格開幕大餐尋寶書：試玩不寫存檔（火島頁→水島頁→木島頁）、爬樹洞試玩（連錯 3 次有提示）；主線走到第 97 格、小莉送書、萊莫擔心、碎片傳送、書上只能用 6 面骰（12 面骰提醒）、撿島嶼幣、目標食材格一定停、中途離開接著演、火山岩板 ⭐3、小遊戲格算今天的小遊戲、第 15 格潛水艇下潛＋圓窗變暗、翻到水島頁、抓章魚 ⭐3、浮出水面、木島頁（撿木棍、爬樹洞中途離開從第 6 層接著爬、摘 4 串榛果、樹冠寶箱、金色隧道 5 張）、金島頁（走出礦洞遇到小齒爸爸、幫小齒起床＋耐心獎勵、阿翔的專機回土島）、書走完照舊往前、背包看尋寶書');
     await c.close();
   }
+  // ---------- 2026-12-19 木島第 59 格「疊木頭蓋樹屋」試玩 #treehouse-test（js/treehouse.js，Matter.js 物理）：照設計圖仿拼（家長 12-19 改）。任務版 1 關（角落設計圖、拖曳、點一下再點位置、轉一轉、對齊輔助、掉下去回材料區、蓋好了還不像的提醒、重來、和設計圖一樣站穩 3 秒）、一般挑戰沒有對齊、按蓋好了 70% 以上過關、王者時間到算相似度；不寫存檔 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true });
+    await c.addInitScript(() => { window.__cgpThFast = 2; window.__cgpQuickSec = 8; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const snap = await q.evaluate(() => localStorage.getItem('cgp-data'));
+    await q.goto(url + '#treehouse-test');
+    await q.waitForSelector('[data-testid=th-menu]', { timeout: 10000 });
+    await q.click('[data-testid=th-mode-story]');
+    await q.click('[data-testid=th-from-0]');
+    await q.waitForSelector('[data-testid=th-start]', { timeout: 15000 });   // 第一次玩才下載物理引擎
+    assert.ok(await q.evaluate(() => !!window.Matter), 'Matter.js 從 js/vendor/ 載入');
+    assert.match(await q.textContent('#treehouse .rg-card'), /照設計圖蓋[\s\S]*設計圖：小紅松鼠的小樹屋[\s\S]*長木板[\s\S]*屋頂[\s\S]*站穩 3 秒[\s\S]*自己對齊/);
+    assert.equal(await q.locator('#treehouse .rg-card .th-card-plan img.th-plan-p').count(), 5, '開場卡片有設計圖（5 塊）');
+    await q.click('[data-testid=th-start]');
+    assert.match(await q.textContent('[data-testid=th-level]'), /任務版・第 1 關/);
+    assert.match(await q.textContent('[data-testid=th-prog]'), /0 \/ 5 塊/);
+    assert.equal(await q.locator('[data-testid=th-plan] img.th-plan-p').count(), 5, '右上角有設計圖小圖');
+    await q.click('[data-testid=th-plan]');
+    assert.ok(await q.evaluate(() => document.querySelector('[data-testid=th-plan]').classList.contains('big')), '點一下放大');
+    await q.click('[data-testid=th-plan]');
+    await q.waitForTimeout(300);   // 縮回去的動畫
+    assert.deepEqual(await q.evaluate(() => window.CGPTreehouse.peek().counts), { block: 2, log: 1, plank: 1, roof: 1 }, '材料＝設計圖用到的木頭');
+    const pt = (x, y) => q.evaluate(([x, y]) => window.CGPTreehouse.peek().toScreen(x, y), [x, y]);
+    // 沒選木頭就點平台：提示先點木頭
+    let p0 = await pt(450, 500); await q.mouse.click(p0.x, p0.y);
+    assert.match(await q.textContent('[data-testid=th-say]'), /先點下面的木頭/);
+    // 轉一轉＋拖曳：短木頭直放，拖到 x=330 放開；有半透明預覽；任務版吸到設計圖的 x=300
+    await q.click('[data-testid=th-mat-block]');
+    await q.click('[data-testid=th-rotate]');
+    assert.match(await q.textContent('[data-testid=th-say]'), /短木頭直著放/);
+    const mb = await q.locator('[data-testid=th-mat-block]').boundingBox();
+    p0 = await pt(330, 400);
+    await q.mouse.move(mb.x + mb.width / 2, mb.y + mb.height / 2); await q.mouse.down();
+    await q.mouse.move(p0.x, p0.y, { steps: 8 });
+    assert.equal(await q.locator('#treehouse .th-piece.ghost').count(), 1, '放下前顯示預覽');
+    await q.mouse.up();
+    await q.waitForTimeout(600);
+    let pk = await q.evaluate(() => window.CGPTreehouse.peek());
+    assert.deepEqual([pk.pieces.length, pk.pieces[0].kind, pk.pieces[0].x, pk.pieces[0].a, pk.counts.block], [1, 'block', 300, 1.57, 1], '對齊輔助：吸到 x=300');
+    assert.ok(pk.pieces[0].y > 700 && pk.pieces[0].y < 800, '落在平台上');
+    // 點一下再點位置（還是選著短木頭、直放）：點 x=580 → 吸到 600
+    p0 = await pt(580, 300); await q.mouse.click(p0.x, p0.y);
+    await q.waitForTimeout(600);
+    pk = await q.evaluate(() => window.CGPTreehouse.peek());
+    assert.deepEqual([pk.pieces.length, pk.pieces[1].x, pk.counts.block], [2, 600, 0]);
+    // 放到平台外：掉下去，回到材料區
+    await q.evaluate(() => window.CGPTreehouse.drop('plank', 830, 1));
+    await q.waitForFunction(() => /掉下去了！木頭回到材料區/.test(document.querySelector('[data-testid=th-say]').textContent), null, { timeout: 8000 });
+    pk = await q.evaluate(() => window.CGPTreehouse.peek());
+    assert.deepEqual([pk.pieces.length, pk.counts.plank], [2, 1], '掉下去的木頭回到材料區');
+    await q.waitForFunction(() => /2 \/ 5 塊/.test(document.querySelector('[data-testid=th-prog]').textContent), null, { timeout: 8000 });
+    // 還沒蓋完就按蓋好了：提醒還差幾塊
+    await q.click('[data-testid=th-done]');
+    await q.waitForFunction(() => /還差一點！對了 2 \/ 5 塊/.test(document.querySelector('[data-testid=th-say]').textContent), null, { timeout: 8000 });
+    // 重來：木頭都回去
+    await q.click('[data-testid=th-reset]');
+    assert.deepEqual(await q.evaluate(() => [window.CGPTreehouse.peek().pieces.length, window.CGPTreehouse.peek().counts]), [0, { block: 2, log: 1, plank: 1, roof: 1 }]);
+    // 蓋得和設計圖一樣、站穩 3 秒 → 完成
+    await thBuild(q, TH_HOUSE);
+    await q.waitForFunction(() => /和設計圖一樣！穩穩站住/.test(document.querySelector('[data-testid=th-say]').textContent), null, { timeout: 8000 });
+    await q.waitForSelector('[data-testid=th-end]', { timeout: 10000 });
+    assert.match(await q.textContent('#treehouse .rg-card'), /樹屋蓋好了[\s\S]*一模一樣[\s\S]*小紅松鼠/);
+    assert.equal(await q.locator('#treehouse .rg-card img.th-done').count(), 1);
+    await q.click('[data-testid=th-end]');
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('treehouse'), null, { timeout: 10000 });
+    assert.match(await q.textContent('#toast'), /過了 1 關（試玩，不會存檔）/);
+    // 一般挑戰第 3 關：沒有對齊輔助；按蓋好了，相似度 70% 以上才過關
+    await q.goto(url + '#treehouse-test');
+    await q.waitForSelector('[data-testid=th-menu]', { timeout: 10000 });
+    await q.click('[data-testid=th-from-2]');
+    assert.match(await q.textContent('#treehouse .rg-card'), /設計圖：有煙囪的樹屋[\s\S]*70% 像就過關[\s\S]*要過 3 關/);
+    await q.click('[data-testid=th-start]');
+    await thBuild(q, [['plank', 450, 0], ['block', 350, 1]]);
+    assert.equal(await q.evaluate(() => window.CGPTreehouse.peek().pieces[1].x), 350, '一般挑戰不會自己對齊');
+    await q.click('[data-testid=th-reset]');
+    await thBuild(q, [['plank', 450, 0], ['block', 330, 1], ['block', 570, 1], ['log', 450, 0]]);
+    await q.click('[data-testid=th-done]');
+    await q.waitForFunction(() => /現在像 57%（要 70% 以上）。對了 4 \/ 7 塊/.test(document.querySelector('[data-testid=th-say]').textContent), null, { timeout: 8000 });
+    await thBuild(q, [['plank', 450, 0]]);
+    await q.click('[data-testid=th-done]');
+    await q.waitForSelector('[data-testid=th-end]', { timeout: 10000 });
+    assert.match(await q.textContent('#treehouse .rg-card'), /和設計圖有 71% 像/);
+    await q.click('[data-testid=th-end]');
+    await q.waitForFunction(() => location.hash === '#home' && /過了 1 關：小遊戲會得到 ⭐2（試玩/.test(document.getElementById('toast').textContent), null, { timeout: 10000 });
+    // 王者：最難的設計圖，時間到算相似度（%）
+    await q.goto(url + '#treehouse-test');
+    await q.waitForSelector('[data-testid=th-menu]', { timeout: 10000 });
+    await q.click('[data-testid=th-mode-king]');
+    await q.click('[data-testid=th-from-0]');
+    assert.match(await q.textContent('#treehouse .rg-card'), /王者挑戰[\s\S]*最難的造型[\s\S]*幾 % 像/);
+    await q.click('[data-testid=th-start]');
+    assert.match(await q.textContent('[data-testid=th-prog]'), /0 \/ 8 塊/);
+    await thBuild(q, [['plank', 300, 1], ['plank', 600, 1], ['block', 450, 0], ['plank', 450, 0]]);
+    await q.waitForSelector('[data-testid=th-end]', { timeout: 15000 });
+    assert.match(await q.textContent('#treehouse .rg-card'), /高高的瞭望樹屋[\s\S]*50% 像[\s\S]*對了 4 \/ 8 塊/);
+    await q.click('[data-testid=th-end]');
+    await q.waitForFunction(() => document.getElementById('toast').textContent.includes('和設計圖有 50% 像：小遊戲會得到 ⭐3（試玩'), null, { timeout: 8000 });
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), snap, '試玩不動存檔');
+    await c.close();
+    console.log('✔ 木島第 59 格疊木頭蓋樹屋（試玩，照設計圖仿拼）：角落設計圖（點一下放大）、拖曳／點一下再點位置、預覽、轉一轉、任務版對齊輔助、掉下去回材料區、蓋好了還不像的提醒、重來、一樣站穩 3 秒過關；一般挑戰不對齊、70% 以上過關；王者時間到算相似度；不寫存檔');
+  }
+
   // ---------- 2026-12-19 木島第 50 格「森林合唱團」試玩 #chorus-test（js/chorus.js）：任務版 2 關（記 3、4 個音，點錯重唱同一段）、一般 3 關（4、5、6 個）、王者點錯 3 次結束算最長幾個音；不寫存檔 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true });
@@ -4427,7 +4542,7 @@ async function main() {
       const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id);
       const p = s.getPlayer(a.id); p.island = 'wood'; s.setPlayerTile(a.id, 100);
-      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'chorus', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
+      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'chorus', 'treehouse', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
       p.islandClears.wood = 1; p.bag.d6 = 20; p.bag.skates = 1; p.bag.wings = 1; p.bag.door = 1; p.bag.shield = 0; s.save(); return a.id;
     });
     // 對話一句一句點到底，直到出現 sel
@@ -6146,11 +6261,11 @@ async function main() {
       G.registerBoard('wood', { name: '木島', goalName: '精靈巨樹', totalTiles: 100, world: g.world, regions: g.regions,
         tiles: g.tiles.map((t) => Object.assign({}, t, { id: t.id.replace('gold', 'wood'), regionId: t.regionId.replace('gold', 'wood') })) });
       const a = s.addChild({ name: '小樂' }); const it = s.addItem({ kind: 'bonus', name: '大', points: 100 }); s.recordItem(a.id, it.id); s.settleToday(a.id);
-      const p = s.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-01-006'; p.bag.d6 = 7; s.save(); return a.id; });
+      const p = s.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-01-006'; p.bag.d6 = 8; s.save(); return a.id; });
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);   // 用 hash 換頁，保留假地圖
     await q.waitForSelector('.story-guide.wood-elf[data-story=pinecone] .story-bang');
     assert.match(await q.locator('.plaque h1').innerText(), /木島/);
-    assert.equal(await q.locator('.wood-elf').count(), 6, '六個任務都有小精靈導遊（2026-12-19 加第 20 格啄木鳥、第 50 格合唱團）');
+    assert.equal(await q.locator('.wood-elf').count(), 7, '七個任務都有小精靈導遊（2026-12-19 加第 20 格啄木鳥、第 50 格合唱團、第 59 格樹屋）');
     assert.equal(await q.locator('.gold-tech').count(), 0, '木島沒有金島技師');
     await q.click('.story-guide[data-story=pinecone]', { force: true });
     await q.waitForSelector('#tech-bubble');
@@ -6249,6 +6364,29 @@ async function main() {
     if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
     assert.ok(await q.evaluate(([cid, s0]) => window.__cgpStore.getStarBalance(cid) >= s0 + 3 && !!window.__cgpStore.getPlayer(cid).story.chorus, [id, chS0]), '完成合唱團任務 ⭐3');
     assert.equal(await q.locator('.story-guide[data-story=chorus]').count(), 0, '完成後小精靈離開');
+    // 2026-12-19 第 59 格：森林小精靈帶路蓋樹屋，走到就停（擲 6 也停）→ 叫孩子名字 → 疊木頭蓋樹屋任務版 1 關 → ⭐3 → 地圖上多一間新樹屋
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 55); s.random = () => 5.5 / 6; s.save(); }, id);
+    await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);
+    await q.waitForSelector('.story-guide.wood-elf[data-story=treehouse] img');
+    assert.equal(await q.locator('[data-testid=wood-treehouse]').count(), 0);
+    await q.evaluate(() => { window.__cgpThFast = 2;
+      window.__bub = []; new MutationObserver(() => { const b = document.getElementById('tech-bubble'); if (b && window.__bub[window.__bub.length - 1] !== b.textContent) window.__bub.push(b.textContent); })
+        .observe(document.body, { childList: true, subtree: true, characterData: true }); });
+    const thS0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id);
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('[data-testid=th-start]', { timeout: 25000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, id), 59, '擲 6 也停在第 59 格');
+    assert.match(await q.evaluate(() => window.__bub.join('｜')), /小樂，小紅松鼠想住在樹屋村/);
+    await q.click('[data-testid=th-start]');
+    await thBuild(q, TH_HOUSE);
+    await q.waitForSelector('[data-testid=th-end]', { timeout: 10000 });
+    await q.click('[data-testid=th-end]');
+    await q.waitForFunction(() => /樹屋蓋好了！小紅松鼠搬進新家[^｜]*⭐3/.test(window.__bub.join('｜')), null, { timeout: 10000 });
+    await q.waitForFunction(() => !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
+    if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
+    assert.ok(await q.evaluate(([cid, s0]) => window.__cgpStore.getStarBalance(cid) >= s0 + 3 && !!window.__cgpStore.getPlayer(cid).story.treehouse, [id, thS0]), '完成樹屋任務 ⭐3');
+    assert.equal(await q.locator('.story-guide[data-story=treehouse]').count(), 0, '完成後小精靈離開');
+    assert.equal(await q.locator('[data-testid=wood-treehouse] img[src*="th_map.webp"]').count(), 1, '地圖空草地上多一間新樹屋');
     // 第 65 格：做邀請卡（拖曳花瓣、樹葉到卡片上，6 個以上）→ 送給兔子、刺蝟、貓頭鷹
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 63); s.random = () => 1.5 / 6; s.save(); }, id);
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);
@@ -6445,6 +6583,24 @@ async function main() {
     await q.waitForFunction(() => document.getElementById('toast').textContent.includes('森林合唱團（王者）：最長記住 3 個音，得到 ⭐1'), null, { timeout: 8000 });
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id), chMg0 + 1);
     console.log('✔ 木島小遊戲：森林合唱團（王者點錯 3 次結束、照最長記住幾個音給星）');
+    // 疊木頭蓋樹屋小遊戲：王者照最難的設計圖蓋，時間到照相似度給星（只放對中間那塊短木頭：1／8＝13%）
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames = s.data.adventure.minigames.filter((m) => m.childId !== cid);
+      s.data.adventure.minigames.push({ id: 'mgth', childId: cid, date: s.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'treehouse' }); s.save(); }, id);
+    await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id); await q.waitForSelector('[data-action=play-minigame]');
+    await q.evaluate(() => { window.__cgpThFast = 2; window.__cgpQuickSec = 8; });
+    const thMg0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id);
+    await q.click('[data-action=play-minigame]');
+    await q.waitForSelector('[data-testid=wood-choose]');
+    assert.match(await q.textContent('[data-testid=wood-choose]'), /疊木頭蓋樹屋[\s\S]*一般挑戰版[\s\S]*2 分鐘[\s\S]*90% 以上像有神祕寶箱/);
+    await q.click('[data-testid=wood-mode-king]');
+    await q.click('[data-testid=th-start]', { timeout: 15000 });
+    await thBuild(q, [['block', 450, 0]]);
+    await q.waitForSelector('[data-testid=th-end]', { timeout: 15000 });
+    await q.click('[data-testid=th-end]');
+    await q.waitForFunction(() => document.getElementById('toast').textContent.includes('疊木頭蓋樹屋（王者）'), null, { timeout: 8000 });
+    assert.match(await q.textContent('#toast'), /疊木頭蓋樹屋（王者）：和設計圖有 13% 像，得到 ⭐1/);
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id), thMg0 + 1);
+    console.log('✔ 木島小遊戲：疊木頭蓋樹屋（王者時間到照相似度給星）');
     // 木島機會卡「前進 2 格」：藤蔓垂下來，按「抓住！」才前進（效果同金島礦車）
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.getPlayer(cid).bag.d6 = 2; s.setPlayerTile(cid, 1); s.save(); }, id);
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id); await q.waitForSelector('#pawn');
@@ -6456,7 +6612,7 @@ async function main() {
     await q.click('#cart-btn');
     await q.waitForFunction(() => document.getElementById('pawn').dataset.pos === '5', null, { timeout: 8000 });
     console.log('✔ 木島機會卡：藤蔓「抓住！」才前進 2 格');
-    console.log('✔ 木島劇情森林派對（假地圖）：小精靈導遊、第 8 格找松果、第 20 格走到就停啄木鳥抓蟲 2 關、第 40 格採花摘莓果、第 50 格走到就停森林合唱團 2 關、第 65 格拖曳貼紙做邀請卡並送給 3 隻動物、第 92 格布置派對、各 ⭐3、木島小英雄');
+    console.log('✔ 木島劇情森林派對（假地圖）：小精靈導遊、第 8 格找松果、第 20 格走到就停啄木鳥抓蟲 2 關、第 40 格採花摘莓果、第 50 格走到就停森林合唱團 2 關、第 59 格走到就停疊木頭蓋樹屋（地圖多一間新樹屋）、第 65 格拖曳貼紙做邀請卡並送給 3 隻動物、第 92 格布置派對、各 ⭐3、木島小英雄');
     await cw.close();
   }
 

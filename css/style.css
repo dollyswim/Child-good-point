@@ -3741,6 +3741,43 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .ch-legend img { width: 60px; height: 60px; object-fit: contain; }
 .ch-rm .ch-singer.sing img, .ch-rm .ch-conduct .ch-elf, .ch-rm .ch-singer.no img { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ch-singer.sing img, .ch-conduct .ch-elf, .ch-singer.no img { animation: none; } }
+/* 2026-12-19 木島第 59 格：疊木頭蓋樹屋（js/treehouse.js） */
+.th-box { background: #8fc0e8; }
+.th-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.th-world { position: absolute; inset: 0; touch-action: none; }
+.th-base, .th-piece { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; transform-origin: 50% 50%; }
+.th-base { height: auto; filter: drop-shadow(0 4px 4px rgba(60, 30, 10, .35)); }
+.th-piece { object-fit: fill; filter: drop-shadow(0 2px 2px rgba(60, 30, 10, .3)); }
+.th-piece.ghost { opacity: .55; filter: drop-shadow(0 0 6px #fff); z-index: 2; }
+.th-piece.ghost.bad { opacity: .35; filter: grayscale(1) drop-shadow(0 0 6px #e44); }
+.th-piece.stuck { filter: brightness(.72) saturate(.7) drop-shadow(0 2px 2px rgba(60, 30, 10, .4)); }
+.th-plan { position: absolute; top: calc(env(safe-area-inset-top) + 58px); right: 8px; z-index: 6; width: 26%; padding: 6px 6px 2px; border: 3px solid #8a5a2b; border-radius: 12px; background: rgba(255, 248, 232, .95); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); cursor: zoom-in; transition: width .2s; }
+.th-plan.big { width: 78%; cursor: zoom-out; }
+.th-plan > small { display: block; text-align: center; font-size: .7rem; font-weight: 800; color: #4a2d1c; }
+.th-plan-in { position: relative; display: block; width: 100%; height: 0; overflow: hidden; }
+.th-plan-in img { position: absolute; display: block; object-fit: fill; pointer-events: none; }
+.th-card-plan { max-width: 220px; margin: 8px auto; padding: 6px; border: 3px solid #8a5a2b; border-radius: 12px; background: #fff8e8; }
+.th-card-plan small { display: block; text-align: center; font-size: .75rem; font-weight: 700; color: #4a2d1c; }
+.th-hold .th-plan { border-color: #ffd23f; box-shadow: 0 0 10px #ffd23f; }
+.th-ok:disabled, .th-tool:disabled { opacity: .45; }
+.th-tray { position: absolute; left: 6px; right: 6px; bottom: calc(env(safe-area-inset-bottom) + 54px); z-index: 5; display: flex; justify-content: center; gap: 6px; padding: 6px; border-radius: 16px; background: rgba(255, 248, 232, .88); }
+.th-mat { position: relative; flex: 1; max-width: 92px; height: 64px; display: grid; place-items: center; border: 3px solid transparent; border-radius: 12px; background: #fff3d6; cursor: pointer; touch-action: none; }
+.th-mat[hidden] { display: none; }
+.th-mat img { max-width: 80%; max-height: 44px; object-fit: contain; pointer-events: none; transition: transform .2s; }
+.th-mat.rot img { transform: rotate(90deg) scale(.6); }
+.th-mat.on { border-color: #f2a93b; background: #ffe2a8; box-shadow: 0 0 0 3px rgba(242, 169, 59, .35); }
+.th-mat:disabled { opacity: .4; }
+.th-n { position: absolute; right: 4px; bottom: 2px; font-size: .85rem; color: #4a2d1c; }
+.th-tools { position: absolute; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 140px); z-index: 5; display: flex; flex-direction: column; gap: 8px; }
+.th-tool { width: 58px; height: 58px; display: grid; place-items: center; align-content: center; border: 0; border-radius: 50%; background: rgba(255, 248, 232, .94); color: #4a2d1c; font-size: 1.3rem; line-height: 1; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); cursor: pointer; }
+.th-tool small { font-size: .62rem; font-weight: 800; margin-top: 2px; }
+.th-tool:disabled { opacity: .5; }
+.th-done { display: block; width: 58%; margin: 4px auto; }
+.th-legend { display: flex; justify-content: center; gap: 6px; margin: 8px 0; font-weight: 800; font-size: .85rem; }
+.th-legend span { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; background: #fff3d6; flex: 1; }
+.th-legend img { width: 52px; height: 40px; object-fit: contain; }
+.wood-treehouse { position: absolute; transform: translate(-50%, -100%); pointer-events: none; }
+.wood-treehouse img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 6px rgba(40, 60, 20, .35)); }
 .wp-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; font-weight: 800; }
 .wp-legend span { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; gap: 2px; padding: 6px; border-radius: 12px; background: #fff3d6; }
 .wp-legend span:last-child { background: #fde4e4; }

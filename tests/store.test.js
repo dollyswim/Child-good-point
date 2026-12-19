@@ -2391,7 +2391,7 @@ test('金島劇情：第一次完成各給 ⭐3、不重複給；四個都完成
 
 test('木島劇情（森林派對）：四個任務（每區 1 個、都在一般格）各給 ⭐3、不重複；四個都完成解鎖「木島小英雄」；不影響金島小英雄；存檔重開保留', () => {
   const { store, a, storage } = p3Store();
-  assert.deepEqual(G.storiesOf('wood'), ['pinecone', 'woodpecker', 'flowers', 'chorus', 'invite', 'party'], '2026-12-19 新增第 20 格啄木鳥、第 50 格合唱團（不算進木島小英雄）');
+  assert.deepEqual(G.storiesOf('wood'), ['pinecone', 'woodpecker', 'flowers', 'chorus', 'treehouse', 'invite', 'party'], '2026-12-19 新增第 20 格啄木鳥、第 50 格合唱團、第 59 格樹屋（不算進木島小英雄）');
   // 每區 1 個：第一區 1～30、第二區 31～55、第三區 56～80、第四區 81～100
   assert.deepEqual(['pinecone', 'flowers', 'invite', 'party'].map(k => G.STORIES[k].tile), [8, 40, 65, 92]);
   const bal = store.getStarBalance(a.id);
@@ -2775,7 +2775,7 @@ test('木島正式地圖：已開放（2026-11-13）、101 格、格子類型沿
   for (let n = 1; n <= 100; n++) assert.equal(w.tiles[n].type, g.tiles[n].type, '第 ' + n + ' 格類型和金島相同');
   assert.equal(new Set(w.tiles.map(t => t.id)).size, 101);
   for (const t of w.tiles) { const r = w.regions.find(x => x.id === t.regionId); assert.ok(t.gy >= r.stripY && t.gy < r.stripY + 1350, '第 ' + t.n + ' 格在所屬區域內'); if (t.n) assert.ok(t.n >= r.from && t.n <= r.to); }
-  assert.deepEqual(Object.keys(w.guideSpots), ['8', '20', '40', '50', '65', '92'], '劇情格都有小精靈站位（2026-12-19 加第 20 格啄木鳥、第 50 格合唱團）');
+  assert.deepEqual(Object.keys(w.guideSpots), ['8', '20', '40', '50', '59', '65', '92'], '劇情格都有小精靈站位（2026-12-19 加第 20 格啄木鳥、第 50 格合唱團、第 59 格樹屋）');
   G.registerBoard('wood', w);
   try {
     assert.equal(G.nextIsland('gold'), 'wood', '金島通關後下一座是木島');
@@ -5492,5 +5492,46 @@ test('木島第 50 格（2026-12-19）：森林合唱團走到就停、⭐3、�
     const r = s2.getPlayer(a.id); r.story = {}; r.maxReached = 60; s2.save();
     s2 = new Store({ storage, seed: false, now: () => store.now() });
     assert.ok(!s2.getPlayer(a.id).story.chorus, '一次性：不會再自動完成');
+  } finally { delete G.BOARDS.wood; }
+});
+
+test('木島第 59 格（2026-12-19）：疊木頭蓋樹屋走到就停、⭐3、不算木島小英雄；舊存檔已走過第 59 格或通關過木島的直接算完成（一次性）；完成後木島小遊戲四種平分；王者照和設計圖的相似度（%）給星', () => {
+  assert.deepEqual([G.STORIES.treehouse.island, G.STORIES.treehouse.tile, G.STORIES.treehouse.gate], ['wood', 59, true]);
+  assert.deepEqual([0, 49, 50, 74, 75, 89, 90, 100].map((n) => G.woodKingStars(n, 'treehouse')), [1, 1, 3, 3, 5, 5, 8, 8]);
+  const { store, a, push, storage } = p3Store();
+  G.registerBoard('wood', fakeWood());
+  try {
+    const p = store.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-03-055'; p.story.pinecone = p.story.woodpecker = p.story.flowers = p.story.chorus = '2026-11-01'; store.save();
+    store.setPlayerTile(a.id, 55);
+    store.buyItem(a.id, 'd6');
+    push(face(6));
+    store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 59, '擲 6 也停在第 59 格');
+    assert.equal(store.waterTaskHere(a.id), 'treehouse');
+    assert.equal(store.completeStory(a.id, 'treehouse'), true);
+    assert.equal(store.completeStory(a.id, 'treehouse'), false, '不重複給星');
+    assert.deepEqual(store.woodGames(a.id), ['woodpecker', 'chorus', 'treehouse']);
+    assert.ok(!(store.getPlayer(a.id).achievements || {}).woodHero, '不算木島小英雄');
+    // 小遊戲：四種平分（0.99 → 第 4 種樹屋）
+    store.data.adventure.minigames = []; store.data.adventure.rolls = [];
+    store.setPlayerTile(a.id, 4); store.buyItem(a.id, 'd6');
+    push(face(3), 0.99);
+    store.rollDice(a.id, 'd6');
+    assert.equal(store.getPendingMinigame(a.id).game, 'treehouse');
+    const s1 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.equal(s1.getPendingMinigame(a.id).game, 'treehouse', '重新整理還是樹屋');
+    const k = store.finishWoodGame(a.id, 'treehouse', { mode: 'king', got: 92 });
+    assert.deepEqual([k.stars, k.chest, k.chestKind, k.got], [8, 1, 'giftMysteryChest', 92]);
+    // 舊存檔
+    const d = store.data.adventure.players;
+    d[a.id].story = {}; d[a.id].maxReached = 59; delete d[a.id].th59; store.save();
+    let s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(s2.getPlayer(a.id).story.treehouse, '走過第 59 格：算完成（地圖上照樣有新樹屋）');
+    const q = s2.getPlayer(a.id); q.story = {}; q.maxReached = 58; delete q.th59; s2.save();
+    s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(!s2.getPlayer(a.id).story.treehouse, '還沒到第 59 格：之後要玩');
+    const r = s2.getPlayer(a.id); r.story = {}; r.maxReached = 70; s2.save();
+    s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(!s2.getPlayer(a.id).story.treehouse, '一次性：不會再自動完成');
   } finally { delete G.BOARDS.wood; }
 });
