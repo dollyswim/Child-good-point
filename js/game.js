@@ -1032,7 +1032,7 @@
         if (game !== 'stars') mg.game = game;
         this.data.adventure.minigames.push(mg);
         ev.minigame = { id: mg.id };
-        ev.text = game === 'market' ? '客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。' : game === 'flight' ? '開飛機穿過金環！選一般挑戰版或王者挑戰版，穿過越多金環星星越多。' : game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : game === 'gem' ? '把輸送帶上的寶石分進對的礦車！' : game === 'tunnel' ? '開著火山隧道快車穿過火山！閃過障礙、收集星星，安全抵達村莊。' : game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
+        ev.text = game === 'market' ? '客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。' : game === 'resto' ? '中午客人好多！看點餐卡，把蔬菜湯、湯匙、餐巾送到客人面前。' : game === 'flight' ? '開飛機穿過金環！選一般挑戰版或王者挑戰版，穿過越多金環星星越多。' : game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : game === 'gem' ? '把輸送帶上的寶石分進對的礦車！' : game === 'tunnel' ? '開著火山隧道快車穿過火山！閃過障礙、收集星星，安全抵達村莊。' : game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
       } else if (mg.status === 'pending') {
         leaf = mg.game === 'leaf'; game = mg.game || 'stars';
         ev.minigame = { id: mg.id };
@@ -1455,12 +1455,12 @@
     return { stars: n, chest: chest, chestKind: kind, mode: mode, levels: levels, name: G.name };
   };
   /** 2026-12-19 家長：土島小遊戲格（完成飛行學院後只輪流已開放的；還沒完成前是抓住星星） */
-  var EARTH_GAMES = { flight: { name: '飛行學院', story: 'flight3' }, market: { name: '萊莫的快手補貨', story: 'list65' } };
+  var EARTH_GAMES = { flight: { name: '飛行學院', story: 'flight3' }, market: { name: '萊莫的快手補貨', story: 'list65' }, resto: { name: '小莉的忙碌午餐', story: 'resto3' } };
   /** 王者挑戰（限時 2 分鐘，家長 12-19）：拿對 0～3 樣 ⭐1、4～7 ⭐3、8～11 ⭐5、12 以上 ⭐8＋神祕寶箱 */
   var QUICK_KING = [[12, 8], [8, 5], [4, 3], [0, 1]];
   function quickKingStars(got) { var g = Math.max(0, Math.floor(Number(got) || 0)); return QUICK_KING.filter(function (r) { return g >= r[0]; })[0][1]; }
   /**
-   * 超市（之後餐廳）小遊戲結算（只一次）：res＝{ mode: 'challenge'|'king', levels: 0～3（一般）, got: 拿對幾樣（王者） }
+   * 超市、餐廳小遊戲結算（只一次）：res＝{ mode: 'challenge'|'king', levels: 0～3（一般）, got: 拿對幾樣（王者） }
    * 一般 ⭐1／2／4／6、3 關全過一般寶箱；王者照拿對幾樣、12 樣以上神祕寶箱。回傳 { stars, chest, chestKind, mode, levels, got, name }
    */
   Store.prototype.finishEarthGame = function (childId, game, res) {

@@ -5349,3 +5349,31 @@ test('土島小遊戲・萊莫的快手補貨（2026-12-19）：第 65 格完成
     pick(0.2); assert.throws(() => store.finishEarthGame(a.id, 'market', { got: 3 }), /沒有可以玩/);
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
+
+test('土島小遊戲・小莉的忙碌午餐（2026-12-19）：第 95 格試營運完成後加入輪流（3 種平分）；一般 3 關 ⭐6＋一般寶箱、王者照送對幾樣；存檔重新整理還是忙碌午餐', () => {
+  const { store, a, storage } = p3Store();
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'earth'; p.story.flight3 = '2026-11-01'; p.story.list65 = '2026-11-02';
+    assert.deepEqual(store.earthGames(a.id), ['flight', 'market']);
+    p.story.resto3 = '2026-11-03';
+    assert.deepEqual(store.earthGames(a.id), ['flight', 'market', 'resto'], '試營運完成：加入忙碌午餐');
+    const pick = (r) => {
+      store.data.adventure.minigames = store.data.adventure.minigames.filter(m => m.childId !== a.id);
+      store.setPlayerTile(a.id, 74); store.random = () => r;
+      const ev = store._resolveTile(a.id, 0);
+      return [store.getPendingMinigame(a.id).game, ev.title];
+    };
+    assert.deepEqual(pick(0.1)[0], 'flight'); assert.deepEqual(pick(0.5)[0], 'market');
+    assert.deepEqual(pick(0.9), ['resto', '🎮 小遊戲：小莉的忙碌午餐'], '3 種平分');
+    store.save(); const s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.equal(s2.getPendingMinigame(a.id).game, 'resto', '重新整理還是忙碌午餐');
+    const bal0 = store.getStarBalance(a.id), chest0 = p.bag.chest;
+    let r = store.finishEarthGame(a.id, 'resto', { mode: 'challenge', levels: 3 });
+    assert.deepEqual([r.stars, r.chest, p.bag.chest - chest0, r.name], [6, 1, 1, '小莉的忙碌午餐']);
+    pick(0.9); r = store.finishEarthGame(a.id, 'resto', { mode: 'king', got: 5 });
+    assert.deepEqual([r.stars, r.chest], [3, 0], '王者送對 5 樣 ⭐3');
+    assert.equal(store.getStarBalance(a.id) - bal0, 9);
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});

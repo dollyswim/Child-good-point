@@ -1963,6 +1963,86 @@ async function main() {
     await c.close();
     console.log('✔ 土島小遊戲・萊莫的快手補貨：試玩一般挑戰 3 關（拿錯只提示、彈回去）、王者挑戰時間到結束算拿對幾樣；主線選擇畫面（等一下再玩留著）、一般挑戰 ⭐6＋一般寶箱');
   }
+  // ---------- 2026-12-19 土島小遊戲「小莉的忙碌午餐」：試玩一般挑戰 3 關（2／3／4 位客人、送錯只提示、第 3 關收碗擦桌子）、王者挑戰限時（送對幾樣）；主線第 95 格試營運完成後小遊戲格可能是忙碌午餐 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, earthGame: 'resto' });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; window.__cgpQuickSec = 12; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    const ltip = () => q.textContent('#resto [data-a=tip]');
+    /** 自動玩忙碌午餐：看點餐卡送餐；收碗、擦桌子也做；wrong＝第一次先送一樣沒點的 */
+    const lunchAuto = async (until, o = {}) => {
+      let wrongDone = !o.wrong, n = 0;
+      for (let k = 0; k < 1500 && !(await until()); k++) {
+        if (await q.$('#water-talk [data-talk]')) { await q.click('#water-talk [data-talk]:last-child', { timeout: 1500 }).catch(() => {}); await q.waitForTimeout(60); continue; }
+        if (await q.$('#resto [data-t=sink]')) {
+          const d = await q.$('#resto [data-drag^=bowl], #resto [data-drag^=spoon]');
+          if (d) { await q.click(`#resto [data-drag="${await d.getAttribute('data-drag')}"]`, { force: true, timeout: 1500 }).catch(() => {}); await q.click('#resto [data-t=sink]', { force: true, timeout: 1500 }).catch(() => {}); }
+          else await q.waitForTimeout(60);
+          continue;
+        }
+        if (await q.$('#resto [data-drag=rag]')) {
+          await q.click('#resto [data-drag=rag]');
+          for (const s of [0, 1]) {
+            if (!(await q.$(`#resto [data-stain="${s}"]`))) continue;
+            const b = await q.locator(`#resto [data-stain="${s}"]`).boundingBox(), y = b.y + b.height / 2;
+            await q.mouse.move(b.x + b.width / 2, y); await q.mouse.down();
+            for (let i = 0; i < 4 && await q.$(`#resto [data-stain="${s}"]`); i++) { await q.mouse.move(b.x, y, { steps: 4 }); await q.mouse.move(b.x + b.width, y, { steps: 4 }); }
+            await q.mouse.up();
+          }
+          continue;
+        }
+        const row = await q.$('#resto [data-testid=lunch-orders] .rs-ord:not(.done) b[data-want]:not(.ok)');
+        if (!row || !(await q.$('#resto [data-guest]'))) { await q.waitForTimeout(80); continue; }
+        const id = await row.getAttribute('data-want'), sd = await row.evaluate((b) => b.closest('[data-lside]').getAttribute('data-lside'));
+        if (!wrongDone) {
+          const has = await q.$$eval(`#resto [data-lside=${sd}] b[data-want]`, (bs) => bs.map((b) => b.getAttribute('data-want')));
+          const other = ['soup', 'spoon', 'napkin'].find((x) => !has.includes(x));
+          if (other) {
+            await q.click(`#resto [data-drag=${other}]`); await q.click(`#resto [data-guest=${sd}]`, { force: true });
+            assert.match(await ltip(), /沒有點喔/, '送錯：只提示');
+            wrongDone = true; continue;
+          }
+        }
+        await q.click(`#resto [data-drag=${id}]`, { timeout: 1500 }).catch(() => {}); await q.click(`#resto [data-guest=${sd}]`, { force: true, timeout: 1500 }).catch(() => {}); n++;
+        await q.waitForTimeout(40);
+      }
+      return n;
+    };
+    await q.goto(url + '#resto-test');
+    await q.click('[data-testid=rs-lunch-challenge]');
+    let maxLv = 0, sawClean = false;
+    await lunchAuto(async () => { const t = (await q.textContent('#resto [data-a=step]').catch(() => '')) || ''; const m = t.match(/第 (\d) 關/); if (m) maxLv = Math.max(maxLv, +m[1]); if (/收拾/.test(t)) sawClean = true; return !!(await q.$('#resto-menu:not([hidden])')); }, { wrong: true });
+    assert.equal(maxLv, 3, '一般挑戰：3 關'); assert.ok(sawClean, '第 3 關要收拾');
+    await q.waitForFunction(() => /忙碌午餐：過了 3 關/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    await q.click('[data-testid=rs-lunch-king]');
+    const kt0 = Date.now();
+    await lunchAuto(async () => !!(await q.$('#resto-menu:not([hidden])')));
+    assert.ok(Date.now() - kt0 < 40000, '王者挑戰：時間到就結束');
+    await q.waitForFunction(() => /忙碌午餐：送對 \d+ 樣，小遊戲會得到 ⭐\d/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    await q.click('#resto-menu [data-go=exit]');
+    // 主線：小遊戲格是忙碌午餐 → 選擇畫面 → 王者挑戰（12 秒）結算
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小午' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'market65', 'list65', 'cookPrep', 'cookClass', 'resto1', 'resto2', 'resto3'].forEach((k) => { p.story[k] = s.today(); }); p.earth = Object.assign(p.earth || {}, { intro: true, base: true, seen: {}, market: {} });
+      for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      s.data.adventure.minigames.push({ id: 'mglu', childId: a.id, date: s.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'resto' });
+      s.setPlayerTile(a.id, 96); s.save(); return a.id; });
+    assert.deepEqual(await q.evaluate((cid) => window.__cgpStore.earthGames(cid), kid), ['flight', 'market', 'resto'], '試營運完成：3 種土島小遊戲都開放');
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('[data-action=play-minigame]');
+    await q.click('[data-action=play-minigame]');
+    await q.waitForSelector('[data-testid=earth-choose]');
+    assert.match(await q.textContent('[data-testid=earth-choose]'), /小莉的忙碌午餐[\s\S]*一般挑戰版[\s\S]*王者挑戰版[\s\S]*送對/);
+    const ls0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    await q.click('[data-testid=earth-mode-king]');
+    await lunchAuto(async () => !(await q.$('#resto')));
+    await q.waitForFunction(() => /小莉的忙碌午餐（王者）：送對 \d+ 樣，得到 ⭐\d/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    const got = +(await q.textContent('#toast')).match(/送對 (\d+) 樣/)[1], ls1 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
+    assert.equal(ls1 - ls0, got >= 12 ? 8 : got >= 8 ? 5 : got >= 4 ? 3 : 1, '王者照送對幾樣給星');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPendingMinigame(cid), kid), null, '今天的小遊戲用掉了');
+    await c.close();
+    console.log('✔ 土島小遊戲・小莉的忙碌午餐：試玩一般挑戰 3 關（送錯只提示、第 3 關收碗擦桌子）、王者挑戰時間到結束算送對幾樣；主線試營運完成後 3 種土島小遊戲都開放、王者照送對幾樣給星');
+  }
   // ---------- 2026-12-10 超市小店員（試玩 #market-test 與主線）：前 4 位客人固定內容——陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉）、犰狳阿姨籃子有數量錯／多拿／少拿、狐獴小弟 10 元超過要放回一樣；主線第 65 格完成後在土島地圖道具列，每天第 1 次 ⭐5 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });

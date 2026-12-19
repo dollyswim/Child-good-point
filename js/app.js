@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.19-490';
+  var APP_VERSION = '2026.12.19-491';
   var store;
   try {
     store = new CGP.Store();
@@ -3667,29 +3667,37 @@
     }
   }
   /** 2026-12-19 土島小遊戲「萊莫的快手補貨」（第 65 格完成後開放；js/market.js part 'quick'）：先選一般／王者，或等一下再玩 */
-  function openMarketGame(childId, subtitle) {
-    if (document.getElementById('gold-choose') || document.getElementById('market')) return;
-    var G = GAME.EARTH_GAMES.market, child = store.getChild(childId);
-    preloadImages(MARKET.assets(), 20000);
+  /** 土島小遊戲：萊莫的快手補貨（js/market.js）、小莉的忙碌午餐（js/resto.js）；先選一般挑戰／王者挑戰 */
+  var EARTH_QUICK = {
+    market: { icon: '🛒', say: '客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。', king: '拿對', assets: function () { return MARKET.assets(); },
+      play: function (child, mode) { return MARKET.play(child, { part: 'quick', mode: mode, exit: true, seconds: window.__cgpQuickSec }).then(function (r) { return r && r.done ? r.quick : null; }); } },
+    resto: { icon: '🍽️', say: '中午客人好多！看點餐卡，把蔬菜湯、湯匙、餐巾送到客人面前。', king: '送對', assets: function () { return RESTO.jobAssets(); },
+      play: function (child, mode) { return RESTO.play(child, { lunch: mode, exit: true, seconds: window.__cgpQuickSec, deco: store.getPlayer(child.id).restoDeco.on }).then(function (r) { return r && r.done ? r.lunch : null; }); } }
+  };
+  function openMarketGame(childId, subtitle, game) {
+    if (document.getElementById('gold-choose') || document.getElementById('market') || document.getElementById('resto')) return;
+    game = game || 'market';
+    var G = GAME.EARTH_GAMES[game], Q = EARTH_QUICK[game], child = store.getChild(childId);
+    preloadImages(Q.assets(), 20000);
     document.body.classList.add('mg-open');
     var el = document.createElement('div');
     el.id = 'gold-choose'; el.className = 'railgame'; el.setAttribute('data-testid', 'earth-choose');
-    el.innerHTML = '<div class="rg-card rg-menu"><h3>🛒 ' + G.name + '</h3>' + (subtitle ? '<p class="rg-note">' + h(subtitle) + '</p>' : '') +
-      '<p>客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。</p><div class="rg-acts">' +
+    el.innerHTML = '<div class="rg-card rg-menu"><h3>' + Q.icon + ' ' + G.name + '</h3>' + (subtitle ? '<p class="rg-note">' + h(subtitle) + '</p>' : '') +
+      '<p>' + Q.say + '</p><div class="rg-acts">' +
       '<button type="button" class="btn primary" data-mode="challenge" data-testid="earth-mode-challenge">一般挑戰版<small>3 關・不限時・最多 ⭐6，全過有一般寶箱</small></button>' +
-      '<button type="button" class="btn" data-mode="king" data-testid="earth-mode-king">👑 王者挑戰版<small>2 分鐘・拿對越多星星越多・最多 ⭐8，12 樣以上有神祕寶箱</small></button>' +
+      '<button type="button" class="btn" data-mode="king" data-testid="earth-mode-king">👑 王者挑戰版<small>2 分鐘・' + Q.king + '越多星星越多・最多 ⭐8，12 樣以上有神祕寶箱</small></button>' +
       '<button type="button" class="btn" data-mode="" data-testid="earth-mode-later">等一下再玩</button></div><p class="rg-note">兩種都算今天的 1 次小遊戲</p></div>';
     document.body.appendChild(el);
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-mode]'); if (!b) return;
       var mode = b.getAttribute('data-mode'); el.remove();
       if (!mode) { document.body.classList.remove('mg-open'); toast(G.name + '留著，等一下再玩'); render(); return; }
-      MARKET.play(child, { part: 'quick', mode: mode, exit: true, seconds: window.__cgpQuickSec }).then(function (res) {
+      Q.play(child, mode).then(function (res) {
         document.body.classList.remove('mg-open');
-        if (!res || !res.done || !res.quick) { toast(G.name + '留著，等一下再玩'); render(); return; }
+        if (!res) { toast(G.name + '留著，等一下再玩'); render(); return; }
         try {
-          var r = store.finishEarthGame(childId, 'market', res.quick);
-          toast('🛒 ' + G.name + (r.mode === 'king' ? '（王者）：拿對 ' + r.got + ' 樣' : '：過了 ' + r.levels + ' 關') + '，得到 ⭐' + r.stars + ' 能量星星' + (r.chest ? '、' + (r.chestKind === 'chest' ? '一般寶箱' : '神祕寶箱') + ' ×1（在背包）' : ''), 'pos');
+          var r = store.finishEarthGame(childId, game, res);
+          toast(Q.icon + ' ' + G.name + (r.mode === 'king' ? '（王者）：' + Q.king + ' ' + r.got + ' 樣' : '：過了 ' + r.levels + ' 關') + '，得到 ⭐' + r.stars + ' 能量星星' + (r.chest ? '、' + (r.chestKind === 'chest' ? '一般寶箱' : '神祕寶箱') + ' ×1（在背包）' : ''), 'pos');
         } catch (err) { toast(err.message, 'neg'); }
         render(); announceAchievements(childId);
       });
@@ -3704,6 +3712,7 @@
     if (!practice && store.getPendingMinigame(childId).game === 'tunnel') { openTunnelGame(childId, subtitle); return; }   // 火島：火山隧道快車（2026-12-03）
     if (!practice && store.getPendingMinigame(childId).game === 'flight') { openFlightGame(childId, subtitle); return; }   // 土島：飛行學院（2026-12-19）
     if (!practice && store.getPendingMinigame(childId).game === 'market') { openMarketGame(childId, subtitle); return; }   // 土島：萊莫的快手補貨（2026-12-19）
+    if (!practice && store.getPendingMinigame(childId).game === 'resto') { openMarketGame(childId, subtitle, 'resto'); return; }   // 土島：小莉的忙碌午餐（2026-12-19）
     if (!practice && GAME.GOLD_GAMES[store.getPendingMinigame(childId).game]) { openGoldGame(childId, subtitle, store.getPendingMinigame(childId).game); return; }   // 金島：礦車轉軌道、分類寶石（2026-12-19）
     if (practice ? opts.fish : store.getPendingMinigame(childId).game === 'fish') { document.body.classList.remove('mg-open'); openFishMinigame(childId, subtitle, opts); return; }   // 水島：珊瑚灣撈魚趣
     var MAX = GAME.MINIGAME_MAX_STARS, SEC = GAME.MINIGAME_SECONDS;

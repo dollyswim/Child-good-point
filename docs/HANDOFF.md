@@ -1,6 +1,6 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-18｜App 版本 `2026.12.19-490`｜Service Worker 快取 `cgp-shell-v500`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-18｜App 版本 `2026.12.19-491`｜Service Worker 快取 `cgp-shell-v501`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
@@ -14,7 +14,7 @@
 - 其他價格改動（薪水統一 10、超市價 ×3、裝飾 200、小店員零用錢 30、尋寶書島嶼幣 3～6 等）**等小小職人、我的餐廳那批再改**，現在不要動。
 
 ### ★ 2026-12-15 交接：下一個對話從這裡開始
-- **現況**：最新程式版本 `2026.12.19-490`（快取 `cgp-shell-v500`）；`npm test` 240 項通過；全部 E2E 通過（版本 490）。
+- **現況**：最新程式版本 `2026.12.19-491`（快取 `cgp-shell-v501`）；`npm test` 241 項通過；全部 E2E 通過（版本 491）。
 - **已完成（12-15）**：第 100 格正式開幕＋五島大合照（`js/finale.js`）；角色身高比例統一；**五島全通第 1、2 批、第 3 批 3a（逐格重玩：共用框架＋金島、木島）、3b（水島、火島）、3c（土島）＝五島全通 3 批全部完成**（見第 1 節）。
 - **規劃文件**：五島全通施工規格 `docs/earth/FIVE_ISLAND_CLEAR_SPEC.md`（家長已確認）、逐格重玩 `docs/REPLAY_PLAN.md`、金木島遊戲型任務 `docs/gold_wood/GOLD_WOOD_GAMES_PLAN.md`、小小職人 `docs/earth/LITTLE_PRO_PLAN.md`、我的餐廳 `docs/earth/MY_RESTAURANT_PLAN.md`。
 - **開發順序（家長定）**：五島全通（分 3 批）→ 金島 3 個任務 → 木島 3 個任務 → 小小職人＋我的餐廳。金、木島任務**先給美術提示詞，圖到了再寫程式**。
@@ -32,7 +32,7 @@
 - 木島任務視窗預覽（不寫存檔、不給星星）：`?preview=party`（第 92 格布置派對）、`?preview=flowers`（第 40 格）、`?preview=invite`（第 65 格），例如 https://dollyswim.github.io/Child-good-point/?preview=party
 
 ### 每次修改的固定流程
-1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v500`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.19-490`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
+1. 改圖片或 JS／CSS：新檔加入 `sw.js` 的 `SHELL`，**升 `sw.js` 的 `CACHE`**（目前 `cgp-shell-v501`）與 **`js/app.js` 的 `APP_VERSION`**（目前 `2026.12.19-491`，格式 `日期-流水號`），並更新本文件第 1 行與 `docs/ACCEPTANCE_CHECKLIST.md` 的版本號。
 2. 測試：`npm test`（單元，約 1 秒，目前 226 項）、`npm run test:e2e`（Playwright 手機尺寸，**約 15 分鐘**，放背景跑、不要中途停掉；第 30 格找黑塊、水島結局兩段偶爾逾時，單獨重跑會過）。兩者都通過才算完成。
 3. 提交訊息用繁體中文；推送 `git push origin main`。
 4. 用繁體中文回報：修改檔案、新增功能、測試結果、已知問題、下一步。
@@ -54,12 +54,19 @@
 
 ## 1. 目前狀態與待辦（2026-11-19 更新）
 
+### 2026-12-19：土島小遊戲「小莉的忙碌午餐」（版本 2026.12.19-491）
+- `js/resto.js` `opt.lunch`（'challenge'／'king'，`runLunch()`、`lunchServe()`）：上面每位客人一張點餐卡（圖＋數量），從下面「出餐台」把蔬菜湯、湯匙、餐巾送到客人面前；沒點的、送太多只提示、彈回去；一位送齊，下一位馬上坐下（換人）。
+  - 一般挑戰：3 關（2 位只點湯、3 位有人點兩碗或要餐具、4 位＋最後收碗到水槽、擦桌子），不限時。王者挑戰：限時 2 分鐘，算送對幾樣（點餐卡一行＝1 樣）。
+  - 結果 `play()` 回傳 `lunch: { mode, levels, got }`；`#resto-test` 多兩顆按鈕；自動測試讀 `RESTO.lunchNeed()` 或畫面的 `[data-testid=lunch-orders] b[data-want][data-left]`。
+- `js/game.js` `EARTH_GAMES.resto`（第 95 格 resto3 完成開放；3 種土島遊戲平分）；`js/store.js` 存檔白名單加 `resto`；`js/app.js` `openMarketGame(childId, subtitle, game)` 改成超市、餐廳共用（`EARTH_QUICK`）。
+- 沒有新圖（沿用餐廳、打工的圖）。
+
 ### 2026-12-19：土島小遊戲「萊莫的快手補貨」（版本 2026.12.19-490）
 - `js/market.js` part `'quick'`（`quick()`、`quickFetch()`）：客人單子（圖＋字）→ 點貨架特寫拿進籃子；拿錯、拿太多只提示、彈回去；這一區要的拿完自動關特寫；拿齊自動換下一位。
   - 一般挑戰：3 關 × 3 位（1 樣、2 樣、3 樣含數量），不限時。王者挑戰：限時 2 分鐘（`opt.seconds`，測試用 `__cgpQuickSec`），客人一位接一位，算拿對幾樣（每樣數量剛好算 1 樣，時間到時這位客人已經拿齊的也算）。
   - 結果 `play()` 回傳 `quick: { mode, levels, got }`；試玩選單多兩顆按鈕。
 - `js/game.js`：`EARTH_GAMES.market`（第 65 格 list65 完成開放）、`finishEarthGame()`（一般 ⭐1／2／4／6＋3 關一般寶箱；王者 `quickKingStars`：0～3 ⭐1、4～7 ⭐3、8～11 ⭐5、12 以上 ⭐8＋神祕寶箱）。`js/app.js` `openMarketGame()`（選擇畫面 `earth-choose`：一般／王者／等一下再玩）。
-- 下一步：餐廳「小莉的忙碌午餐」（第 95 格試營運完成開放，同樣的一般／王者規則）。
+- 餐廳「小莉的忙碌午餐」✅ 版本 491。
 
 ### 2026-12-19：家長土島試玩修正（版本 2026.12.19-489）
 - **土島小遊戲格**（`docs/earth/EARTH_MINIGAMES_PLAN.md`）：完成飛行學院（訓練三）前是抓住星星；之後拿掉抓住星星，只輪流已開放的（目前只有飛行學院，超市、餐廳的玩法提案待家長確認）。`EARTH_GAMES`、`earthGames()`、`finishFlightGame()`（一般 ⭐1／2／4／6、王者 ⭐1／3／5／8，碰到空中寶箱才給）、`flightGameFallback()`（打不開 3D 改抓住星星）；`openFlightGame()` 用 `js/flight/game.js` 的 `modes: ['challenge','king']`。自動測試其他流程 `__cgpEarthGame = 'stars'`、`__cgpFlightFake` 假成績。

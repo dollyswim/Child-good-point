@@ -22,6 +22,7 @@
     var DAY = A.RESTO.DAY;   // [4, 7]：第 1 天做到第 4 項、第 2 天做到第 7 項
     var SIGN_NAME = '綠洲餐廳';   // 家長 12-10：只用預設名字；12-12 店名改成綠洲餐廳
     /** 5 張菜卡（家長 12-10）：只有蔬菜湯做得出來；另外 4 道缺第 97 格四島之旅要找的特殊食材 */
+    var LUNCH = { need: null };   // 2026-12-19 小遊戲「忙碌午餐」：自動測試讀現在客人還要什麼
     var DISHES = [
       { id: 'soup', name: '土島田園蔬菜湯', src: K + 'bowl_soup.webp', ok: true },
       { id: 'bbq', name: '火燒石板烤肉', src: R + 'dish_stone_bbq.webp', miss: '火山岩板' },
@@ -158,6 +159,7 @@
       '#resto .rs-ord img{width:calc(var(--u) * 7);height:calc(var(--u) * 7);object-fit:contain;border-radius:50%;background:#fff3df}',
       '#resto .rs-ord small{display:block;font-size:calc(var(--u) * 2.6);color:#c66d0e}#resto .rs-ord.done small{color:#2e7d32}',
       '#resto .rs-ord.new{animation:rsPop2 .35s ease-out}',
+      '#resto .rs-ord.lunch b{display:inline-flex;align-items:center;margin-right:calc(var(--u) * 1);color:#4a2d1c;font-size:calc(var(--u) * 3)}#resto .rs-ord.lunch b img{width:calc(var(--u) * 5);height:calc(var(--u) * 5);background:none;border-radius:0}#resto .rs-ord.lunch b.ok{color:#2e7d32}#resto .rs-ord.lunch.done{opacity:.75}',
       '#resto .rs-ord.want{animation:rsWant 1s ease-in-out infinite alternate}',
       // 下方：檯面（拿得到的東西）＋準備清單
       '#resto .rs-bench{position:relative;margin:6px 10px 0;border-radius:16px;background:#8a5a3a;box-shadow:inset 0 3px 0 #ffffff33}',
@@ -400,6 +402,7 @@
           return '<button type="button" class="rs-ord' + (od.st >= 6 ? ' done' : '') + (od.fresh ? ' new' : '') + (S.want === 'addord' ? ' want' : '') + '" data-ord="' + od.side + '">' + im(GUESTS[od.who].face) + '<span>' + gname(od.who) + '：蔬菜湯' + (od.n > 1 && od.st >= 1 ? ' ×' + od.n : '') + '<small>' + (od.st >= 6 ? '✔ ' : '') + st + '</small></span></button>';
         }).join('') + '</div>';
         S.orders.forEach(function (od) { od.fresh = false; });
+        if (S.lunch) { u += lunchCards(); Object.keys(S.lunch).forEach(function (k) { S.lunch[k].fresh = false; }); }   // 小遊戲「忙碌午餐」的點餐卡
         cam.innerHTML = s; ui.innerHTML = u;
         if (hold) cam.appendChild(hold.el);
         var c = camAt(), z = c[2], Lx = Math.min(Math.max(c[0] - 50 / z, 0), 100 - 100 / z), Ty = Math.min(Math.max(c[1] - 50 / z, 0), 100 - 100 / z);
@@ -1100,6 +1103,124 @@
           .then(jobPay);
       }
 
+      // ================= 2026-12-19 土島小遊戲「小莉的忙碌午餐」（docs/earth/EARTH_MINIGAMES_PLAN.md） =================
+      // 客人坐下就點餐（上面的點餐卡）；從出餐台把蔬菜湯、湯匙、餐巾送到對的客人面前。送錯只提示、彈回去。
+      // 一般挑戰：3 關（2 位、3 位、4 位客人；一位吃飽走了下一位馬上坐下），第 3 關最後要收碗、擦桌子；不限時。
+      // 王者挑戰：2 分鐘，客人一位接一位，算送對幾樣（一樣＝點餐卡上的一行）。
+      var LUNCHM = opt.lunch === 'king' || opt.lunch === 'challenge' ? opt.lunch : null, lres = null;
+      if (LUNCHM) { cur = 7; day = 3; }
+      var LUNCH_LV = [{ guests: 2, max: 1 }, { guests: 3, max: 2 }, { guests: 4, max: 3, clean: true }];
+      function lunchRows(max) {   // max＝最多幾樣：1＝只有湯；2＝湯（1～2 碗）＋有時一樣餐具；3＝湯＋1～2 樣餐具
+        var rows = [{ id: 'soup', n: max > 1 && Math.random() < 0.5 ? 2 : 1, have: 0 }];
+        var w = Math.random() < 0.5 ? ['spoon', 'napkin'] : ['napkin', 'spoon'];
+        var k = max === 1 ? 0 : max === 2 ? (Math.random() < 0.6 ? 1 : 0) : 1 + (Math.random() < 0.4 ? 1 : 0);
+        w.slice(0, k).forEach(function (id) { rows.push({ id: id, n: 1, have: 0 }); });
+        return rows;
+      }
+      function lunchName(id) { return id === 'soup' ? '蔬菜湯' : WARE[id].name; }
+      function lunchUnit(id) { return id === 'soup' ? '碗' : id === 'spoon' ? '支' : '條'; }
+      function lunchSay(rows) { return rows.map(function (r) { return (r.n === 2 ? '兩' : '一') + lunchUnit(r.id) + lunchName(r.id); }).join('和'); }
+      function lunchSrc(id) { return id === 'soup' ? K + 'bowl_soup.webp' : WARE[id].src; }
+      /** 上面的點餐卡（左邊座位、右邊座位各一張） */
+      function lunchCards() {
+        return '<div class="rs-orders" data-testid="lunch-orders">' + ['L', 'R'].map(function (sd) {
+          var od = S.lunch[sd]; if (!od) return '';
+          return '<div class="rs-ord lunch' + (od.done ? ' done' : '') + (od.fresh ? ' new' : '') + '" data-lside="' + sd + '">' + im(GUESTS[od.gid].face) + '<span>' + gname(od.gid) +
+            '<small>' + od.rows.map(function (r) { var ok = r.have >= r.n; return '<b data-want="' + r.id + '" data-left="' + (r.n - r.have) + '"' + (ok ? ' class="ok"' : '') + '>' + im(lunchSrc(r.id)) + '×' + r.n + (ok ? '✔' : '') + '</b>'; }).join('') + '</small></span></div>';
+        }).join('') + '</div>';
+      }
+      var lunchCnt = 0;
+      function lunchGuest(sd) {   // 換一位跟另一邊不一樣、也不是剛走的客人
+        var other = S.seat[sd === 'L' ? 'R' : 'L'], prev = S.seat[sd], pool = JOB_GUESTS.filter(function (g) { return g !== other && g !== prev; });
+        return pool[(lunchCnt++) % pool.length];
+      }
+      /** 客人坐到 sd：桌上清空、點餐 */
+      function lunchSit(sd, max) {
+        var gid = lunchGuest(sd), rows = lunchRows(max);
+        S.seat[sd] = gid; S.walk = sd; S.bowls[sd] = null; S.nb[sd] = 0; S.napkin[sd] = false; S.noSpoon[sd] = true;
+        S.lunch[sd] = { gid: gid, rows: rows, done: false, fresh: true };
+        return gname(gid);
+      }
+      /** 送餐：o.onRow() 每送齊一行；o.onDone(sd) 回傳 true＝這一輪結束；o.stop() 回傳 true（時間到）就結束 */
+      function lunchServe(o) {
+        return new Promise(function (resolve) {
+          var over = false, k = null;
+          S.want = 'give'; draw();
+          trayFn = function () { return '<em class="rs-cab">🍽️ 出餐台</em>' + ['soup', 'spoon', 'napkin'].map(function (id) { return ti(id, lunchSrc(id), lunchName(id)); }).join(''); };
+          drawTray();
+          LUNCH.need = function () { return ['L', 'R'].filter(function (sd) { return S.lunch[sd] && !S.lunch[sd].done; }).map(function (sd) { return { side: sd, rows: S.lunch[sd].rows.map(function (r) { return { id: r.id, n: r.n, have: r.have }; }) }; }); };
+          function end(v) {
+            if (over) return; over = true; clearInterval(chk);
+            if (k) k.off(); kit = null; LUNCH.need = null; S.want = null; trayFn = null; draw(); drawTray(); resolve(v);
+          }
+          var chk = setInterval(function () { if (!el.isConnected || (o.stop && o.stop())) end(false); }, 200);
+          k = dnd({
+            targets: tg('[data-guest]'), pickTip: function (id) { return '好，拿了' + lunchName(id) + '。現在點要送的客人。'; },
+            drop: function (id, t) {
+              if (!t || over) return;
+              var sd = t.getAttribute('data-guest'), od = S.lunch[sd]; if (!od) return;
+              var nm = gname(od.gid), r = od.rows.filter(function (x) { return x.id === id; })[0];
+              if (od.done) { tip(nm + '的都送齊了！送給另一位客人。', true); shake(t); return; }
+              if (!r) { tip('「' + lunchName(id) + '」' + nm + '沒有點喔！看看上面的點餐卡。', true); shake(t); return; }
+              if (r.have >= r.n) { tip(lunchName(id) + '已經送夠 ' + r.n + ' ' + lunchUnit(id) + '了！', true); shake(t); return; }
+              r.have++;
+              if (id === 'soup') { S.nb[sd] = r.have; S.bowls[sd] = 'new'; } else if (id === 'spoon') S.noSpoon[sd] = false; else S.napkin[sd] = true;
+              if (r.have === r.n && o.onRow) o.onRow();
+              var left = od.rows.filter(function (x) { return x.have < x.n; });
+              if (!left.length) { od.done = true; od.fresh = true; tip(nm + '：「謝謝！」'); if (o.onDone(sd)) { draw(); later(function () { end(true); }, 400); return; } draw(); return; }
+              tip('送到了！' + nm + '還要' + left.map(function (x) { return lunchName(x.id); }).join('、') + '。'); draw();
+            }
+          });
+          kit = k;
+        });
+      }
+      function lunchReset() { S.seat = {}; S.lunch = {}; S.bowls = {}; S.nb = {}; S.napkin = {}; S.noSpoon = { L: true, R: true }; S.sunk = {}; S.stains = null; S.left = {}; }
+      function runLunch() {
+        var king = LUNCHM === 'king', got = 0;
+        lres = { mode: king ? 'king' : 'challenge', levels: 0, got: 0 };
+        el.querySelector('.rs-list').style.display = 'none';
+        restore(); S.guests = true; lunchReset(); draw(); drawTray();
+        if (!king) {
+          var lv = 0;
+          var lvLoop = function () {
+            if (lv >= LUNCH_LV.length) return talkSeq([L(XL('smile'), '3 關都完成了！你是最厲害的餐廳小幫手！')]);
+            var LV = LUNCH_LV[lv], queue = LV.guests - 2;
+            step('🍽️ 忙碌午餐｜第 ' + (lv + 1) + ' 關（' + LV.guests + ' 位客人）');
+            lunchReset(); draw();
+            return talkSeq([L(XL('cook'), ['第 1 關：2 位客人，每位點一碗蔬菜湯！', '第 2 關：3 位客人！有人點兩碗，有人還要湯匙或餐巾。一位吃飽走了，下一位馬上坐下。', '第 3 關：4 位客人！最後要收碗、擦桌子喔！'][lv])]).then(function () {
+              var a = lunchSit('L', LV.max), b = lunchSit('R', LV.max); draw(); tip(a + '和' + b + '點好餐了！看上面的點餐卡。');
+              return lunchServe({
+                onDone: function (sd) {
+                  if (queue > 0) { queue--; var s = lunchSit(sd, LV.max); later(function () { if (!el.isConnected) return; draw(); tip(s + '坐下了：「我要' + lunchSay(S.lunch[sd].rows) + '！」'); }, 500); return false; }
+                  return S.lunch.L.done && S.lunch.R.done;
+                }
+              });
+            }).then(function () {
+              if (!LV.clean) return null;
+              return eat().then(leave).then(function () {
+                step('🍽️ 忙碌午餐｜第 3 關：收拾'); S.stains = [2, 2]; S.lunch = {}; draw();
+                return talkSeq([L(XL('talk'), '客人都吃飽了！把髒碗和湯匙拿回廚房水槽，再把桌子擦乾淨。')]);
+              }).then(sinkTask).then(wipeTask);
+            }).then(function () { lv++; lres.levels = lv; return lvLoop(); });
+          };
+          return talkSeq([L(XL('smile'), hi(child, '中午客人好多，來幫我忙吧！')), L(XL('cook'), '看上面的點餐卡，把出餐台的蔬菜湯、湯匙、餐巾送到客人面前！送錯會彈回來，再看看點餐卡就好。')]).then(lvLoop);
+        }
+        var SEC = Math.max(5, Number(opt.seconds) || 120), t0 = 0, timer = null, done = false;
+        function hud() { if (!el.isConnected) { clearInterval(timer); done = true; return; } var left = Math.max(0, SEC - Math.floor((Date.now() - t0) / 1000)); step('👑 忙碌午餐｜⏱ ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2) + '｜送對 ' + got + ' 樣'); if (!left) done = true; }
+        return talkSeq([L(XL('smile'), '王者挑戰！2 分鐘內，客人一位接一位來。'), L(XL('cook'), '看你能送對幾樣！送錯會彈回來，不扣分，但是會浪費時間喔！')]).then(function () {
+          t0 = Date.now(); hud(); timer = setInterval(hud, 250);
+          lunchSit('L', 3); lunchSit('R', 3); draw(); tip('⏱ 快！看上面的點餐卡送餐！');
+          return lunchServe({
+            stop: function () { return done; },
+            onRow: function () { got++; lres.got = got; hud(); },
+            onDone: function (sd) { var s = lunchSit(sd, 3); later(function () { if (!el.isConnected || done) return; draw(); tip('下一位：' + s + '！'); }, 400); return false; }
+          });
+        }).then(function () {
+          clearInterval(timer); lres.got = got; step('👑 忙碌午餐｜時間到！');
+          return talkSeq([L(XL('smile'), '時間到！你送對了 ' + got + ' 樣！')]);
+        });
+      }
+
       // ================= 劇情 =================
       function dayStart() {
         if (day === 1 && cur === 0) return talkSeq([L(XL('smile'), hi(child, '餐廳終於蓋好了！')), L(LEMO('list'), '開幕要做的事好多，我們先寫一張準備清單吧！'), L(XL('cook'), '每做完一件事，就自己打一個勾。')]);
@@ -1144,7 +1265,7 @@
         var b = $('[data-a=exit]');
         if (b) b.addEventListener('click', function () { var t = document.getElementById('water-talk'); if (t) t.remove(); r({ done: false }); });
       });
-      var flow = (JOBK ? runJob() : runDay()).then(function () { return { done: true }; }, function (e) { if (e === 'quit') return { done: false }; throw e; });
+      var flow = (LUNCHM ? runLunch() : JOBK ? runJob() : runDay()).then(function () { return { done: true, lunch: lres }; }, function (e) { if (e === 'quit') return { done: false }; throw e; });
       return Promise.race([flow, quit]).then(function (r) {
         timers.forEach(function (t) { clearTimeout(t); });
         if (kit) kit.off();
@@ -1261,6 +1382,9 @@
           ITEMS.map(function (r, i) { return i === 0 || i === 4 ? '' : '<button type="button" class="btn" data-go="' + (i < 4 ? 1 : 2) + ',' + i + '">' + r.icon + ' 從第 ' + (i + 1) + ' 項「' + r.name + '」開始</button>'; }).join('') +
           '<button type="button" class="btn" data-go="3,7,0,2">🍲 從試營運「送餐」開始</button>' +
           '<button type="button" class="btn" data-go="room">🪴 我的餐廳（試玩：有 48 元島幣）</button>' +
+          '<p style="margin:12px 0 0">🎮 土島小遊戲（第 95 格試營運完成後，小遊戲格會輪到）：</p>' +
+          '<button type="button" class="btn" data-go="lunch,challenge" data-testid="rs-lunch-challenge">🍽️ 小莉的忙碌午餐・一般挑戰</button>' +
+          '<button type="button" class="btn" data-go="lunch,king" data-testid="rs-lunch-king">👑 小莉的忙碌午餐・王者挑戰</button>' +
           '<p style="margin:12px 0 0">🧑‍🍳 小小職人打工（第 95 格三天做完後，停在第 95 格時小莉會問）：</p>' +
           Object.keys(JOB_INFO).map(function (k) { return '<button type="button" class="btn" data-go="job,' + k + '">' + JOB_INFO[k].icon + ' 打工：' + JOB_INFO[k].name + '（小狀況隨機）</button>'; }).join('') +
           JOB_EVENTS.map(function (ev) { var k = EVENT_TEST[ev]; return '<button type="button" class="btn" data-go="job,' + k + ',' + ev + '">' + EVENT_NAME[ev] + '（' + JOB_INFO[k].name + '）</button>'; }).join('') +
@@ -1272,6 +1396,11 @@
           var a = g.split(',').map(Number);
           el.hidden = true;
           if (g.indexOf('job,') === 0) { var jp = g.split(','); await play(null, { job: jp[1], event: jp[2] || null, seed: 'test|' + Date.now(), pay: 10, test: true, exit: true }); el.hidden = false; return; }
+          if (g.indexOf('lunch,') === 0) {
+            var lr = await play(null, { lunch: g.split(',')[1], seconds: window.__cgpQuickSec, test: true, exit: true });
+            if (lr && lr.lunch) toast(lr.lunch.mode === 'king' ? '👑 忙碌午餐：送對 ' + lr.lunch.got + ' 樣，小遊戲會得到 ⭐' + ([[12, 8], [8, 5], [4, 3], [0, 1]].filter(function (x) { return lr.lunch.got >= x[0]; })[0][1]) + (lr.lunch.got >= 12 ? '＋神祕寶箱' : '') + '（試玩，不會存檔）' : '🍽️ 忙碌午餐：過了 ' + lr.lunch.levels + ' 關，小遊戲會得到 ⭐6＋一般寶箱（試玩，不會存檔）', 'pos');
+            el.hidden = false; return;
+          }
           if (g === 'room') { await room(null, { test: true, coins: 48, deco: null }); el.hidden = false; return; }
           var r = await play(null, { day: a[0], resto: { done: a[1], t: a[3] || 0 }, to: a[2] || a[0], test: true, exit: true });
           if (r && r.done && (a[2] || a[0]) >= 3) await room(null, { test: true, canGift: true, coins: 0, deco: null });   // 試營運成功送 1 樣
@@ -1300,6 +1429,6 @@
       return o;
     }
 
-    return { play: play, room: room, testMenu: testMenu, assets: assets, jobAssets: jobAssets, decoAssets: decoAssets };
+    return { lunchNeed: function () { return LUNCH.need ? LUNCH.need() : null; }, play: play, room: room, testMenu: testMenu, assets: assets, jobAssets: jobAssets, decoAssets: decoAssets };
   };
 })();
