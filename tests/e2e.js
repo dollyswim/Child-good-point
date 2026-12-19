@@ -29,6 +29,32 @@ function serve() {
 }
 
 /**
+ * 2026-12-19 礦車轉軌道（js/railgame.js）自動玩到畫面上的這一局結束：開始卡、下一關、完成、寶石碎光都會按；
+ * 開場（轉轍器卡住了）點轉轍器轉到另一邊。o.wrong＝故意開錯（王者挑戰扣寶石）。回傳 { next: 按了幾次下一關, card: 最後一張卡片的字 }。需要 window.__cgpRailFast。
+ */
+async function railAuto(q, o = {}) {
+  let next = 0, card = '';
+  const tok = Math.random();   // 只玩開始時畫面上的這一局（下一局出現就停）
+  for (let k = 0; k < 2500; k++) {
+    const st = await q.evaluate((t) => { const r = document.getElementById('railgame'); if (!r) return null; if (!r.__tok) r.__tok = t; if (r.__tok !== t) return null;
+      const c = r.querySelector('.rg-card:not([hidden])'); return { sw1: r.classList.contains('rg-switch1'), card: c ? c.textContent : '', btn: c ? (c.querySelector('button') || {}).dataset.testid : null }; }, tok);
+    if (!st) break;
+    if (st.btn) { card = st.card; if (st.btn === 'rg-next') next++; await q.click('[data-testid=' + st.btn + ']', { timeout: 2000 }).catch(() => {}); continue; }
+    if (st.sw1) { if (await q.getAttribute('[data-testid=rg-sw-0]', 'data-dir').catch(() => '') === 'right') await q.click('[data-testid=rg-sw-0]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(60); continue; }
+    const list = await q.evaluate(() => window.CGPRail.need());
+    const done = new Set();
+    for (const n of list) {
+      if (done.has(n.k) || n.rest > 520) continue;
+      done.add(n.k);
+      const want = o.wrong ? 1 - n.dir : n.dir;
+      if (n.now !== want) await q.click('[data-testid=rg-sw-' + n.k + ']', { force: true, timeout: 2000 }).catch(() => {});
+    }
+    await q.waitForTimeout(30);
+  }
+  return { next, card };
+}
+
+/**
  * 2026-12-14 幫小齒起床出門（js/wake.js）自動玩一步：點發光的地方／道具、書包圖卡（先點一次枕頭看提醒；12-15 起放進書包就自動打勾）、最後檢查、選第一個能選的方法。
  * o.dawdle＝前幾次要選方法時故意不選（等 __cgpWakeWait 秒算拖延）。回傳 false＝畫面上沒有小遊戲了。
  */
@@ -2795,7 +2821,8 @@ async function main() {
     await q.evaluate(() => { window.__cgpRailFast = 3; });
     await q.goto(url + '#railgame-test');
     await q.waitForSelector('[data-testid=rg-menu]', { timeout: 10000 });
-    assert.equal(await q.locator('[data-testid=rg-menu] [data-from]').count(), 4, '試玩：從頭、第 2 關、第 3 關、回上一頁');
+    assert.equal(await q.locator('[data-testid=rg-menu] [data-from]').count(), 5, '試玩：從頭、第 2 關、第 3 關、轉轍器開場、回上一頁');
+    assert.equal(await q.locator('[data-testid^=rg-mode-]').count(), 3, '模式：任務版、一般挑戰、王者挑戰');
     await q.click('[data-testid=rg-from-1]');
     await q.click('[data-testid=rg-start]');
     assert.equal(await q.locator('[data-testid^=rg-sw-]').count(), 2, '第 2 關有 2 個轉轍器');
@@ -2832,6 +2859,26 @@ async function main() {
     await q.click('[data-testid=rg-quit]');
     await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('railgame'), null, { timeout: 10000 });
     assert.match(await q.textContent('#toast'), /先玩到這裡/);
+    // 2026-12-19 第 30 格開場：轉轍器卡在往落石的方向，礦車停在岔路前；點一下轉過來，礦車開到車站就結束
+    await q.goto(url + '#railgame-test');
+    await q.waitForSelector('[data-testid=rg-menu]', { timeout: 10000 });
+    await q.click('[data-testid=rg-switch]');
+    await q.waitForFunction(() => /轉到另一個方向試試看/.test((document.querySelector('[data-testid=rg-say]') || {}).textContent || ''), null, { timeout: 10000 });
+    assert.equal(await q.getAttribute('[data-testid=rg-sw-0]', 'data-dir'), 'right', '開場：轉轍器卡在錯的方向');
+    await q.click('[data-testid=rg-sw-0]', { force: true });
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('railgame'), null, { timeout: 15000 });
+    assert.match(await q.textContent('#toast'), /轉轍器開場完成/);
+    // 2026-12-19 王者挑戰：故意一直開錯 → 寶石碎光 → 齒輪叔叔說先告一段落
+    await q.goto(url + '#railgame-test');
+    await q.waitForSelector('[data-testid=rg-menu]', { timeout: 10000 });
+    await q.click('[data-testid=rg-mode-king]');
+    await q.click('[data-testid=rg-from-0]');
+    await q.waitForSelector('[data-testid=rg-start]');
+    assert.match(await q.textContent('.rg-card'), /王者挑戰：速度 2 倍/);
+    const rk = await railAuto(q, { wrong: true });
+    assert.match(rk.card, /寶石都碎掉了.*齒輪叔叔：唉呀，放錯的寶石太多了，我們先告一段落，回去工作室整理吧！.*過了 0 關/s);
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('railgame'), null, { timeout: 10000 });
+    assert.match(await q.textContent('#toast'), /寶石碎光了：過了 0 關：小遊戲會得到 ⭐1/);
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '礦車轉軌道試玩不寫存檔');
     // 2026-12-18 分類寶石試玩 #gemsort-test（js/gemsort.js）：從第 2 關（看形狀）開始，先故意放錯一顆（彈回來），用拖的放對一顆，其他點寶石再點礦車 → 第 3 關（顏色和形狀都要對）→ 完成；不寫存檔
     await q.evaluate(() => { window.__cgpGemFast = 2; });
@@ -2878,6 +2925,25 @@ async function main() {
     await q.click('[data-testid=gs-end]');
     await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('gemsort'), null, { timeout: 10000 });
     assert.match(await q.textContent('#toast'), /寶石全部分好了！放對 18 顆/);
+    // 2026-12-19 王者挑戰：放錯 3 次，寶石碎光 → 大石叔叔說先告一段落
+    await q.goto(url + '#gemsort-test');
+    await q.waitForSelector('[data-testid=gs-menu]', { timeout: 10000 });
+    await q.click('[data-testid=gs-mode-king]');
+    await q.click('[data-testid=gs-from-0]');
+    assert.match(await q.textContent('.gs-card'), /王者挑戰：速度 2 倍/);
+    await q.click('[data-testid=gs-start]'); await q.click('[data-testid=gs-go]');
+    assert.equal(await q.locator('[data-testid=gs-lives] i:not(.broken)').count(), 3, '3 顆寶石生命');
+    for (let k = 0; k < 400 && !(await q.$('[data-testid=gs-out]')); k++) {
+      const list = (await q.evaluate(() => window.CGPGem.need())).filter((g) => g.state === 'belt' && g.x > 0.08 && g.x < 0.85);
+      if (!list.length) { await q.waitForTimeout(60); continue; }
+      const g = list[0], b = await q.locator('[data-testid=gs-gem][data-id="' + g.id + '"]').boundingBox(); if (!b) continue;
+      await q.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await q.click('[data-testid=gs-cart-' + ((g.cart + 1) % 3) + '] .gs-cartbtn', { force: true, timeout: 2000 }).catch(() => {});
+    }
+    assert.match(await q.textContent('.gs-card'), /寶石都碎掉了.*大石叔叔：唉呀，放錯的寶石太多了，我們先告一段落，回去工作室整理吧！/s);
+    await q.click('[data-testid=gs-out]');
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('gemsort'), null, { timeout: 10000 });
+    assert.match(await q.textContent('#toast'), /寶石碎光了：過了 0 關：小遊戲會得到 ⭐1/);
     await q.goto(url + '#gemsort-test');
     await q.waitForSelector('[data-testid=gs-menu]', { timeout: 10000 });
     await q.click('[data-testid=gs-from-0]');
@@ -5378,33 +5444,53 @@ async function main() {
     assert.ok(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).story.ore, id));
     assert.ok(await q.evaluate(([cid, s0]) => window.__cgpStore.getStarBalance(cid) >= s0 + 3, [id, stars0]), '完成任務得到 ⭐3');
     assert.equal(await q.locator('.story-guide[data-story=ore]').count(), 0, '完成後導遊離開');
-    // 第 30 格：拉下轉轍器
-    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 27); s.save(); }, id);
+    // 第 30 格（2026-12-19）：走到就停；齒輪叔叔叫孩子名字 → 轉轍器開場 → 中途離開不算 → 再擲骰接著做 → 任務版 2 關 → 軌道接通 ⭐3
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 27); s.save(); window.__cgpRailFast = 4; }, id);
     await q.reload(); await q.waitForSelector('.story-guide[data-story=rail]');
-    await q.evaluate(() => { window.__cgpStore.random = () => 2.5 / 6; });
+    await q.evaluate(() => { window.__cgpRailFast = 4; window.__cgpStore.random = () => 5.5 / 6; });
     await q.click('.dice-btn.d6');
-    await q.waitForSelector('#pull-lever', { timeout: 15000 });
-    assert.equal(await q.locator('#story-btn').count(), 0, '改成拖曳拉桿，不是按鈕');
-    const lv = await q.locator('#pull-handle').boundingBox();
-    const cx = lv.x + lv.width / 2, cy = lv.y + lv.height / 2;
-    // 只拉一半就放開：彈回去、沒有觸發
-    await q.mouse.move(cx, cy); await q.mouse.down(); await q.mouse.move(cx, cy + 40, { steps: 5 }); await q.mouse.up();
-    await q.waitForTimeout(400);
-    assert.equal(await q.locator('#pull-lever').getAttribute('aria-valuenow'), '0', '沒拉到底會彈回');
-    assert.equal(await q.locator('#story-lever.pulled').count(), 0);
-    // 拉到底：觸發礦車
-    assert.match(await q.locator('#story-panel').innerText(), /礦車卡住了/);
-    assert.equal(await q.locator('#scene-art.solved').count(), 0, '拉之前是「出問題」的圖');
-    await q.mouse.move(cx, cy); await q.mouse.down(); await q.mouse.move(cx, cy + 130, { steps: 8 }); await q.mouse.up();
-    await q.waitForSelector('#story-lever.pulled');
-    await q.waitForSelector('#scene-art.solved', { timeout: 5000 });   // 同一個視窗換成「問題解決」的圖
-    assert.match(await q.locator('#story-panel').innerText(), /軌道接通了[\s\S]*太好了/);
-    assert.equal(await q.locator('.story-cart').count(), 0, '地圖上不再放礦車動畫');
+    await q.waitForFunction(() => /小樂，轉轍器卡住了，礦車過不去/.test((document.getElementById('tech-bubble') || {}).textContent || ''), null, { timeout: 15000 });
+    assert.match(await q.locator('#tech-bubble').innerText(), /齒輪叔叔/, '名牌是齒輪叔叔');
+    await q.waitForSelector('#railgame.rg-switch1', { timeout: 15000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, id), 30, '擲 6 也停在第 30 格');
+    await q.click('[data-testid=rg-quit]');
+    await q.waitForFunction(() => !document.body.classList.contains('pawn-acting') && /先完成「礦車轉軌道」才能繼續前進/.test(document.body.innerText), null, { timeout: 15000 });
+    assert.equal(await q.locator('.story-guide[data-story=rail]').count(), 1, '齒輪叔叔還在');
+    assert.equal(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).story.rail, id), false, '中途離開不算完成');
+    await q.click('.dice-btn.d6');   // 停在關卡上：點擲骰直接開任務（不擲骰）
+    await q.waitForSelector('#railgame.rg-switch1', { timeout: 15000 });
+    await railAuto(q);   // 開場：點轉轍器轉過來
+    await q.waitForFunction(() => /每台礦車要開到同顏色的車站/.test((document.getElementById('tech-bubble') || {}).textContent || ''), null, { timeout: 10000 });
+    await q.waitForSelector('[data-testid=rg-start]', { timeout: 10000 });
+    assert.match(await q.textContent('.rg-card'), /要過 2 關/);
+    const rs = await railAuto(q);
+    assert.equal(rs.next, 1, '任務版：第 1 關完成後只再玩第 2 關');
+    assert.match(rs.card, /礦車全部送到了/);
+    await q.waitForSelector('#scene-art.solved', { timeout: 8000 });
+    assert.match(await q.locator('#story-panel').innerText(), /礦車都送到了[\s\S]*太好了/);
     await q.click('#scene-ok');
-    await q.waitForFunction(() => /軌道接通了/.test((document.getElementById('tech-bubble') || {}).textContent || ''), null, { timeout: 8000 });
+    await q.waitForFunction(() => /礦車都開到水晶礦谷了[\s\S]*⭐3/.test((document.getElementById('tech-bubble') || {}).textContent || ''), null, { timeout: 8000 });
     await q.waitForFunction(() => !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
     if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
     assert.ok(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).story.rail, id));
+    // 2026-12-19 金島小遊戲：完成第 30 格後，小遊戲格可能是礦車轉軌道；開始畫面選一般／王者，等一下再玩會留著；王者寶石碎光照過關數結算（⭐1）
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames = s.data.adventure.minigames.filter((m) => m.childId !== cid);
+      s.data.adventure.minigames.push({ id: 'mgrail', childId: cid, date: s.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'rail' }); s.save(); }, id);
+    await q.reload(); await q.waitForSelector('[data-action=play-minigame]');
+    const mgS0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id);
+    await q.click('[data-action=play-minigame]');
+    await q.waitForSelector('[data-testid=gold-choose]');
+    assert.match(await q.textContent('[data-testid=gold-choose]'), /礦車轉軌道[\s\S]*一般挑戰版[\s\S]*王者挑戰版[\s\S]*兩種都算今天的 1 次小遊戲/);
+    await q.click('[data-testid=gold-mode-later]');
+    await q.waitForFunction(() => /礦車轉軌道留著/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    await q.click('[data-action=play-minigame]');
+    await q.click('[data-testid=gold-mode-king]');
+    await q.waitForSelector('[data-testid=rg-start]');
+    const mk = await railAuto(q, { wrong: true });
+    assert.match(mk.card, /齒輪叔叔：唉呀，放錯的寶石太多了/);
+    await q.waitForFunction(() => /礦車轉軌道（王者）：過了 0 關，得到 ⭐1/.test(document.getElementById('toast').textContent), null, { timeout: 8000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id), mgS0 + 1);
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPendingMinigame(cid), id), null, '今天的小遊戲用掉了');
     // 劇情完成後再進地圖：導遊不再出現
     await q.reload(); await q.waitForSelector('#pawn');
     assert.equal(await q.locator('.story-guide:not(.gear-house)').count(), 0);
@@ -5426,7 +5512,7 @@ async function main() {
     await q.waitForSelector('#pawn'); await q.waitForTimeout(1200);
     assert.equal(await q.locator('#story-reset').count(), 0, '回到起點不再問重置');
     assert.equal(await q.evaluate((cid) => Object.keys(window.__cgpStore.getPlayer(cid).story).length, id), doneN, '任務維持已完成');
-    console.log('✔ 金島劇情：技師導遊提示、第 5 格撿礦石、第 30 格拉轉轍器、各 ⭐3、不重複；機會卡礦車按上車才前進；回到起點不再問重置');
+    console.log('✔ 金島劇情：齒輪叔叔導遊提示、第 5 格撿礦石、第 30 格走到就停（叫名字、轉轍器開場、中途離開不算、礦車轉軌道任務版 2 關）、各 ⭐3、不重複；機會卡礦車按上車才前進；回到起點不再問重置');
     await cs.close();
   }
 
@@ -5521,7 +5607,7 @@ async function main() {
     assert.equal(after.stars, before.stars + 3, '第一次完成 ⭐3');
     assert.deepEqual([after.gift, after.chest], [1, 0], '第一次完成：免鑰匙神祕寶箱');
     assert.match(await q.locator('#toast').innerText(), /神祕寶箱/);
-    assert.match(await q.locator('#tech-bubble').innerText(), /技師[\s\S]*謝謝你陪我家小齒吃飯！我是小齒的爸爸/);
+    assert.match(await q.locator('#tech-bubble').innerText(), /齒輪叔叔[\s\S]*謝謝你陪我家小齒吃飯！我是小齒的爸爸/);
     assert.equal(after.plays, 1, '選等一下那次沒有開始，不算一局');
     await q.waitForTimeout(600);
     assert.equal(await q.locator('#gear-house .story-bang').count(), 0, '完成後小屋沒有「！」');
@@ -6711,7 +6797,7 @@ async function main() {
     await q.click('.dice-btn.d6');
     await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).pos === 82, kid, { timeout: 10000 });
     assert.equal(await q.$('#replay-ask'), null, '今天問過不再問');
-    // 4. 第 28 格擲 4：經過第 30 格「礦車轉轍」→ 重玩劇情（技師站出來、拉拉桿）→ 選 ⭐3
+    // 4. 第 28 格擲 4：經過第 30 格「礦車轉軌道」→ 重玩劇情（齒輪叔叔站出來、轉轍器開場＋任務版 2 關）→ 選 ⭐3
     await closeEv(82);
     const s0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), kid);
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 28); s.save(); }, kid);
@@ -6720,13 +6806,15 @@ async function main() {
     await q.evaluate(() => { document.getElementById('toast').textContent = ''; });   // 清掉上一次的提示，closeEv 才不會看到舊的
     await q.click('.dice-btn.d6');
     await q.waitForSelector('#replay-ask', { timeout: 10000 });
-    assert.match(await q.locator('#replay-ask').innerText(), /礦車轉轍/);
+    assert.match(await q.locator('#replay-ask').innerText(), /礦車轉軌道/);
+    await q.evaluate(() => { window.__cgpRailFast = 4; });
     await q.click('[data-replay=play]');
-    await q.waitForSelector('#pull-handle', { timeout: 15000 });
-    assert.equal(await q.locator('.story-guide[data-story=rail]').count(), 1, '重玩：技師站出來');
-    const lv = await q.locator('#pull-handle').boundingBox();
-    await q.mouse.move(lv.x + lv.width / 2, lv.y + lv.height / 2); await q.mouse.down(); await q.mouse.move(lv.x + lv.width / 2, lv.y + lv.height / 2 + 130, { steps: 8 }); await q.mouse.up();
-    await q.waitForSelector('#scene-art.solved', { timeout: 5000 });
+    await q.waitForSelector('#railgame.rg-switch1', { timeout: 15000 });
+    assert.equal(await q.locator('.story-guide[data-story=rail]').count(), 1, '重玩：齒輪叔叔站出來');
+    await railAuto(q);
+    await q.waitForSelector('[data-testid=rg-start]', { timeout: 10000 });
+    await railAuto(q);
+    await q.waitForSelector('#scene-art.solved', { timeout: 8000 });
     await q.click('#scene-ok');
     await q.waitForSelector('#replay-reward', { timeout: 20000 });
     await q.click('[data-reward=star]');

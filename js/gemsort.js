@@ -3,7 +3,9 @@
  *   3 關規則越來越難：第 1 關看顏色 → 第 2 關看形狀 → 第 3 關顏色和形狀都要對（不是這兩種的放「其他」）。
  *   寶石由程式畫（4 色 × 4 形：紅、藍、綠、黃 × 圓、方、三角、星星），標示牌上的規則也由程式畫，不只靠顏色分辨。
  *   不扣分、不懲罰：放錯車，寶石彈回輸送帶；來不及掉下去，等一下會再送過來。
- * 獨立小遊戲，不碰存檔：家長試玩 #gemsort-test 呼叫 CGPGem.play()；確認好玩後再接第 48 格（新增劇情格）。
+ * 不碰存檔：結果交給呼叫的人（app.js）寫入。家長試玩 #gemsort-test。
+ * 模式（家長 12-19，比照火山隧道快車）：story＝第 48 格任務版（看顏色、看形狀 2 關，不會失敗）；challenge＝一般挑戰版（3 關）；
+ *   king＝👑 王者挑戰版（速度 2 倍、3 顆寶石生命，放錯一次碎一顆，碎光就結束；掉下去不扣）。
  * 圖（金島，放 SHELL）：images/gold/gem_sort_bg.webp（背景 9:16）、gem_belt.webp（輸送帶，左右可以無縫接）、gem_cart.webp、gem_sign.webp（已去白底）。
  * 座標：以畫面寬 W、高 H 的比例計算。
  * 自動測試：window.__cgpGemFast（速度倍數）；CGPGem.need() 回傳輸送帶上每顆寶石要放哪台車。
@@ -33,6 +35,9 @@
     fallAt: 1.04                                  // 寶石中心走到這裡就掉下去
   };
   var SPEEDS = { slow: 0.75, normal: 1, fast: 1.3 };
+  var LIVES = 3;
+  var MODES = { story: '任務版', challenge: '一般挑戰版', king: '👑 王者挑戰版' };
+  var OUT_LINE = '唉呀，放錯的寶石太多了，我們先告一段落，回去工作室整理吧！';   // 家長 12-19
   var cur = null;   // 自動測試用（play 進行中才有）
 
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -91,23 +96,25 @@
   function assets() { return ['gem_sort_bg', 'gem_belt', 'gem_cart', 'gem_sign'].map(function (n) { return IMG + n + '.webp'; }); }
 
   /**
-   * 玩一局。o：{ from: 0～2, speed: 'slow'|'normal'|'fast', sound, reduceMotion, name }
-   * 回傳 Promise：resolve({ done, levels, right, wrong, fell })。
+   * 玩一局。o：{ mode: 'story'|'challenge'|'king', from: 0～2, speed: 'slow'|'normal'|'fast', sound, reduceMotion, name, npc: 說話的人 }
+   * 回傳 Promise：resolve({ done, levels, right, wrong, fell, out: 王者挑戰寶石碎光, mode })。
    */
   function play(o) {
     o = o || {};
-    var rm = !!o.reduceMotion, mult = (SPEEDS[o.speed] || 1) * (window.__cgpGemFast || 1);
-    var lvIdx = Math.max(0, Math.min(LEVELS.length - 1, o.from || 0)), startLv = lvIdx;
-    var right = 0, wrong = 0, fell = 0;
+    var mode = o.mode === 'story' || o.mode === 'king' ? o.mode : 'challenge', king = mode === 'king';
+    var rm = !!o.reduceMotion, mult = (SPEEDS[o.speed] || 1) * (window.__cgpGemFast || 1) * (king ? 2 : 1);
+    var lastLv = mode === 'story' ? 1 : LEVELS.length - 1;   // 任務版只玩前 2 關
+    var lvIdx = Math.max(0, Math.min(lastLv, o.from || 0)), startLv = lvIdx;
+    var right = 0, wrong = 0, fell = 0, lives = LIVES;
     var el = document.createElement('div');
     el.id = 'gemsort'; el.className = 'gemsort'; el.setAttribute('data-testid', 'gemsort');
     el.innerHTML = '<div class="gs-box"><div class="gs-belt"><div class="gs-band"></div></div><div class="gs-carts"></div><div class="gs-gems"></div>' +
-      '<div class="gs-hud"><span class="gs-lv" data-testid="gs-level"></span><span class="gs-prog" data-testid="gs-prog"></span></div>' +
+      '<div class="gs-hud"><span class="gs-lv" data-testid="gs-level"></span><span class="gs-prog" data-testid="gs-prog"></span>' + (king ? '<span class="life-gems" data-testid="gs-lives"></span>' : '') + '</div>' +
       '<button type="button" class="gs-x" data-testid="gs-quit" aria-label="離開">✕</button>' +
       '<p class="gs-say" data-testid="gs-say" aria-live="polite"></p><div class="gs-card" hidden></div></div>';
     document.body.appendChild(el);
     var box = el.querySelector('.gs-box'), band = el.querySelector('.gs-band'), cartBox = el.querySelector('.gs-carts'), gemBox = el.querySelector('.gs-gems');
-    var hudLv = el.querySelector('.gs-lv'), hudProg = el.querySelector('.gs-prog'), sayEl = el.querySelector('.gs-say'), card = el.querySelector('.gs-card');
+    var hudLv = el.querySelector('.gs-lv'), hudProg = el.querySelector('.gs-prog'), sayEl = el.querySelector('.gs-say'), card = el.querySelector('.gs-card'), lifeEl = el.querySelector('.life-gems');
     var W = 1, H = 1;
     function measure() { var r = box.getBoundingClientRect(); W = r.width; H = r.height; }
 
@@ -153,7 +160,10 @@
       });
       hud();
     }
-    function hud() { hudLv.textContent = '第 ' + (lvIdx + 1) + ' 關・' + lv.title; hudProg.textContent = '💎 ' + got + ' / ' + lv.goal; }
+    function hud() {
+      hudLv.textContent = '第 ' + (lvIdx + 1) + ' 關・' + lv.title; hudProg.textContent = '💎 ' + got + ' / ' + lv.goal;
+      if (lifeEl) lifeEl.innerHTML = Array.apply(null, Array(LIVES)).map(function (x, k) { return '<i class="' + (k < lives ? '' : 'broken') + '">💎</i>'; }).join('');
+    }
 
     /* ---------- 寶石 ---------- */
     function spawn() {
@@ -226,11 +236,26 @@
         hud();
         if (got >= lv.goal) setTimeout(levelDone, rm ? 200 : 700);
       } else {
-        wrong++; sfx('wrong'); g.state = 'belt'; place(g);
+        wrong++; sfx('wrong');
         var n2 = cartBox.querySelectorAll('.gs-cart')[k]; n2.classList.remove('no'); void n2.offsetWidth; n2.classList.add('no');
+        if (king) {   // 王者挑戰：放錯的寶石碎掉，扣一顆生命
+          g.state = 'gone'; g.el.classList.add('shatter'); setTimeout(function () { g.el.remove(); }, rm ? 50 : 500);
+          lives--; hud();
+          var b = lifeEl.children[lives]; if (b) b.classList.add('crack');
+          if (lives <= 0) { outOfLives(); return; }
+          say('💥 放錯了，寶石碎掉了！還剩 ' + lives + ' 顆寶石。', 2400);
+          return;
+        }
+        g.state = 'belt'; place(g);
         var why = C.other ? '這台放「其他」：不是另外兩台要的寶石。' : '這台要「' + C.label + '」。';
         say('哎呀，這是' + gemName(g) + '。' + why + '再看看！', 2600);
       }
+    }
+    async function outOfLives() {
+      stop(); setHeld(null);
+      gems.forEach(function (g) { if (g.state !== 'gone') g.el.remove(); }); gems = [];
+      await showCard('<h3>💎 寶石都碎掉了</h3><p class="gs-npc"><b>' + (o.npc || '大石叔叔') + '：</b>' + OUT_LINE + '</p><p class="gs-note">過了 ' + (lvIdx - startLv) + ' 關・放對 ' + right + ' 顆</p>', [{ label: '好', tid: 'gs-out' }]);
+      finish(false, true);
     }
     function fall(g) {
       g.state = 'gone'; fell++; sfx('fall');
@@ -252,7 +277,7 @@
         if (g.state !== 'belt') return;
         g.x += v * dt; place(g);
         if (g.x >= CFG.fallAt) fall(g);
-        else if (lvIdx === 0 && !touched && !hinted && g.x > 0.6) { hinted = true; g.el.classList.add('hint'); say('👆 按住寶石，拖到對的礦車！（也可以點寶石，再點礦車）', 3200); }
+        else if (lvIdx === 0 && !touched && !hinted && !king && g.x > 0.6) { hinted = true; g.el.classList.add('hint'); say('👆 按住寶石，拖到對的礦車！（也可以點寶石，再點礦車）', 3200); }
       });
       gems = gems.filter(function (g) { return g.state !== 'gone'; });
     }
@@ -283,7 +308,7 @@
     async function levelDone() {
       stop(); sfx('win'); setHeld(null);
       gems.forEach(function (g) { g.el.remove(); }); gems = [];
-      if (lvIdx >= LEVELS.length - 1) {
+      if (lvIdx >= lastLv) {
         await showCard('<h3>🎉 寶石全部分好了！</h3><p>' + (o.name || '你') + '把混在一起的寶石都分好了，礦場的寶石可以送出去了！</p><p class="gs-note">放對 ' + right + ' 顆・放錯再試 ' + wrong + ' 次・掉下去 ' + fell + ' 顆</p>', [{ label: '完成', tid: 'gs-end' }]);
         finish(true); return;
       }
@@ -296,18 +321,19 @@
         .sort(function (a, b) { return b.x - a.x; });
     };
     return new Promise(function (resolve) {
-      finish = function (done) {
+      finish = function (done, out) {
         cur = null; stop(); clearTimeout(sayT); window.removeEventListener('resize', onResize);
         el.remove();
-        resolve({ done: done, levels: lvIdx - startLv + (done ? 1 : 0), right: right, wrong: wrong, fell: fell });
+        resolve({ done: done, levels: lvIdx - startLv + (done ? 1 : 0), right: right, wrong: wrong, fell: fell, out: !!out, mode: mode });
       };
       function onResize() { measure(); gems.forEach(place); }
       el.querySelector('.gs-x').addEventListener('click', function () { finish(false); });
       window.addEventListener('resize', onResize);
       measure(); startLevel(lvIdx);
       var legend = '<div class="gs-legend">' + CKEYS.map(function (c, i) { return '<span>' + gemSvg(c, SKEYS[i]) + '</span>'; }).join('') + '</div>';
-      showCard('<h3>💎 分類寶石</h3><p>礦車運出來的寶石混在一起了！<br>寶石會在輸送帶上跑，<b>按住寶石拖到對的礦車</b>（也可以點寶石，再點礦車）。</p>' + legend +
-        '<p class="gs-note">放錯了寶石會彈回來；來不及也沒關係，掉下去的寶石等一下會再送過來。</p>', [{ label: '開始 ▶', tid: 'gs-start' }])
+      showCard('<h3>💎 分類寶石' + (mode === 'story' ? '' : '・' + MODES[mode]) + '</h3><p>礦車運出來的寶石混在一起了！<br>寶石會在輸送帶上跑，<b>按住寶石拖到對的礦車</b>（也可以點寶石，再點礦車）。</p>' + legend +
+        (king ? '<p class="gs-note gs-king">👑 王者挑戰：速度 2 倍！有 3 顆寶石，放錯一次寶石就碎掉一顆；碎光就結束。掉下去的不扣。</p>' : '<p class="gs-note">放錯了寶石會彈回來；來不及也沒關係，掉下去的寶石等一下會再送過來。</p>') +
+        (mode === 'story' ? '<p class="gs-note">要過 2 關喔！</p>' : ''), [{ label: '開始 ▶', tid: 'gs-start' }])
         .then(function () { return showCard(ruleCard(lvIdx), [{ label: '好！', tid: 'gs-go' }]); })
         .then(go);
     });
@@ -318,12 +344,19 @@
     return new Promise(function (res) {
       var el = document.createElement('div');
       el.id = 'gs-menu'; el.className = 'gemsort'; el.setAttribute('data-testid', 'gs-menu');
-      el.innerHTML = '<div class="gs-card gs-menu"><h3>💎 分類寶石（試玩，不存檔）</h3><p>金島第 48 格新增的遊戲。確認好玩、難度適合再接上地圖。</p>' +
+      el.innerHTML = '<div class="gs-card gs-menu"><h3>💎 分類寶石（試玩，不存檔）</h3><p>第 48 格的任務版、金島小遊戲格的一般／王者挑戰版都在這裡試玩。</p>' +
+        '<p class="gs-note">模式：</p><div class="gs-acts gs-mode">' + [['story', '任務版（2 關）'], ['challenge', '一般挑戰'], ['king', '👑 王者挑戰']].map(function (x) { return '<button type="button" class="btn small' + (x[0] === 'challenge' ? ' on' : '') + '" data-testid="gs-mode-' + x[0] + '" data-md="' + x[0] + '" aria-pressed="' + (x[0] === 'challenge') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<p class="gs-note">速度：</p><div class="gs-acts gs-speed">' + [['slow', '🐢 慢'], ['normal', '💎 一般'], ['fast', '🐇 快']].map(function (x) { return '<button type="button" class="btn small' + (x[0] === 'normal' ? ' on' : '') + '" data-sp="' + x[0] + '" aria-pressed="' + (x[0] === 'normal') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="gs-acts">' + LEVELS.map(function (L, i) { return '<button type="button" class="btn' + (i ? '' : ' primary') + '" data-testid="gs-from-' + i + '" data-from="' + i + '">' + (i ? '從第 ' + (i + 1) + ' 關開始' : '從頭玩（3 關）') + '<small>' + L.title + '・放對 ' + L.goal + ' 顆</small></button>'; }).join('') +
         '<button type="button" class="btn" data-testid="gs-back" data-from="-1">← 回上一頁</button></div></div>';
       document.body.appendChild(el);
-      var speed = 'normal';
+      var speed = 'normal', md = 'challenge';
+      el.querySelectorAll('[data-md]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          md = b.getAttribute('data-md');
+          el.querySelectorAll('[data-md]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+        });
+      });
       el.querySelectorAll('[data-sp]').forEach(function (b) {
         b.addEventListener('click', function () {
           speed = b.getAttribute('data-sp');
@@ -331,11 +364,11 @@
         });
       });
       el.querySelectorAll('[data-from]').forEach(function (b) {
-        b.addEventListener('click', function () { var f = +b.getAttribute('data-from'); el.remove(); res(f < 0 ? null : { from: f, speed: speed }); });
+        b.addEventListener('click', function () { var f = +b.getAttribute('data-from'); el.remove(); res(f < 0 ? null : { from: md === 'story' ? Math.min(f, 1) : f, speed: speed, mode: md }); });
       });
     });
   }
 
-  window.CGPGem = { play: play, testMenu: testMenu, assets: assets, LEVELS: LEVELS, COLORS: COLORS, SHAPES: SHAPES, target: target, makeCarts: makeCarts,
+  window.CGPGem = { play: play, MODES: MODES, LIVES: LIVES, OUT_LINE: OUT_LINE, testMenu: testMenu, assets: assets, LEVELS: LEVELS, COLORS: COLORS, SHAPES: SHAPES, target: target, makeCarts: makeCarts,
     need: function () { return cur ? cur() : []; } };
 })();

@@ -1575,6 +1575,7 @@ test('飛行翼：前進 20 格、到第 30 格就停、落點觸發事件、不
   const { store, a } = p3Store();
   const bag = store.getPlayer(a.id).bag;
   bag.wings = 2;
+  store.getPlayer(a.id).story.rail = '2026-01-01';          // 2026-12-19 第 30 格改成走到就停：先當作完成
   store.setPlayerTile(a.id, 2);
   store.random = () => 0.5;                                  // 機會卡抽到礦石（不移動）
   const r = store.useWings(a.id);
@@ -2804,7 +2805,7 @@ test('傳送門不能跳過還沒完成的任務格：最遠到前方第一個�
   assert.equal(p.bag.door, 5, '被擋下時不扣道具');
   assert.equal(store.useDoor(a.id, 5).path[0], 5, '剛好傳到任務格可以（會觸發任務）');
   store.completeStory(a.id, 'ore');
-  assert.throws(() => store.useDoor(a.id, 40), /第 30 格的任務「礦車轉轍」還沒完成/, '下一個限制是第 30 格');
+  assert.throws(() => store.useDoor(a.id, 40), /第 30 格的任務「礦車轉軌道」還沒完成/, '下一個限制是第 30 格');
   assert.equal(store.useDoor(a.id, 20).path[0], 20, '任務格之前的格子都可以');
   store.completeStory(a.id, 'rail');
   assert.throws(() => store.useDoor(a.id, 60), /第 53 格的任務「齒輪小屋」還沒完成/, '2026-11-19 新增：第 53 格齒輪小屋');
@@ -5191,4 +5192,64 @@ test('金島第 53 格重玩小齒起床：尋寶書金島頁做過才開放；�
     p.gearHouse.giftDone = '2026-12-01';
     assert.equal(store.finishMealGame(a.id).chest, true, '吃飯的寶箱另外算');
   } finally { dropFive(); }
+});
+
+test('金島小遊戲（2026-12-19）：完成第 30 格解鎖礦車轉軌道、小遊戲格平分；一般 ⭐1／2／4／6、王者 ⭐1／3／5／8，3 關全過才有寶箱、只結算一次', () => {
+  assert.equal(G.STORIES.rail.gate, true, '第 30 格改成走到就停');
+  assert.equal(G.STORIES.rail.name, '礦車轉軌道');
+  const pickAt = (done, r) => {
+    const { store, a } = p3Store();
+    const p = store.getPlayer(a.id), n = store.getBoard(a.id).tiles.findIndex(t => t.type === 'minigame');
+    if (done) p.story.rail = '2026-11-01';
+    store.setPlayerTile(a.id, n);
+    store.random = () => r;
+    const ev = store._resolveTile(a.id, 0);
+    return [store.getPendingMinigame(a.id).game || 'stars', ev.title];
+  };
+  assert.deepEqual(pickAt(false, 0.9), ['stars', '🎮 小遊戲：抓住星星'], '還沒完成第 30 格：只有抓住星星');
+  assert.deepEqual(pickAt(true, 0.1), ['stars', '🎮 小遊戲：抓住星星']);
+  assert.deepEqual(pickAt(true, 0.9), ['rail', '🎮 小遊戲：礦車轉軌道'], '解鎖後一半一半');
+  const { store, a } = p3Store();
+  const p = store.getPlayer(a.id);
+  assert.deepEqual(store.goldGames(a.id), []);
+  p.story.rail = '2026-11-01'; assert.deepEqual(store.goldGames(a.id), ['rail']);
+  p.story.gemsort = '2026-11-02'; assert.deepEqual(store.goldGames(a.id), ['rail', 'gem'], '完成第 48 格解鎖分類寶石');
+  assert.deepEqual([0, 1, 2, 3].map(n => G.goldGameStars(n, 'challenge')), [1, 2, 4, 6]);
+  assert.deepEqual([0, 1, 2, 3].map(n => G.goldGameStars(n, 'king')), [1, 3, 5, 8]);
+  const mk = (game) => { store.data.adventure.minigames = store.data.adventure.minigames.filter(m => m.childId !== a.id);
+    store.data.adventure.minigames.push({ id: 'm' + Math.random(), childId: a.id, date: store.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game }); };
+  const bal0 = store.getStarBalance(a.id), chest0 = p.bag.chest, gift0 = p.bag.giftMysteryChest;
+  mk('rail'); let r = store.finishGoldGame(a.id, 'rail', { mode: 'challenge', levels: 3 });
+  assert.deepEqual([r.stars, r.chest, r.chestKind, p.bag.chest - chest0], [6, 1, 'chest', 1], '一般挑戰 3 關全過：⭐6＋一般寶箱');
+  assert.throws(() => store.finishGoldGame(a.id, 'rail', { levels: 3 }), /沒有可以玩的礦車轉軌道/, '不能重複領');
+  mk('gem'); r = store.finishGoldGame(a.id, 'gem', { mode: 'king', levels: 1 });
+  assert.deepEqual([r.stars, r.chest], [3, 0], '王者寶石碎光、過 1 關：⭐3、沒有寶箱');
+  mk('gem'); r = store.finishGoldGame(a.id, 'gem', { mode: 'king', levels: 3 });
+  assert.deepEqual([r.stars, r.chestKind, p.bag.giftMysteryChest - gift0], [8, 'giftMysteryChest', 1], '王者全過：⭐8＋神祕寶箱');
+  mk('rail'); r = store.finishGoldGame(a.id, 'rail', { mode: 'challenge', levels: 0 });
+  assert.equal(r.stars, 1, '至少 ⭐1');
+  assert.equal(store.getStarBalance(a.id) - bal0, 18);
+  mk('stars'); assert.throws(() => store.finishGoldGame(a.id, 'rail', { levels: 1 }), /沒有可以玩/);
+});
+
+test('金島第 30 格（2026-12-19）：走到就停，完成礦車轉軌道才能往前', () => {
+  const { store, a } = p3Store();
+  store.setPlayerTile(a.id, 27);
+  store.random = () => 5.5 / 6;
+  store.getPlayer(a.id).bag.d6 = 2;
+  store.rollDice(a.id, 'd6');
+  assert.equal(store.getPlayer(a.id).pos, 30, '擲 6 也停在第 30 格');
+  assert.equal(store.waterTaskHere(a.id), 'rail');
+  store.completeStory(a.id, 'rail');
+  assert.equal(store.waterTaskHere(a.id), null);
+});
+
+test('存檔（2026-12-19）：今天還沒玩的小遊戲種類重新整理後保留（火山隧道快車、礦車轉軌道、分類寶石）', () => {
+  ['tunnel', 'rail', 'gem'].forEach((g) => {
+    const { store, a, storage } = p3Store();
+    store.data.adventure.minigames.push({ id: 'm1', childId: a.id, date: store.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: g });
+    store.save();
+    const back = migrate(JSON.parse(storage.getItem(STORAGE_KEY)));
+    assert.equal(back.adventure.minigames.find((m) => m.id === 'm1').game, g, g);
+  });
 });

@@ -3621,7 +3621,7 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .rg-menu { position: relative; left: auto; top: auto; transform: none; }
 .rg-acts { display: grid; gap: 8px; margin-top: 10px; }
 .rg-acts .btn small { display: block; font-weight: 400; opacity: .8; }
-.rg-speed { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
+.rg-speed, .rg-mode { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
 .rg-speed .btn.on { background: #ffd66b; }
 .rg-legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 8px 0; font-size: .9rem; font-weight: 700; }
 .rg-legend span { display: flex; align-items: center; gap: 6px; }
@@ -3669,7 +3669,7 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .gs-menu { position: relative; left: auto; top: auto; transform: none; }
 .gs-acts { display: grid; gap: 8px; margin-top: 10px; }
 .gs-acts .btn small { display: block; font-weight: 400; opacity: .8; }
-.gs-speed { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
+.gs-speed, .gs-mode { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
 .gs-speed .btn.on { background: #ffd66b; }
 .gs-legend { display: flex; justify-content: center; gap: 10px; margin: 8px 0; }
 .gs-legend span { width: 40px; height: 40px; }
@@ -3678,3 +3678,17 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 @keyframes gsPick { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
 @keyframes gsNo { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6%); } 75% { transform: translateX(6%); } }
 @media (prefers-reduced-motion: reduce) { .gs-gem.hint, .gs-carts.pick .gs-cartbtn, .gs-cart.no .gs-cartbtn { animation: none; } .gs-gem.fall { transition: none; } }
+
+/* 礦車轉軌道、分類寶石：👑 王者挑戰版的寶石生命（家長 12-19；放錯碎一顆） */
+.life-gems { display: inline-flex; gap: 2px; }
+.life-gems i { font-style: normal; display: inline-block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .3)); }
+.life-gems i.broken { opacity: .25; filter: grayscale(1); }
+.life-gems i.crack { animation: lifeCrack .6s ease-out; }
+@keyframes lifeCrack { 0% { transform: scale(1.6); opacity: 1; filter: none; } 40% { transform: scale(1.2) rotate(-18deg); } 100% { transform: scale(1) rotate(0); opacity: .25; } }
+.gs-gem.shatter { animation: gemShatter .5s ease-out forwards; pointer-events: none; }
+@keyframes gemShatter { 0% { opacity: 1; } 50% { opacity: .9; filter: brightness(1.8); } 100% { opacity: 0; filter: brightness(2) blur(3px); scale: 1.6; } }
+.rg-king, .gs-king { color: #8a4b00; font-weight: 700; }
+.rg-npc, .gs-npc { text-align: left; background: #fff7e3; border-radius: 12px; padding: 10px 12px; }
+.rg-mode .btn.on, .gs-mode .btn.on { background: #ffd36b; }
+@media (prefers-reduced-motion: reduce) { .life-gems i.crack, .gs-gem.shatter { animation: none; } }
+#gold-choose .btn small { display: block; font-weight: 400; opacity: .85; margin-top: 2px; }

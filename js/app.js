@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.18-486';
+  var APP_VERSION = '2026.12.19-487';
   var store;
   try {
     store = new CGP.Store();
@@ -327,8 +327,9 @@
       window.CGPRail.testMenu().then(function (pick) {
         if (!pick) return null;
         if (preloadImages) preloadImages(window.CGPRail.assets(), 20000);
-        return window.CGPRail.play({ from: pick.from, speed: pick.speed, name: '小朋友', reduceMotion: reduceMotion, sound: soundOn() }).then(function (r2) {
-          toast(r2.done ? '🚃 礦車全部送到了！送對 ' + r2.right + ' 台・繞回來 ' + r2.wrong + ' 次（試玩，不會存檔）' : '🚃 先玩到這裡：送對 ' + r2.right + ' 台・繞回來 ' + r2.wrong + ' 次', r2.done ? 'pos' : '');
+        return window.CGPRail.play({ mode: pick.mode, test: pick.test, from: pick.from, speed: pick.speed, name: '小朋友', npc: '齒輪叔叔', reduceMotion: reduceMotion, sound: soundOn() }).then(function (r2) {
+          var gs = r2.mode === 'challenge' || r2.mode === 'king' ? '：小遊戲會得到 ⭐' + GAME.goldGameStars(r2.levels, r2.mode) + (r2.levels >= 3 ? '＋' + (r2.mode === 'king' ? '神祕寶箱' : '一般寶箱') : '') : '';
+          toast(r2.mode === 'switch' ? '🔧 轉轍器開場完成（試玩，不會存檔）' : r2.out ? '💎 寶石碎光了：過了 ' + r2.levels + ' 關' + gs + '（試玩，不會存檔）' : r2.done ? '🚃 礦車全部送到了！送對 ' + r2.right + ' 台・繞回來 ' + r2.wrong + ' 次' + gs + '（試玩，不會存檔）' : '🚃 先玩到這裡：送對 ' + r2.right + ' 台・繞回來 ' + r2.wrong + ' 次', r2.done ? 'pos' : '');
         });
       }).then(function () { railTesting = false; location.replace('#home'); render(); });
     }
@@ -337,8 +338,9 @@
       window.CGPGem.testMenu().then(function (pick) {
         if (!pick) return null;
         if (preloadImages) preloadImages(window.CGPGem.assets(), 20000);
-        return window.CGPGem.play({ from: pick.from, speed: pick.speed, name: '小朋友', reduceMotion: reduceMotion, sound: soundOn() }).then(function (r2) {
-          toast(r2.done ? '💎 寶石全部分好了！放對 ' + r2.right + ' 顆・放錯再試 ' + r2.wrong + ' 次（試玩，不會存檔）' : '💎 先玩到這裡：放對 ' + r2.right + ' 顆', r2.done ? 'pos' : '');
+        return window.CGPGem.play({ mode: pick.mode, from: pick.from, speed: pick.speed, name: '小朋友', npc: '大石叔叔', reduceMotion: reduceMotion, sound: soundOn() }).then(function (r2) {
+          var gs = r2.mode === 'story' ? '' : '：小遊戲會得到 ⭐' + GAME.goldGameStars(r2.levels, r2.mode) + (r2.levels >= 3 ? '＋' + (r2.mode === 'king' ? '神祕寶箱' : '一般寶箱') : '');
+          toast(r2.out ? '💎 寶石碎光了：過了 ' + r2.levels + ' 關' + gs + '（試玩，不會存檔）' : r2.done ? '💎 寶石全部分好了！放對 ' + r2.right + ' 顆・放錯再試 ' + r2.wrong + ' 次' + gs + '（試玩，不會存檔）' : '💎 先玩到這裡：放對 ' + r2.right + ' 顆', r2.done ? 'pos' : '');
         });
       }).then(function () { gemTesting = false; location.replace('#home'); render(); });
     }
@@ -1149,7 +1151,7 @@
       '<img class="tower-off" src="images/gold/tower_off.webp" alt="" width="420" height="537" draggable="false">' +
       '<img class="tower-on" src="images/gold/tower_on.webp" alt="" width="420" height="537" draggable="false">' +
       '<span class="tower-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>' +
-      '<button type="button" class="gold-tech" data-action="tech-talk" data-tap="tech" style="left:' + TECH.gx + 'px;top:' + TECH.gy + 'px;width:' + TECH.w + 'px;z-index:' + Math.round(TECH.gy / 6) + '" aria-label="技師">' +
+      '<button type="button" class="gold-tech" data-action="tech-talk" data-tap="tech" style="left:' + TECH.gx + 'px;top:' + TECH.gy + 'px;width:' + TECH.w + 'px;z-index:' + Math.round(TECH.gy / 6) + '" aria-label="齒輪叔叔">' +
       '<img src="images/gold/technician2.webp" alt="" width="373" height="769" draggable="false"></button>';
   }
   /** 技師說一句話（地圖上的對話泡泡，約 3 秒消失） */
@@ -1159,7 +1161,7 @@
     var lit = goldMaxOf(store.getPlayer(child.id)) >= TOWER_LIT_AT;
     var old = document.getElementById('tech-bubble'); if (old) old.remove();
     // 2026-11-15：和其他對話一樣，用畫面下方的對話框＋人物半身大圖（原本是角色旁邊的小泡泡）；時間到自動收起，點一下也可以先關掉
-    var img = tech.querySelector('img'), who = (tech.getAttribute('aria-label') || '技師').replace(/[（：].*$/, '');
+    var img = tech.querySelector('img'), who = (tech.getAttribute('aria-label') || '齒輪叔叔').replace(/[（：].*$/, '');
     var b = document.createElement('div');
     b.className = 'we-talk map-talk' + (tech.classList.contains('wood-elf') ? ' we-elf' : ''); b.id = 'tech-bubble'; b.setAttribute('role', 'status');
     b.innerHTML = (img ? talkPortrait(img.getAttribute('src')) : '') + '<span class="we-who">' + h(who) + '</span><p class="we-line">' +
@@ -1255,18 +1257,20 @@
   var ISLAND_STORY = {
     gold: {
       rel: false,
-      guide: { cls: 'gold-tech', label: '技師', img: 'images/gold/technician2.webp', iw: 373, ih: 769, w: TECH.w },
+      guide: { cls: 'gold-tech', label: '齒輪叔叔', img: 'images/gold/technician2.webp', iw: 373, ih: 769, w: TECH.w },
       spots: {
         ore: { type: 'collect', guide: [815, 4895],   /* 2026-11-20 家長：技師移到礦石左上、齒輪下方的草地 */ cam: [720, 5000], top: true,
           items: [[800, 4952], [866, 4918], [600, 5112], [520, 5012], [760, 5160]], itemCls: 'story-ore', itemLabel: '金礦石',
-          title: '⛏️ 幫技師撿回金礦石！', sub: '點地圖上發光的礦石',
+          title: '⛏️ 幫齒輪叔叔撿回金礦石！', sub: '點地圖上發光的礦石',
           hint: '抱歉，我的金礦石掉得到處都是，能幫我撿回來嗎？', intro: '我的金礦石滾得到處都是！幫我把 5 顆發光的礦石撿回來！', done: '太好了！礦石都找回來了，謝謝你！' },
         // 2026-11-08 家長決定：改成「視窗＋前後兩張圖」——先看礦車卡在坑道裡的圖，拖曳拉桿拉到底後，同一個視窗換成問題解決的圖（地圖上不再放礦車動畫）
         // scene.before／after：Gemini 圖到貨後填入檔名；還沒有圖時用礦車圖暫代（拉之前紅色「！」、解決後「✨」）
-        rail: { type: 'scene', guide: [430, 4522], cam: [470, 4420], lever: [360, 4556],
-          scene: { before: 'images/gold/rail_before.webp', after: 'images/gold/rail_after.webp', fallback: 'images/gold/minecart.webp', doneTitle: '🎉 軌道接通了！', doneSub: '礦車可以開往水晶礦谷了', ok: '🎉 太好了！' },
-          title: '🔧 礦車卡住了！', sub: '抓住紅色把手，把轉轍器往下拉到底',
-          hint: '礦場的轉轍器卡住了…走到第 30 格幫我拉下拉桿！', intro: '轉轍器卡住了，礦車過不去！幫我拉下拉桿！', done: '軌道接通了！礦車可以開往水晶礦谷了！' },
+        // 2026-12-19 家長：改成「轉轍器開場（點一下轉到另一邊）→ 礦車轉軌道任務版 2 關 → 軌道接通的圖」，走到就停（gate）；中途離開下次再從頭
+        rail: { type: 'rail', guide: [430, 4522], cam: [470, 4420],
+          scene: { after: 'images/gold/rail_after.webp', doneTitle: '🎉 礦車都送到了！', doneSub: '軌道接通了，礦車可以開往水晶礦谷了', ok: '🎉 太好了！' },
+          hint: '礦場的礦車塞車了！我們需要找人幫忙', intro: '{name}，轉轍器卡住了，礦車過不去！',
+          brief: '修好了！可是今天有好多礦車要送。每台礦車要開到同顏色的車站，幫我切換分岔口！',
+          done: '礦車都開到水晶礦谷了！我的同事大石叔叔在那邊整理寶石，謝謝你幫忙！' },
         // 2026-11-19 家長企劃：第 53 格齒輪小屋「陪小齒吃飯」（小屋與遊戲在 js/gear-house.js；地圖上的小屋一直都在，不用技師當導遊）
         meal: { type: 'meal', guide: [255, 2935], cam: [300, 2840], hint: '齒輪小屋的門關著……走到第 53 格看看！' }
       }
@@ -1691,27 +1695,26 @@
    * 互動 scene：視窗裡先顯示「出問題」的圖，孩子拖曳拉桿拉到底後，同一個視窗換成「問題解決」的圖，按按鈕關閉
    * 還沒有正式圖時用 scene.fallback 暫代（加上「！」／「✨」標記）
    */
-  async function storyScene(sp) {
-    var sc = sp.scene;
-    var panel = document.createElement('div');
+  /** 金島第 30 格（2026-12-19）：轉轍器開場 → 齒輪叔叔說明 → 礦車轉軌道任務版（2 關）→ 軌道接通的圖；中途離開回傳 false */
+  async function storyRail(child, sp, guide) {
+    if (!window.CGPRail) return false;
+    preloadImages(window.CGPRail.assets(), 20000);
+    var opt = { sound: soundOn(), reduceMotion: reduceMotion, name: child.name, npc: '齒輪叔叔' };
+    var r1 = await window.CGPRail.play(Object.assign({ mode: 'switch' }, opt));
+    if (!r1.done) return false;
+    techTalk(child, 3600, sp.brief, guide);
+    await sleep(reduceMotion ? 900 : 3400);
+    var r2 = await window.CGPRail.play(Object.assign({ mode: 'story' }, opt));
+    if (!r2.done) return false;
+    var sc = sp.scene, panel = document.createElement('div');
     panel.className = 'scene-panel story-panel'; panel.id = 'story-panel';
-    panel.innerHTML = '<div class="scene-art' + (sc.before ? '' : ' ph') + '" id="scene-art"><img id="scene-img" src="' + (sc.before || sc.fallback) + '" alt="礦車卡在坑道裡" width="1200" height="900" decoding="async"></div>' +
-      '<b id="scene-title">' + h(sp.title) + '</b><small id="scene-sub">' + h(sp.sub) + '</small>' + pullLeverHtml();
+    panel.innerHTML = '<div class="scene-art solved" id="scene-art"><img id="scene-img" src="' + sc.after + '" alt="軌道接通了" width="1200" height="900" decoding="async"></div>' +
+      '<b id="scene-title">' + h(sc.doneTitle) + '</b><small id="scene-sub">' + h(sc.doneSub) + '</small>' +
+      '<button type="button" class="btn primary charge-btn" id="scene-ok">' + h(sc.ok) + '</button>';
     document.body.appendChild(panel);
-    if (sc.after) { var pre = new Image(); pre.src = sc.after; }   // 先載入解決後的圖，換圖不會閃
-    await pullLever(panel.querySelector('#pull-lever'), document.getElementById('story-lever'));
-    await sleep(reduceMotion ? 50 : 300);
-    var art = panel.querySelector('#scene-art'), img = panel.querySelector('#scene-img');
-    art.classList.add('solved');
-    img.src = sc.after || sc.fallback; img.alt = '問題解決了';
-    panel.querySelector('#scene-title').textContent = sc.doneTitle;
-    panel.querySelector('#scene-sub').textContent = sc.doneSub;
-    panel.querySelector('#pull-lever').remove();
-    var ok = document.createElement('button');
-    ok.type = 'button'; ok.className = 'btn primary charge-btn'; ok.id = 'scene-ok'; ok.textContent = sc.ok;
-    panel.appendChild(ok);
-    await new Promise(function (resolve) { ok.addEventListener('click', resolve); });
+    await new Promise(function (resolve) { panel.querySelector('#scene-ok').addEventListener('click', resolve); });
     panel.remove();
+    return true;
   }
   // ---------- 木島「森林派對」視窗互動（2026-11-09；圖片在 images/wood/party/） ----------
   var PARTY_IMG = 'images/wood/party/';
@@ -2019,58 +2022,6 @@
     bg.src = PARTY_IMG + 'party_done.webp'; P.art.classList.add('party-done');
     await partyDone(P, sp);
   }
-  /** 可以拖曳的拉桿：直立的軌道＋紅色把手，往下拖到底才算拉下（放開沒到底會彈回去） */
-  function pullLeverHtml() {
-    return '<div class="pull-lever" id="pull-lever" role="slider" tabindex="0" aria-label="拉桿：往下拉到底" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
-      '<span class="pull-slot" aria-hidden="true"></span><span class="pull-handle" id="pull-handle" aria-hidden="true"><i></i></span>' +
-      '<span class="pull-arrow" aria-hidden="true">⬇</span></div>';
-  }
-  /**
-   * 拖曳拉桿：把手跟著手指往下移；拉到 85% 以上放開（或直接拉到底）就完成。
-   * mapLever：地圖上的拉桿，跟著一起扳下。鍵盤可按 ↓／Enter／空白鍵（無障礙）
-   * @returns Promise（拉下時完成）
-   */
-  function pullLever(el, mapLever) {
-    return new Promise(function (resolve) {
-      var handle = el.querySelector('#pull-handle'), RANGE = 110, start = null, p = 0, done = false;
-      function set(v, anim) {
-        p = Math.max(0, Math.min(1, v));
-        handle.style.transition = anim ? 'transform .25s ease-out' : 'none';
-        handle.style.transform = 'translate(-50%, ' + (p * RANGE).toFixed(1) + 'px)';
-        el.setAttribute('aria-valuenow', Math.round(p * 100));
-        if (mapLever) mapLever.style.setProperty('--pull', p.toFixed(2));
-      }
-      function finish() {
-        if (done) return;
-        done = true; set(1, true); el.classList.add('pulled');
-        if (mapLever) mapLever.classList.add('pulled');
-        resolve();
-      }
-      el.addEventListener('pointerdown', function (e) {
-        if (done) return;
-        e.preventDefault();
-        start = { y: e.clientY, p: p };
-        el.classList.add('grab');
-        try { el.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器 */ }
-      });
-      el.addEventListener('pointermove', function (e) {
-        if (!start || done) return;
-        set(start.p + (e.clientY - start.y) / RANGE, false);
-        if (p >= 1) finish();
-      });
-      function release() {
-        if (!start || done) return;
-        start = null; el.classList.remove('grab');
-        if (p >= 0.85) finish(); else set(0, true);   // 沒拉到底：彈回去
-      }
-      el.addEventListener('pointerup', release);
-      el.addEventListener('pointercancel', release);
-      el.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(); }
-      });
-      set(0, false);
-    });
-  }
   /** 互動 charge：連點充能，地圖上的光跟著變亮 */
   async function storyCharge(board, id, sp, world) {
     var q = storyXY(board, id, sp.glow), glow = document.createElement('div');
@@ -2258,10 +2209,11 @@
     try {
       var cam = storyXY(board, id, sp.cam);
       if (ui.cam) { ui.cam.cx = cam.x; ui.cam.cy = cam.y; applyCam(true); await sleep(reduceMotion ? 50 : 800); }
-      techTalk(child, 3000, sp.intro, guide);
+      techTalk(child, 3000, sp.intro.replace('{name}', child.name), guide);
       await sleep(reduceMotion ? 800 : 2600);
-      if (sp.type === 'scene') await storyScene(sp);
-      else if (sp.type === 'meadow') await storyMeadow(sp);
+      if (sp.type === 'rail') {   // 第 30 格：中途按 ✕ 離開就不算完成（走到就停，下次擲骰再開始）
+        if (!(await storyRail(child, sp, guide))) { toast('🚃 礦車還在等你，下次出發再幫齒輪叔叔！'); followPawn(true); return; }
+      } else if (sp.type === 'meadow') await storyMeadow(sp);
       else if (sp.type === 'invite') await storyInvite(sp);
       else if (sp.type === 'party') await storyParty(sp);
       else if (sp.type === 'leaf') {   // 全螢幕記憶遊戲（劇情版不限翻錯次數）
@@ -2507,7 +2459,7 @@
         if (rw.gift) got.push('🎁 得到一個神祕寶箱（不用鑰匙），放進背包了！');
         if (rw.chest) got.push('🧰 得到一個一般寶箱，放進背包了！');
         toast(got.length ? got.join('\n') : '🍚 謝謝你又來陪小齒吃飯！今天的寶箱已經拿過了，明天再來喔！', 'pos');
-        if (rw.stars) { var dad = document.createElement('div'); dad.setAttribute('aria-label', '技師'); dad.innerHTML = '<img src="images/gold/technician2.webp" alt="">';
+        if (rw.stars) { var dad = document.createElement('div'); dad.setAttribute('aria-label', '齒輪叔叔'); dad.innerHTML = '<img src="images/gold/technician2.webp" alt="">';
           techTalk(child, 3600, '謝謝你陪我家小齒吃飯！我是小齒的爸爸，工坊裡的齒輪都是我修的喔！', dad); }   // 2026-11-20 家長：技師是小齒的爸爸
       } else if (r.later || r.quit) toast('齒輪小屋會一直在這裡，準備好了再點小屋！');
       followPawn(true);
@@ -3639,6 +3591,40 @@
     });
   }
 
+  /**
+   * 金島小遊戲（2026-12-19 家長，比照火山隧道快車）：礦車轉軌道 rail、分類寶石 gem。
+   * 開始畫面選一般挑戰版／王者挑戰版 → 玩 → 結算（只一次）；中途按 ✕ 離開這次不算、小遊戲留著。王者挑戰寶石碎光照已過關數結算。
+   */
+  function openGoldGame(childId, subtitle, game) {
+    var M = game === 'rail' ? window.CGPRail : window.CGPGem;
+    if (!M || document.getElementById('gold-choose') || document.getElementById(game === 'rail' ? 'railgame' : 'gemsort')) return;
+    var G = GAME.GOLD_GAMES[game], child = store.getChild(childId), npc = game === 'rail' ? '齒輪叔叔' : '大石叔叔';
+    preloadImages(M.assets(), 20000);
+    document.body.classList.add('mg-open');
+    var el = document.createElement('div');
+    el.id = 'gold-choose'; el.className = 'railgame'; el.setAttribute('data-testid', 'gold-choose');
+    el.innerHTML = '<div class="rg-card rg-menu"><h3>' + (game === 'rail' ? '🚃 ' : '💎 ') + G.name + '</h3>' + (subtitle ? '<p class="rg-note">' + h(subtitle) + '</p>' : '') +
+      '<p>' + (game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : '把輸送帶上的寶石分進對的礦車！') + '</p><div class="rg-acts">' +
+      '<button type="button" class="btn primary" data-mode="challenge" data-testid="gold-mode-challenge">一般挑戰版<small>3 關・最多 ⭐6，全過有一般寶箱</small></button>' +
+      '<button type="button" class="btn" data-mode="king" data-testid="gold-mode-king">👑 王者挑戰版<small>速度 2 倍・3 顆寶石生命・最多 ⭐8，全過有神祕寶箱</small></button>' +
+      '<button type="button" class="btn" data-mode="" data-testid="gold-mode-later">等一下再玩</button></div><p class="rg-note">兩種都算今天的 1 次小遊戲</p></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mode]'); if (!b) return;
+      var mode = b.getAttribute('data-mode'); el.remove();
+      if (!mode) { document.body.classList.remove('mg-open'); toast(G.name + '留著，等一下再玩'); render(); return; }
+      M.play({ mode: mode, sound: soundOn(), reduceMotion: reduceMotion, name: child ? child.name : '', npc: npc }).then(function (res) {
+        document.body.classList.remove('mg-open');
+        if (!res.done && !res.out) { toast(G.name + '留著，等一下再玩'); render(); return; }
+        try {
+          var r = store.finishGoldGame(childId, game, { mode: res.mode, levels: res.levels });
+          toast((game === 'rail' ? '🚃 ' : '💎 ') + G.name + (r.mode === 'king' ? '（王者）' : '') + '：過了 ' + r.levels + ' 關，得到 ⭐' + r.stars + ' 能量星星' + (r.chest ? '、' + (r.chestKind === 'chest' ? '一般寶箱' : '神祕寶箱') + ' ×1（在背包）' : ''), 'pos');
+        } catch (err) { toast(err.message, 'neg'); }
+        render(); announceAchievements(childId);
+      });
+    });
+  }
+
   function openMinigame(childId, subtitle, opts) {
     var practice = !!(opts && opts.practice);   // 試玩模式：不寫入存檔、不給星星、不算每日次數
     if (document.getElementById('mg')) return;
@@ -3646,6 +3632,7 @@
     if (practice ? opts.leaf : store.getPendingMinigame(childId).game === 'leaf') { openLeafMinigame(childId, subtitle, opts); return; }   // 木島：落葉找松果
     if (practice ? opts.lava : store.getPendingMinigame(childId).game === 'lava') { LAVA.open(childId, subtitle, opts); return; }   // 火島：熔岩跳跳路（2026-11-22）
     if (!practice && store.getPendingMinigame(childId).game === 'tunnel') { openTunnelGame(childId, subtitle); return; }   // 火島：火山隧道快車（2026-12-03）
+    if (!practice && GAME.GOLD_GAMES[store.getPendingMinigame(childId).game]) { openGoldGame(childId, subtitle, store.getPendingMinigame(childId).game); return; }   // 金島：礦車轉軌道、分類寶石（2026-12-19）
     if (practice ? opts.fish : store.getPendingMinigame(childId).game === 'fish') { document.body.classList.remove('mg-open'); openFishMinigame(childId, subtitle, opts); return; }   // 水島：珊瑚灣撈魚趣
     var MAX = GAME.MINIGAME_MAX_STARS, SEC = GAME.MINIGAME_SECONDS;
     // 2026-11-08 家長調整（孩子反映星星消失太快）：每顆多停留 0.5 秒、出現數量 1.5 倍（間隔縮為 2/3）
