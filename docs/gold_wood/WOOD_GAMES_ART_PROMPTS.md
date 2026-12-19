@@ -84,6 +84,32 @@ Cute 3D clay-toy style children's mobile game background, bright warm sunny fore
 
 下緣都切平。**要一眼看得出和蟲不一樣**（顏色柔和、表情乖）。
 
+
+### 1-6 王者挑戰啄錯的處罰 3 張（2026-12-19 家長追加）`wp_bird_sorry.webp`、`wp_baby_bird_scared.webp`、`wp_squirrel_scared.webp`
+物品類（白底）。王者挑戰點到小鳥寶寶或小松鼠：啄木鳥要休息 2 秒（計時照走、蟲照冒，但點不到），這時候啄木鳥換成抱歉的樣子，被點到的小動物換成嚇到的樣子。
+**請在原本那張圖的對話裡接著生**，並上傳原圖當參考，大小、角度、位置都要和原圖一樣（程式直接換圖，不另外對位置）。
+
+**啄木鳥抱歉** `wp_bird_sorry.webp`：附 `wp_bird_idle.webp`。
+```
+[物品共用風格] same woodpecker, same size and angle as the attached image, still clinging to the invisible vertical tree trunk facing RIGHT, now looking sorry and embarrassed: head bowed down a little, eyes looking down with a guilty apologetic expression, one wing raised to scratch the back of its head, a small sweat drop next to its head, beak closed.
+```
+中文：同一隻啄木鳥、同樣大小和角度（還是抓在樹幹上、面向右），低頭、眼睛往下看、一臉不好意思，一隻翅膀抓頭，頭旁邊一滴汗。
+
+**小鳥寶寶嚇到** `wp_baby_bird_scared.webp`：附 `wp_baby_bird.webp`。
+```
+[物品共用風格] same baby bird chick, same size, angle and position as the attached image, only the UPPER HALF peeking up out of a hole seen from the FRONT, now startled: eyes wide open, tiny wings flapping up in surprise, feathers puffed out, small beak open in a little gasp, a few tiny surprise lines around its head, the bottom edge is cut straight exactly like the attached image.
+```
+中文：同一隻小鳥寶寶、同樣大小位置，嚇了一跳：眼睛睜大、小翅膀舉起來、羽毛蓬起來、小嘴張開，頭旁邊幾條嚇到的小線。下緣和原圖一樣切平。
+
+**小松鼠嚇到** `wp_squirrel_scared.webp`：附 `wp_squirrel_peek.webp`。
+```
+[物品共用風格] same little red squirrel, same size, angle and position as the attached image, only the UPPER HALF peeking up out of a hole seen from the FRONT, now startled: eyes wide open, both little paws up next to its cheeks in surprise, ears and fluffy tail tip standing straight up, mouth in a small round "oh!" shape, a few tiny surprise lines around its head, the bottom edge is cut straight exactly like the attached image.
+```
+中文：同一隻小紅松鼠、同樣大小位置，嚇了一跳：眼睛睜大、兩隻小手舉在臉頰旁、耳朵和尾巴尖豎起來、嘴巴張成小圓形。下緣和原圖一樣切平。
+
+> 嚇到的樣子要「驚訝」不要「害怕哭哭」，孩子看了知道點錯了，但不會難過。
+
+
 ---
 
 ## 二、第 50 格：森林合唱團（7 張）
@@ -205,6 +231,7 @@ Cute 3D clay-toy style children's mobile game background, bright warm sunny fore
 - 已放 `images/wood/games/`（不放 `SHELL`）：3 張背景原檔；20 張物品圖照規則去背（只去除與外框相連的白底＋被圍住的白色小縫，保留眼白），縮成 512。
   - 角色、樹洞、樹屋保留 512×512 方形（待機／動作兩張切換不會跳、探頭的動物對齊樹洞）；物理用的 5 種木頭（地基、長木板、短木頭、圓木、屋頂）裁切到內容。
 - 下一步（家長 12-19 選）：照格子順序做試玩頁 20 → 50 → 59。
+- ⏳ 追加 3 張（12-19）：1-6 王者挑戰啄錯的處罰圖（啄木鳥抱歉、小鳥寶寶嚇到、小松鼠嚇到），等家長交圖後接上「休息 2 秒」。
 
 ## 四、交圖後我會做的事
 1. 審圖：大小、角度一致；物品圖只去除與外框相連的白底（加上被圍住的白色小縫），先回報。
