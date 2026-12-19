@@ -1906,11 +1906,11 @@ async function main() {
     const qkAuto = async (until, o = {}) => {
       let wrongDone = !o.wrong, n = 0;
       for (let k = 0; k < 900 && !(await until()); k++) {
-        if (await q.$('#water-talk [data-talk]')) { await q.click('#water-talk [data-talk]:last-child').catch(() => {}); await q.waitForTimeout(60); continue; }
+        if (await q.$('#water-talk [data-talk]')) { await q.click('#water-talk [data-talk]:last-child', { timeout: 1500 }).catch(() => {}); await q.waitForTimeout(60); continue; }
         const row = await q.$('[data-testid=qk-order] b[data-want]:not(.ok)');
         if (!row) { await q.waitForTimeout(80); continue; }
         const id = await row.getAttribute('data-want'), zone = await row.getAttribute('data-zone');
-        if (!(await q.$('#market .mk-cu'))) { await q.click(`#market [data-zone=${zone}]`, { force: true }).catch(() => {}); await q.waitForTimeout(60); continue; }
+        if (!(await q.$('#market .mk-cu'))) { await q.click(`#market [data-zone=${zone}]`, { force: true, timeout: 1500 }).catch(() => {}); await q.waitForTimeout(60); continue; }
         if (!wrongDone) {
           const other = await q.$$eval('#market .mk-cu [data-zi]', (bs, want) => bs.map((b) => b.getAttribute('data-zi')).filter((x) => x !== 'close' && !want.includes(x)), await q.$$eval('[data-testid=qk-order] b[data-want]', (bs) => bs.map((b) => b.getAttribute('data-want'))));
           if (other.length) {
@@ -1920,8 +1920,8 @@ async function main() {
             wrongDone = true; continue;
           }
         }
-        if (await q.$(`#market .mk-cu [data-zi=${id}]`)) { await q.click(`#market .mk-cu [data-zi=${id}]`).catch(() => {}); n++; }
-        else await q.click('#market [data-zi=close]').catch(() => {});
+        if (await q.$(`#market .mk-cu [data-zi=${id}]`)) { await q.click(`#market .mk-cu [data-zi=${id}]`, { timeout: 1500 }).catch(() => {}); n++; }
+        else await q.click('#market [data-zi=close]', { timeout: 1500 }).catch(() => {});
         await q.waitForTimeout(40);
       }
       return n;
