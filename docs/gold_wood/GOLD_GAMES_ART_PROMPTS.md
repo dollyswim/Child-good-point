@@ -115,7 +115,7 @@ Cute 3D clay-toy style game asset, a long horizontal conveyor belt seen from the
 
 ## 二之一、技師的同事：礦工叔叔（1 張，家長 12-19 新增）
 
-守在第 48 格水晶礦谷的藍水晶洞口，負責寶石分類；技師把孩子介紹給他。名字暫定「**大石叔叔**」（家長可以改）。
+守在第 48 格水晶礦谷的藍水晶洞口，負責寶石分類；技師把孩子介紹給他。名字「**大石叔叔**」（家長 12-19 定；小齒爸爸叫「齒輪叔叔」）。
 
 ### `miner.webp`
 請**附上技師圖 `images/gold/technician2.webp` 一起上傳**當畫風參考。
