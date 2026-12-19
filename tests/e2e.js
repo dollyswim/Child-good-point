@@ -1026,7 +1026,8 @@ async function main() {
     // 小精靈站在地圖預留的空地（第 8 格右上的草地）
     const elf = await q.locator('.story-guide[data-story=pinecone]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
     assert.deepEqual(elf, [670, 4905]);
-    assert.equal(await q.locator('.story-guide.wood-elf').count(), 4);
+    assert.equal(await q.locator('.story-guide.wood-elf').count(), 5, '2026-12-19 加第 20 格啄木鳥');
+    assert.deepEqual(await q.locator('.story-guide[data-story=woodpecker]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]), [792, 4446], '第 20 格右邊大樹下');
     if (SHOT_DIR) await q.locator('#map-view').screenshot({ path: path.join(SHOT_DIR, 'wood-map.png') });
     // 第 97 格擲 6 → 第 100 格樹洞口：不放金島的通關畫面，改演樹洞結局
     await q.evaluate((cid) => { const s = window.__cgpStore; const p = s.getPlayer(cid); Object.keys(window.CGPGame.STORIES).forEach((k) => { p.story[k] = true; }); p.storyAsk = null; s.data.adventure.rolls = []; s.setPlayerTile(cid, 97); s.random = () => 0.99; s.save(); }, id);
@@ -1109,7 +1110,7 @@ async function main() {
       const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id);
       const p = s.getPlayer(a.id); p.island = 'wood'; s.setPlayerTile(a.id, 99);
-      ['ore', 'rail', 'tower', 'pinecone', 'flowers', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
+      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
       p.bag.d6 = 3; s.save(); return a.id;
     });
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
@@ -4336,7 +4337,7 @@ async function main() {
       const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id);
       const p = s.getPlayer(a.id); p.island = 'wood'; s.setPlayerTile(a.id, 100);
-      ['ore', 'rail', 'tower', 'pinecone', 'flowers', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
+      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
       p.islandClears.wood = 1; p.bag.d6 = 20; p.bag.skates = 1; p.bag.wings = 1; p.bag.door = 1; p.bag.shield = 0; s.save(); return a.id;
     });
     // 對話一句一句點到底，直到出現 sel
