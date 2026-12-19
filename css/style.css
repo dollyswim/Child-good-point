@@ -3723,6 +3723,24 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 @keyframes wpJump { 0% { transform: translateY(0); } 40% { transform: translateY(-10%); } 100% { transform: translateY(0); } }
 .wp-rest { position: absolute; left: 50%; top: 11%; z-index: 6; margin: 0; padding: 10px 20px; transform: translate(-50%, -50%); border-radius: 999px; background: rgba(74, 45, 28, .88); color: #fff; font-size: 1.35rem; font-weight: 900; white-space: nowrap; pointer-events: none; }
 .wp-resting .wp-hole:not(.scared) { filter: saturate(.55) brightness(.92); }   /* 不能加在 .wp-holes 上：filter 會變成定位基準，樹洞全擠到上面 */
+/* 2026-12-19 森林合唱團（js/chorus.js）：樹樁舞台上三位歌手，唱歌時換圖、跳一下、發光 */
+.ch-box { background: #6b8f3a; }
+.ch-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.ch-singer { position: absolute; bottom: 30.5%; width: 27%; aspect-ratio: 1; padding: 0; border: 0; background: none; transform: translateX(-50%); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ch-singer img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .3)); }
+.ch-singer:disabled { cursor: default; }
+.ch-singer.sing img { animation: chHop .42s ease-out; filter: drop-shadow(0 0 10px #fff6a8) drop-shadow(0 0 18px #ffd84a); }
+@keyframes chHop { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-12%) scale(1.06); } 100% { transform: translateY(0) scale(1); } }
+.ch-singer.no img { animation: wpShy .35s ease-in-out; }
+.ch-turn .ch-singer::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -3%; height: 9%; border-radius: 50%; background: rgba(255, 246, 168, .55); box-shadow: 0 0 12px #ffe66b; }
+.ch-elf { position: absolute; left: 3%; bottom: 13%; width: 19%; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .3)); }
+.ch-conduct .ch-elf { animation: chConduct .7s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes chConduct { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.ch-legend { display: flex; justify-content: center; gap: 8px; margin: 8px 0; font-weight: 800; }
+.ch-legend span { display: grid; justify-items: center; gap: 2px; padding: 6px; border-radius: 12px; background: #fff3d6; }
+.ch-legend img { width: 60px; height: 60px; object-fit: contain; }
+.ch-rm .ch-singer.sing img, .ch-rm .ch-conduct .ch-elf, .ch-rm .ch-singer.no img { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ch-singer.sing img, .ch-conduct .ch-elf, .ch-singer.no img { animation: none; } }
 .wp-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; font-weight: 800; }
 .wp-legend span { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; gap: 2px; padding: 6px; border-radius: 12px; background: #fff3d6; }
 .wp-legend span:last-child { background: #fde4e4; }

@@ -858,12 +858,28 @@
       "position": "right-upper meadow"
     },
     {
+      "tileId": 20,
+      "x": 752,
+      "y": 4336,
+      "width": 80,
+      "height": 120,
+      "position": "right big tree (woodpecker, 2026-12-19)"
+    },
+    {
       "tileId": 40,
       "x": 170,
       "y": 3410,
       "width": 80,
       "height": 120,
       "position": "left-upper meadow"
+    },
+    {
+      "tileId": 50,
+      "x": 680,
+      "y": 2866,
+      "width": 80,
+      "height": 120,
+      "position": "right of vine bridge (chorus, 2026-12-19)"
     },
     {
       "tileId": 65,

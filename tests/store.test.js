@@ -2391,7 +2391,7 @@ test('金島劇情：第一次完成各給 ⭐3、不重複給；四個都完成
 
 test('木島劇情（森林派對）：四個任務（每區 1 個、都在一般格）各給 ⭐3、不重複；四個都完成解鎖「木島小英雄」；不影響金島小英雄；存檔重開保留', () => {
   const { store, a, storage } = p3Store();
-  assert.deepEqual(G.storiesOf('wood'), ['pinecone', 'woodpecker', 'flowers', 'invite', 'party'], '2026-12-19 新增第 20 格啄木鳥（不算進木島小英雄）');
+  assert.deepEqual(G.storiesOf('wood'), ['pinecone', 'woodpecker', 'flowers', 'chorus', 'invite', 'party'], '2026-12-19 新增第 20 格啄木鳥、第 50 格合唱團（不算進木島小英雄）');
   // 每區 1 個：第一區 1～30、第二區 31～55、第三區 56～80、第四區 81～100
   assert.deepEqual(['pinecone', 'flowers', 'invite', 'party'].map(k => G.STORIES[k].tile), [8, 40, 65, 92]);
   const bal = store.getStarBalance(a.id);
@@ -2775,7 +2775,7 @@ test('木島正式地圖：已開放（2026-11-13）、101 格、格子類型沿
   for (let n = 1; n <= 100; n++) assert.equal(w.tiles[n].type, g.tiles[n].type, '第 ' + n + ' 格類型和金島相同');
   assert.equal(new Set(w.tiles.map(t => t.id)).size, 101);
   for (const t of w.tiles) { const r = w.regions.find(x => x.id === t.regionId); assert.ok(t.gy >= r.stripY && t.gy < r.stripY + 1350, '第 ' + t.n + ' 格在所屬區域內'); if (t.n) assert.ok(t.n >= r.from && t.n <= r.to); }
-  assert.deepEqual(Object.keys(w.guideSpots), ['8', '20', '40', '65', '92'], '劇情格都有小精靈站位（2026-12-19 加第 20 格啄木鳥）');
+  assert.deepEqual(Object.keys(w.guideSpots), ['8', '20', '40', '50', '65', '92'], '劇情格都有小精靈站位（2026-12-19 加第 20 格啄木鳥、第 50 格合唱團）');
   G.registerBoard('wood', w);
   try {
     assert.equal(G.nextIsland('gold'), 'wood', '金島通關後下一座是木島');
@@ -5451,5 +5451,46 @@ test('木島小遊戲・啄木鳥幫樹抓蟲（2026-12-19）：完成第 20 格
     const k = store.finishWoodGame(a.id, 'woodpecker', { mode: 'king', got: 31 });
     assert.deepEqual([k.stars, k.chest, k.chestKind, k.got], [8, 1, 'giftMysteryChest', 31]);
     assert.equal(p.bag.giftMysteryChest, myst + 1);
+  } finally { delete G.BOARDS.wood; }
+});
+
+test('木島第 50 格（2026-12-19）：森林合唱團走到就停、⭐3、不算木島小英雄；舊存檔已走過第 50 格或通關過木島的直接算完成（一次性）；完成後木島小遊戲三種平分；王者照最長記住幾個音給星', () => {
+  assert.deepEqual([G.STORIES.chorus.island, G.STORIES.chorus.tile, G.STORIES.chorus.gate], ['wood', 50, true]);
+  assert.deepEqual([0, 3, 4, 5, 6, 7, 8, 12].map((n) => G.woodKingStars(n, 'chorus')), [1, 1, 3, 3, 5, 5, 8, 8]);
+  assert.deepEqual([9, 10, 30].map((n) => G.woodKingStars(n)), [1, 3, 8], '啄木鳥照舊');
+  const { store, a, push, storage } = p3Store();
+  G.registerBoard('wood', fakeWood());
+  try {
+    const p = store.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-02-046'; p.story.pinecone = p.story.woodpecker = p.story.flowers = '2026-11-01'; store.save();
+    store.setPlayerTile(a.id, 46);
+    store.buyItem(a.id, 'd6');
+    push(face(6));
+    store.rollDice(a.id, 'd6');
+    assert.equal(p.pos, 50, '擲 6 也停在第 50 格');
+    assert.equal(store.waterTaskHere(a.id), 'chorus');
+    assert.deepEqual(store.woodGames(a.id), ['woodpecker']);
+    assert.equal(store.completeStory(a.id, 'chorus'), true);
+    assert.deepEqual(store.woodGames(a.id), ['woodpecker', 'chorus']);
+    // 小遊戲：三種平分（0.99 → 第 3 種合唱團）
+    store.data.adventure.minigames = []; store.data.adventure.rolls = [];
+    store.setPlayerTile(a.id, 4); store.buyItem(a.id, 'd6');
+    push(face(3), 0.99);
+    store.rollDice(a.id, 'd6');
+    assert.equal(store.getPendingMinigame(a.id).game, 'chorus');
+    const s1 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.equal(s1.getPendingMinigame(a.id).game, 'chorus', '重新整理還是合唱團');
+    const k = store.finishWoodGame(a.id, 'chorus', { mode: 'king', got: 8 });
+    assert.deepEqual([k.stars, k.chest, k.chestKind], [8, 1, 'giftMysteryChest']);
+    // 舊存檔
+    const d = store.data.adventure.players;
+    d[a.id].story = {}; d[a.id].maxReached = 60; delete d[a.id].ch50; delete d[a.id].wp20; store.save();
+    let s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(s2.getPlayer(a.id).story.chorus && s2.getPlayer(a.id).story.woodpecker, '走過第 50 格：兩個都算完成');
+    const q = s2.getPlayer(a.id); q.story = {}; q.maxReached = 30; delete q.ch50; delete q.wp20; s2.save();
+    s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(s2.getPlayer(a.id).story.woodpecker && !s2.getPlayer(a.id).story.chorus, '走過第 20 格、還沒到第 50 格：合唱團之後要玩');
+    const r = s2.getPlayer(a.id); r.story = {}; r.maxReached = 60; s2.save();
+    s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.ok(!s2.getPlayer(a.id).story.chorus, '一次性：不會再自動完成');
   } finally { delete G.BOARDS.wood; }
 });

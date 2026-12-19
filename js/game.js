@@ -486,6 +486,11 @@
       if (!p.story.woodpecker && ((p.island === 'wood' && ((p.maxReached || 0) >= 20 || (p.laps || 0) > 0)) || (wi.maxReached || 0) >= 20 || (wi.laps || 0) > 0 || (p.islandClears.wood || 0) > 0)) p.story.woodpecker = this.today();
       p.wp20 = true;
     }
+    if (!p.ch50) {   // 2026-12-19 木島第 50 格森林合唱團加入以前的存檔（只做一次）：已經走過第 50 格或通關過木島的算完成（不補演、不補星星）
+      var wj = p.islands.wood || {};
+      if (!p.story.chorus && ((p.island === 'wood' && ((p.maxReached || 0) >= 50 || (p.laps || 0) > 0)) || (wj.maxReached || 0) >= 50 || (wj.laps || 0) > 0 || (p.islandClears.wood || 0) > 0)) p.story.chorus = this.today();
+      p.ch50 = true;
+    }
     var ba = p.boardArt && typeof p.boardArt === 'object' ? p.boardArt : {};   // 2026-12-09 萊莫的小板板創作 {1: {d, s}, 2: {d, s}}（紀念品，重置任務不清）
     p.boardArt = {}; [1, 2].forEach(function (n) { var c = boardArtClean(ba[n]); if (c) p.boardArt[n] = c; });
     var ck = p.earth.clerk && typeof p.earth.clerk === 'object' ? p.earth.clerk : {};   // 2026-12-10 超市小店員：n＝接過幾位客人（前 4 位依序）、day＝最近一次領星的日期
@@ -1041,7 +1046,7 @@
         if (game !== 'stars') mg.game = game;
         this.data.adventure.minigames.push(mg);
         ev.minigame = { id: mg.id };
-        ev.text = game === 'woodpecker' ? '蟲在咬大樹！蟲探出頭的時候點牠，啄木鳥就會飛過去啄掉。' : game === 'market' ? '客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。' : game === 'resto' ? '中午客人好多！看點餐卡，把蔬菜湯、湯匙、餐巾送到客人面前。' : game === 'flight' ? '開飛機穿過金環！選一般挑戰版或王者挑戰版，穿過越多金環星星越多。' : game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : game === 'gem' ? '把輸送帶上的寶石分進對的礦車！' : game === 'tunnel' ? '開著火山隧道快車穿過火山！閃過障礙、收集星星，安全抵達村莊。' : game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
+        ev.text = game === 'chorus' ? '森林合唱團在排練！仔細聽大家唱歌的順序，再照順序點回去。' : game === 'woodpecker' ? '蟲在咬大樹！蟲探出頭的時候點牠，啄木鳥就會飛過去啄掉。' : game === 'market' ? '客人一位接一位來！照客人的單子，到貨架把東西拿進籃子。' : game === 'resto' ? '中午客人好多！看點餐卡，把蔬菜湯、湯匙、餐巾送到客人面前。' : game === 'flight' ? '開飛機穿過金環！選一般挑戰版或王者挑戰版，穿過越多金環星星越多。' : game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : game === 'gem' ? '把輸送帶上的寶石分進對的礦車！' : game === 'tunnel' ? '開著火山隧道快車穿過火山！閃過障礙、收集星星，安全抵達村莊。' : game === 'lava' ? '看準落石的空隙，跳過熔岩跳跳路！' : game === 'fish' ? '按住拖曳泡泡網，放開就能撈魚！' + FISH_GAME.seconds + ' 秒、' + FISH_GAME.nets + ' 個網子。' : leaf ? '記住松果藏在哪幾堆落葉下，再把它們翻出來！共 3 回合。' : '點星星收集能量星星！第 1 顆在正中央，點到後開始 ' + MINIGAME_SECONDS + ' 秒計時。';
       } else if (mg.status === 'pending') {
         leaf = mg.game === 'leaf'; game = mg.game || 'stars';
         ev.minigame = { id: mg.id };
@@ -1464,25 +1469,30 @@
     return { stars: n, chest: chest, chestKind: kind, mode: mode, levels: levels, name: G.name };
   };
   /**
-   * 木島小遊戲（2026-12-19 家長，比照金島）：啄木鳥幫樹抓蟲 woodpecker（完成第 20 格解鎖，和落葉找松果平分）。
+   * 木島小遊戲（2026-12-19 家長，比照金島）：啄木鳥幫樹抓蟲 woodpecker（完成第 20 格解鎖）、森林合唱團 chorus（完成第 50 格解鎖），和落葉找松果平分。
    * 一般挑戰版 3 關（抓到幾隻就過關、不限時）過 0～3 關 → ⭐1／2／4／6，全過一般寶箱；
-   * 王者挑戰版限時 1 分鐘算抓幾隻：0～9 ⭐1、10～19 ⭐3、20～29 ⭐5、30 以上 ⭐8＋神祕寶箱（暫定，等家長手機試玩再調）
+   * 王者挑戰版（king：[至少幾, 星星]；第一列以上＝神祕寶箱，暫定，等家長手機試玩再調）：
+   *   啄木鳥限時 1 分鐘算抓幾隻：0～9 ⭐1、10～19 ⭐3、20～29 ⭐5、30 以上 ⭐8；
+   *   合唱團一直加長、錯 3 次結束，算最長記到幾個音：0～3 ⭐1、4～5 ⭐3、6～7 ⭐5、8 以上 ⭐8
    */
-  var WOOD_GAMES = { woodpecker: { name: '啄木鳥幫樹抓蟲', story: 'woodpecker' } };
-  var WOOD_KING = [[30, 8], [20, 5], [10, 3], [0, 1]], WOOD_KING_CHEST = 30;
-  function woodKingStars(got) { var g = Math.max(0, Math.floor(Number(got) || 0)); return WOOD_KING.filter(function (r) { return g >= r[0]; })[0][1]; }
+  var WOOD_GAMES = {
+    woodpecker: { name: '啄木鳥幫樹抓蟲', story: 'woodpecker', king: [[30, 8], [20, 5], [10, 3], [0, 1]] },
+    chorus: { name: '森林合唱團', story: 'chorus', king: [[8, 8], [6, 5], [4, 3], [0, 1]] }
+  };
+  var WOOD_KING = WOOD_GAMES.woodpecker.king;
+  function woodKingStars(got, game) { var g = Math.max(0, Math.floor(Number(got) || 0)), K = (WOOD_GAMES[game] || WOOD_GAMES.woodpecker).king; return K.filter(function (r) { return g >= r[0]; })[0][1]; }
   Store.prototype.woodGames = function (childId) {
     var p = this.getPlayer(childId);
     return Object.keys(WOOD_GAMES).filter(function (g) { return !!p.story[WOOD_GAMES[g].story]; });
   };
-  /** 結算（只一次）：res＝{ mode: 'challenge'|'king', levels: 0～3（一般）, got: 抓到幾隻（王者） }；回傳 { stars, chest, chestKind, mode, levels, got, name } */
+  /** 結算（只一次）：res＝{ mode: 'challenge'|'king', levels: 0～3（一般）, got: 王者成績（啄木鳥抓到幾隻、合唱團最長幾個音） }；回傳 { stars, chest, chestKind, mode, levels, got, name } */
   Store.prototype.finishWoodGame = function (childId, game, res) {
     this._requirePlay(childId);
     var G = WOOD_GAMES[game], m = this.getPendingMinigame(childId);
     if (!G || !m || m.game !== game) throw new Error('今天沒有可以玩的' + (G ? G.name : '小遊戲'));
     res = res || {};
     var king = res.mode === 'king', levels = Math.max(0, Math.min(3, Math.floor(Number(res.levels) || 0))), got = Math.max(0, Math.min(999, Math.floor(Number(res.got) || 0)));
-    var n = king ? woodKingStars(got) : goldGameStars(levels, 'challenge'), chest = (king ? got >= WOOD_KING_CHEST : levels >= 3) ? 1 : 0, kind = king ? 'giftMysteryChest' : 'chest';
+    var n = king ? woodKingStars(got, game) : goldGameStars(levels, 'challenge'), chest = (king ? got >= G.king[0][0] : levels >= 3) ? 1 : 0, kind = king ? 'giftMysteryChest' : 'chest';
     var p = this.getPlayer(childId);
     m.status = 'done'; m.caught = n; m.stars = n; m.doneTs = this.now().getTime();
     this._ledger(childId, n, '小遊戲：' + G.name + (king ? '（王者）' : ''));
@@ -2051,6 +2061,7 @@
     // 更新前已經走過第 20 格（或通關過木島）的存檔不補演，migrate() 直接算完成（不補星星），之後從重玩、小遊戲玩
     woodpecker: { island: 'wood', tile: 20, name: '啄木鳥幫樹抓蟲', gate: true },
     flowers: { island: 'wood', tile: 40, name: '採花摘莓果' },
+    chorus: { island: 'wood', tile: 50, name: '森林合唱團', gate: true },   // 2026-12-19 家長：第 50 格森林小精靈指揮（js/chorus.js 任務版 2 關），走到就停；不算木島小英雄；舊存檔不補演（ch50）
     invite: { island: 'wood', tile: 65, name: '派對邀請卡' }, party: { island: 'wood', tile: 92, name: '森林派對' },
     // 2026-11-16 水島「深海失落的寶藏」：6 個必要關卡（走到就停、剩下步數作廢，完成前不能往前）
     memo: { island: 'water', tile: 8, name: '神祕藏寶圖', gate: true }, potion: { island: 'water', tile: 16, name: '漁夫的潛水藥水', gate: true },

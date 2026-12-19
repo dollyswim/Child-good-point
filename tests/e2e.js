@@ -58,6 +58,23 @@ async function railAuto(q, o = {}) {
  * 2026-12-14 幫小齒起床出門（js/wake.js）自動玩一步：點發光的地方／道具、書包圖卡（先點一次枕頭看提醒；12-15 起放進書包就自動打勾）、最後檢查、選第一個能選的方法。
  * o.dawdle＝前幾次要選方法時故意不選（等 __cgpWakeWait 秒算拖延）。回傳 false＝畫面上沒有小遊戲了。
  */
+/** 2026-12-19 森林合唱團自動玩：輪到孩子就照順序點；o.wrong＝第一次輪到時故意點錯 1 次。回傳 { card, wrongs } */
+async function chAuto(q, o = {}) {
+  let wrongs = 0, wrongLeft = o.wrong ? 1 : 0;
+  for (let k = 0; k < 3000; k++) {
+    if (await q.$('[data-testid=ch-end]:visible')) break;
+    if (o.stopAtNext && await q.$('[data-testid=ch-next]:visible')) break;
+    if (await q.$('[data-testid=ch-next]:visible')) { await q.click('[data-testid=ch-next]'); continue; }
+    const p = await q.evaluate(() => window.CGPChorus.peek());
+    if (!p || p.phase !== 'input') { await q.waitForTimeout(40); continue; }
+    let id = p.seq[p.pos];
+    if (wrongLeft) { id = ['bird', 'frog', 'cricket'].find((x) => x !== id); wrongLeft--; wrongs++; }
+    if (o.kingWrong && p.seq.length >= o.kingWrong) { id = ['bird', 'frog', 'cricket'].find((x) => x !== p.seq[p.pos]); wrongs++; }
+    await q.click(`[data-testid=ch-singer-${id}]`, { timeout: 1500 }).catch(() => {});
+    await q.waitForTimeout(30);
+  }
+  return { card: await q.textContent('#chorus .rg-card'), wrongs };
+}
 async function wakeStep(q, o) {
   const st = await q.evaluate(() => { const w = document.getElementById('wake'); if (!w) return null;
     return { help: !!w.querySelector('[data-testid=wk-help]:not(.go)'), card: [...w.querySelectorAll('.wk-card:not([disabled])')].map((b) => b.dataset.id),
@@ -1026,7 +1043,8 @@ async function main() {
     // 小精靈站在地圖預留的空地（第 8 格右上的草地）
     const elf = await q.locator('.story-guide[data-story=pinecone]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
     assert.deepEqual(elf, [670, 4905]);
-    assert.equal(await q.locator('.story-guide.wood-elf').count(), 5, '2026-12-19 加第 20 格啄木鳥');
+    assert.equal(await q.locator('.story-guide.wood-elf').count(), 6, '2026-12-19 加第 20 格啄木鳥、第 50 格合唱團');
+    assert.deepEqual(await q.locator('.story-guide[data-story=chorus]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]), [720, 2976], '第 50 格藤蔓吊橋右邊');
     assert.deepEqual(await q.locator('.story-guide[data-story=woodpecker]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]), [792, 4446], '第 20 格右邊大樹下');
     if (SHOT_DIR) await q.locator('#map-view').screenshot({ path: path.join(SHOT_DIR, 'wood-map.png') });
     // 第 97 格擲 6 → 第 100 格樹洞口：不放金島的通關畫面，改演樹洞結局
@@ -1110,7 +1128,7 @@ async function main() {
       const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id);
       const p = s.getPlayer(a.id); p.island = 'wood'; s.setPlayerTile(a.id, 99);
-      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
+      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'chorus', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
       p.bag.d6 = 3; s.save(); return a.id;
     });
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
@@ -3367,6 +3385,54 @@ async function main() {
     console.log('✔ 土島第 97 格開幕大餐尋寶書：試玩不寫存檔（火島頁→水島頁→木島頁）、爬樹洞試玩（連錯 3 次有提示）；主線走到第 97 格、小莉送書、萊莫擔心、碎片傳送、書上只能用 6 面骰（12 面骰提醒）、撿島嶼幣、目標食材格一定停、中途離開接著演、火山岩板 ⭐3、小遊戲格算今天的小遊戲、第 15 格潛水艇下潛＋圓窗變暗、翻到水島頁、抓章魚 ⭐3、浮出水面、木島頁（撿木棍、爬樹洞中途離開從第 6 層接著爬、摘 4 串榛果、樹冠寶箱、金色隧道 5 張）、金島頁（走出礦洞遇到小齒爸爸、幫小齒起床＋耐心獎勵、阿翔的專機回土島）、書走完照舊往前、背包看尋寶書');
     await c.close();
   }
+  // ---------- 2026-12-19 木島第 50 格「森林合唱團」試玩 #chorus-test（js/chorus.js）：任務版 2 關（記 3、4 個音，點錯重唱同一段）、一般 3 關（4、5、6 個）、王者點錯 3 次結束算最長幾個音；不寫存檔 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true });
+    await c.addInitScript(() => { window.__cgpChFast = 4; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    await q.goto(url + '#chorus-test');
+    await q.waitForSelector('[data-testid=ch-menu]', { timeout: 10000 });
+    await q.click('[data-testid=ch-mode-story]');
+    await q.click('[data-testid=ch-from-0]');
+    assert.match(await q.textContent('#chorus .rg-card'), /森林合唱團[\s\S]*小鳥[\s\S]*青蛙[\s\S]*蟋蟀[\s\S]*要過 2 關/);
+    await q.click('[data-testid=ch-start]');
+    // 先聽：唱歌的歌手換圖，聽的時候點不到
+    await q.waitForFunction(() => document.querySelector('#chorus .ch-singer.sing img[src*="_sing.webp"]'), null, { timeout: 5000 });
+    assert.ok(await q.evaluate(() => [...document.querySelectorAll('#chorus .ch-singer')].every((b) => b.disabled)), '唱歌的時候點不到');
+    assert.match(await q.textContent('[data-testid=ch-prog]'), /2 \/ 3 個音/);
+    // 點錯：提示、重唱同一段（長度不變）
+    await q.waitForFunction(() => (window.CGPChorus.peek() || {}).phase === 'input', null, { timeout: 8000 });
+    const s0 = await q.evaluate(() => window.CGPChorus.peek().seq);
+    await q.click(`[data-testid=ch-singer-${['bird', 'frog', 'cricket'].find((x) => x !== s0[0])}]`);
+    assert.match(await q.textContent('[data-testid=ch-say]'), /差一點！第 1 個是(小鳥|青蛙|蟋蟀)/);
+    await q.waitForFunction(() => (window.CGPChorus.peek() || {}).phase === 'sing', null, { timeout: 5000 });
+    assert.deepEqual(await q.evaluate(() => window.CGPChorus.peek().seq), s0, '重唱同一段');
+    const r1 = await chAuto(q, { stopAtNext: true });
+    assert.match(await q.textContent('#chorus .rg-card'), /第 1 關完成[\s\S]*記 4 個音/);
+    await q.click('[data-testid=ch-next]');
+    const r2 = await chAuto(q);
+    assert.match(r2.card, /排練成功[\s\S]*記住了 4 個音/);
+    await q.click('[data-testid=ch-end]');
+    await q.waitForFunction(() => location.hash === '#home' && !document.getElementById('chorus'), null, { timeout: 10000 });
+    assert.match(await q.textContent('#toast'), /過了 2 關（試玩，不會存檔）/);
+    // 王者：一直加長，到 5 個音以後故意點錯 3 次 → 結束，最長 4 個音 ⭐3
+    await q.goto(url + '#chorus-test');
+    await q.waitForSelector('[data-testid=ch-menu]', { timeout: 10000 });
+    await q.click('[data-testid=ch-mode-king]');
+    await q.click('[data-testid=ch-from-0]');
+    assert.match(await q.textContent('#chorus .rg-card'), /王者挑戰[\s\S]*3 個/);
+    await q.click('[data-testid=ch-start]');
+    const rk = await chAuto(q, { kingWrong: 5 });
+    assert.match(rk.card, /合唱結束[\s\S]*最長記住了 4 個音/);
+    assert.equal(rk.wrongs, 3);
+    await q.click('[data-testid=ch-end]');
+    await q.waitForFunction(() => /最長記住 4 個音：小遊戲會得到 ⭐3（試玩/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    await c.close();
+    console.log('✔ 木島第 50 格森林合唱團（試玩）：任務版 2 關（記 3、4 個音、聽的時候點不到、點錯提示並重唱同一段）、王者點錯 3 次結束算最長幾個音；不寫存檔');
+  }
+
   // ---------- 2026-12-19 木島第 20 格「啄木鳥幫樹抓蟲」試玩 #woodpecker-test（js/woodpecker.js）：任務版 2 關（點小鳥寶寶／松鼠只提示、不算）、王者挑戰限時算抓幾隻；不寫存檔 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true });
@@ -4361,7 +4427,7 @@ async function main() {
       const s = window.__cgpStore, a = s.addChild({ name: '小安' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id);
       const p = s.getPlayer(a.id); p.island = 'wood'; s.setPlayerTile(a.id, 100);
-      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
+      ['ore', 'rail', 'tower', 'pinecone', 'woodpecker', 'flowers', 'chorus', 'invite', 'party'].forEach((k) => { p.story[k] = '2026-11-17'; });
       p.islandClears.wood = 1; p.bag.d6 = 20; p.bag.skates = 1; p.bag.wings = 1; p.bag.door = 1; p.bag.shield = 0; s.save(); return a.id;
     });
     // 對話一句一句點到底，直到出現 sel
@@ -6080,11 +6146,11 @@ async function main() {
       G.registerBoard('wood', { name: '木島', goalName: '精靈巨樹', totalTiles: 100, world: g.world, regions: g.regions,
         tiles: g.tiles.map((t) => Object.assign({}, t, { id: t.id.replace('gold', 'wood'), regionId: t.regionId.replace('gold', 'wood') })) });
       const a = s.addChild({ name: '小樂' }); const it = s.addItem({ kind: 'bonus', name: '大', points: 100 }); s.recordItem(a.id, it.id); s.settleToday(a.id);
-      const p = s.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-01-006'; p.bag.d6 = 6; s.save(); return a.id; });
+      const p = s.getPlayer(a.id); p.island = 'wood'; p.tileId = 'wood-01-006'; p.bag.d6 = 7; s.save(); return a.id; });
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);   // 用 hash 換頁，保留假地圖
     await q.waitForSelector('.story-guide.wood-elf[data-story=pinecone] .story-bang');
     assert.match(await q.locator('.plaque h1').innerText(), /木島/);
-    assert.equal(await q.locator('.wood-elf').count(), 5, '五個任務都有小精靈導遊（2026-12-19 加第 20 格啄木鳥）');
+    assert.equal(await q.locator('.wood-elf').count(), 6, '六個任務都有小精靈導遊（2026-12-19 加第 20 格啄木鳥、第 50 格合唱團）');
     assert.equal(await q.locator('.gold-tech').count(), 0, '木島沒有金島技師');
     await q.click('.story-guide[data-story=pinecone]', { force: true });
     await q.waitForSelector('#tech-bubble');
@@ -6162,6 +6228,27 @@ async function main() {
     await q.waitForFunction(() => !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
     if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
     assert.ok(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).story.flowers, id));
+    // 2026-12-19 第 50 格：森林小精靈指揮合唱團，走到就停（擲 6 也停）→ 叫孩子名字 → 森林合唱團任務版 2 關 → ⭐3
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 46); s.random = () => 5.5 / 6; s.save(); }, id);
+    await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);
+    await q.waitForSelector('.story-guide.wood-elf[data-story=chorus] img');
+    await q.evaluate(() => { window.__cgpChFast = 4;
+      window.__bub = []; new MutationObserver(() => { const b = document.getElementById('tech-bubble'); if (b && window.__bub[window.__bub.length - 1] !== b.textContent) window.__bub.push(b.textContent); })
+        .observe(document.body, { childList: true, subtree: true, characterData: true }); });
+    const chS0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id);
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('[data-testid=ch-start]', { timeout: 20000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).pos, id), 50, '擲 6 也停在第 50 格');
+    assert.match(await q.evaluate(() => window.__bub.join('｜')), /小樂，森林合唱團要在派對上表演/);
+    await q.click('[data-testid=ch-start]');
+    const ch50 = await chAuto(q);
+    assert.match(ch50.card, /排練成功/);
+    await q.click('[data-testid=ch-end]');
+    await q.waitForFunction(() => /排練成功！合唱團答應來森林派對表演[^｜]*⭐3/.test(window.__bub.join('｜')), null, { timeout: 10000 });
+    await q.waitForFunction(() => !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
+    if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
+    assert.ok(await q.evaluate(([cid, s0]) => window.__cgpStore.getStarBalance(cid) >= s0 + 3 && !!window.__cgpStore.getPlayer(cid).story.chorus, [id, chS0]), '完成合唱團任務 ⭐3');
+    assert.equal(await q.locator('.story-guide[data-story=chorus]').count(), 0, '完成後小精靈離開');
     // 第 65 格：做邀請卡（拖曳花瓣、樹葉到卡片上，6 個以上）→ 送給兔子、刺蝟、貓頭鷹
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 63); s.random = () => 1.5 / 6; s.save(); }, id);
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);
@@ -6272,6 +6359,7 @@ async function main() {
     // 木島小遊戲格：落葉找松果計分版（3 回合 4／5／6 顆；每回合翻錯 3 次進下一回合；每 2 顆換 1 星）
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 4); s.random = () => 2.5 / 6; s.save(); }, id);
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id); await q.waitForSelector('#pawn');
+    await q.evaluate(() => { window.__cgpWoodGame = 'leaf'; });   // 2026-12-19 完成第 20、50 格後木島小遊戲三種平分：這段固定測落葉找松果
     await q.click('.dice-btn.d6');                     // 擲 3 → 第 7 格小遊戲
     await q.waitForSelector('#mg.leaf-mg [data-leaf=start]', { timeout: 15000 });
     assert.match(await q.locator('#mg-tip').innerText(), /落葉找松果[\s\S]*3 回合/);
@@ -6341,6 +6429,22 @@ async function main() {
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id), wpMg0 + wpKingStars);
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPendingMinigame(cid), id), null, '今天的小遊戲用掉了');
     console.log('✔ 木島小遊戲：啄木鳥幫樹抓蟲（選一般／王者、等一下再玩留著、王者限時照抓到幾隻給星）');
+    // 森林合唱團小遊戲：王者點錯 3 次結束，照最長記住幾個音給星
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames = s.data.adventure.minigames.filter((m) => m.childId !== cid);
+      s.data.adventure.minigames.push({ id: 'mgch', childId: cid, date: s.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'chorus' }); s.save(); }, id);
+    await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id); await q.waitForSelector('[data-action=play-minigame]');
+    await q.evaluate(() => { window.__cgpChFast = 4; });
+    const chMg0 = await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id);
+    await q.click('[data-action=play-minigame]');
+    await q.waitForSelector('[data-testid=wood-choose]');
+    assert.match(await q.textContent('[data-testid=wood-choose]'), /森林合唱團[\s\S]*一般挑戰版[\s\S]*點錯 3 次結束[\s\S]*記住 8 個音以上有神祕寶箱/);
+    await q.click('[data-testid=wood-mode-king]');
+    await q.click('[data-testid=ch-start]');
+    await chAuto(q, { kingWrong: 4 });
+    await q.click('[data-testid=ch-end]');
+    await q.waitForFunction(() => document.getElementById('toast').textContent.includes('森林合唱團（王者）：最長記住 3 個音，得到 ⭐1'), null, { timeout: 8000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getStarBalance(cid), id), chMg0 + 1);
+    console.log('✔ 木島小遊戲：森林合唱團（王者點錯 3 次結束、照最長記住幾個音給星）');
     // 木島機會卡「前進 2 格」：藤蔓垂下來，按「抓住！」才前進（效果同金島礦車）
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.getPlayer(cid).bag.d6 = 2; s.setPlayerTile(cid, 1); s.save(); }, id);
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id); await q.waitForSelector('#pawn');
@@ -6352,7 +6456,7 @@ async function main() {
     await q.click('#cart-btn');
     await q.waitForFunction(() => document.getElementById('pawn').dataset.pos === '5', null, { timeout: 8000 });
     console.log('✔ 木島機會卡：藤蔓「抓住！」才前進 2 格');
-    console.log('✔ 木島劇情森林派對（假地圖）：小精靈導遊、第 8 格找松果、第 20 格走到就停啄木鳥抓蟲 2 關、第 40 格採花摘莓果、第 65 格拖曳貼紙做邀請卡並送給 3 隻動物、第 92 格布置派對、各 ⭐3、木島小英雄');
+    console.log('✔ 木島劇情森林派對（假地圖）：小精靈導遊、第 8 格找松果、第 20 格走到就停啄木鳥抓蟲 2 關、第 40 格採花摘莓果、第 50 格走到就停森林合唱團 2 關、第 65 格拖曳貼紙做邀請卡並送給 3 隻動物、第 92 格布置派對、各 ⭐3、木島小英雄');
     await cw.close();
   }
 
