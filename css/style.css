@@ -3203,6 +3203,9 @@ body:has(#fv-mid:not(:empty)) .water-talk .we-portrait { display: none; }   /* 2
 .trip-day1 .fs5-ring { left: 50%; top: 50%; }
 .trip-shard { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; background: radial-gradient(circle, rgba(255, 240, 180, .95) 0 30%, rgba(255, 220, 120, .45) 55%, rgba(255, 220, 120, 0) 70%); border-radius: 50%; animation: tripShard 1.4s ease-in-out infinite; cursor: pointer; }
 .trip-shard img { width: 70%; height: 70%; object-fit: contain; margin: 15%; filter: drop-shadow(0 0 10px #ffe08a); }
+.trip-shard-go { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 6px; white-space: nowrap; padding: 8px 16px; border-radius: 999px; background: #ff8a3d; color: #fff; font-weight: 900; font-size: 17px; box-shadow: 0 3px 0 #c95a1c; }
+.trip-count { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 120px; font-weight: 900; color: #fff; text-shadow: 0 0 18px #ffb347, 0 4px 0 #d9661f; animation: tripCount .9s ease-out; }
+@keyframes tripCount { from { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 30% { opacity: 1; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 @keyframes tripShard { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.08); } }
 /* 開幕大餐清單卡片（小莉；開幕食材打勾） */
 .trip-list { list-style: none; margin: 8px 0; padding: 0; text-align: left; }
@@ -3252,7 +3255,7 @@ body:has(#fv-mid:not(:empty)) .water-talk .we-portrait { display: none; }   /* 2
 @keyframes tp2Wig { 50% { transform: translate(-50%, -82%) rotate(4deg); } }
 @keyframes tp2Ink { 0% { transform: translate(-50%, -60%) scale(.3); opacity: 1; } 40% { transform: translate(-50%, -60%) scale(1.2); opacity: 1; } 100% { transform: translate(-50%, -60%) scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tp2-sub, .tp2-octo, .tp2-bub, .tp2-wake { animation: none !important; } }
-@media (prefers-reduced-motion: reduce) { .trip-shard { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .trip-shard, .trip-count { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .fs5-go, .fs5-remote, .fs5-pipe.bad, .fs5-gate, .fs5-lamp, .fs5-check button:not(.on), .fs5-flash.on { animation: none; } .fs5-ring.grow, .fs5-ring.fade, .fs5-tape, .fs5-gear { transition: none; } }
 /* 無人機遙控器（每天 1 局）：倒數、扣分、結算 */
 .fire-claw.drone .fcw-count.hurry { color: #ff5a4a; }

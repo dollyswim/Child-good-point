@@ -1197,7 +1197,7 @@
           return '<button type="button" class="rs-good' + (on ? ' on' : '') + (gift ? ' gift' : '') + '" data-good="' + id + '">' + im(decoSrc(tab, id)) + info.items[id] + '<small>' + st + '</small></button>';
         }).join('') + '</div>';
         $('[data-a=shop]').innerHTML = h2;
-        $('[data-a=ask]').innerHTML = ask ? '<button type="button" class="btn primary" data-buy="' + ask + '">買（' + price + ' 元）</button><button type="button" class="btn" data-buy="">先不要</button>' : '';
+        $('[data-a=ask]').innerHTML = ask && gift ? '<button type="button" class="btn primary" data-buy="' + ask + '" data-testid="rs-gift-ok">🎁 就選這個！</button><button type="button" class="btn" data-buy="">再看看</button>' : ask ? '<button type="button" class="btn primary" data-buy="' + ask + '">買（' + price + ' 元）</button><button type="button" class="btn" data-buy="">先不要</button>' : '';
       }
       function hello() {
         if (gift) tip('試營運成功的謝禮！小莉送你一樣裝飾：上面 3 個位置，挑一個最喜歡的！');
@@ -1214,6 +1214,13 @@
           if (b.hasAttribute('data-buy')) {
             var bid = b.getAttribute('data-buy'); ask = null;
             if (!bid) { shop(); hello(); return; }
+            if (gift) {   // 2026-12-19 家長：免費謝禮先預覽，按「就選這個！」才真的送
+              if (!opt.test && opt.onGift && !opt.onGift(bid)) { shop(); return; }
+              name = DECO_INFO[tab].items[bid];
+              gift = false; dv.gift = true; dv.own.push(bid); dv.on[tab] = bid; newK = tab; scene(); shop();
+              tip('「' + name + '」已經擺進你的餐廳了！以後在主畫面「我的餐廳」可以換擺別的；其他裝飾可以用島嶼幣買。');
+              return;
+            }
             var r = opt.test ? (coins >= price ? { ok: true } : { ok: false, why: 'coins' }) : opt.onBuy(bid);
             name = DECO_INFO[tab].items[bid];
             if (r && r.ok) { coins -= price; dv.own.push(bid); dv.on[tab] = bid; newK = tab; scene(); shop(); tip('買到「' + name + '」了！已經擺上去囉。'); }
@@ -1221,10 +1228,9 @@
             return;
           }
           var id = b.getAttribute('data-good'); name = DECO_INFO[tab].items[id];
-          if (gift) {
-            if (!opt.test && opt.onGift && !opt.onGift(id)) return;
-            gift = false; dv.gift = true; dv.own.push(id); dv.on[tab] = id; newK = tab; scene(); shop();
-            tip('擺上「' + name + '」了！好漂亮！其他的裝飾，以後可以用島嶼幣買。');
+          if (gift) {   // 先擺上去預覽，按「就選這個！」才送
+            pv = id; scene(); ask = id; shop();
+            tip('先擺上去給你看看。要選「' + name + '」當謝禮嗎？選了就不能換成別的免費款喔（其他的以後可以用島嶼幣買）。');
             return;
           }
           if (dv.own.indexOf(id) >= 0) {

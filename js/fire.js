@@ -1796,12 +1796,17 @@
       function gloom() { V.play.innerHTML = '<img class="tp2-sub deep" src="' + TP2.sub + '" alt="潛水艇" draggable="false"><i class="tp2-beam"></i><i class="tp2-gloom" data-testid="tp2-gloom"></i>'; }
       try {
         if (part === 'fireArrive') {
-          // 口袋裡的碎片亮起來 → 點碎片 → 光圈轉場
+          // 口袋裡的碎片亮起來 → 按「點碎片，出發火島！」→ 倒數 3、2、1（家長 12-19）→ 光圈轉場
           await new Promise(function (r) {
-            V.say('👆 碎片在發光！點點看！');
-            V.play.innerHTML = '<button type="button" class="trip-shard" data-testid="trip-shard" aria-label="發光的古老石門碎片"><img src="' + B6.shard + '" alt="" draggable="false"></button>';
-            V.play.querySelector('button').onclick = function () { V.play.innerHTML = ''; V.say(''); r(); };
+            V.say('');
+            V.play.innerHTML = '<button type="button" class="trip-shard" data-testid="trip-shard" aria-label="點碎片，出發火島！"><img src="' + B6.shard + '" alt="" draggable="false"><b class="trip-shard-go">👆 點碎片，出發火島！</b></button>';
+            V.play.querySelector('button').onclick = function () { V.play.innerHTML = ''; r(); };
           });
+          for (var cd = 3; cd >= 1; cd--) {
+            V.play.innerHTML = '<div class="trip-count" data-testid="trip-count" aria-live="assertive">' + cd + '</div>';
+            await sleep(900);   // 每個數字 0.9 秒
+          }
+          V.play.innerHTML = '';
           await ringWarp(V, function () { V.bg(B5.gateGlow); });
           await talk([narr('（光圈越轉越大……一眨眼，我站在火島的祖傳石門前）'), line(otis('Smile'), '哎呀，是你！碎片帶你回來了！'),
             line(ig('calm', true), child.name + '！你怎麼來了？我還在修導航呢！'), line(me, '土島要開餐廳，我們需要火島的火山岩板，用來做石板烤肉！'),

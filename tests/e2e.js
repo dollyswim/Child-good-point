@@ -171,7 +171,7 @@ async function main() {
   // 其他流程測試：成就改用文字提示（不跳星光成就劇場，避免擋住後續點擊）；劇場另有專門測試（theater: true）
   const _newContext = browser.newContext.bind(browser);
   browser.newContext = async (opts = {}) => {
-    const { theater, story, goldGame, onboard, wood, water, fire, replay, ...rest } = opts;
+    const { theater, story, goldGame, earthGame, onboard, wood, water, fire, replay, ...rest } = opts;
     const c = await _newContext(rest);
     if (!theater) await c.addInitScript(() => { window.__cgpNoTheater = true; });
     if (!story) await c.addInitScript(() => { window.__cgpNoStory = true; });
@@ -182,6 +182,7 @@ async function main() {
     if (!onboard) await c.addInitScript(() => { window.__cgpNoOnboard = true; window.__cgpNoStarter = true; });   // 新手禮也另有專門測試   // 新手導覽、新手任務另有專門測試（onboard: true）
     // 金島小遊戲（木島上線前各 1/2 機率）：其他流程固定抓住星星；落葉找松果另有專門測試（goldGame: 'leaf'）
     await c.addInitScript((g) => { window.__cgpGoldGame = g; }, goldGame || 'stars');
+    await c.addInitScript((g) => { window.__cgpEarthGame = g; }, earthGame || 'stars');   // 2026-12-19 土島小遊戲：其他流程固定抓住星星（飛行學院是 3D）；飛行學院另有專門測試（earthGame: 'flight'）
     return c;
   };
   const ctx = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block' });
@@ -1755,7 +1756,7 @@ async function main() {
     assert.match(await tip(), /蘋果.*清單上沒有/, '結帳前檢查：多拿的要放回');
     assert.ok(await q.$('#market [data-back=apple].x'), '多拿的標出來');
     await q.click('#market [data-back=apple]');
-    await grannyCo(true);
+    // 2026-12-19 家長：第 65 格拆開（陸龜奶奶移到第 59 格）：清單＋採買做完直接拿小板板（二）
     // 2026-12-09 小板板（二）新圖 lemo_board2：也改成拼字卡
     await talkUntil('#market .mk-tray.words');
     assert.match(await q.getAttribute('#market .mk-board img', 'src'), /lemo_board2_long\.webp/, '小板板（二）新圖（加長版）');
@@ -1764,25 +1765,45 @@ async function main() {
     await board3();
     assert.match(await q.textContent('#market .mk-boardwrap'), /萊莫的小板板（二）[\s\S]*記錄已經完成的進度/);
     await q.click('#market [data-a=ok]');
+    await q.waitForFunction(() => /把食材送去給小莉/.test(document.querySelector('#water-talk .we-line')?.textContent || ''), null, { timeout: 5000 });
+    await talkDone();
+    await q.waitForSelector('#market-menu:not([hidden])');
+    // 第 59 格：陸龜奶奶買東西＋結帳，結尾叫孩子去第 65 格
+    await q.click('#market-menu [data-part="65b"]');
+    await grannyCo(true);
+    for (let i = 0; i < 40 && !/走到第 65 格/.test((await q.textContent('#water-talk .we-line').catch(() => '')) || ''); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(80); }
+    assert.match(await q.textContent('#water-talk .we-line'), /走到第 65 格/, '試玩：萊莫叫孩子去第 65 格');
+    await talkDone();
     await q.waitForSelector('#market-menu:not([hidden])');
     await q.click('#market-menu [data-part=exit]');
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
-    // 主線：第 65 格走到就停；中途離開存進度，下次接著做；完成 ⭐3＋小板板（二）
+    // 主線（2026-12-19 家長拆開）：第 59 格陸龜奶奶走到就停 ⭐3；第 65 格走到就停，中途離開存進度、下次接著做，完成 ⭐3＋小板板（二）；都沒有天數卡片、不算劇情日
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小單' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
       ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {} };
       for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
-      p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 62); s.save(); return a.id; });
-    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, day1: !!p.story.list65, done: !!p.story.market65, list: p.earth.list, b2: p.bag.lemoBoard2 || 0, stars: s.getStarBalance(cid) }; }, kid);
+      p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 56); s.save(); return a.id; });
+    const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, day1: !!p.story.list65, done: !!p.story.market65, list: p.earth.list, b2: p.bag.lemoBoard2 || 0, stars: s.getStarBalance(cid), rest: s.fireRestToday(cid) }; }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
     assert.equal((await st()).list, null, '舊存檔補上清單進度');
-    await q.evaluate(() => { const seq = [5.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
-    await q.click('.dice-btn.d6');
-    await q.waitForSelector('#earth-day [data-a=ok]', { timeout: 15000 });
-    assert.match(await q.textContent('#earth-day'), /第 1 天[\s\S]*做購物清單/, '第 1 天開頭卡片');
-    await q.click('#earth-day [data-a=ok]');
+    assert.equal(await q.locator('.story-guide[data-story="market65"]').count(), 1, '萊莫站在第 59 格旁邊的草地');
+    const six = () => q.evaluate(() => { const seq = [5.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
+    await six(); await q.click('.dice-btn.d6');
     await q.waitForSelector('#market [data-a=exit]', { timeout: 15000 });
-    assert.equal((await st()).pos, 65, '走到就停');
+    assert.equal(await q.$('#earth-day'), null, '沒有天數卡片');
+    assert.equal((await st()).pos, 59, '第 59 格走到就停');
+    const s0 = await st();
+    await grannyCo(false);
+    for (let i = 0; i < 40 && !/走到第 65 格/.test((await q.textContent('#water-talk .we-line').catch(() => '')) || ''); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(80); }
+    assert.match(await q.textContent('#water-talk .we-line'), /走到第 65 格/, '萊莫叫孩子去第 65 格');
+    await talkDone();
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.market65, kid, { timeout: 10000 });
+    await q.waitForFunction(() => !document.getElementById('market'));
+    const sg = await st();
+    assert.deepEqual([sg.done, sg.day1, sg.stars - s0.stars, sg.b2, sg.rest], [true, false, 3, 0, false], '陸龜奶奶 ⭐3、不算劇情日、還沒有小板板（二）');
+    await six(); await q.click('.dice-btn.d6');
+    await q.waitForSelector('#market [data-a=exit]', { timeout: 15000 });
+    assert.equal((await st()).pos, 65, '第 65 格走到就停');
     await talkUntil('#market .mk-make');
     await writeList(); await q.click('#market [data-a=done]');
     await talkDone();
@@ -1790,7 +1811,7 @@ async function main() {
     await q.click('#market [data-a=exit]');
     await q.waitForFunction(() => !document.getElementById('market'));
     let s1 = await st();
-    assert.deepEqual([s1.done, s1.list.phase, s1.list.list.length, s1.list.basket], [false, 'shop', 5, { egg: 2 }], '中途離開不算完成、進度存起來');
+    assert.deepEqual([s1.day1, s1.list.phase, s1.list.list.length, s1.list.basket], [false, 'shop', 5, { egg: 2 }], '中途離開不算完成、進度存起來');
     await q.click('.dice-btn.d6');   // 停在還沒完成的關卡：點骰子先開任務
     await q.waitForSelector('#market [data-a=exit]', { timeout: 15000 });
     await q.waitForFunction(() => /購物清單還在/.test(document.querySelector('#water-talk .we-line')?.textContent || ''), null, { timeout: 5000 });
@@ -1801,24 +1822,8 @@ async function main() {
     await talkDone();
     for (const [id, n] of [['carrot', 2], ['potato', 3], ['tomato', 2]]) { await buy(id, n); await q.click(`#market [data-ck=${id}]`); }
     await talkDone();
-    const s1b = await st();
-    for (const id of ['carrot', 'potato', 'tomato', 'egg', 'milk']) await q.click(`#market [data-ck=${id}]`);
-    // 2026-12-10 拆天：第 1 天到萊莫說完＝完成卡片、⭐3、當天是劇情日
-    await talkUntil('#earth-day [data-a=ok]');
-    assert.match(await q.textContent('#earth-day'), /第 1 天完成[\s\S]*下次出發：幫陸龜奶奶買東西/, '第 1 天完成卡片');
-    await q.click('#earth-day [data-a=ok]');
-    await q.waitForFunction(() => !document.getElementById('market') && !document.getElementById('earth-day'));
     const s2 = await st();
-    assert.deepEqual([s2.day1, s2.done, s2.list, s2.stars - s1b.stars], [true, false, null, 3], '第 1 天 ⭐3、清掉清單進度');
-    await q.waitForFunction(() => /今天的劇情冒險完成了！下次出發：幫陸龜奶奶買東西/.test(document.body.innerText), null, { timeout: 5000 });
-    // 隔天：擲骰先開第 2 天
-    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).earth.restDate = '2000-01-01'; s.save(); }, kid);
-    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
-    await q.click('.dice-btn.d6');
-    await q.waitForSelector('#earth-day [data-a=ok]', { timeout: 15000 });
-    assert.match(await q.textContent('#earth-day'), /第 2 天[\s\S]*陸龜奶奶來買東西/, '第 2 天開頭卡片');
-    await q.click('#earth-day [data-a=ok]');
-    await grannyCo(false);
+    for (const id of ['carrot', 'potato', 'tomato', 'egg', 'milk']) await q.click(`#market [data-ck=${id}]`);
     await talkUntil('#market .mk-tray.words');
     await board3([2, 6], async () => {
       const ids = await q.$$eval('.bd-chars [data-ch]', (b) => b.map((x) => x.getAttribute('data-ch')).filter(Boolean));
@@ -1826,11 +1831,14 @@ async function main() {
       await q.click('.bd-chars [data-ch=lemo2]');
     });
     await q.click('#market [data-a=ok]');
-    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.market65, kid, { timeout: 10000 });
+    await q.waitForFunction(() => /把食材送去給小莉/.test(document.querySelector('#water-talk .we-line')?.textContent || ''), null, { timeout: 5000 });
+    await talkDone();
+    await q.waitForFunction((cid) => !!window.__cgpStore.getPlayer(cid).story.list65, kid, { timeout: 10000 });
+    assert.equal(await q.$('#earth-day'), null, '沒有完成卡片');
     assert.deepEqual(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).boardArt[2].s.map((a) => a[0]), kid), [2, 6], '主線存下孩子貼的貼紙');
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).boardArt[2].c, kid), 'lemo2', '主線存下選的角色');
     const s3 = await st();
-    assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.list, s3.b2], [65, 3, null, 1], '⭐3、清掉進度、小板板（二）');
+    assert.deepEqual([s3.pos, s3.stars - s2.stars, s3.list, s3.b2, s3.rest], [65, 3, null, 1, false], '⭐3、清掉進度、小板板（二）、不算劇情日');
     await q.waitForSelector('[data-kind=lemoBoard2]');
     await q.waitForFunction(() => /^data:image\/png/.test(document.querySelector('[data-kind=lemoBoard2] img')?.src || ''), null, { timeout: 10000 });   // 2026-12-09 背包圖示＝孩子設計完的那塊
     await q.click('[data-kind=lemoBoard2]');
@@ -1848,7 +1856,45 @@ async function main() {
     await q.click('.bd-view [data-bd=ok]');
     assert.equal(await q.locator('.bd-wrap').count(), 0, '關掉');
     await c.close();
-    console.log('✔ 土島第 3 批：第 65 格萊莫的購物清單（試玩＋主線）：選錯回到選項、自己做清單（比對只提示）、數量對才能勾、數量改了勾勾取消、分心事件照實際進度、結帳前檢查多拿的要放回、陸龜奶奶買東西（再說一次、拿錯提示）與結帳（拖條碼槍嗶條碼、計算機加總和找零、抽屜找錢）、小板板（二）拼字卡（新圖、放錯提示）；主線中途離開存進度、接著做；拆 2 天（開頭／完成卡片、第 1 天 ⭐3＋劇情日、隔天陸龜奶奶結帳 ⭐3）、背包看得到');
+    console.log('✔ 土島第 3 批：第 65 格萊莫的購物清單（試玩＋主線）：選錯回到選項、自己做清單（比對只提示）、數量對才能勾、數量改了勾勾取消、分心事件照實際進度、結帳前檢查多拿的要放回、陸龜奶奶買東西（再說一次、拿錯提示）與結帳（拖條碼槍嗶條碼、計算機加總和找零、抽屜找錢）、小板板（二）拼字卡（新圖、放錯提示）；2026-12-19 拆開：第 59 格陸龜奶奶 ⭐3、第 65 格中途離開存進度、接著做 ⭐3＋小板板（二）、不算劇情日、背包看得到');
+  }
+  // ---------- 2026-12-19 土島小遊戲：完成飛行學院後小遊戲格是飛行學院（不再有抓住星星）；離開留著、王者 3 環＋空中寶箱、打不開改抓住星星 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, earthGame: 'flight' });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小飛' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
+      ['earthBase', 'flight1', 'flight2', 'flight3'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {} };
+      for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
+      p.story.lemoMeet = s.today(); p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 47); s.save(); return a.id; });
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    // 第 47 格擲 1 → 第 48 格（小遊戲格）
+    await q.evaluate(() => { window.__cgpFlightFake = { outcome: 'exited' }; const seq = [0.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.1); });
+    await q.click('.dice-btn.d6');
+    await q.waitForFunction(() => /飛行學院留著/.test(document.getElementById('toast').textContent), null, { timeout: 15000 });   // 停在小遊戲格直接打開飛行學院；離開＝留著
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPendingMinigame(cid).game, kid), 'flight', '完成飛行學院後：小遊戲格是飛行學院');
+    await q.reload(); await q.waitForSelector('[data-action=play-minigame]');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPendingMinigame(cid).game, kid), 'flight', '離開：留著等一下再玩');
+    const fs0 = await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [window.__cgpStore.getStarBalance(cid), p.bag.giftMysteryChest]; }, kid);
+    await q.evaluate(() => { window.__cgpFlightFake = { outcome: 'completed', mode: 'king', passed: 3, chest: 1, chestKind: 'mystery' }; });
+    await q.click('[data-action=play-minigame]');
+    await q.waitForFunction(() => /飛行學院（王者）：穿過 3 個金環，得到 ⭐8 能量星星、神祕寶箱 ×1/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
+    const fs1 = await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [window.__cgpStore.getStarBalance(cid), p.bag.giftMysteryChest]; }, kid);
+    assert.deepEqual([fs1[0] - fs0[0], fs1[1] - fs0[1]], [8, 1], '王者 3 環 ⭐8＋神祕寶箱');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPendingMinigame(cid), kid), null, '今天的小遊戲用掉了');
+    // 打不開（手機不支援 3D）：今天改玩抓住星星
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames = s.data.adventure.minigames.filter((m) => m.childId !== cid);
+      s.data.adventure.minigames.push({ id: 'mgfl', childId: cid, date: s.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'flight' }); s.save(); window.__cgpFlightFake = { outcome: 'error' }; }, kid);
+    await q.reload(); await q.waitForSelector('[data-action=play-minigame]');
+    await q.evaluate(() => { window.__cgpFlightFake = { outcome: 'error' }; });
+    await q.click('[data-action=play-minigame]');
+    await q.waitForSelector('#mg', { timeout: 5000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPendingMinigame(cid).game, kid), undefined, '改成抓住星星');
+    await c.close();
+    console.log('✔ 土島小遊戲：完成飛行學院後小遊戲格是飛行學院（沒有抓住星星）、離開留著、王者 3 環 ⭐8＋神祕寶箱、打不開改抓住星星');
   }
   // ---------- 2026-12-10 超市小店員（試玩 #market-test 與主線）：前 4 位客人固定內容——陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉）、犰狳阿姨籃子有數量錯／多拿／少拿、狐獴小弟 10 元超過要放回一樣；主線第 65 格完成後在土島地圖道具列，每天第 1 次 ⭐5 ----------
   {
@@ -2227,7 +2273,7 @@ async function main() {
     // 主線：第 78 格走到就停；中途離開記住做到第幾步，下次接著做；完成 ⭐3
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小廚' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
-      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'market65'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {}, list: null };
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'market65', 'list65'].forEach((k) => { p.story[k] = s.today(); }); p.earth = { intro: true, base: true, seen: {}, market: {}, list: null };
       for (let i = 0; i <= 100; i++) p.earth.seen['n' + i] = true;
       p.bag.d6 = 10; p.bag.shield = 0; s.setPlayerTile(a.id, 75); s.save(); return a.id; });
     const st = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { pos: p.pos, day1: !!p.story.cookPrep, done: !!p.story.cookClass, cook: p.earth.cook, stars: s.getStarBalance(cid) }; }, kid);
@@ -2390,6 +2436,10 @@ async function main() {
       assert.match(await q.textContent('.rs-room [data-a=tip]'), /小莉送你一樣裝飾/, '送 1 樣裝飾');
       assert.equal(await q.locator('.rs-room .rs-good.gift').count(), 3, '每一款都免費可以挑');
       await q.click('.rs-room [data-tab=garland]'); await q.click('.rs-room [data-good=flags]');
+      assert.match(await q.textContent('.rs-room [data-a=tip]'), /要選「.*」當謝禮嗎/, '2026-12-19 家長：先預覽，再按確定');
+      assert.equal(await q.locator('.rs-room .rs-good.gift').count(), 3, '還沒確定：還可以換別款');
+      await q.click('.rs-room [data-testid=rs-gift-ok]');
+      assert.match(await q.textContent('.rs-room [data-a=tip]'), /已經擺進你的餐廳了/);
       assert.equal(await q.locator('.rs-room .rs-deco[data-deco=garland]').count(), 1, '彩旗掛上去了');
       assert.equal(await q.locator('.rs-room .rs-good.gift').count(), 0, '只送 1 樣');
       await q.click('.rs-room [data-good=lights]'); assert.match(await q.textContent('.rs-room [data-a=tip]'), /島幣還差 24 元/, '其他的要用島幣買');
@@ -2469,6 +2519,8 @@ async function main() {
       // 試營運成功：送 1 樣裝飾（存檔）→ 主畫面「我的餐廳」→ 用島幣買、換
       await q.waitForSelector('.rs-room');
       await q.click('.rs-room [data-good=monstera]');
+      assert.equal((await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).restoDeco.gift, kid)), false, '只是預覽：還沒送');
+      await q.click('.rs-room [data-testid=rs-gift-ok]');
       const dk = () => q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return { coins: p.coins, d: p.restoDeco }; }, kid);
       assert.deepEqual((await dk()).d, { on: { plant: 'monstera', wall: null, garland: null }, own: ['monstera'], gift: true }, '送的裝飾存起來、擺上去');
       await q.click('.rs-room [data-a=exit]'); await q.waitForFunction(() => !document.querySelector('.rs-room'));
@@ -2700,7 +2752,7 @@ async function main() {
         if (await q.$('[data-testid=tp3-stick]')) { await shot('trip-stick'); await q.click('[data-testid=tp3-stick]', { force: true }); lines.push('點木棍'); continue; }
         if (await q.$('.tp3-nut:not(.got)')) { await q.click('.tp3-nut:not(.got)', { force: true }); nuts++; await q.waitForTimeout(60); continue; }
         if (await q.$('[data-testid=tp3-chest]')) { await shot('trip-chest'); await q.click('[data-testid=tp3-chest]', { force: true }); lines.push('點寶箱'); continue; }
-        if (await q.$('[data-testid=trip-shard]')) { await shot('trip-shard'); await q.click('[data-testid=trip-shard]', { force: true }); continue; }
+        if (await q.$('[data-testid=trip-shard]')) { await shot('trip-shard'); assert.match(await q.textContent('[data-testid=trip-shard]'), /點碎片，出發火島！/); await q.click('[data-testid=trip-shard]', { force: true }); assert.match(await q.textContent('[data-testid=trip-count]', { timeout: 3000 }), /^[321]$/, '家長 12-19：倒數 3、2、1 再出發'); continue; }
         if (await q.$('#fire-claw:not(.teach)') && await q.$('[data-testid=fcl-grab]:not([disabled])')) {
           assert.equal(await q.textContent('#fcl-count'), '岩板 0 / 3');
           assert.equal(await q.locator('.fcw-lava').count(), 1, '一整片岩漿（不分河道）');

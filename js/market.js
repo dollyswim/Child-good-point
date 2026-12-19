@@ -1984,17 +1984,17 @@
           .then(function () {
             return talkSeq([L(lemo('wave'), '每一樣都對了！'), L(lemo('list'), '我的腦袋還是常常忘記事情，但是現在的我，已經慢慢知道忘記的時候該怎麼辦了！')]);
           })
-          // 2026-12-10 拆天：第 1 天到這裡（萊莫說完）；第 2 天（part '65b'）陸龜奶奶買東西＋結帳、小板板（二）
-          .then(function () { return talkSeq([L(lemo('box'), '下次陸龜奶奶要來買東西，我們再一起幫忙結帳吧！')]); })
-          .then(function () { if (opt.test) toast('🛒 第 65 格第 1 天完成：主線會得到 ⭐3（試玩，不會存檔；接著玩第 2 天）', 'pos'); });
+          // 2026-12-19 家長：第 65 格拆開（陸龜奶奶移到第 59 格）：清單＋採買做完 → 小板板（二）→ 帶食材去找小莉（接下一張地圖）
+          .then(board2)
+          .then(function () { return talkSeq([L(lemo('box'), '走吧！我們把食材送去給小莉！')]); })
+          .then(function () { if (opt.test) toast('🛒 第 65 格完成：主線會得到 ⭐3 和「萊莫的小板板（二）」（試玩，不會存檔）', 'pos'); });
       }
       function tile65b() {
         setup65();
-        return talkSeq([L(lemo('wave'), '你來了！陸龜奶奶剛好要來買東西喔！')])
-          .then(granny)   // 2026-12-09 家長：結尾加陸龜奶奶買東西＋結帳（嗶條碼、計算機、找零）
-          .then(function () { return talkSeq([L(lemo('box'), '走吧！我們把食材送去給小莉！')]); })
-          .then(board2)
-          .then(function () { if (opt.test) toast('🛒 第 65 格第 2 天完成：主線會得到 ⭐3 和「萊莫的小板板（二）」（試玩，不會存檔）', 'pos'); });
+        return talkSeq([L(lemo('wave'), (child ? child.name + '，' : '') + '你來了！陸龜奶奶剛好要來買東西喔！')])
+          .then(granny)   // 2026-12-09 家長：陸龜奶奶買東西＋結帳（嗶條碼、計算機、找零）；2026-12-19 移到第 59 格
+          .then(function () { return talkSeq([L(lemo('list'), '謝謝你幫忙！對了，小莉請我準備晚餐的食材……'), L(lemo('wave'), '走到第 65 格，我們一起做購物清單吧！')]); })
+          .then(function () { if (opt.test) toast('🛒 第 59 格完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
       }
 
       var log1 = opt.findLog || null, log2 = null;
@@ -2065,7 +2065,7 @@
       }
 
       // part 'board'：只玩小板板拼字卡（自動測試、家長檢查用；opt.board＝1 或 2）
-      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? (opt.test || opt.replay ? tile65().then(tile65b) : tile65()) : part === '65b' ? tile65b() : part === 'clerk' ? clerk() : part === 'job' ? job() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
+      var flow = part === 'board' ? boardPuzzle(opt.board || 1) : part === '65' ? tile65() : part === '65b' ? tile65b() : part === '59+65' ? tile65b().then(tile65) : part === 'clerk' ? clerk() : part === 'job' ? job() : part === 'granny' ? (setup65(), granny().then(function () { if (opt.test) toast('🛒 結帳完成（試玩，不會存檔）', 'pos'); })) : part === '55' ? (setup55(), tile55()) : part === '50' ? tile50() : tile50().then(tile55);
       // 主線：右上角「離開」→ 收掉畫面（對話框一起收），回傳 {done:false}；中途離開不算完成
       var quit = new Promise(function (r) {
         var b = $('[data-a=exit]');
@@ -2082,12 +2082,13 @@
       return new Promise(function (resolve) {
         var el = document.createElement('div');
         el.id = 'market-menu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '萊莫的超市試玩');
-        el.innerHTML = '<div class="card"><h2>🛒 萊莫的超市（試玩）</h2><p>不會存檔、不給星星。第 50 格：找東西、分類、標籤；第 55 格：貨箱上架、放錯了、再找一次；第 65 格：做清單、照清單採買、結帳前檢查、陸龜奶奶買東西（嗶條碼、計算機、找零）。背景、商品、客人都是正式圖。</p>' +
+        el.innerHTML = '<div class="card"><h2>🛒 萊莫的超市（試玩）</h2><p>不會存檔、不給星星。第 50 格：找東西、分類、標籤；第 55 格：貨箱上架、放錯了、再找一次；第 59 格：陸龜奶奶買東西（嗶條碼、計算機、找零）；第 65 格：做清單、照清單採買、結帳前檢查、小板板（二）。背景、商品、客人都是正式圖。</p>' +
           '<button type="button" class="btn" data-part="all">🛒 完整版：第 50＋55 格（6 個階段）</button>' +
           '<button type="button" class="btn" data-part="50">1️⃣ 只玩第 50 格</button>' +
           '<button type="button" class="btn" data-part="55">2️⃣ 只玩第 55 格（第 50 格已整理好）</button>' +
-          '<button type="button" class="btn" data-part="65">3️⃣ 第 65 格：萊莫的購物清單（第 1＋2 天連著玩）</button>' +
-          '<button type="button" class="btn" data-part="granny">4️⃣ 只玩第 65 格第 2 天的結帳：陸龜奶奶</button>' +
+          '<button type="button" class="btn" data-part="65b">3️⃣ 第 59 格：陸龜奶奶來買東西＋結帳</button>' +
+          '<button type="button" class="btn" data-part="65">4️⃣ 第 65 格：萊莫的購物清單（做清單、採買、小板板（二））</button>' +
+          '<button type="button" class="btn" data-part="granny">🐢 只玩結帳：陸龜奶奶</button>' +
           '<button type="button" class="btn" data-part="job" data-job="shelf">🧑‍🍳 小小職人打工：📦 整理貨架（補貨＋隨機小狀況＋整理放錯）</button>' +
           '<p style="margin:4px 0 0">整理貨架指定小狀況：</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 6px">' +
           '<button type="button" class="btn" data-part="job" data-job="shelf" data-ev="blanket">🧸 箱底的小被被</button>' +

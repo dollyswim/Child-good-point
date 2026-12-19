@@ -137,10 +137,10 @@
         r = group === 'flight1' ? await A.ACADEMY.maintenance(child) : group === 'flight2' ? await A.ACADEMY.focusFlight(child) : await A.ACADEMY.finalFlight(child);
         return !!(r && r.done);
       }
-      if (group === 'market50' || group === 'market55' || group === 'list65') {
+      if (group === 'market50' || group === 'market55' || group === 'list65' || group === 'market65') {
         if (!A.MARKET) return false;
         if (A.preloadImages) await Promise.race([A.preloadImages(A.MARKET.assets(), 6000), sleep(6000)]);
-        r = await A.MARKET.play(child, Object.assign({ part: group === 'market50' ? '50' : group === 'market55' ? '55' : '65', replay: true, exit: true }, art));
+        r = await A.MARKET.play(child, Object.assign({ part: group === 'market50' ? '50' : group === 'market55' ? '55' : group === 'market65' ? '65b' : '65', replay: true, exit: true }, art));
         return !!(r && r.done);
       }
       if (group === 'cookPrep') {
@@ -176,7 +176,8 @@
       if (id === 'lemoMeet') return lemoMeet(child);
       if (/^flight[123]$/.test(id)) return academy(child, id);
       if (id === 'market50' || id === 'market55') return market(child, id);
-      if (id === 'list65' || id === 'market65' || id === 'cookPrep' || id === 'cookClass' || /^resto[123]$/.test(id)) return splitDays(child, id);
+      if (id === 'list65' || id === 'market65') return shopList(child, id);   // 2026-12-19 拆開：第 59 格陸龜奶奶、第 65 格清單＋採買，各自一格（沒有天數卡片）
+      if (id === 'cookPrep' || id === 'cookClass' || /^resto[123]$/.test(id)) return splitDays(child, id);
       if (/^trip[1-5]$/.test(id)) return tripDay(child, id);
       if (id === 'opening') return opening(child);
     }
@@ -237,13 +238,11 @@
     }
     /**
      * 2026-12-10 家長：長關卡拆天（docs/earth/EARTH_LONG_LEVELS.md，照火島第 80 格三天篇）。
-     * 第 65 格：第 1 天 list65＝做清單＋照清單採買；第 2 天 market65＝陸龜奶奶結帳（js/market.js part '65'／'65b'）。
+     * （第 65 格 2026-12-19 起不再拆天：陸龜奶奶移到第 59 格，見 shopList）
      * 第 78 格：第 1 天 cookPrep＝確認食材、清洗、切菜；第 2 天 cookClass＝下鍋到清潔歸位（js/kitchen.js opt.until）。
      * 每天開頭、結尾各一張卡片；每天 ⭐3；第 1 天演完當天是劇情日（不能再擲骰）。第二次以上（任務重置後）、測試孩子連著演。
      */
     var DAYS = {
-      list65: { kind: 'list', day: 1, title: '🛒 萊莫的購物清單・第 1 天', today: '今天：和萊莫做購物清單，照清單去拿東西', next: '下次出發：幫陸龜奶奶買東西、結帳' },
-      market65: { kind: 'list', day: 2, title: '🛒 萊莫的購物清單・第 2 天', today: '今天：陸龜奶奶來買東西，幫忙拿貨、結帳找零' },
       cookPrep: { kind: 'cook', day: 1, title: '🍲 小莉的料理教室・第 1 天', today: '今天：確認食材、清洗、切菜', next: '下次出發：下鍋煮蔬菜湯' },
       cookClass: { kind: 'cook', day: 2, title: '🍲 小莉的料理教室・第 2 天', today: '今天：下鍋、煮湯、盛湯、清潔歸位' },
       // 2026-12-11 第 95 格餐廳拆 3 天（docs/earth/EARTH_RESTAURANT_SPEC.md）
@@ -264,7 +263,7 @@
       for (;;) {
         var D = DAYS[id], one = store.earthOneDay(child.id, D.kind);
         if (!one && !started(child, id)) await dayCard('<h2>' + h(D.title) + '</h2><p>' + h(D.today) + '</p>');   // 做到一半再來：不再跳開頭卡片
-        var ok = D.kind === 'list' ? await shopList(child, id) : D.kind === 'resto' ? await resto(child, id) : await cookClass(child, id);
+        var ok = D.kind === 'resto' ? await resto(child, id) : await cookClass(child, id);
         if (!ok || child.preview || store.fireRestToday(child.id)) return;
         var next = store.waterTaskHere(child.id);
         if (!next || !DAYS[next] || DAYS[next].kind !== D.kind || DAYS[next].day <= D.day) return;
@@ -273,7 +272,6 @@
     }
     function started(child, id) {
       var e = store.getPlayer(child.id).earth, c = e.cook;
-      if (id === 'list65') return !!e.list;
       if (id === 'cookPrep') return !!(c && c.done > 0);
       if (id === 'cookClass') return !!(c && c.done > 3);
       var rs = e.resto;
@@ -290,14 +288,16 @@
     }
     /**
      * 第 65 格：萊莫的購物清單（2026-12-08 第 3 批，玩法在 js/market.js，和 #market-test 同一套）。
-     * 第 1 天（list65）做清單、採買的進度每一步都存（earth.list），中途離開下次接著做；第 2 天（market65）陸龜奶奶結帳，完成拿萊莫的小板板（二）。
+     * 2026-12-19 家長拆開：第 65 格（list65）做清單、採買的進度每一步都存（earth.list），中途離開下次接著做，完成拿萊莫的小板板（二）；
+     * 第 59 格（market65）陸龜奶奶買東西＋結帳。各給 ⭐3，不算劇情日。
      */
     async function shopList(child, id) {
       if (store.waterTaskHere(child.id) !== id || !A.MARKET) return false;
       var day1 = id === 'list65';
       var r = await A.MARKET.play(child, { part: day1 ? '65' : '65b', list: day1 ? store.getPlayer(child.id).earth.list : null, onSave: day1 ? function (st) { store.setEarthList(child.id, st); } : null, exit: true, boardArt: store.getPlayer(child.id).boardArt, boardChars: store.boardChars(child.id), onArt: function (n, art) { store.setBoardArt(child.id, n, art); } });
       if (!r || !r.done) { toast(day1 ? '清單和購物籃都幫你記下來了，下次走到這裡（或點萊莫）接著做！' : '下次走到這裡（或點萊莫）再幫陸龜奶奶結帳！'); return false; }
-      return dayDone(child, id);
+      earthDone(child, id);
+      return true;
     }
     /**
      * 第 95 格：綠洲餐廳（2026-12-11 第 5 批，玩法在 js/resto.js，和 #resto-test 同一套）。

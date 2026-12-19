@@ -84,7 +84,7 @@
       await bookCard(null, '<h2>📖 開幕大餐尋寶書</h2><img class="bk-cover" src="' + IMG + 'book_cover.webp" alt="開幕大餐尋寶書的封面" draggable="false">' +
         '<p class="muted small">每一頁是一座島：火山岩板、深海章魚、榛果、金礦紅茶包和黃金珍珠</p><p class="muted small">在書上用 6 面骰前進，走到 ' + PAGES[0].food + ' 就能拿到食材！</p>', '翻開第一頁');
       await talkSeq([line(LEMO('list'), '好厲害的書！……可是都在別的島上，要怎麼去呢？'), narr('（我口袋裡的古老石門碎片，忽然亮了起來！）'),
-        line(me(child), '我的碎片發光了！奧提斯爺爺說，它會在需要的時候發光！')]);
+        line(me(child), '我的碎片發光了！奧提斯爺爺說，它會在需要的時候發光！'), line(me(child), '看來碎片在暗示我要先從火島開始，那就出發火島吧！')]);   // 家長 12-19 加一句
     }
     /** 翻到這一頁的開場（第一頁：碎片傳送到火島；之後的頁開場由上一頁的終點演完） */
     async function arrive(child, page, first) {

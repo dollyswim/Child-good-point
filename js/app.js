@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.19-488';
+  var APP_VERSION = '2026.12.19-489';
   var store;
   try {
     store = new CGP.Store();
@@ -1344,16 +1344,17 @@
         lemoMeet: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 167 }, hint: '學院門口有個藍紫色的身影抱著箱子……走到第 45 格看看！' },
         // 2026-12-08 第 2 批：萊莫的超市（走到就停；中途離開不算完成）
         market50: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 167 }, hint: '萊莫的超市到了！走到第 50 格幫萊莫找東西！' },
-        market55: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 167 }, hint: '倉庫裡還有一箱貨等著上架，走到第 55 格幫萊莫！' },
+        // 家長 12-19：第 55 格的萊莫、第 95 格的小莉站在格子上會被格子蓋住腳 → 站到格子旁邊；第 59 格（陸龜奶奶，原第 65 格第 2 天）的萊莫站在椰子樹右邊的草地
+        market55: { type: 'earth', guide: [117, 48], cam: [60, -20], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_box.webp', iw: 640, ih: 640, w: 167 }, hint: '倉庫裡還有一箱貨等著上架，走到第 55 格幫萊莫！' },
         list65: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_list.webp', iw: 640, ih: 640, w: 167 }, hint: '小莉請萊莫準備晚餐的食材，走到第 65 格幫萊莫做購物清單！' },
-        market65: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_wave.webp', iw: 640, ih: 640, w: 167 }, hint: '陸龜奶奶要來超市買東西，回第 65 格幫萊莫結帳！' },
+        market65: { type: 'earth', guide: [240, -75], cam: [120, -80], npc: { cls: 'water-npc', label: '萊莫', img: 'images/earth/npc/lemo_wave.webp', iw: 640, ih: 640, w: 167 }, hint: '陸龜奶奶要來超市買東西，走到第 59 格幫萊莫結帳！' },
         // 2026-12-09 第 4 批：小莉的料理教室（走到就停；中途離開記住做到第幾步）
         cookPrep: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_talk.webp', iw: 433, ih: 640, w: 48 }, hint: '小莉在料理教室等我們送食材！走到第 78 格一起做蔬菜湯！' },
         cookClass: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_talk.webp', iw: 433, ih: 640, w: 48 }, hint: '菜都切好了，回第 78 格和小莉下鍋煮蔬菜湯！' },
         // 2026-12-11 第 5 批：第 95 格綠洲餐廳（拆 3 天）
-        resto1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_smile.webp', iw: 411, ih: 640, w: 46 }, hint: '小莉的餐廳蓋好了！走到第 95 格一起準備開幕！' },
-        resto2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_cook2.webp', iw: 510, ih: 640, w: 57 }, hint: '回第 95 格，設定開幕菜單、掛招牌！' },
-        resto3: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '餐廳要試營運了！回第 95 格招待客人！' },
+        resto1: { type: 'earth', guide: [100, 45], cam: [50, -20], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_smile.webp', iw: 411, ih: 640, w: 46 }, hint: '小莉的餐廳蓋好了！走到第 95 格一起準備開幕！' },
+        resto2: { type: 'earth', guide: [100, 45], cam: [50, -20], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_cook2.webp', iw: 510, ih: 640, w: 57 }, hint: '回第 95 格，設定開幕菜單、掛招牌！' },
+        resto3: { type: 'earth', guide: [100, 45], cam: [50, -20], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '餐廳要試營運了！回第 95 格招待客人！' },
         // 2026-12-12 第 97 格四島之旅（一格 5 天；第 1 批先做第 1 天火島）
         trip1: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '小莉在想開幕大餐……走到第 97 格看看！' },
         trip2: { type: 'earth', guide: [0, 0], cam: [0, -60], npc: { cls: 'water-npc', label: '小莉', img: 'images/earth/npc/xiaoli_hope.webp', iw: 414, ih: 640, w: 46 }, hint: '伊格尼要開潛水艇載你去深海找章魚！回第 97 格出發！' },
@@ -2289,7 +2290,7 @@
     var ended = store.isAdventureEnded(child.id);
     var reason = ended ? '🏁 今天的冒險已經結束了，明天見！' : !canPlay ? '🔒 今日冒險還沒出發，先回任務頁按「進入今日冒險」'
       : picking ? (ui.pickKind === 'shoes' ? '👟 魔法鞋：點地圖上發亮的格子（前後 3 格內）' : ui.pickKind === 'drone' ? '🚁 無人機載我：點地圖上發亮的格子（往前 1～3 格）' : ui.pickKind === 'sub' ? '🚤 潛水艇：點地圖上的格子選擇要開到哪裡（可以用 ◀ ▶ 換場景）' : '🚪 傳送門：點地圖上的格子選擇要去的地方')
-      : store.fireRestToday(child.id) && player.island === 'earth' ? '🌙 今天的劇情冒險完成了！' + ({ market65: '下次出發：幫陸龜奶奶買東西、結帳', cookClass: '下次出發：下鍋煮蔬菜湯', resto2: '下次出發：設定菜單、掛招牌', resto3: '下次出發：餐廳試營運' }[store.waterTaskHere(child.id)] || '下次出發再繼續') + '（小遊戲、商店照常）'   // 2026-12-10 土島拆天的關卡
+      : store.fireRestToday(child.id) && player.island === 'earth' ? '🌙 今天的劇情冒險完成了！' + ({ cookClass: '下次出發：下鍋煮蔬菜湯', resto2: '下次出發：設定菜單、掛招牌', resto3: '下次出發：餐廳試營運' }[store.waterTaskHere(child.id)] || '下次出發再繼續') + '（小遊戲、商店照常）'   // 2026-12-10 土島拆天的關卡
       : store.fireRestToday(child.id) ? (player.story.igniDay2 ? '🚪 今天的劇情冒險完成了！下次出發：穿過祖傳石門（小遊戲、商店、無人機遙控器照常）' : '🚙 今天的劇情冒險完成了！下次出發：搭火山隧道快車下山（小遊戲、商店照常）')
       : store.waterTaskHere(child.id) === 'trip5' && store.tripWait(child.id) ? '🌙 今天的四島之旅演完了！下次出發：在第 97 格和小莉做黃金珍珠奶茶（小遊戲、商店照常）'   // 2026-12-14 第 5 天：一個遊玩日只演一天
       : store.bookPage(child.id) >= 0 ? '📖 第 97 格：打開「開幕大餐尋寶書」，在書上用 6 面骰走完這一頁（尋寶書上只能用 6 面骰）'
@@ -3635,6 +3636,36 @@
     });
   }
 
+  /**
+   * 2026-12-19 家長：土島小遊戲格「飛行學院」（完成訓練三後開放；js/flight/game.js 的一般挑戰版／王者挑戰版，開始畫面自己選）。
+   * 中途離開＝留著等一下再玩；手機不支援 3D 打不開：今天改玩抓住星星。
+   */
+  var flightBusy = false;
+  function openFlightGame(childId, subtitle) {
+    if (flightBusy || document.getElementById('flight-game')) return;
+    flightBusy = true;
+    if (window.__cgpFlightFake) {   // 自動測試用：不開 3D，直接回傳成績
+      Promise.resolve(window.__cgpFlightFake).then(done);
+      return;
+    }
+    import(new URL('js/flight/game.js', document.baseURI).href).then(function (m) {
+      return m.open({ modes: ['challenge', 'king'], sound: soundOn() });
+    }).then(done, function () { done({ outcome: 'error' }); });
+    function done(res) {
+      flightBusy = false;
+      if (!res || res.outcome === 'exited') { toast('飛行學院留著，等一下再玩'); render(); return; }
+      if (res.outcome === 'error') {
+        store.flightGameFallback(childId);
+        toast('這台手機打不開飛行學院，今天改玩抓住星星！');
+        render(); openMinigame(childId, subtitle); return;
+      }
+      try {
+        var r = store.finishFlightGame(childId, { mode: res.mode, passed: res.passed, chest: res.chest });
+        toast('🛩️ 飛行學院' + (r.mode === 'king' ? '（王者）' : '') + '：穿過 ' + r.passed + ' 個金環，得到 ⭐' + r.stars + ' 能量星星' + (r.chest ? '、' + (r.chestKind === 'chest' ? '一般寶箱' : '神祕寶箱') + ' ×1（在背包）' : ''), 'pos');
+      } catch (err) { toast(err.message, 'neg'); }
+      render(); announceAchievements(childId);
+    }
+  }
   function openMinigame(childId, subtitle, opts) {
     var practice = !!(opts && opts.practice);   // 試玩模式：不寫入存檔、不給星星、不算每日次數
     if (document.getElementById('mg')) return;
@@ -3642,6 +3673,7 @@
     if (practice ? opts.leaf : store.getPendingMinigame(childId).game === 'leaf') { openLeafMinigame(childId, subtitle, opts); return; }   // 木島：落葉找松果
     if (practice ? opts.lava : store.getPendingMinigame(childId).game === 'lava') { LAVA.open(childId, subtitle, opts); return; }   // 火島：熔岩跳跳路（2026-11-22）
     if (!practice && store.getPendingMinigame(childId).game === 'tunnel') { openTunnelGame(childId, subtitle); return; }   // 火島：火山隧道快車（2026-12-03）
+    if (!practice && store.getPendingMinigame(childId).game === 'flight') { openFlightGame(childId, subtitle); return; }   // 土島：飛行學院（2026-12-19）
     if (!practice && GAME.GOLD_GAMES[store.getPendingMinigame(childId).game]) { openGoldGame(childId, subtitle, store.getPendingMinigame(childId).game); return; }   // 金島：礦車轉軌道、分類寶石（2026-12-19）
     if (practice ? opts.fish : store.getPendingMinigame(childId).game === 'fish') { document.body.classList.remove('mg-open'); openFishMinigame(childId, subtitle, opts); return; }   // 水島：珊瑚灣撈魚趣
     var MAX = GAME.MINIGAME_MAX_STARS, SEC = GAME.MINIGAME_SECONDS;
