@@ -3715,8 +3715,16 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .wp-bird { position: absolute; left: 80%; top: 86%; width: 32%;   /* 家長 12-19：鳥要比蟲大 */ transform: translate(-50%, -50%); transition: left .16s ease-out, top .16s ease-out; pointer-events: none; z-index: 3; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
 .wp-bird.peck { transform: translate(-40%, -50%) rotate(-8deg); }
 .wp-rm .wp-pop, .wp-rm .wp-bird { transition: none; }
+.wp-rm .wp-bird.sorry, .wp-rm .wp-hole.scared .wp-pop img { animation: none; }
+/* 王者挑戰啄錯（家長 12-19）：啄木鳥抱歉、小動物嚇到，休息 2 秒倒數 */
+.wp-bird.sorry { animation: wpSorry .5s ease-in-out 2; }
+@keyframes wpSorry { 0%, 100% { transform: translate(-50%, -50%) rotate(0); } 30% { transform: translate(-50%, -50%) rotate(-6deg); } 70% { transform: translate(-50%, -50%) rotate(6deg); } }
+.wp-hole.scared .wp-pop img { animation: wpJump .3s ease-out; }
+@keyframes wpJump { 0% { transform: translateY(0); } 40% { transform: translateY(-10%); } 100% { transform: translateY(0); } }
+.wp-rest { position: absolute; left: 50%; top: 11%; z-index: 6; margin: 0; padding: 10px 20px; transform: translate(-50%, -50%); border-radius: 999px; background: rgba(74, 45, 28, .88); color: #fff; font-size: 1.35rem; font-weight: 900; white-space: nowrap; pointer-events: none; }
+.wp-resting .wp-hole:not(.scared) { filter: saturate(.55) brightness(.92); }   /* 不能加在 .wp-holes 上：filter 會變成定位基準，樹洞全擠到上面 */
 .wp-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; font-weight: 800; }
 .wp-legend span { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; gap: 2px; padding: 6px; border-radius: 12px; background: #fff3d6; }
 .wp-legend span:last-child { background: #fde4e4; }
 .wp-legend img { width: 56px; height: 56px; object-fit: contain; }
-@media (prefers-reduced-motion: reduce) { .wp-pop, .wp-bird { transition: none; } .wp-hole.shy .wp-h { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wp-pop, .wp-bird { transition: none; } .wp-hole.shy .wp-h, .wp-bird.sorry, .wp-hole.scared .wp-pop img { animation: none; } }

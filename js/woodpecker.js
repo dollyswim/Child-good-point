@@ -1,6 +1,7 @@
 /* 親子集點 — 啄木鳥幫樹抓蟲（2026-12-19；docs/gold_wood/GOLD_WOOD_GAMES_PLAN.md 第三節、美術 docs/gold_wood/WOOD_GAMES_ART_PROMPTS.md 第一節）
  * 正面看一棵大樹，樹洞由程式排；蟲從洞裡探出頭，過一下會縮回去。孩子點蟲，啄木鳥飛過去把蟲啄掉。
- *   偶爾探頭的是小鳥寶寶或小松鼠：不能啄，點到只提示（不扣分；王者挑戰會浪費時間）。
+ *   偶爾探頭的是小鳥寶寶或小松鼠：不能啄，點到只提示（不扣分）。
+ *   王者挑戰啄錯（家長 12-19）：啄木鳥休息 2 秒（REST_MS；計時照走、蟲照冒，但點不到），啄木鳥換成抱歉、被點到的小動物換成嚇到的圖。
  *   沒點到的蟲縮回去就算了，之後還會再冒出來（不懲罰）。
  * 模式（家長 12-19，比照金島礦車轉軌道）：
  *   story＝第 20 格任務版（前 2 關、不會失敗）；challenge＝木島小遊戲一般挑戰版（3 關，抓到幾隻就過關、不限時）；
@@ -29,12 +30,14 @@
   function kingStars(n) { if (window.CGPGame && window.CGPGame.woodKingStars) return window.CGPGame.woodKingStars(n);   // 正式規則在 game.js（WOOD_KING）
     n = Math.max(0, Math.floor(Number(n) || 0)); return KING_STARS.filter(function (r) { return n >= r[0]; })[0][1]; }
   var BUGS = ['caterpillar', 'beetle'], FAKES = ['baby_bird', 'squirrel_peek'];
+  var SCARED = { baby_bird: 'baby_bird_scared', squirrel_peek: 'squirrel_scared' };   // 王者挑戰啄錯：嚇到的圖
+  var REST_MS = 2000;   // 王者挑戰啄錯：休息幾毫秒
   var FAKE_NAME = { baby_bird: '小鳥寶寶', squirrel_peek: '小松鼠' };
   var MODES = { story: '任務版', challenge: '一般挑戰版', king: '👑 王者挑戰版' };
   var cur = null;   // 自動測試：現在探頭的洞
 
   function assets() {
-    return ['bg', 'hole', 'bird_idle', 'bird_peck', 'bug_caterpillar', 'bug_beetle', 'baby_bird', 'squirrel_peek'].map(function (n) { return IMG + 'wp_' + n + '.webp'; });
+    return ['bg', 'hole', 'bird_idle', 'bird_peck', 'bird_sorry', 'bug_caterpillar', 'bug_beetle', 'baby_bird', 'squirrel_peek', 'baby_bird_scared', 'squirrel_scared'].map(function (n) { return IMG + 'wp_' + n + '.webp'; });
   }
   function src(kind) { return IMG + 'wp_' + (BUGS.indexOf(kind) >= 0 ? 'bug_' + kind : kind) + '.webp'; }
 
@@ -55,10 +58,11 @@
       '<img class="wp-bird" alt="啄木鳥" draggable="false" src="' + IMG + 'wp_bird_idle.webp">' +
       '<div class="rg-hud"><span class="rg-lv" data-testid="wp-level"></span><span class="rg-prog" data-testid="wp-prog"></span></div>' +
       '<button type="button" class="rg-x" data-testid="wp-quit" aria-label="離開">✕</button>' +
-      '<p class="rg-say" data-testid="wp-say" aria-live="polite"></p><div class="rg-card" hidden></div></div>';
+      '<p class="rg-say" data-testid="wp-say" aria-live="polite"></p><p class="wp-rest" data-testid="wp-rest" hidden></p><div class="rg-card" hidden></div></div>';
     document.body.appendChild(el);
     var holesEl = el.querySelector('.wp-holes'), bird = el.querySelector('.wp-bird'), sayEl = el.querySelector('.rg-say'), card = el.querySelector('.rg-card');
-    var hudLv = el.querySelector('.rg-lv'), hudProg = el.querySelector('.rg-prog');
+    var hudLv = el.querySelector('.rg-lv'), hudProg = el.querySelector('.rg-prog'), restEl = el.querySelector('.wp-rest');
+    var restUntil = 0, restTick = 0;
     if (o.reduceMotion) el.classList.add('wp-rm');
     var LV = null, holes = [];
 
@@ -135,9 +139,33 @@
       bird.src = IMG + 'wp_bird_peck.webp'; bird.classList.add('peck');
       clearTimeout(birdT); birdT = setTimeout(function () { bird.src = IMG + 'wp_bird_idle.webp'; bird.classList.remove('peck'); }, 320);
     }
+    function resting() { return king && Date.now() < restUntil; }
+    function rest(H, kind) {   // 王者挑戰啄錯：休息 2 秒（計時照走、蟲照冒，但點不到）
+      var ms = REST_MS / fast, p = SPOTS[H.k];
+      restUntil = Date.now() + ms;
+      H.kind = null; H.t = 0; H.cool = true; H.el.classList.add('scared');
+      H.btn.querySelector('img').src = IMG + 'wp_' + SCARED[kind] + '.webp';
+      later(function () { H.el.classList.remove('scared'); down(H); }, Math.min(ms, 1100 / fast));
+      clearTimeout(birdT);
+      bird.classList.remove('peck'); bird.classList.add('sorry');
+      bird.style.left = (p[0] - 15) + '%'; bird.style.top = p[1] + '%'; bird.src = IMG + 'wp_bird_sorry.webp';
+      el.classList.add('wp-resting');
+      say(kind === 'baby_bird' ? '🐣 嚇到小鳥寶寶了！啄木鳥休息一下…' : '🐿️ 嚇到小松鼠了！啄木鳥休息一下…');
+      function show() {
+        var left = Math.ceil((restUntil - Date.now()) / 1000 * fast);
+        if (Date.now() >= restUntil) {
+          clearInterval(restTick); restEl.hidden = true; el.classList.remove('wp-resting'); say('');
+          bird.classList.remove('sorry'); bird.src = IMG + 'wp_bird_idle.webp'; return;
+        }
+        restEl.textContent = '😓 休息 ' + Math.max(1, left) + ' 秒'; restEl.hidden = false;
+      }
+      clearInterval(restTick); show(); restTick = setInterval(show, 100);
+    }
     function hit(H) {
       if (!running || !H.kind) return;
+      if (resting()) return;   // 王者挑戰休息中：點不到
       var kind = H.kind;
+      if (king && FAKES.indexOf(kind) >= 0) { oops++; sfx('oops'); rest(H, kind); return; }
       if (FAKES.indexOf(kind) >= 0) {   // 不能啄：只提示
         oops++; sfx('oops');
         say(kind === 'baby_bird' ? '🐣 那是小鳥寶寶，不是蟲喔！不要啄牠！' : '🐿️ 那是小松鼠，不是蟲喔！不要啄牠！', 1600);
@@ -188,6 +216,7 @@
     }
     async function kingEnd() {
       running = false; clearAll(); clearHoles(); sfx('win'); hud();
+      clearInterval(restTick); restUntil = 0; restEl.hidden = true; el.classList.remove('wp-resting'); bird.classList.remove('sorry'); bird.src = IMG + 'wp_bird_idle.webp';
       await showCard('<h3>⏱ 時間到！</h3><p>' + (o.name || '你') + '抓到了 <b>' + got + '</b> 隻蟲！</p>', [{ v: 'end', label: '完成', tid: 'wp-end', primary: true }]);
       finish(true);
     }
@@ -195,14 +224,14 @@
     cur = function () { return holes.filter(function (H) { return H.kind; }).map(function (H) { return { hole: H.k, kind: H.kind, bug: BUGS.indexOf(H.kind) >= 0 }; }); };
     return new Promise(function (resolve) {
       finish = function (done) {
-        cur = null; running = false; clearAll(); clearTimeout(sayT); clearTimeout(birdT); el.remove();
+        cur = null; running = false; clearAll(); clearTimeout(sayT); clearTimeout(birdT); clearInterval(restTick); el.remove();
         resolve({ done: done, levels: king ? 0 : lvIdx - startLv + (done ? 1 : 0), got: got, oops: oops, miss: miss, mode: mode });
       };
       el.querySelector('.rg-x').addEventListener('click', function () { finish(false); });
       if (king) makeHoles(KING.holes); else startLevel(lvIdx);
       var guide = '<p>蟲在咬大樹！蟲從樹洞探出頭的時候，<b>點蟲</b>，啄木鳥就會飛過去把牠啄掉。</p>' +
         '<div class="wp-legend"><span><img alt="" src="' + src('caterpillar') + '"><img alt="" src="' + src('beetle') + '">✅ 要啄</span><span><img alt="" src="' + src('baby_bird') + '"><img alt="" src="' + src('squirrel_peek') + '">🚫 不要啄</span></div>';
-      var note = king ? '<p class="rg-note rg-king">👑 王者挑戰：' + SEC + ' 秒內，蟲會越冒越快，看你能抓到幾隻！點到小鳥寶寶或松鼠不扣分，但是會浪費時間喔！</p>'
+      var note = king ? '<p class="rg-note rg-king">👑 王者挑戰：' + SEC + ' 秒內，蟲會越冒越快，看你能抓到幾隻！點到小鳥寶寶或松鼠，啄木鳥要<b>休息 2 秒</b>喔！</p>'
         : '<p class="rg-note">沒點到也沒關係，蟲還會再跑出來。' + (mode === 'story' ? '要過 2 關喔！' : '') + '</p>';
       showCard('<h3>🐦 啄木鳥幫樹抓蟲' + (mode === 'story' ? '' : '・' + MODES[mode]) + '</h3>' + guide + note, [{ v: 'go', label: '開始 ▶', tid: 'wp-start', primary: true }]).then(function () {
         if (king) { t0 = Date.now(); hud(); tick = setInterval(function () { hud(); if (Date.now() - t0 >= SEC * 1000) kingEnd(); }, 200); }

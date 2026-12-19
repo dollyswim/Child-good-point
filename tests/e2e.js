@@ -3409,19 +3409,43 @@ async function main() {
     assert.match(await q.textContent('.rg-card'), /王者挑戰：8 秒內/);
     await q.click('[data-testid=wp-start]');
     const kt0 = Date.now();
+    let restSeen = false;
     for (let k = 0; k < 600 && !(await q.$('[data-testid=wp-end]:visible')); k++) {
-      const b = (await q.evaluate(() => window.CGPWood.peek())).find((x) => x.bug);
+      const p = await q.evaluate(() => window.CGPWood.peek());
+      const fake = p.find((x) => !x.bug);
+      if (fake && !restSeen) {   // 2026-12-19 家長：王者挑戰啄錯 → 啄木鳥抱歉、小動物嚇到、休息 2 秒（點蟲沒反應）
+        await q.click(`#woodpecker [data-hole="${fake.hole}"] .wp-pop`, { force: true, timeout: 1500 }).catch(() => {});
+        if (await q.isVisible('[data-testid=wp-rest]')) {
+          restSeen = true;
+          assert.match(await q.textContent('[data-testid=wp-rest]'), /休息 \d 秒/);
+          assert.match(await q.getAttribute('#woodpecker .wp-bird', 'src'), /wp_bird_sorry/);
+          assert.match(await q.getAttribute(`#woodpecker [data-hole="${fake.hole}"] .wp-pop img`, 'src'), /_scared\.webp/);
+          assert.match(await q.textContent('[data-testid=wp-say]'), /嚇到(小鳥寶寶|小松鼠)了/);
+          const before = await q.textContent('[data-testid=wp-prog]');
+          for (let j = 0; j < 4 && await q.isVisible('[data-testid=wp-rest]'); j++) {
+            const b2 = (await q.evaluate(() => window.CGPWood.peek())).find((x) => x.bug);
+            if (b2) await q.click(`#woodpecker [data-hole="${b2.hole}"] .wp-pop`, { force: true, timeout: 1500 }).catch(() => {});
+            if (await q.isVisible('[data-testid=wp-rest]')) assert.equal(await q.textContent('[data-testid=wp-prog]'), before, '休息中點蟲沒反應');
+            await q.waitForTimeout(80);
+          }
+          await q.waitForSelector('[data-testid=wp-rest]', { state: 'hidden', timeout: 3000 });
+          assert.match(await q.getAttribute('#woodpecker .wp-bird', 'src'), /wp_bird_(idle|peck)/, '休息完啄木鳥回來');
+        }
+        continue;
+      }
+      const b = p.find((x) => x.bug);
       if (b) await q.click(`#woodpecker [data-hole="${b.hole}"] .wp-pop`, { force: true, timeout: 1500 }).catch(() => {});
       else await q.waitForTimeout(60);
     }
     assert.ok(Date.now() - kt0 < 20000, '時間到就結束');
+    assert.ok(restSeen, '王者挑戰啄錯有休息');
     const kn = +(await q.textContent('.rg-card')).match(/抓到了 (\d+) 隻蟲/)[1];
     assert.ok(kn > 0, '王者有抓到蟲');
     await q.click('[data-testid=wp-end]');
     await q.waitForFunction(() => /抓到 \d+ 隻蟲：小遊戲會得到 ⭐\d/.test(document.getElementById('toast').textContent), null, { timeout: 5000 });
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data-v1') === null || !/woodpecker/.test(localStorage.getItem('cgp-data-v1'))), true, '不寫存檔');
     await c.close();
-    console.log('✔ 木島第 20 格啄木鳥幫樹抓蟲（試玩）：任務版 2 關（6／9 個樹洞、點小鳥寶寶或松鼠只提示不算）、王者挑戰時間到算抓幾隻；不寫存檔');
+    console.log('✔ 木島第 20 格啄木鳥幫樹抓蟲（試玩）：任務版 2 關（6／9 個樹洞、點小鳥寶寶或松鼠只提示不算）、王者挑戰啄錯休息 2 秒（啄木鳥抱歉、小動物嚇到、點蟲沒反應）、時間到算抓幾隻；不寫存檔');
   }
   // ---------- 2026-12-06 土島第 0 批（預覽）：火島第 100 格 → 火箭降落土島 → 前進基地＋第二章 ⭐3；已蓋好基地只演第二章；沙塵暴先跳視窗再後退；家長設定有土島預覽 ----------
   {

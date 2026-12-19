@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.19-495';
+  var APP_VERSION = '2026.12.19-496';
   var store;
   try {
     store = new CGP.Store();
@@ -3737,7 +3737,7 @@
     el.innerHTML = '<div class="rg-card rg-menu"><h3>🐦 ' + G.name + '</h3>' + (subtitle ? '<p class="rg-note">' + h(subtitle) + '</p>' : '') +
       '<p>蟲在咬大樹！蟲探出頭的時候點牠，啄木鳥就會飛過去啄掉。</p><div class="rg-acts">' +
       '<button type="button" class="btn primary" data-mode="challenge" data-testid="wood-mode-challenge">一般挑戰版<small>3 關・不限時・最多 ⭐6，全過有一般寶箱</small></button>' +
-      '<button type="button" class="btn" data-mode="king" data-testid="wood-mode-king">👑 王者挑戰版<small>1 分鐘・抓越多星星越多・最多 ⭐8，' + K[0][0] + ' 隻以上有神祕寶箱</small></button>' +
+      '<button type="button" class="btn" data-mode="king" data-testid="wood-mode-king">👑 王者挑戰版<small>1 分鐘・啄錯休息 2 秒・抓越多星星越多・最多 ⭐8，' + K[0][0] + ' 隻以上有神祕寶箱</small></button>' +
       '<button type="button" class="btn" data-mode="" data-testid="wood-mode-later">等一下再玩</button></div><p class="rg-note">兩種都算今天的 1 次小遊戲</p></div>';
     document.body.appendChild(el);
     el.addEventListener('click', function (e) {
