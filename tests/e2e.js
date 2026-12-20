@@ -3472,11 +3472,11 @@ async function main() {
     // 題庫：一般挑戰每關 3 張（7、9、12 塊），王者 4 張（16 塊）；太寬的設計圖整張縮小到放得進平台
     const thInfo = await q.evaluate(() => { const T = window.CGPTreehouse; return { lv: T.LEVELS.map((p) => p.map((x) => x.plan.length)), king: T.KING.plans.map((x) => x.plan.length) }; });
     assert.deepEqual(thInfo, { lv: [[7, 7, 7], [9, 9, 9], [12, 12, 12]], king: [16, 16, 16, 16] });
-    // 一般挑戰第 3 關（三層樓大樹屋，12 塊、縮小）：沒有對齊輔助；按蓋好了，相似度 70% 以上才過關
+    // 一般挑戰第 3 關（三層樓大樹屋，12 塊、縮小）：沒有對齊輔助；按蓋好了先問要不要交出去（2026-12-20 照相似度給星，沒有過關門檻）
     await q.goto(url + '#treehouse-test');
     await q.waitForSelector('[data-testid=th-menu]', { timeout: 10000 });
     await q.click('[data-testid=th-from-2]');
-    assert.match(await q.textContent('#treehouse .rg-card'), /設計圖：三層樓大樹屋[\s\S]*70% 像就過關[\s\S]*要過 3 關/);
+    assert.match(await q.textContent('#treehouse .rg-card'), /設計圖：三層樓大樹屋[\s\S]*共 3 關，每關 3 分鐘[\s\S]*60% 以下 ⭐1、60～79% ⭐2、80% 以上 ⭐3/);
     await q.click('[data-testid=th-start]');
     assert.match(await q.textContent('[data-testid=th-prog]'), /0 \/ 12 塊/);
     const thW = await q.evaluate(() => window.CGPTreehouse.peek().slots.map((t) => Math.round(t.x)));
@@ -3486,14 +3486,48 @@ async function main() {
     await q.click('[data-testid=th-reset]');
     const T3 = [['block', 330, 0], ['block', 450, 0], ['block', 570, 0], ['plank', 330, 0], ['plank', 570, 0], ['block', 360, 1], ['block', 540, 1], ['plank', 450, 0], ['block', 400, 1]];
     await thBuild(q, T3.slice(0, 8));
+    assert.match(await q.textContent('[data-testid=th-level]'), /第 3 關・⏱ \d:\d\d/, '每關倒數計時');
     await q.click('[data-testid=th-done]');
-    await q.waitForFunction(() => /現在像 67%（要 70% 以上）。對了 8 \/ 12 塊/.test(document.querySelector('[data-testid=th-say]').textContent), null, { timeout: 8000 });
+    await q.waitForSelector('[data-testid=th-more]', { timeout: 8000 });
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'th-submit-ask.png') });
+    assert.match(await q.textContent('#treehouse .rg-card'), /現在和設計圖有 67% 像[\s\S]*對了 8 \/ 12 塊[\s\S]*這關會得到 ⭐2/);
+    await q.click('[data-testid=th-more]');
     await thBuild(q, T3.slice(8));
     await q.click('[data-testid=th-done]');
+    await q.waitForSelector('[data-testid=th-submit]', { timeout: 8000 });
+    assert.match(await q.textContent('#treehouse .rg-card'), /75% 像/);
+    await q.click('[data-testid=th-submit]');
     await q.waitForSelector('[data-testid=th-end]', { timeout: 10000 });
-    assert.match(await q.textContent('#treehouse .rg-card'), /和設計圖有 75% 像/);
+    assert.match(await q.textContent('#treehouse .rg-card'), /和設計圖有 75% 像！這關得到 ⭐2/);
     await q.click('[data-testid=th-end]');
     await q.waitForFunction(() => location.hash === '#home' && /過了 1 關：小遊戲會得到 ⭐2（試玩/.test(document.getElementById('toast').textContent), null, { timeout: 10000 });
+    // 2026-12-20 限時：一般挑戰時間到照現在的相似度結算（沒放木頭 ⭐1）；任務版時間到，森林小精靈用魔法蓋完（算完成）
+    await q.evaluate(() => { window.__cgpThLevelSec = 3; });
+    await q.goto(url + '#treehouse-test');
+    await q.waitForSelector('[data-testid=th-menu]', { timeout: 10000 });
+    await q.click('[data-testid=th-from-2]');
+    await q.click('[data-testid=th-start]');
+    await q.waitForSelector('[data-testid=th-end]', { timeout: 15000 });
+    assert.match(await q.textContent('#treehouse .rg-card'), /時間到！和設計圖有 0% 像！這關得到 ⭐1/);
+    await q.click('[data-testid=th-end]');
+    await q.waitForFunction(() => location.hash === '#home' && /小遊戲會得到 ⭐1（試玩/.test(document.getElementById('toast').textContent), null, { timeout: 10000 });
+    await q.evaluate(() => { window.__cgpThLevelSec = 6; });
+    await q.goto(url + '#treehouse-test');
+    await q.waitForSelector('[data-testid=th-menu]', { timeout: 10000 });
+    await q.click('[data-testid=th-mode-story]');
+    await q.click('[data-testid=th-from-0]');
+    assert.match(await q.textContent('#treehouse .rg-card'), /時間到了森林小精靈會用魔法幫忙蓋完/);
+    await q.click('[data-testid=th-start]');
+    await thBuild(q, TH_HOUSE.slice(0, 2));
+    await q.waitForFunction(() => /森林小精靈：「我來用魔法幫你蓋完！/.test(document.querySelector('[data-testid=th-say]').textContent), null, { timeout: 15000 });
+    if (SHOT_DIR) { await q.waitForTimeout(900); await q.screenshot({ path: path.join(SHOT_DIR, 'th-magic.png') }); }
+    await q.waitForSelector('[data-testid=th-end]', { timeout: 15000 });
+    assert.match(await q.textContent('#treehouse .rg-card'), /森林小精靈用魔法幫小朋友把「[^」]+」蓋好了/);
+    assert.equal(await q.locator('#treehouse .th-piece.th-magic').count(), 5, '設計圖的 5 塊都變出來');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'th-magic-card.png') });
+    await q.click('[data-testid=th-end]');
+    await q.waitForFunction(() => location.hash === '#home' && /過了 1 關（試玩，不會存檔）/.test(document.getElementById('toast').textContent), null, { timeout: 10000 });
+    await q.evaluate(() => { delete window.__cgpThLevelSec; });
     // 王者（雙子樹屋，16 塊、縮小）：放了一半按蓋好了，算相似度（%）
     await q.goto(url + '#treehouse-test');
     await q.waitForSelector('[data-testid=th-menu]', { timeout: 10000 });
@@ -3510,7 +3544,7 @@ async function main() {
     await q.waitForFunction(() => document.getElementById('toast').textContent.includes('和設計圖有 50% 像：小遊戲會得到 ⭐3（試玩'), null, { timeout: 8000 });
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), snap, '試玩不動存檔');
     await c.close();
-    console.log('✔ 木島第 59 格疊木頭蓋樹屋（試玩，照設計圖仿拼）：角落設計圖（點一下放大）、拖曳／點一下再點位置、預覽、轉一轉、任務版對齊輔助、掉下去回材料區、蓋好了還不像的提醒、回上一步、重來、一樣站穩 3 秒過關；一般挑戰不對齊、70% 以上過關；題庫（7／9／12 塊各 3 張、王者 16 塊 4 張）、太寬的縮小；王者按蓋好了算相似度；不寫存檔');
+    console.log('✔ 木島第 59 格疊木頭蓋樹屋（試玩，照設計圖仿拼）：角落設計圖（點一下放大）、拖曳／點一下再點位置、預覽、轉一轉、任務版對齊輔助、掉下去回材料區、蓋好了還不像的提醒、回上一步、重來、一樣站穩 3 秒過關；一般挑戰不對齊、每關 3 分鐘、按蓋好了先問要不要交出去、照相似度給星（60% 以下 ⭐1、60～79% ⭐2、80% 以上 ⭐3）、時間到照現在結算；任務版時間到森林小精靈用魔法蓋完；題庫（7／9／12 塊各 3 張、王者 16 塊 4 張）、太寬的縮小；王者按蓋好了算相似度；不寫存檔');
   }
 
   // ---------- 2026-12-19 木島第 50 格「森林合唱團」試玩 #chorus-test（js/chorus.js）：任務版 2 關（記 3、4 個音，點錯重唱同一段）、一般 3 關（4、5、6 個）、王者點錯 3 次結束算最長幾個音；不寫存檔 ----------

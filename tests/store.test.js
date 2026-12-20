@@ -5647,3 +5647,21 @@ test('木島第 59 格（2026-12-19）：疊木頭蓋樹屋走到就停、⭐3�
     assert.ok(!s2.getPlayer(a.id).story.treehouse, '一次性：不會再自動完成');
   } finally { delete G.BOARDS.wood; }
 });
+
+test('疊木頭蓋樹屋一般挑戰照完成度給星（2026-12-20 家長）：每關 60% 以下 ⭐1、60～79% ⭐2、80% 以上 ⭐3；3 關都 80% 以上才有一般寶箱；王者不變', () => {
+  assert.deepEqual([0, 59, 60, 79, 80, 99, 100].map(G.treehouseTier), [1, 1, 2, 2, 3, 3, 3]);
+  assert.equal(G.treehouseStars([100, 85, 80]), 9);
+  const { store, a } = p3Store();
+  G.registerBoard('wood', fakeWood());
+  try {
+    const p = store.getPlayer(a.id); p.island = 'wood'; store.save();
+    const mk = () => { store.data.adventure.minigames = [{ id: 't' + Math.random(), childId: a.id, date: store.today(), status: 'pending', caught: 0, stars: 0, ts: 1, game: 'treehouse' }]; };
+    const pick = (r) => [r.stars, r.chest, r.levels];
+    mk(); assert.deepEqual(pick(store.finishWoodGame(a.id, 'treehouse', { mode: 'challenge', levels: 3, scores: [40, 65, 90] })), [6, 0, 3]);
+    mk(); const ch = p.bag.chest;
+    assert.deepEqual(pick(store.finishWoodGame(a.id, 'treehouse', { mode: 'challenge', levels: 3, scores: [80, 100, 95] })), [9, 1, 3]);
+    assert.equal(p.bag.chest, ch + 1);
+    mk(); assert.deepEqual(pick(store.finishWoodGame(a.id, 'treehouse', { mode: 'challenge', scores: [500, -3, 'x', 70] })), [5, 0, 3], '分數夾在 0～100、最多 3 關');
+    mk(); assert.deepEqual(pick(store.finishWoodGame(a.id, 'treehouse', { mode: 'king', got: 92 })).slice(0, 2), [8, 1], '王者照舊');
+  } finally { delete G.BOARDS.wood; }
+});

@@ -3759,6 +3759,12 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .th-card-plan { max-width: 220px; margin: 8px auto; padding: 6px; border: 3px solid #8a5a2b; border-radius: 12px; background: #fff8e8; }
 .th-card-plan small { display: block; text-align: center; font-size: .75rem; font-weight: 700; color: #4a2d1c; }
 .th-hold .th-plan { border-color: #ffd23f; box-shadow: 0 0 10px #ffd23f; }
+/* 2026-12-20 限時：最後 20 秒計時變紅；任務版時間到，森林小精靈用魔法變出木頭 */
+.th-hurry [data-testid="th-level"] { color: #fff; background: #e0453a; border-radius: 999px; padding: 0 8px; animation: th-hurry 1s ease-in-out infinite; }
+@keyframes th-hurry { 50% { transform: scale(1.08); } }
+.th-piece.th-magic { filter: drop-shadow(0 0 8px #fff6a8) drop-shadow(0 0 14px #ffd23f); animation: th-magic .5s ease-out; }
+@keyframes th-magic { from { opacity: 0; filter: brightness(2.5) drop-shadow(0 0 20px #fff6a8); } }
+@media (prefers-reduced-motion: reduce) { .th-hurry [data-testid="th-level"], .th-piece.th-magic { animation: none; } }
 .th-tray { position: absolute; left: 6px; right: 6px; bottom: calc(env(safe-area-inset-bottom) + 54px); z-index: 5; display: flex; justify-content: center; gap: 6px; padding: 6px; border-radius: 16px; background: rgba(255, 248, 232, .88); }
 .th-mat { position: relative; flex: 1; max-width: 92px; height: 64px; display: grid; place-items: center; border: 3px solid transparent; border-radius: 12px; background: #fff3d6; cursor: pointer; touch-action: none; }
 .th-mat[hidden] { display: none; }

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.20-502';
+  var APP_VERSION = '2026.12.20-503';
   var store;
   try {
     store = new CGP.Store();
@@ -344,10 +344,10 @@
       window.CGPTreehouse.testMenu().then(function (pick) {
         if (!pick) return;
         if (preloadImages) preloadImages(window.CGPTreehouse.assets(), 20000);
-        return window.CGPTreehouse.play({ mode: pick.mode, test: true, from: pick.from, name: '小朋友', reduceMotion: reduceMotion, sound: soundOn(), seconds: window.__cgpQuickSec }).then(function (r2) {
+        return window.CGPTreehouse.play({ mode: pick.mode, test: true, from: pick.from, name: '小朋友', npc: '森林小精靈', reduceMotion: reduceMotion, sound: soundOn(), seconds: window.__cgpQuickSec, levelSeconds: window.__cgpThLevelSec }).then(function (r2) {
           if (r2.error) { toast(r2.error, 'neg'); return; }
           var kc = GAME.WOOD_GAMES.treehouse.king[0][0];
-          var gs = r2.mode === 'king' ? '：小遊戲會得到 ⭐' + GAME.woodKingStars(r2.best, 'treehouse') + (r2.best >= kc ? '＋神祕寶箱' : '') : r2.mode === 'challenge' ? '：小遊戲會得到 ⭐' + GAME.goldGameStars(r2.levels, 'challenge') + (r2.levels >= 3 ? '＋一般寶箱' : '') : '';
+          var gs = r2.mode === 'king' ? '：小遊戲會得到 ⭐' + GAME.woodKingStars(r2.best, 'treehouse') + (r2.best >= kc ? '＋神祕寶箱' : '') : r2.mode === 'challenge' ? '：小遊戲會得到 ⭐' + GAME.treehouseStars(r2.scores) + (r2.scores.length >= 3 && r2.scores.every(function (x) { return x >= GAME.WOOD_GAMES.treehouse.tiers[0][0]; }) ? '＋一般寶箱' : '') : '';   // 2026-12-20 照每關相似度
           if (r2.done) toast('🏠 ' + (r2.mode === 'king' ? '和設計圖有 ' + r2.best + '% 像' : '過了 ' + r2.levels + ' 關') + gs + '（試玩，不會存檔）', 'pos');
         });
       }).then(function () { thTesting = false; location.replace('#home'); render(); });
@@ -2338,7 +2338,7 @@
       } else if (sp.type === 'treehouse') {   // 木島第 59 格：疊木頭蓋樹屋任務版（1 關、掉下去回材料區、不會失敗）
         if (!window.CGPTreehouse) return;
         preloadImages(window.CGPTreehouse.assets(), 20000);
-        var tr = await window.CGPTreehouse.play({ mode: 'story', sound: soundOn(), reduceMotion: reduceMotion, name: child.name });
+        var tr = await window.CGPTreehouse.play({ mode: 'story', sound: soundOn(), reduceMotion: reduceMotion, name: child.name, npc: '森林小精靈', levelSeconds: window.__cgpThLevelSec });   // 2026-12-20 限時 3 分鐘，時間到小精靈用魔法蓋完（照樣 ⭐3）
         if (tr.error) toast(tr.error, 'neg');
         if (!tr.done) { toast('🏠 小紅松鼠還在等你，下次出發再一起蓋樹屋！'); followPawn(true); return; }
       } else if (sp.type === 'chorus') {   // 木島第 50 格：森林合唱團任務版（2 關、點錯重唱不會失敗）
@@ -3847,6 +3847,7 @@
     chorus: { icon: '🎶', M: function () { return window.CGPChorus; }, el: 'chorus', say: '森林合唱團在排練！仔細聽大家唱歌的順序，再照順序點回去。',
       king: function (K) { return '一直加長、越唱越快・點錯 3 次結束・最多 ⭐8，記住 ' + K[0][0] + ' 個音以上有神祕寶箱'; }, got: function (r) { return r.best; }, unit: function (n) { return '最長記住 ' + n + ' 個音'; } },
     treehouse: { icon: '🏠', M: function () { return window.CGPTreehouse; }, el: 'treehouse', say: '幫森林的朋友蓋樹屋！照角落的設計圖把木頭疊上平台，蓋得越像越好。',
+      challenge: '3 關・每關 3 分鐘・照像不像給星星・最多 ⭐9，3 關都 80% 以上有一般寶箱',   // 2026-12-20 家長
       king: function (K) { return '最難的設計圖（16 塊）・2 分鐘照著蓋・最多 ⭐8，和設計圖 ' + K[0][0] + '% 以上像有神祕寶箱'; }, got: function (r) { return r.best; }, unit: function (n) { return '和設計圖有 ' + n + '% 像'; } }
   };
   function openWoodGame(childId, subtitle, game) {
@@ -3859,7 +3860,7 @@
     el.id = 'gold-choose'; el.className = 'railgame'; el.setAttribute('data-testid', 'wood-choose');
     el.innerHTML = '<div class="rg-card rg-menu"><h3>' + Q.icon + ' ' + G.name + '</h3>' + (subtitle ? '<p class="rg-note">' + h(subtitle) + '</p>' : '') +
       '<p>' + Q.say + '</p><div class="rg-acts">' +
-      '<button type="button" class="btn primary" data-mode="challenge" data-testid="wood-mode-challenge">一般挑戰版<small>3 關・不限時・最多 ⭐6，全過有一般寶箱</small></button>' +
+      '<button type="button" class="btn primary" data-mode="challenge" data-testid="wood-mode-challenge">一般挑戰版<small>' + (Q.challenge || '3 關・不限時・最多 ⭐6，全過有一般寶箱') + '</small></button>' +
       '<button type="button" class="btn" data-mode="king" data-testid="wood-mode-king">👑 王者挑戰版<small>' + Q.king(G.king) + '</small></button>' +
       '<button type="button" class="btn" data-mode="" data-testid="wood-mode-later">等一下再玩</button></div><p class="rg-note">' + (((store.getPendingMinigame(childId) || {}).bonus) ? '額外一局，不占今天的 1 次小遊戲' : '兩種都算今天的 1 次小遊戲') + '</p></div>';
     document.body.appendChild(el);
@@ -3867,13 +3868,13 @@
       var b = e.target.closest('[data-mode]'); if (!b) return;
       var mode = b.getAttribute('data-mode'); el.remove();
       if (!mode) { document.body.classList.remove('mg-open'); toast(G.name + '留著，等一下再玩'); render(); return; }
-      M.play({ mode: mode, sound: soundOn(), reduceMotion: reduceMotion, name: child ? child.name : '', npc: '森林小精靈', seconds: window.__cgpQuickSec }).then(function (res) {
+      M.play({ mode: mode, sound: soundOn(), reduceMotion: reduceMotion, name: child ? child.name : '', npc: '森林小精靈', seconds: window.__cgpQuickSec, levelSeconds: window.__cgpThLevelSec }).then(function (res) {
         document.body.classList.remove('mg-open');
         if (res.error) toast(res.error, 'neg');
         if (!res.done) { toast(G.name + '留著，等一下再玩'); render(); return; }
         try {
-          var r = store.finishWoodGame(childId, game, { mode: res.mode, levels: res.levels, got: Q.got(res) });
-          toast(Q.icon + ' ' + G.name + (r.mode === 'king' ? '（王者）：' + Q.unit(r.got) : '：過了 ' + r.levels + ' 關') + '，得到 ⭐' + r.stars + ' 能量星星' + (r.chest ? '、' + (r.chestKind === 'chest' ? '一般寶箱' : '神祕寶箱') + ' ×1（在背包）' : ''), 'pos');
+          var r = store.finishWoodGame(childId, game, { mode: res.mode, levels: res.levels, got: Q.got(res), scores: res.scores });
+          toast(Q.icon + ' ' + G.name + (r.mode === 'king' ? '（王者）：' + Q.unit(r.got) : game === 'treehouse' ? '：蓋了 ' + r.levels + ' 關' : '：過了 ' + r.levels + ' 關') + '，得到 ⭐' + r.stars + ' 能量星星' + (r.chest ? '、' + (r.chestKind === 'chest' ? '一般寶箱' : '神祕寶箱') + ' ×1（在背包）' : ''), 'pos');
         } catch (err) { toast(err.message, 'neg'); }
         render(); announceAchievements(childId);
       });
