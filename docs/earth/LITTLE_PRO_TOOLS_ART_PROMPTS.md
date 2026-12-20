@@ -1,4 +1,4 @@
-# 小小職人：5 樣工具美術提示詞（家長 2026-12-20）
+# 小小職人：9 張職業圖示美術提示詞（5 樣工具＋4 種免費職業，家長 2026-12-20）
 
 > 用途：小小職人第 2b 批，5 種職業要先在「工具商店」買一樣工具（每樣 50 元）才能做（`docs/earth/COIN_ECONOMY_PLAN.md` 第十三節、`docs/earth/LITTLE_PRO_PLAN.md` 第 9 節）。
 > 家長 12-20 決定：**圖到之前程式先用 emoji**（✈️ 🤿 🔦 🔍 🔨）；**打工時不穿戴、不做專屬小動畫**，工具圖只用在職業選單、工具商店、背包。
@@ -22,3 +22,16 @@
 - 畫風：`images/items/airplane.webp`、`images/items/` 裡的其他道具圖。
 - 寶石顏色：分類寶石的寶石是程式畫的（紅 `#e2453c`、藍 `#3d6fe0`、綠 `#3fae4a`、黃），不用另外找參考圖。
 - 飛行帽：阿翔的帽子（`images/gold/pilot2.webp`），但做成單獨的帽子。
+
+## 收件進度
+- **2026-12-20 五樣工具收齊、家長審查通過**：`art_inbox/earth/pro/tool_flightCap.png`、`tool_diveSuit.png`、`tool_mineLamp.png`、`tool_gemLens.png`、`tool_toolBelt.png`（2048×2048，**已經是透明背景**，不用去背）。放進遊戲時：清掉四周很淡的半透明雜點（只清透明度很低、和物品不相連的點）→ 裁邊 → 統一大小 → `images/pro/tool_<代碼>.webp`。放大鏡鏡片本來就是半透明（像玻璃），保留。
+
+## 4 種免費職業的圖示（家長 12-20：4 種都新畫，和 5 樣工具同一種畫法）
+> 規格和上面「共同規格」一樣（1024×1024、透明背景或純白底、沒有影子、不要文字人物手）。交件 `art_inbox/earth/pro/`，進遊戲後是 `images/pro/job_<代碼>.webp`，用在職業選單。
+
+| 檔名 | 職業 | 中文描述 | 英文提示詞 |
+|---|---|---|---|
+| job_market | 🛒 小小超市店員（萊莫超市） | 黏土 3D 可愛畫風，一件兒童尺寸的綠色超市店員小圍裙，胸前口袋插著一支鉛筆，別著一個空白的圓形小名牌（不要寫字）；圍裙前面放一台黃色的小條碼槍和一個小小的紅色購物籃（裡面露出一根紅蘿蔔和一顆蘋果）。斜前方 3/4 視角。沒有影子、沒有地面。透明背景（不行就純白背景），四周留白，不要文字。 | Clay 3D cute style, a child-size green supermarket clerk apron with a pencil in the chest pocket and a blank round name badge (no writing); in front of it a small yellow barcode scanner and a tiny red shopping basket with a carrot and an apple peeking out. Three-quarter front view. No shadow, no ground. Transparent background (or plain pure white if transparency is not possible), generous empty margin. No text. Square 1:1. |
+| job_train | 🚂 火島小小駕駛（火山隧道快車） | 黏土 3D 可愛畫風，一頂兒童尺寸的紅色駕駛員帽（帽簷是黑色，正面有一個小小的金色火焰徽章），旁邊放一張橘色的隧道快車車票（上面只有火山圖案和打孔的小洞，不要寫字），和一個小小的紅色駕駛拉桿（黑色握把）。斜前方 3/4 視角。**不要畫火焰、煙、岩漿**。沒有影子、沒有地面。透明背景（不行就純白背景），四周留白，不要文字。 | Clay 3D cute style, a child-size red train driver's cap with a black visor and a tiny golden flame badge on the front, next to it an orange tunnel-express ticket (only a small volcano picture and a punched hole, no writing) and a small red driver's lever with a black handle. Three-quarter front view. **No fire, no smoke, no lava.** No shadow, no ground. Transparent background (or plain pure white if transparency is not possible), generous empty margin. No text. Square 1:1. |
+| job_fish | 🎣 小小漁夫（珊瑚灣） | 黏土 3D 可愛畫風，一頂兒童尺寸的黃色漁夫帽（圓圓的帽簷），帽子旁邊斜靠一支小小的捕魚網（木頭長柄、圓框、淺藍色網子），網子裡有一條橘白條紋的小丑魚，前面放一個小小的藍色木桶。斜前方 3/4 視角。**不要畫水、浪花、泡泡**。沒有影子、沒有地面。透明背景（不行就純白背景），四周留白，不要文字。 | Clay 3D cute style, a child-size yellow fisherman's bucket hat with a round brim, a small fishing net (long wooden handle, round frame, light-blue mesh) leaning beside it with an orange-and-white clownfish inside the net, and a small blue wooden bucket in front. Three-quarter front view. **No water, no waves, no bubbles.** No shadow, no ground. Transparent background (or plain pure white if transparency is not possible), generous empty margin. No text. Square 1:1. |
+| job_gearmom | 👩‍🍳 小齒媽媽幫手（齒輪小屋） | 黏土 3D 可愛畫風，一件兒童尺寸的粉紅色小圍裙（口袋上有一個小小的金色齒輪圖案），圍裙前面放一個圓圓的白色小飯碗（裡面有白飯）和一支湯匙，旁邊一個紅色的小鬧鐘（兩個鈴鐺、指針、圓圓的鐘面，不要數字）。斜前方 3/4 視角。沒有影子、沒有地面、沒有熱氣。透明背景（不行就純白背景），四周留白，不要文字。 | Clay 3D cute style, a child-size pink apron with a tiny golden gear pattern on the pocket, in front of it a round white rice bowl filled with rice and a spoon, and beside it a small red twin-bell alarm clock with hands and a round face (no numbers). Three-quarter front view. No shadow, no ground, no steam. Transparent background (or plain pure white if transparency is not possible), generous empty margin. No text. Square 1:1. |
