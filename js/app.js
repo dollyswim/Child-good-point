@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.20-508';
+  var APP_VERSION = '2026.12.20-509';
   var store;
   try {
     store = new CGP.Store();
@@ -1137,8 +1137,18 @@
     market: { who: '萊莫', img: 'images/earth/npc/lemo_wave.webp' },
     train: { who: '洛洛', img: 'images/fire/npc/lolo_happy.webp' },
     fish: { who: '漁夫爺爺', img: 'images/water/npc/fisherman.webp' },
-    gearmom: { who: '小齒媽媽', img: 'images/gold/gear-house/mom.webp' }
+    gearmom: { who: '小齒媽媽', img: 'images/gold/gear-house/mom.webp' },
+    pilot: { who: '阿翔教官', img: 'images/gold/pilot2.webp' },   // 2026-12-20 第 2b 批
+    diver: { who: '伊格尼', img: 'images/fire/npc/igni_calm2.webp' },
+    miner: { who: '齒輪叔叔', img: 'images/gold/technician2.webp' },
+    gemcut: { who: '大石叔叔', img: 'images/gold/miner.webp' },
+    builder: { who: '森林小精靈', img: 'images/wood/elf.webp' }
   };
+  /** 2026-12-20 職業選單的圖：免費職業 job_<代號>、要買工具的職業用工具圖 tool_<工具>（images/pro/，不放 SHELL；家長圖） */
+  function proImg(k) {
+    var P = GAME.JOB.PLACES[k];
+    return '<img class="pro-img" src="images/pro/' + (P.tool ? 'tool_' + P.tool : 'job_' + k) + '.webp" alt="" aria-hidden="true" width="256" height="256" decoding="async" draggable="false">';
+  }
   /** 職業選單：照島分組；回傳選到的職業代號（不選＝null） */
   function proMenu(child) {
     return new Promise(function (resolve) {
@@ -1151,15 +1161,16 @@
         '<p class="pilot-coins">🪙 島嶼幣 ' + ps.coins + ' 元</p>' +
         J.MENU.map(function (g) {
           return '<section class="pro-isle" data-island="' + g.island + '"><h3>' + h(g.name) + '</h3><div class="pro-jobs">' + g.jobs.map(function (k) {
-            if (typeof k !== 'string') return '<button type="button" class="pro-job soon" disabled aria-disabled="true"><span class="pro-ico">' + k.icon + '</span><b>' + h(k.soon) + '</b><small>即將開放・要 ' + h(k.tool) + '</small></button>';
-            var P = J.PLACES[k], done = ps.paidPlace === k;
-            return '<button type="button" class="pro-job" data-pro="' + k + '" data-testid="pro-' + k + '"' + (ps.can ? '' : ' disabled') + '><span class="pro-ico">' + P.icon + '</span><b>' + h(P.job) + '</b><small>' + (done ? '✅ 今天做過了' : h(P.name) + '・🪙 ' + P.pay + ' 元') + '</small></button>';
+            var P = J.PLACES[k], done = ps.paidPlace === k, st = store.jobState(child.id, k), T = P.tool && J.TOOLS[P.tool];
+            if (T && !st.own) return '<button type="button" class="pro-job buy" data-buy="' + P.tool + '" data-testid="pro-buy-' + k + '">' + proImg(k) + '<b>' + h(P.job) + '</b><small>要' + h(T.name) + '・🪙 ' + J.TOOL_PRICE + ' 元買</small></button>';
+            if (!st.ready) return '<button type="button" class="pro-job need" disabled aria-disabled="true" data-testid="pro-' + k + '">' + proImg(k) + '<b>' + h(P.job) + '</b><small>' + h(P.needTxt) + '</small></button>';
+            return '<button type="button" class="pro-job" data-pro="' + k + '" data-testid="pro-' + k + '"' + (ps.can ? '' : ' disabled') + '>' + proImg(k) + '<b>' + h(P.job) + '</b><small>' + (done ? '✅ 今天做過了' : h(P.name) + '・🪙 ' + P.pay + ' 元') + '</small></button>';
           }).join('') + '</div></section>';
         }).join('') +
         '<div class="pilot-acts one"><button type="button" class="btn" data-pro-close data-testid="pro-close">關閉</button></div></div>';
       el.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-pro],[data-pro-close]'); if (!b || b.disabled) return;
-        el.remove(); resolve(b.getAttribute('data-pro') || null);
+        var b = e.target.closest('[data-pro],[data-pro-close],[data-buy]'); if (!b || b.disabled) return;
+        el.remove(); resolve(b.hasAttribute('data-buy') ? { buy: b.getAttribute('data-buy') } : b.getAttribute('data-pro') || null);
       });
       document.body.appendChild(el);
     });
@@ -1178,7 +1189,38 @@
       document.body.appendChild(el);
     });
   }
+  /** 2026-12-20 第 2b 批：買工具（每樣 50 元，買了永久）。回傳 true＝買了 */
+  function proBuy(child, id) {
+    var T = GAME.JOB.TOOLS[id], P = GAME.JOB.PLACES[T.job], price = GAME.JOB.TOOL_PRICE, coins = store.getPlayer(child.id).coins, short = price - coins;
+    return new Promise(function (resolve) {
+      var el = document.createElement('div');
+      el.className = 'pilot-talk pro-menu pro-buy'; el.id = 'pro-buy';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '買' + T.name);
+      el.innerHTML = '<div class="pro-box" data-testid="pro-buy"><h2>🧰 ' + h(T.name) + '</h2>' +
+        '<img class="pro-tool" src="images/pro/tool_' + id + '.webp" alt="' + h(T.name) + '" width="256" height="256" decoding="async" draggable="false">' +
+        '<p class="pro-note">' + (short > 0 ? '買' + h(T.name) + '要 🪙 ' + price + ' 元，現在只有 ' + coins + ' 元，還差 <b data-testid="pro-short">' + short + '</b> 元。先做別的工作存錢吧！'
+          : '要用 🪙 ' + price + ' 元買' + h(T.name) + '嗎？買了以後就可以當<b>' + h(P.job) + '</b>（' + h(P.name) + '・每次 🪙 ' + P.pay + ' 元）。') + '</p>' +
+        '<p class="pilot-coins">🪙 島嶼幣 ' + coins + ' 元</p>' +
+        '<div class="pilot-acts' + (short > 0 ? ' one' : '') + '">' + (short > 0 ? '<button type="button" class="btn primary" data-v="no" data-testid="pro-buy-no">好</button>'
+          : '<button type="button" class="btn primary" data-v="yes" data-testid="pro-buy-yes">🪙 買！</button><button type="button" class="btn" data-v="no" data-testid="pro-buy-no">先不要</button>') + '</div></div>';
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-v]'); if (!b) return;
+        el.remove();
+        if (b.getAttribute('data-v') !== 'yes') { resolve(false); return; }
+        var r = store.buyTool(child.id, id);
+        if (r.ok) toast('🧰 買到' + T.name + '了！現在可以當' + P.job + '（島幣剩 ' + r.coins + ' 元）', 'pos');
+        else toast(r.why === 'coins' ? '島嶼幣不夠喔！' : r.why === 'own' ? '已經有' + T.name + '了' : '五島全通後才能買', 'neg');
+        resolve(r.ok);
+      });
+      document.body.appendChild(el);
+    });
+  }
   var PRO_ASK = {
+    pilot: function (n, kind) { return n + '，今天來飛行學院幫忙吧！今天要做的是──' + (kind === 'flight1' ? '🔧 飛機保養' : kind === 'flight2' ? '🎯 專注飛行' : '🛫 最後的飛行') + '。做完有島嶼幣 ' + GAME.JOB.PLACES.pilot.pay + ' 元喔！'; },
+    diver: function (n) { return n + '，今天跟我坐潛水艇去深海尋寶！要找到 2 隻躲起來的章魚，找到有島嶼幣 ' + GAME.JOB.PLACES.diver.pay + ' 元喔！'; },
+    miner: function (n) { return n + '，礦場今天好忙！來幫我轉軌道，把礦車送到對的車站，做完有島嶼幣 ' + GAME.JOB.PLACES.miner.pay + ' 元喔！'; },
+    gemcut: function (n) { return n + '，今天挖出好多寶石！幫我分到對的礦車，做完有島嶼幣 ' + GAME.JOB.PLACES.gemcut.pay + ' 元喔！'; },
+    builder: function (n) { return n + '，森林的朋友想要新樹屋！照設計圖蓋一間，蓋好有島嶼幣 ' + GAME.JOB.PLACES.builder.pay + ' 元喔！'; },
     train: function (n) { return n + '，今天要來當火島小小駕駛嗎？開快車把乘客平安送下山，做完有島嶼幣 ' + GAME.JOB.PLACES.train.pay + ' 元喔！'; },
     fish: function (n) { return n + '，今天來幫爺爺撈魚好不好？撈完有島嶼幣 ' + GAME.JOB.PLACES.fish.pay + ' 元喔！'; },
     gearmom: function (n, kind) { return n + '，今天可以來幫我照顧小齒嗎？今天的工作是──' + (kind === 'wake' ? '⏰ 幫小齒起床出門' : '🍚 陪小齒吃飯') + '！做完有島嶼幣 ' + GAME.JOB.PLACES.gearmom.pay + ' 元喔！'; }
@@ -1186,11 +1228,16 @@
   /** 從冒險大廳打工：選職業 → 帶頭人開場 → 做工作 → 發薪（store.payJob）；中途離開今天還可以再來 */
   async function openLittlePro(childId) {
     var child = store.getChild(childId), place = await proMenu(child);
+    while (place && place.buy) { await proBuy(child, place.buy); render(); place = await proMenu(child); }   // 買完（或不買）回到選單
     if (!place) return;
     if (place === 'market') { await EARTH.marketJob(child, false, true); return; }
     var kind;
     try { kind = store.startJob(childId, place, true); } catch (e) { toast(e.message, 'neg'); return; }
     if (place === 'gearmom') preloadImages(kind === 'wake' && window.CGPWake ? window.CGPWake.assets() : GEAR.assets ? GEAR.assets() : [], 6000);
+    var GM = place === 'miner' ? window.CGPRail : place === 'gemcut' ? window.CGPGem : place === 'builder' ? window.CGPTreehouse : null;
+    if (GM) { preloadImages(GM.assets(), 20000); if (place === 'builder' && GM.loadMatter) GM.loadMatter().catch(function () {}); }
+    if (place === 'diver') preloadImages(FIRE.octoAssets(), 20000);
+    if (place === 'pilot' && ACADEMY.assets) preloadImages(ACADEMY.assets(), 20000);
     var go = await proTalk(place, h(PRO_ASK[place](child.name, kind)), [['go', '🧑‍🍳 好，開始工作！', true], ['no', '下次再說']], 'pro-ask');
     if (go !== 'go') { toast('今天還可以再來打工喔！'); return; }
     var done = false;
@@ -1211,6 +1258,19 @@
         var mr = await GEAR.play(child, { replay: true, asked: true });
         done = !!(mr && mr.done);
       }
+    } else if (place === 'pilot') {   // 2026-12-20 第 2b 批：飛行學院三項訓練隨機一項（用重玩的跑法：不寫存檔、不給星星）
+      var kid = Object.assign({}, child, { preview: true, replay: true });
+      var pr = kind === 'flight1' ? await ACADEMY.maintenance(kid) : kind === 'flight2' ? await ACADEMY.focusFlight(kid) : await ACADEMY.finalFlight(kid);
+      done = !!(pr && pr.done);
+    } else if (place === 'diver') {
+      done = await FIRE.octoJob(child);
+    } else if (GM) {   // 礦工、寶石工、樹屋工：一般挑戰隨機 1 關（家長 12-20），不給星星和寶箱
+      document.body.classList.add('mg-open');
+      var gr = await GM.play({ mode: 'challenge', only: true, job: true, from: store.jobState(childId, place).lv, sound: soundOn(), reduceMotion: reduceMotion, name: child.name,
+        npc: PRO_NPC[place].who, levelSeconds: window.__cgpThLevelSec });
+      document.body.classList.remove('mg-open');
+      if (gr && gr.error) toast(gr.error, 'neg');
+      done = !!(gr && gr.done);
     }
     if (!done) { toast('今天還可以再來打工喔！'); render(); return; }
     var pay;
@@ -3796,7 +3856,7 @@
   /** 今日小結（結束今日冒險時、或之後在冒險大廳查看） */
   function showSummary(childId, justEnded) {
     var s = store.getDaySummary(childId), child = store.getChild(childId);
-    var nameOf = function (k) { return (BAG_INFO[k] && BAG_INFO[k].name) || (k === 'goldenKey' ? '黃金鑰匙' : k); };
+    var nameOf = function (k) { var T = /^tool:/.test(k) && GAME.JOB.TOOLS[k.slice(5)]; return T ? T.icon + ' ' + T.name : (BAG_INFO[k] && BAG_INFO[k].name) || (k === 'goldenKey' ? '黃金鑰匙' : k); };   // 2026-12-20 小小職人工具
     var list = function (o) { return Object.keys(o).map(function (k) { return nameOf(k) + ' ×' + o[k]; }).join('、'); };
     var stars = s.stars.settle + s.stars.gained;
     var rows = [

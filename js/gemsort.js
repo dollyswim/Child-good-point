@@ -105,6 +105,7 @@
     var rm = !!o.reduceMotion, mult = (SPEEDS[o.speed] || 1) * (window.__cgpGemFast || 1) * (king ? 2 : 1);
     var lastLv = mode === 'story' ? 1 : LEVELS.length - 1;   // 任務版只玩前 2 關
     var lvIdx = Math.max(0, Math.min(lastLv, o.from || 0)), startLv = lvIdx;
+    if (o.only && !king) lastLv = lvIdx;   // 2026-12-20 小小職人打工：只玩這 1 關
     var right = 0, wrong = 0, fell = 0, lives = LIVES;
     var el = document.createElement('div');
     el.id = 'gemsort'; el.className = 'gemsort'; el.setAttribute('data-testid', 'gemsort');
@@ -331,7 +332,7 @@
       window.addEventListener('resize', onResize);
       measure(); startLevel(lvIdx);
       var legend = '<div class="gs-legend">' + CKEYS.map(function (c, i) { return '<span>' + gemSvg(c, SKEYS[i]) + '</span>'; }).join('') + '</div>';
-      showCard('<h3>💎 分類寶石' + (mode === 'story' ? '' : '・' + MODES[mode]) + '</h3><p>礦車運出來的寶石混在一起了！<br>寶石會在輸送帶上跑，<b>按住寶石拖到對的礦車</b>（也可以點寶石，再點礦車）。</p>' + legend +
+      showCard('<h3>💎 分類寶石' + (o.job ? '・打工' : mode === 'story' ? '' : '・' + MODES[mode]) + '</h3><p>礦車運出來的寶石混在一起了！<br>寶石會在輸送帶上跑，<b>按住寶石拖到對的礦車</b>（也可以點寶石，再點礦車）。</p>' + legend +
         (king ? '<p class="gs-note gs-king">👑 王者挑戰：速度 2 倍！有 5 顆寶石，放錯一次寶石就碎掉一顆；碎光就結束。掉下去的不扣。</p>' : '<p class="gs-note">放錯了寶石會彈回來；來不及也沒關係，掉下去的寶石等一下會再送過來。</p>') +
         (mode === 'story' ? '<p class="gs-note">要過 2 關喔！</p>' : ''), [{ label: '開始 ▶', tid: 'gs-start' }])
         .then(function () { return showCard(ruleCard(lvIdx), [{ label: '好！', tid: 'gs-go' }]); })

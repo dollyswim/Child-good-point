@@ -2249,6 +2249,26 @@
         };
       });
     }
+    /**
+     * 2026-12-20 小小職人「小小海底尋寶家」（docs/earth/LITTLE_PRO_PLAN.md 第 9 節）：伊格尼的潛水艇在深海用探照燈抓 2 隻章魚，
+     * 躲的位置每次隨機（octoHunt 本來就每局隨機挑 2 組）。右上角 ✕ 中途離開。回傳 true＝做完、false＝中途離開。
+     */
+    async function octoJob(child) {
+      if (document.getElementById('fire-s5')) return false;
+      var V = sceneStage(TP2.sea, '小小海底尋寶家');
+      V.el.classList.add('trip-part', 'pro-octo');
+      var quit, q = new Promise(function (r) { quit = r; });
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'rg-x'; x.setAttribute('data-testid', 'pro-octo-quit'); x.setAttribute('aria-label', '離開'); x.textContent = '✕';
+      x.onclick = function () { quit(false); };
+      V.el.querySelector('.fv-box').appendChild(x);
+      try {
+        await Promise.race([talkSeq([line(WHO.igni('calm', true), child.name + '，探照燈打開了！今天有 2 隻章魚躲在深海裡，仔細找找看。')]), q]);
+        var ok = await Promise.race([octoHunt(V, child, 0).then(function () { return true; }), q]);
+        if (ok) { x.remove(); await talkSeq([line(WHO.igni('calm', true), '兩隻章魚都找到了！' + child.name + '，你是厲害的海底尋寶家！')]); }
+        return !!ok;
+      } finally { V.close(); }
+    }
     /** 四島之旅第 1 天會用到的火島圖（土島第 97 格附近先下載；不放 SHELL） */
     function tripAssets() { return [B5.gateIdle, B5.gateGlow, B5.otisSmile, B5.otisTalk, B6.shard, IGNI.calm, SLAB.bg, CORE.cart, CORE.body, CORE.clawOpen, CORE.clawShut, TP2.lava, SLAB.art.slab_flat, SLAB.art.slab_cracked, I + 'volcanic_rock.webp', I + 'round_stone.webp']; }
     /** 四島之旅第 2 天的圖（潛水艇、章魚、深海；不放 SHELL） */
@@ -2270,6 +2290,6 @@
       if (A.announceAchievements) A.announceAchievements(child.id);
     }
 
-    return { crossTrip: crossTrip, crossAssets: crossAssets, FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets, trip3Assets: trip3Assets, trip4Assets: trip4Assets, trip5Assets: function () { return [TP5.bg, TP5.dish, TP5.xl, TP5.xlTalk, TP5.xlHope, TP5.lemo, TP5.lemoWave, TP4.tea, TP4.pearls]; } };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
+    return { crossTrip: crossTrip, crossAssets: crossAssets, FIRE_NPC: FIRE_NPC, FIRE_NOTES: FIRE_NOTES, firePreload: firePreload, fireDecor: fireDecor, fireWelcome: fireWelcome, fireNotes: fireNotes, fireTask: fireTask, findBlock: findBlock, clawGame: clawGame, droneGame: droneGame, tripPart: tripPart, tripAssets: tripAssets, trip2Assets: trip2Assets, octoJob: octoJob, octoAssets: function () { return [IGNI.calm, TP2.sub, TP2.open, TP2.shut, TP2.peek, TP2.found, TP2.caught, TP2.ink, TP2.sea]; }, trip3Assets: trip3Assets, trip4Assets: trip4Assets, trip5Assets: function () { return [TP5.bg, TP5.dish, TP5.xl, TP5.xlTalk, TP5.xlHope, TP5.lemo, TP5.lemoWave, TP4.tea, TP4.pearls]; } };   // clawGame：家長試玩 #claw-test   // findBlock：家長試玩 #find-test
   };
 })();

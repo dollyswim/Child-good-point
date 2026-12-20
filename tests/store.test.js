@@ -4526,12 +4526,13 @@ test('小小職人：萊莫超市打工（2026-12-12）：第 65 格做完、停
   const p = store.getPlayer(a.id);
   assert.equal(typeof store.finishClerk, 'undefined', '超市小店員併進打工（不再有 ⭐5）');
   delete p.job; delete p.jobCount;
-  assert.deepEqual([store.getPlayer(a.id).job, store.getPlayer(a.id).jobCount], [null, { market: 0, resto: 0, train: 0, fish: 0, gearmom: 0 }], '舊存檔補上預設');
+  assert.deepEqual([store.getPlayer(a.id).job, store.getPlayer(a.id).jobCount], [null, { market: 0, resto: 0, train: 0, fish: 0, gearmom: 0, pilot: 0, diver: 0, miner: 0, gemcut: 0, builder: 0 }], '舊存檔補上預設');
+  assert.deepEqual(store.getPlayer(a.id).tools, [], '2026-12-20 小小職人工具：舊存檔補空陣列');
   assert.deepEqual([G.JOB.PLACES.market.pay, G.JOB.PLACES.market.tiles, G.JOB.PLACES.market.kinds], [10, [50, 55, 59, 65], ['shelf', 'clerk']]);
   const at = (n) => { p.pos = n; p.tileId = ''; };
   if (!G.BOARDS.earth) G.registerBoard('earth', G.buildEarth());
   p.island = 'earth'; at(55);
-  assert.deepEqual(store.jobState(a.id, 'market'), { open: false, here: true, lobby: false, done: false, kind: null, pay: 10, coins: 0 }, '第 65 格還沒做完：不開放');
+  assert.deepEqual(store.jobState(a.id, 'market'), { open: false, here: true, lobby: false, own: true, ready: true, lv: store.jobState(a.id, 'market').lv, done: false, kind: null, pay: 10, coins: 0 }, '第 65 格還沒做完：不開放');
   assert.throws(() => store.startJob(a.id, 'market'), /還不能在萊莫超市打工/);
   p.story.list65 = '2026-11-01';
   p.island = 'fire';
@@ -4571,7 +4572,7 @@ test('小小職人第 2a 批（2026-12-20）：五島全通後冒險大廳入口
   assert.equal(G.JOB.PAY, 10);
   assert.equal(G.JOB.PLACES.resto.lobby, undefined, '餐廳打工之後併進我的餐廳，不放大廳');
   assert.deepEqual(G.JOB.MENU.map((g) => g.island), ['earth', 'fire', 'water', 'gold', 'wood'], '照島分組');
-  assert.equal(G.JOB.MENU.reduce((n, g) => n + g.jobs.length, 0), 9, '9 種職業（5 種即將開放）');
+  assert.equal(G.JOB.MENU.reduce((n, g) => n + g.jobs.length, 0), 9, '9 種職業（5 種要買工具，2b 批）');
   assert.deepEqual(store.proState(a.id), { show: false, can: false, why: '五島全通後開放', paidPlace: null, coins: 0 }, '還沒五島全通：沒有入口');
   assert.throws(() => store.startJob(a.id, 'train', true), /還不能在火山隧道快車打工/);
   p.allClear = true; p.island = 'wood'; p.pos = 3;
@@ -4594,6 +4595,44 @@ test('小小職人第 2a 批（2026-12-20）：五島全通後冒險大廳入口
   assert.deepEqual([...kinds].sort(), ['meal', 'wake'], '做過金島頁：吃飯、起床都會抽到');
 });
 
+test('小小職人第 2b 批（2026-12-20）：5 種職業要先買工具（每樣 50 元、永久）；礦工／寶石工／樹屋工還要做過那格任務；打工只玩 1 關（lv 每天固定 0～2）；所有職業每天 1 次、10 元', () => {
+  const { store, a, big, setDate, storage } = p3Store();
+  const p = store.getPlayer(a.id);
+  assert.deepEqual(Object.keys(G.JOB.TOOLS).map((t) => G.JOB.TOOLS[t].job), ['pilot', 'diver', 'miner', 'gemcut', 'builder']);
+  assert.equal(G.JOB.TOOL_PRICE, 50);
+  assert.deepEqual(['pilot', 'diver', 'miner', 'gemcut', 'builder'].map((k) => [G.JOB.PLACES[k].pay, G.JOB.PLACES[k].lobby, !!G.JOB.PLACES[k].tool]), Array(5).fill([10, true, true]));
+  assert.deepEqual(store.buyTool(a.id, 'flightCap'), { ok: false, why: 'locked' }, '五島全通前不能買');
+  p.allClear = true; p.island = 'earth'; p.pos = 3;
+  assert.deepEqual(store.buyTool(a.id, 'flightCap'), { ok: false, why: 'coins' }, '島幣不夠');
+  assert.deepEqual(store.buyTool(a.id, 'nope'), { ok: false, why: 'locked' });
+  const st = store.jobState(a.id, 'pilot');
+  assert.deepEqual([st.own, st.ready, st.lobby], [false, true, false], '沒有飛行帽：不能打工');
+  assert.throws(() => store.startJob(a.id, 'pilot', true), /還不能在飛行學院打工/);
+  p.coins = 120;
+  assert.deepEqual(store.buyTool(a.id, 'flightCap'), { ok: true, coins: 70 });
+  assert.deepEqual(store.buyTool(a.id, 'flightCap'), { ok: false, why: 'own' }, '買過不能再買');
+  assert.deepEqual(store.getPlayer(a.id).tools, ['flightCap']);
+  assert.equal(store.jobState(a.id, 'pilot').lobby, true);
+  assert.ok(['flight1', 'flight2', 'flight3'].includes(store.startJob(a.id, 'pilot', true)), '飛行學院三項訓練隨機一項');
+  // 礦工：買了礦燈、還沒做過第 30 格 → 不能打工
+  assert.deepEqual(store.buyTool(a.id, 'mineLamp'), { ok: true, coins: 20 });
+  delete p.story.rail;
+  assert.deepEqual([store.jobState(a.id, 'miner').own, store.jobState(a.id, 'miner').ready, store.jobState(a.id, 'miner').lobby], [true, false, false]);
+  assert.throws(() => store.startJob(a.id, 'miner', true), /還不能在金島礦場打工/);
+  p.story.rail = '2026-11-01';
+  assert.equal(store.startJob(a.id, 'miner', true), 'rail');
+  const lv = store.jobState(a.id, 'miner').lv;
+  assert.ok(lv >= 0 && lv <= 2 && store.jobState(a.id, 'miner').lv === lv, '今天第幾關固定');
+  assert.deepEqual(store.payJob(a.id), { pay: 10, coins: 30, kind: 'rail' });
+  assert.equal(store.getPlayer(a.id).jobCount.miner, 1);
+  assert.throws(() => store.startJob(a.id, 'pilot', true), /今天打過工了/, '所有職業合起來每天 1 次');
+  assert.ok(store.data.adventure.itemLog.some((x) => x.item === 'tool:flightCap' && x.action === 'grant'), '道具紀錄');
+  // 重新載入還在
+  assert.deepEqual(new Store({ storage, seed: false, now: () => new Date('2026-11-06T12:00:00') }).getPlayer(a.id).tools, ['flightCap', 'mineLamp']);
+  setDate('2026-11-07T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+  assert.equal(store.proState(a.id).can, true, '隔天可以再打工');
+});
+
 test('小小職人：綠洲餐廳打工（2026-12-12）：第 95 格三天做完、停在第 95 格才開放；和超市合起來每天 1 次；小莉隨機指派（外場服務生、廚房幫手、收拾清潔）；做完 10 元島嶼幣', () => {
   const { store, a, big, setDate } = p3Store();
   const p = store.getPlayer(a.id);
@@ -4605,7 +4644,7 @@ test('小小職人：綠洲餐廳打工（2026-12-12）：第 95 格三天做完
   assert.equal(store.jobState(a.id, 'resto').open, false, '第 95 格第 3 天還沒做完：不開放');
   assert.throws(() => store.startJob(a.id, 'resto'), /還不能在綠洲餐廳打工/);
   p.story.resto3 = '2026-11-01';
-  assert.deepEqual(store.jobState(a.id, 'resto'), { open: true, here: true, lobby: false, done: false, kind: null, pay: 10, coins: 0 });
+  assert.deepEqual(store.jobState(a.id, 'resto'), { open: true, here: true, lobby: false, own: true, ready: true, lv: store.jobState(a.id, 'resto').lv, done: false, kind: null, pay: 10, coins: 0 });
   assert.equal(store.jobState(a.id, 'market').here, false, '第 95 格不是超市格');
   const kind = store.startJob(a.id, 'resto');
   assert.ok(['waiter', 'kitchen', 'clean'].includes(kind));

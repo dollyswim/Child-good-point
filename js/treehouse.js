@@ -127,6 +127,7 @@
     setScale(1);
     var fast = Math.max(0.2, Number(window.__cgpThFast) || 1);
     var lvIdx = king ? 0 : Math.max(0, Math.min(LVS.length - 1, o.from || 0)), startLv = lvIdx;
+    var lastLv = o.only && !king ? lvIdx : LVS.length - 1, job = !!o.job;   // 2026-12-20 小小職人打工：只玩這 1 關、不說星星
     var awake = 0, hinted = false, phase = 'wait', closed = false, finish, timers = [], drops = 0, best = 0, scores = [], slots = [], last = { m: 0, extra: 0, score: 0 };
     var counts = {}, sel = null, rot = { plank: 0, block: 0 }, pieces = [], ghost = null, stableSince = 0, raf = 0, lastT = 0, acc = 0, kingLeft = 0, kingT = 0, scale = 1, magicUsed = false;
 
@@ -388,7 +389,7 @@
       if (mode === 'story') { say('還差一點！對了 ' + mm.m + ' / ' + slots.length + ' 塊' + (mm.extra ? '、多放了 ' + mm.extra + ' 塊' : '') + '，點設計圖對照看看', 4500); return; }
       // 一般挑戰（家長 12-20）：沒有過關門檻，先問要不要就這樣交出去（看卡片時計時暫停）
       say('', 0); phase = 'wait'; trayUi();
-      var v = await showCard('<h3>現在和設計圖有 ' + mm.score + '% 像</h3><p>對了 ' + mm.m + ' / ' + slots.length + ' 塊' + (mm.extra ? '、多放了 ' + mm.extra + ' 塊' : '') + '，這關會得到 ⭐' + tierStars(mm.score) + '。</p><p class="rg-note">60% 以下 ⭐1・60～79% ⭐2・80% 以上 ⭐3</p>',
+      var v = await showCard('<h3>現在和設計圖有 ' + mm.score + '% 像</h3><p>對了 ' + mm.m + ' / ' + slots.length + ' 塊' + (mm.extra ? '、多放了 ' + mm.extra + ' 塊' : '') + (job ? '。</p>' : '，這關會得到 ⭐' + tierStars(mm.score) + '。</p><p class="rg-note">60% 以下 ⭐1・60～79% ⭐2・80% 以上 ⭐3</p>'),
         [{ v: 'more', label: '再蓋一下', tid: 'th-more' }, { v: 'ok', label: '就這樣交出去', tid: 'th-submit', primary: true }]);
       if (closed) return;
       if (v === 'ok') { levelDone(mm.score); return; }
@@ -489,8 +490,8 @@
     async function levelDone(score, late) {
       if (closed) return;
       phase = 'wait'; sel = null; hideGhost(); trayUi(); sfx('win'); scores.push(score); el.classList.remove('th-hurry');
-      var line = (late ? '時間到！' : '') + (score >= 100 ? '和設計圖一模一樣！' : '和設計圖有 ' + score + '% 像！') + (mode === 'challenge' ? '這關得到 ⭐' + tierStars(score) + '。' : '');
-      if (lvIdx >= LVS.length - 1) {
+      var line = (late ? '時間到！' : '') + (score >= 100 ? '和設計圖一模一樣！' : '和設計圖有 ' + score + '% 像！') + (mode === 'challenge' && !job ? '這關得到 ⭐' + tierStars(score) + '。' : '');
+      if (lvIdx >= lastLv) {
         await showCard('<h3>🎉 樹屋蓋好了！</h3><img class="th-done" alt="蓋好的樹屋" src="' + IMG + 'th_done.webp"><p>' + (o.name || '你') + '蓋的「' + LVS[lvIdx].name + '」' + line + '小紅松鼠開心地住進去了！</p>', [{ v: 'end', label: '完成', tid: 'th-end', primary: true }]);
         finish(true); return;
       }
@@ -579,8 +580,9 @@
         '<div class="th-legend">' + ORDER.map(function (k) { return '<span><img alt="" src="' + IMG + KS[k].img + '">' + KS[k].name + '</span>'; }).join('') + '</div>';
       var note = king ? '<p class="rg-note rg-king">👑 王者挑戰：最難的造型（' + LVS[0].plan.length + ' 塊）！' + Math.round((o.seconds || KING.seconds) / 60 * 10) / 10 + ' 分鐘內照設計圖蓋，時間到（或按 ✅ 蓋好了）看和設計圖有幾 % 像。</p>'
         : mode === 'story' ? '<p class="rg-note">蓋得和設計圖一樣、站穩 3 秒就完成。放到差不多的地方，木頭會自己對齊。掉下去的木頭會回到材料區。限時 ' + Math.round((o.levelSeconds || LEVEL_SEC) / 60 * 10) / 10 + ' 分鐘，時間到了' + (o.npc || '森林小精靈') + '會用魔法幫忙蓋完。</p>'
+        : job ? '<p class="rg-note">打工蓋 1 間（' + Math.round((o.levelSeconds || LEVEL_SEC) / 60 * 10) / 10 + ' 分鐘）。蓋好按 ✅ 蓋好了（或時間到）就完成，不給星星。</p>'
         : '<p class="rg-note">共 ' + LVS.length + ' 關，每關 ' + Math.round((o.levelSeconds || LEVEL_SEC) / 60 * 10) / 10 + ' 分鐘。蓋好按 ✅ 蓋好了（或時間到），照和設計圖有幾 % 像給星星：60% 以下 ⭐1、60～79% ⭐2、80% 以上 ⭐3。</p>';
-      showCard('<h3>🏠 疊木頭蓋樹屋' + (mode === 'story' ? '' : '・' + MODES[mode]) + '</h3>' + guide + note, [{ v: 'go', label: '開始 ▶', tid: 'th-start', primary: true }]).then(function () {
+      showCard('<h3>🏠 疊木頭蓋樹屋' + (job ? '・打工' : mode === 'story' ? '' : '・' + MODES[mode]) + '</h3>' + guide + note, [{ v: 'go', label: '開始 ▶', tid: 'th-start', primary: true }]).then(function () {
         phase = 'build'; trayUi();
         if (king) kingLeft = (o.seconds || KING.seconds) * 1000;
         else kingLeft = (o.levelSeconds || LEVEL_SEC) * 1000;   // 2026-12-20 任務版、一般挑戰每關 3 分鐘

@@ -138,6 +138,7 @@
     var rm = !!o.reduceMotion, mult = (SPEEDS[o.speed] || 1) * (window.__cgpRailFast || 1) * (king ? KING_SPEED : 1);
     var lastLv = mode === 'story' ? 1 : LEVELS.length - 1;   // 任務版只玩前 2 關
     var lvIdx = sw1 ? 0 : Math.max(0, Math.min(lastLv, o.from || 0)), startLv = lvIdx;
+    if (o.only && !sw1 && !king) lastLv = lvIdx;   // 2026-12-20 小小職人打工：只玩這 1 關
     var right = 0, wrong = 0, lives = LIVES;
     var el = document.createElement('div');
     el.id = 'railgame'; el.className = 'railgame'; el.setAttribute('data-testid', 'railgame');
@@ -446,7 +447,7 @@
       // 圖下載好再重畫一次（還沒開始跑的時候）
       [pic.bg, pic.tunnel].concat(ORDER.map(function (c) { return pic.st[c]; })).forEach(function (i) { i.addEventListener('load', function () { if (!running) draw(); }); });
       if (sw1) { go(); return; }   // 開場：直接開始，礦車自己開出來
-      showCard('<h3>🚃 礦車轉軌道' + (mode === 'story' ? '' : '・' + MODES[mode]) + '</h3><p>礦車要送寶石去車站！<br>點 <b>轉轍器</b> 換方向，讓每一台礦車開到<b>一樣顏色、一樣寶石</b>的車站。</p>' + legend(ORDER) +
+      showCard('<h3>🚃 礦車轉軌道' + (o.job ? '・打工' : mode === 'story' ? '' : '・' + MODES[mode]) + '</h3><p>礦車要送寶石去車站！<br>點 <b>轉轍器</b> 換方向，讓每一台礦車開到<b>一樣顏色、一樣寶石</b>的車站。</p>' + legend(ORDER) +
         (king ? '<p class="rg-note rg-king">👑 王者挑戰：速度變快！有 5 顆寶石，礦車開錯車站，寶石就會碎掉一顆；碎光就結束。</p>' : '<p class="rg-note">開錯了也沒關係，礦車會繞一圈回來再試一次。</p>') +
         (mode === 'story' ? '<p class="rg-note">要過 2 關喔！</p>' : ''),
         [{ v: 'go', label: '開始 ▶', tid: 'rg-start', primary: true }]).then(function () { go(); });

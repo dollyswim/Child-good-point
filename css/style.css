@@ -3834,3 +3834,9 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .pro-job:disabled { opacity: .55; cursor: default; }
 .pro-job.soon { background: #f3eee6; border-style: dashed; }
 .pro-pay { display: inline-block; margin: 0 2px; color: #b26a00; }
+/* 2026-12-20 小小職人第 2b 批：職業圖、買工具 */
+.pro-img { width: 56px; height: 56px; object-fit: contain; }
+.pro-job.buy { background: #fff6e0; border-color: #f2c66d; border-style: dashed; }
+.pro-job.buy small { color: #b26a00; font-weight: 700; }
+.pro-job.need { background: #f3eee6; }
+.pro-tool { display: block; width: 140px; height: 140px; object-fit: contain; margin: 4px auto 8px; }

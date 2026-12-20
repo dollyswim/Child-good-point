@@ -474,6 +474,7 @@
     p.job = jobClean(p.job);   // 2026-12-12 小小職人：今天的打工 {date, place, kind, paid}（沒有＝null）
     var jc = p.jobCount && typeof p.jobCount === 'object' ? p.jobCount : {};
     p.jobCount = {}; Object.keys(JOB.PLACES).forEach(function (k) { p.jobCount[k] = Math.max(0, Math.floor(Number(jc[k])) || 0); });   // 各職業打工總次數
+    p.tools = toolsClean(p.tools);   // 2026-12-20 小小職人買的工具 ['flightCap', …]
     if (!p.earth.split) {   // 拆天以前的存檔（只做一次）：整關做完的兩天都算完成；料理教室做到第 3 步以後的，第 1 天算完成（不補星星）
       // （2026-12-19 拿掉「market65 做完 → list65 也算完成」：第 65 格拆開後陸龜奶奶在前面的第 59 格）
       if (p.story.cookClass && !p.story.cookPrep) p.story.cookPrep = p.story.cookClass;
@@ -2438,17 +2439,29 @@
     resto: { name: '綠洲餐廳', pay: 10, island: 'earth', tiles: [95], after: 'resto3', kinds: ['waiter', 'kitchen', 'clean'] },
     train: { name: '火山隧道快車', job: '火島小小駕駛', icon: '🚂', pay: 10, island: 'fire', tiles: [], lobby: true, kinds: ['train'] },
     fish: { name: '珊瑚灣', job: '小小漁夫', icon: '🎣', pay: 10, island: 'water', tiles: [], lobby: true, kinds: ['fish'] },
-    gearmom: { name: '齒輪小屋', job: '小齒媽媽幫手', icon: '👩‍🍳', pay: 10, island: 'gold', tiles: [], lobby: true, kinds: ['meal', 'wake'] }
+    gearmom: { name: '齒輪小屋', job: '小齒媽媽幫手', icon: '👩‍🍳', pay: 10, island: 'gold', tiles: [], lobby: true, kinds: ['meal', 'wake'] },
+    // 2026-12-20 第 2b 批：要先在職業選單買工具（tool，每樣 TOOL_PRICE 元）；need＝還要做過那格任務（家長 12-20：全通就能買，做過任務才能打工）
+    pilot: { name: '飛行學院', job: '小小飛行員', icon: '✈️', pay: 10, island: 'earth', tiles: [], lobby: true, tool: 'flightCap', kinds: ['flight1', 'flight2', 'flight3'] },
+    diver: { name: '深海', job: '小小海底尋寶家', icon: '🤿', pay: 10, island: 'water', tiles: [], lobby: true, tool: 'diveSuit', kinds: ['octo'] },
+    miner: { name: '金島礦場', job: '小小礦工', icon: '⛏️', pay: 10, island: 'gold', tiles: [], lobby: true, tool: 'mineLamp', need: 'rail', needTxt: '先到金島第 30 格幫忙轉軌道', kinds: ['rail'] },
+    gemcut: { name: '金島礦場', job: '小小寶石工', icon: '💎', pay: 10, island: 'gold', tiles: [], lobby: true, tool: 'gemLens', need: 'gemsort', needTxt: '先到金島第 48 格幫大石叔叔分類寶石', kinds: ['gem'] },
+    builder: { name: '森林空地', job: '小小樹屋工', icon: '🪵', pay: 10, island: 'wood', tiles: [], lobby: true, tool: 'toolBelt', need: 'treehouse', needTxt: '先到木島第 59 格蓋樹屋', kinds: ['build'] }
   },
-    KIND_NAME: { shelf: '整理貨架', clerk: '超市小店員', waiter: '外場服務生', kitchen: '廚房幫手', clean: '收拾清潔', train: '開火山隧道快車', fish: '撈魚', meal: '陪小齒吃飯', wake: '幫小齒起床出門' },
-    // 大廳職業選單（照島分組）；soon＝第 2b 批要買工具才能做的職業，先顯示「即將開放」
+    // 2026-12-20 工具（docs/earth/LITTLE_PRO_TOOLS_ART_PROMPTS.md）：買一樣解鎖一種職業；圖在 images/pro/tool_<id>.webp（不放 SHELL）。打工時不穿戴（家長 12-20）
+    TOOL_PRICE: 50,
+    TOOLS: { flightCap: { name: '飛行帽', icon: '✈️', job: 'pilot' }, diveSuit: { name: '潛水裝', icon: '🤿', job: 'diver' }, mineLamp: { name: '礦燈', icon: '🔦', job: 'miner' },
+      gemLens: { name: '寶石放大鏡', icon: '🔍', job: 'gemcut' }, toolBelt: { name: '工具腰帶', icon: '🔨', job: 'builder' } },
+    KIND_NAME: { shelf: '整理貨架', clerk: '超市小店員', waiter: '外場服務生', kitchen: '廚房幫手', clean: '收拾清潔', train: '開火山隧道快車', fish: '撈魚', meal: '陪小齒吃飯', wake: '幫小齒起床出門',
+      flight1: '飛機保養', flight2: '專注飛行', flight3: '最後的飛行', octo: '深海找章魚', rail: '礦車轉軌道', gem: '分類寶石', build: '疊木頭蓋樹屋' },
+    // 大廳職業選單（照島分組）
     MENU: [
-      { island: 'earth', name: '土島', jobs: ['market', { soon: '小小飛行員', icon: '✈️', tool: '✈️ 飛行帽' }] },
+      { island: 'earth', name: '土島', jobs: ['market', 'pilot'] },
       { island: 'fire', name: '火島', jobs: ['train'] },
-      { island: 'water', name: '水島', jobs: ['fish', { soon: '小小海底尋寶家', icon: '🤿', tool: '🤿 潛水裝' }] },
-      { island: 'gold', name: '金島', jobs: ['gearmom', { soon: '小小礦工', icon: '⛏️', tool: '🔦 礦燈' }, { soon: '小小寶石工', icon: '💎', tool: '🔍 寶石放大鏡' }] },
-      { island: 'wood', name: '木島', jobs: [{ soon: '小小樹屋工', icon: '🪵', tool: '🔨 工具腰帶' }] }
+      { island: 'water', name: '水島', jobs: ['fish', 'diver'] },
+      { island: 'gold', name: '金島', jobs: ['gearmom', 'miner', 'gemcut'] },
+      { island: 'wood', name: '木島', jobs: ['builder'] }
     ] };
+  function toolsClean(v) { return Array.isArray(v) ? v.filter(function (id, i) { return JOB.TOOLS[id] && v.indexOf(id) === i; }) : []; }
   function jobClean(v) {
     v = v && typeof v === 'object' ? v : {};
     var place = JOB.PLACES[v.place] ? v.place : '';
@@ -3188,7 +3201,9 @@
   Store.prototype.jobState = function (childId, place) {
     var P = JOB.PLACES[place], p = this.getPlayer(childId), j = p.job && p.job.date === this.today() ? p.job : null;
     return { open: !!(P && P.after && p.story[P.after] && p.island === P.island), here: !!(P && P.tiles.indexOf(p.pos) >= 0),
-      lobby: !!(P && P.lobby && p.allClear),   // 五島全通後可以從冒險大廳進（不用在那座島）
+      lobby: !!(P && P.lobby && p.allClear && (!P.tool || p.tools.indexOf(P.tool) >= 0) && (!P.need || p.story[P.need])),   // 五島全通後可以從冒險大廳進（不用在那座島）；2b 職業還要有工具、做過那格任務
+      own: !!(P && (!P.tool || p.tools.indexOf(P.tool) >= 0)), ready: !!(P && (!P.need || p.story[P.need])),
+      lv: jobPick(this.today() + '|' + childId + '|' + place + '|lv', 3),   // 礦工／寶石工／樹屋工：今天玩一般挑戰的第幾關（0～2，家長 12-20 只玩 1 關）
       done: !!(j && j.paid), kind: j && j.place === place ? j.kind : null, pay: P ? P.pay : JOB.PAY, coins: p.coins };
   };
   /** 冒險大廳小小職人入口：show＝五島全通；can＝今天能打工；why＝不能的原因；paidPlace＝今天打過哪一個 */
@@ -3221,6 +3236,20 @@
     if (j.kind === 'clerk') p.earth.clerk.n += 2;   // 小店員：前 4 位客人依序
     this.save();
     return { pay: pay, coins: p.coins, kind: j.kind };
+  };
+  /**
+   * 2026-12-20 小小職人第 2b 批：在職業選單買工具（每樣 JOB.TOOL_PRICE 元），買了那個職業就能打工（永久）。
+   * 回傳 {ok:true, coins} 或 {ok:false, why:'locked'|'own'|'coins'}
+   */
+  Store.prototype.buyTool = function (childId, id) {
+    var p = this.getPlayer(childId), T = JOB.TOOLS[id];
+    if (!T || !p.allClear) return { ok: false, why: 'locked' };
+    if (p.tools.indexOf(id) >= 0) return { ok: false, why: 'own' };
+    if (p.coins < JOB.TOOL_PRICE) return { ok: false, why: 'coins' };
+    p.coins -= JOB.TOOL_PRICE; p.tools.push(id);
+    this._logItem(childId, 'grant', 'tool:' + id, 1, '島嶼幣 ' + JOB.TOOL_PRICE + ' 元買工具', JOB.TOOLS[id].job);
+    this.save();
+    return { ok: true, coins: p.coins };
   };
   Store.prototype.addCoins = function (childId, n) {
     var p = this.getPlayer(childId); n = Math.floor(Number(n)) || 0;
