@@ -40,7 +40,7 @@
 | 3 | flightCadet | 🪪 | 飛行學員 | 完成三項入門訓練，拿到飛行學員證 | 已有，缺美術 |
 | 4 | fiveClear | 🏆 | 五島全通 | 五座島都通關（稱號是「五島冒險王」） | 已有，缺美術 |
 | 5 | earthBase | 🚀 | 前進基地小隊員 | 完成第 0 格「火星前進基地」（`story.earthBase`） | **新增** |
-| 6 | flightRings | 🎓 | 飛行學院常客 | 飛行學院累計穿過 30 個金環（一般、王者都算） | **新增** |
+| 6 | flightFocus | 🎯 | 專注飛行 | 飛行訓練最後一關（第 40 格訓練三：綜合飛行），成功穿越所有金環並抵達終點，過程沒有阿翔幫忙（家長 12-20） | **新增** |
 | 7 | flightEasy | ✈️ | 金環小飛手 | 飛行學院一般挑戰，3 個金環全過 | **新增** |
 | 8 | flightKing | 🛩️ | 王牌飛行員 | 飛行學院王者挑戰，3 個金環全過 | **新增** |
 | 9 | marketEasy | 🧺 | 補貨小幫手 | 快手補貨一般挑戰，3 關全過 | **新增** |
@@ -49,8 +49,8 @@
 | 12 | restoKing | 👩‍🍳 | 午餐救星 | 忙碌午餐王者挑戰，單局 12 份以上 | **新增** |
 | 之後 | littleChef | 🍲 | 小小主廚 | 我的餐廳營業累計 5 次 | 等我的餐廳做好再加 |
 
-- 第 5、6 個的名稱和條件是先擬的，家長可以再改。
-- 新成就只在 `earthOn` 時加入（比照 `flightCadet`）。累計金環要新增欄位（例如 `stats.flightRings`），並在 `migrate()` 補 0；舊紀錄不補算。
+- 第 5 個的名稱和條件是先擬的，家長可以再改；第 6 個「專注飛行」家長 12-20 定案。
+- 新成就只在 `earthOn` 時加入（比照 `flightCadet`）。「專注飛行」的判斷：訓練三（`flight3`，`js/flight/` 任務版）結算時 `won` 為真、`rescued` 為假、`assists === 0`（阿翔遙控拉回 0 次），而且金環全部通過；要把這三個結果傳給 store，記一個新欄位（例如 `stats.flightFocus`，`migrate()` 補 false）。第一次沒達成，之後用任務逐格重玩訓練三再挑戰也算；舊紀錄不補算。
 - 小遊戲成就看「單局結果」，和 catch5/catch10、fish20/fish90、lavaEasy/Hard/King 同一類；分類用 `minigame`（沒有的話比照既有小遊戲成就的分類）。
 - 徽章圖對應：在 `app.js` 的 `BADGE_IMG` 加 `images/badges/badge_<代碼>.webp`。徽章圖屬於成就頁，比照既有徽章處理快取。
 
@@ -65,7 +65,7 @@
 | badge_flightCadet | 🪪 飛行學員 | 一枚圓形的金色徽章，外圈是天空藍緞帶，中間是一張圓角的學員證卡片，卡片上有一對金色飛行翅膀和一個小小的飛機剪影（卡片上沒有文字） | A round golden badge with a sky-blue ribbon around the rim; in the center a rounded cadet ID card with a pair of golden pilot wings and a small airplane silhouette on it (no text on the card) |
 | badge_fiveClear | 🏆 五島全通 | 一枚比較大、比較華麗的圓形金色徽章，外圈有五色緞帶（金、綠、藍、紅、沙黃各一段），中間是一座金色獎盃，獎盃周圍圍著五座小小的島（金色、綠色、藍色、紅色火山、沙黃色），上方一頂小皇冠 | A larger, fancier round golden badge with a five-color ribbon around the rim (gold, green, blue, red and sandy-yellow segments); in the center a golden trophy ringed by five tiny islands (gold, green, blue, red volcano, sandy-yellow), a small crown above |
 | badge_earthBase | 🚀 前進基地小隊員 | 一枚圓形的金色徽章，外圈是陶土橘紅色緞帶，中間是紅色沙丘上一座圓頂的小基地（白色圓頂、亮著的小窗），旁邊插著一面小旗子，背景有一顆紅色的小星球 | A round golden badge with a terracotta-red ribbon around the rim; in the center a small domed base on red sand dunes (white dome, glowing little windows), a small flag planted beside it, a small red planet in the background |
-| badge_flightRings | 🎓 飛行學院常客 | 一枚圓形的金色徽章，外圈是天空藍緞帶，中間是一頂小小的飛行帽和護目鏡，後面有三個疊在一起的金環，金環旁邊點綴小白雲 | A round golden badge with a sky-blue ribbon around the rim; in the center a small pilot cap with goggles, three overlapping golden rings behind it, little white clouds around the rings |
+| badge_flightFocus | 🎯 專注飛行 | 一枚圓形的金色徽章，外圈是天空藍緞帶，中間一架圓胖的小飛機穿過最後一個金環、正飛向一面方格終點旗，飛機前方有一個小小的準心圖案，表示專心、自己完成 | A round golden badge with a sky-blue ribbon around the rim; in the center a chubby little plane flying through the last golden ring toward a checkered finish flag, a small crosshair mark in front of the plane to show focus and doing it alone |
 | badge_flightEasy | ✈️ 金環小飛手 | 一枚圓形的**銀色**徽章，外圈是天空藍緞帶，中間一架圓胖的小飛機正穿過一個金環，後面拖著一條白色的雲線 | A round **silver** badge with a sky-blue ribbon around the rim; in the center a chubby little plane flying through a golden ring, trailing a white cloud line |
 | badge_flightKing | 🛩️ 王牌飛行員 | 一枚圓形的**金色**徽章，外圈是天空藍緞帶和小星星，中間一架圓胖的小飛機一口氣穿過三個排成一排的金環，飛機上方一頂小皇冠 | A round **golden** badge with a sky-blue ribbon and little stars around the rim; in the center a chubby little plane flying through three golden rings in a row, a small crown above the plane |
 | badge_marketEasy | 🧺 補貨小幫手 | 一枚圓形的**銀色**徽章，外圈是綠洲綠緞帶，中間一個裝滿蔬果的購物籃（紅蘿蔔、蘋果、牛奶瓶），籃子旁邊一個綠色勾勾 | A round **silver** badge with an oasis-green ribbon around the rim; in the center a shopping basket full of groceries (carrot, apple, milk bottle), a green check mark beside it |
@@ -83,7 +83,7 @@
 | badge_flightCadet | 徽章 1024 | 飛行學員 |
 | badge_fiveClear | 徽章 1024 | 五島全通 |
 | badge_earthBase | 徽章 1024 | 前進基地小隊員 |
-| badge_flightRings | 徽章 1024 | 飛行學院常客 |
+| badge_flightFocus | 徽章 1024 | 專注飛行 |
 | badge_flightEasy | 徽章 1024 | 金環小飛手 |
 | badge_flightKing | 徽章 1024 | 王牌飛行員 |
 | badge_marketEasy | 徽章 1024 | 補貨小幫手 |
