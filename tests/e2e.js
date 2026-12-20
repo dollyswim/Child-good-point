@@ -2167,7 +2167,7 @@ async function main() {
     };
     const takePay = async () => {
       await talkUntil('#market [data-testid=job-pay]');
-      assert.match(await q.textContent('#market [data-testid=job-pay]'), /島嶼幣 \+8 元/, '發薪水');
+      assert.match(await q.textContent('#market [data-testid=job-pay]'), /島嶼幣 \+10 元/, '發薪水');
       await q.click('#market [data-testid=job-pay] [data-a=take]');
     };
     // 2026-12-12 整理貨架每次不同：補貨後隨機一個小狀況（試玩可以指定）
@@ -2209,7 +2209,7 @@ async function main() {
     await talkUntil('#market-menu:not([hidden])');
     await q.click('#market-menu [data-part=exit]');
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '試玩不寫存檔');
-    // 主線：小小職人——第 65 格做完、停在超市格，萊莫問要不要打工；做完 8 元島嶼幣、每天 1 次；道具列不再有「超市小店員」
+    // 主線：小小職人——第 65 格做完、停在超市格，萊莫問要不要打工；做完 10 元島嶼幣（12-20 從 8 元調高）、每天 1 次；道具列不再有「超市小店員」
     const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小店' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
       s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.island = 'earth';
       ['earthBase', 'flight1', 'flight2', 'flight3', 'lemoMeet', 'market50', 'market55', 'list65', 'market65'].forEach((k) => { p.story[k] = s.today(); });
@@ -2253,9 +2253,9 @@ async function main() {
     }
     await takePay();
     for (let i = 0; i < 200 && await q.$('#market'); i++) { if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]:last-child'); await q.waitForTimeout(60); }
-    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).coins === 8, kid, { timeout: 10000 });
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).coins === 10, kid, { timeout: 10000 });
     const j1 = await js();
-    assert.deepEqual([j1.coins, j1.job.paid, j1.n], [8, true, 1], '做完：島嶼幣 8 元、今天打過工');
+    assert.deepEqual([j1.coins, j1.job.paid, j1.n], [10, true, 1], '做完：島嶼幣 10 元、今天打過工');
     await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 62); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
     await q.evaluate(() => { const seq = [2.5 / 6]; window.__cgpStore.random = () => (seq.length ? seq.shift() : 0.5); });
@@ -2264,7 +2264,87 @@ async function main() {
     await q.waitForTimeout(1500);
     assert.ok(!/要不要在超市打工/.test(await q.evaluate(() => document.querySelector('#water-talk')?.textContent || '')), '今天打過工：不再問');
     await c.close();
-    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩整理貨架＝補貨上架＋4 種小狀況（小被被、標籤掉了、商品倒了、客人問路）＋整理放錯；主線停在超市格才問、下次再說、隨機指派、8 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
+    console.log('✔ 超市小店員（試玩）＋小小職人超市打工（試玩整理貨架＝補貨上架＋4 種小狀況（小被被、標籤掉了、商品倒了、客人問路）＋整理放錯；主線停在超市格才問、下次再說、隨機指派、10 元島嶼幣、每天 1 次）：陸龜奶奶用說的、土撥鼠爸爸拿了蘋果才改成香蕉（清單劃掉、拿的要放回）、犰狳阿姨籃子多拿／數量錯／少拿一起改正、狐獴小弟 10 元超過放回一樣再算');
+  }
+  // ---------- 2026-12-20 小小職人第 2a 批：五島全通後冒險大廳入口、職業選單（照島分組、5 種即將開放）、小小漁夫打工（不給星星、10 元）、每天 1 次 ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小職' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; s.save(); return a.id; });
+    const P = () => q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); return { coins: p.coins, job: p.job, n: p.jobCount.fish, stars: s.getStarBalance(cid) }; }, kid);
+    const s0 = (await P()).stars;
+    await q.goto(url + '#adventure-' + kid); await q.waitForSelector('.adventure');
+    assert.equal(await q.locator('[data-testid=little-pro]').count(), 0, '還沒五島全通：沒有小小職人');
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).allClear = true; s.save(); }, kid);
+    await q.goto(url + '#home'); await q.goto(url + '#adventure-' + kid); await q.waitForSelector('[data-testid=little-pro]');
+    assert.match(await q.textContent('[data-testid=little-pro]'), /小小職人[\s\S]*今天可以打工 1 次・做完 🪙 10 元/);
+    await q.click('[data-testid=little-pro]');
+    await q.waitForSelector('#pro-menu');
+    assert.deepEqual(await q.$$eval('#pro-menu .pro-isle h3', (x) => x.map((e) => e.textContent)), ['土島', '火島', '水島', '金島', '木島'], '照島分組');
+    assert.deepEqual(await q.$$eval('#pro-menu [data-pro]', (x) => x.map((e) => e.getAttribute('data-pro'))), ['market', 'train', 'fish', 'gearmom'], '4 種可以做');
+    assert.equal(await q.locator('#pro-menu .pro-job.soon:disabled').count(), 5, '5 種即將開放（要買工具）');
+    assert.match(await q.textContent('#pro-menu'), /小小飛行員[\s\S]*即將開放・要 ✈️ 飛行帽/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'pro-menu.png') });
+    await q.click('[data-testid=pro-close]');
+    await q.waitForFunction(() => !document.getElementById('pro-menu'));
+    // 小齒媽媽幫手（金島頁還沒幫小齒起床：陪吃飯）、萊莫超市：不在那座島也能從大廳進去；中途離開不算
+    await q.click('[data-testid=little-pro]'); await q.click('[data-testid=pro-gearmom]');
+    await q.waitForSelector('[data-testid=pro-ask]');
+    assert.match(await q.textContent('[data-testid=pro-ask]'), /小齒媽媽[\s\S]*今天的工作是──🍚 陪小齒吃飯/);
+    await q.click('[data-testid=pro-ask-go]');
+    await q.waitForSelector('#mg.gh-mg', { timeout: 10000 });
+    await q.click('[data-gh=quit]');
+    await q.waitForFunction(() => !document.getElementById('mg'), null, { timeout: 10000 });
+    assert.deepEqual(await q.evaluate((cid) => { const j = window.__cgpStore.getPlayer(cid).job; return [j.place, j.kind, j.paid]; }, kid), ['gearmom', 'meal', false], '中途離開：沒領薪水');
+    await q.click('[data-testid=little-pro]'); await q.click('[data-testid=pro-market]');
+    await q.waitForSelector('#market', { timeout: 15000 });
+    for (let i = 0; i < 100 && !(await q.$('#market [data-a=exit]')); i++) await q.waitForTimeout(100);
+    await q.dispatchEvent('#market [data-a=exit]', 'click');   // 萊莫的對話框可能蓋在上面
+    for (let i = 0; i < 50 && await q.$('#market'); i++) { if (await q.$('#water-talk .btn.primary')) await q.click('#water-talk .btn.primary'); await q.waitForTimeout(100); }
+    assert.equal(await q.locator('#market').count(), 0, '超市離開');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).job.place, kid), 'market', '大廳進超市：不用在土島');
+    await q.click('[data-testid=little-pro]'); await q.click('[data-testid=pro-train]');
+    assert.match(await q.textContent('[data-testid=pro-ask]'), /洛洛[\s\S]*火島小小駕駛/);
+    await q.click('[data-testid=pro-ask-no]');
+    // 小小漁夫：漁夫爺爺開場 → 下次再說：工作已指派、沒領薪水
+    await q.click('[data-testid=little-pro]'); await q.click('[data-testid=pro-fish]');
+    await q.waitForSelector('[data-testid=pro-ask]');
+    assert.match(await q.textContent('[data-testid=pro-ask]'), /漁夫爺爺[\s\S]*小職，今天來幫爺爺撈魚好不好？撈完有島嶼幣 10 元/);
+    await q.click('[data-testid=pro-ask-no]');
+    await q.waitForFunction(() => !document.getElementById('pro-talk'));
+    let st = await P();
+    assert.deepEqual([st.job && st.job.place, st.job && st.job.paid, st.coins], ['fish', false, 0], '下次再說：還沒領薪水');
+    // 再來一次：真的撈魚（5 個網用完就結算）
+    await q.click('[data-testid=little-pro]'); await q.click('[data-testid=pro-fish]');
+    await q.click('[data-testid=pro-ask-go]');
+    await q.waitForSelector('[data-fg=start]');
+    assert.match(await q.textContent('#fg-tip'), /小小漁夫打工[\s\S]*打工這次不給星星/);
+    await q.click('[data-fg=start]');
+    const box = await q.locator('#fg-field').boundingBox();
+    for (let i = 0; i < 5 && !(await q.$('.fg-result')); i++) {
+      await q.mouse.move(box.x + 20 + i * 8, box.y + 20); await q.mouse.down(); await q.waitForTimeout(120); await q.mouse.up(); await q.waitForTimeout(250);
+    }
+    await q.waitForSelector('.fg-result', { timeout: 5000 });
+    assert.match(await q.locator('.fg-result').innerText(), /今天的漁夫工作完成了/);
+    assert.equal(await q.locator('.fg-result .mg-gain').count(), 0, '打工不顯示星星');
+    await q.click('.fg-result [data-fg=done]');
+    await q.waitForSelector('[data-testid=pro-paid]');
+    assert.match(await q.textContent('[data-testid=pro-paid]'), /今天辛苦了，小職！[\s\S]*島嶼幣 \+10 元（現在 10 元）/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'pro-paid.png') });
+    await q.click('[data-testid=pro-paid-ok]');
+    st = await P();
+    assert.deepEqual([st.coins, st.job.paid, st.n, st.stars], [10, true, 1, s0], '領到 10 元、不給星星');
+    await q.waitForFunction(() => /今天當過小小漁夫了，明天再來/.test(document.querySelector('[data-testid=little-pro]')?.textContent || ''));
+    await q.click('[data-testid=little-pro]');
+    assert.equal(await q.locator('#pro-menu [data-pro]:disabled').count(), 4, '今天打過工：都不能選');
+    assert.match(await q.textContent('#pro-menu [data-testid=pro-fish]'), /今天做過了/);
+    await q.click('[data-testid=pro-close]');
+    await c.close();
+    console.log('✔ 小小職人第 2a 批：五島全通後冒險大廳入口、職業選單（照島分組、4 種可做、5 種即將開放）、小齒媽媽幫手和萊莫超市不在那座島也能進（中途離開不算）、洛洛開場、小小漁夫（漁夫爺爺開場、下次再說不算、撈完不給星星、領 10 元）、所有職業每天 1 次');
   }
   // ---------- 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（試玩 #kitchen-test 與主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、到錯的地方提示、左右滑洗菜、沿虛線切 3 刀、下鍋、煮（還沒好提醒再等一下）、自己關火、盛 3 杓（空湯杓提示）、清潔歸位（影子放錯提示）；主線中途離開記住第幾步 ----------
   {

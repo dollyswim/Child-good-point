@@ -1017,7 +1017,7 @@
       } catch (e) { /* 音效失敗不影響遊戲 */ }
     }
     /**
-     * 撈魚一局（日常與劇情共用）。opts：{ title, sub, story（劇情：顯示累積）, have（劇情已累積數）, practice, laterLabel }
+     * 撈魚一局（日常與劇情共用）。opts：{ title, sub, story（劇情：顯示累積）, have（劇情已累積數）, practice, job（小小職人打工：不顯示星星）, laterLabel }
      * @returns Promise<{ caught, used, broken, quit }>（quit＝還沒開始就按「稍後再玩」）
      */
     function fishGame(opts) {
@@ -1164,9 +1164,10 @@
           var res = document.createElement('div'); res.className = 'mg-result fg-result';
           res.innerHTML = '<b>🐠 撈魚成果！</b>' +
             '<p>捕獲 <strong>' + caught + '</strong> 條魚</p><p class="fg-stat">成功下網 ' + (used - broken) + ' 次・破掉 ' + broken + ' 個網子</p>' +
-            (opts.story ? '<p class="fg-stat">小白鯨的魚：' + Math.min(C.storyGoal, (opts.have || 0) + caught) + ' / ' + C.storyGoal + ' 條</p>'
+            (opts.job ? '<p class="fg-stat">🧑‍🍳 今天的漁夫工作完成了！</p>'   // 2026-12-20 小小職人：打工那次不給星星
+              : opts.story ? '<p class="fg-stat">小白鯨的魚：' + Math.min(C.storyGoal, (opts.have || 0) + caught) + ' / ' + C.storyGoal + ' 條</p>'
               : '<p class="mg-gain">' + new Array(gain + 1).join(STAR_IMG) + '</p><p class="fg-stat">' + (opts.practice ? '🧪 試玩：' + gain + ' 顆能量星星（不會真的得到）' : '得到 ' + gain + ' 顆能量星星') + '</p>') +
-            '<button type="button" class="btn primary" data-fg="done">' + (opts.story ? '好！' : opts.practice ? '離開' : '收下') + '</button>';
+            '<button type="button" class="btn primary" data-fg="done">' + (opts.story || opts.job ? '好！' : opts.practice ? '離開' : '收下') + '</button>';
           el.appendChild(res);
           res.querySelector('[data-fg=done]').onclick = function () { cleanup(); resolve({ caught: caught, used: used, broken: broken }); };
         }
@@ -1200,7 +1201,7 @@
       belugaAct: belugaAct, waterArrivalAssets: waterArrivalAssets, WATER_NPC: WATER_NPC, waterPreload: waterPreload, waterDecor: waterDecor,
       waterNotes: waterNotes, waterWelcome: waterWelcome, waterTask: waterTask, callBeluga: callBeluga, feedDaily: feedDaily,
       WATER_TRIP: WATER_TRIP, FOLK_THANKS: FOLK_THANKS, waterEnding: waterEnding, waterOpening: waterOpening,
-      waterLeave: waterLeave, openFishMinigame: openFishMinigame,
+      waterLeave: waterLeave, openFishMinigame: openFishMinigame, fishGame: fishGame,
       talkSeq: talkSeq   // 2026-11-29 火島劇情（js/fire.js）共用同一種對話框
     };
   };

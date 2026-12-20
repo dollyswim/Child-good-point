@@ -480,7 +480,7 @@
   }
 
   /**
-   * 開始一趟。opts：{ mode: 'story'|'challenge'|'king', seed }
+   * 開始一趟。opts：{ mode: 'story'|'challenge'|'king', seed, job（小小職人打工：結算不顯示星星寶箱） }
    * @returns {Promise<{ mode, result, stars, chest }>}
    */
   function open(opts) {
@@ -1329,8 +1329,9 @@
         var out = { mode: course.mode, chestKind: MD.chest, result: kind === 'quit' ? 'quit' : rescue ? 'rescue' : 'arrive', stars: kind === 'quit' ? 0 : starsOut, chest: kind === 'quit' ? 0 : S.chestGot, rescues: S.rescues };
         if (kind === 'quit') { cleanup(); resolve(out); return; }
         el.insertAdjacentHTML('beforeend', '<div class="tg-card" data-testid="tunnel-result"><h2>' + (rescue ? '救援抵達' : '冒險成功') + '</h2><p>' + (rescue ? '洛洛幫助你安全抵達！' : '安全抵達村莊！') + '</p>' +
+          (opts.job ? '<p>🧑‍🍳 今天的駕駛工作完成了！</p><p class="small">（打工這趟不給星星和寶箱）</p><button type="button" data-ok>好！</button></div>' :   // 2026-12-20 小小職人：火島小小駕駛
           '<div class="row"><span><img src="' + IMG.star + '" alt="星星"> ×' + out.stars + '</span>' + (story ? '' : '<span><img src="' + chestImg + '" alt="' + chestName + '"> ×' + out.chest + '</span>') + '</div>' +
-          (rescue && S.starsGot < 1 ? '<p class="small">（救援保底 ⭐1）</p>' : '') + (opts.test ? '<p class="small">試玩不存檔</p><button type="button" data-ok>返回</button>' : '<button type="button" data-ok>領取獎勵</button>') + '</div>');
+          (rescue && S.starsGot < 1 ? '<p class="small">（救援保底 ⭐1）</p>' : '') + (opts.test ? '<p class="small">試玩不存檔</p><button type="button" data-ok>返回</button>' : '<button type="button" data-ok>領取獎勵</button>') + '</div>'));
         el.querySelector('[data-ok]').onclick = function () { cleanup(); resolve(out); };
       }
 

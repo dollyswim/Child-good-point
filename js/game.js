@@ -2431,11 +2431,24 @@
    */
   // 薪水（家長 12-12）：做 1 天買得起一鍋蔬菜湯的材料（紅蘿蔔 2＋馬鈴薯 2＋番茄 3＝7 元）、做 3 天買得起一樣裝飾；超市 8 元，餐廳打工 10 元
   // 綠洲餐廳打工（家長 12-12；docs/earth/LITTLE_PRO_PLAN.md 第 8 節）：外場服務生、廚房幫手（第 2 批）、收拾清潔
-  var JOB = { PAY: 8, PAY_RESTO: 10, PLACES: {
-    market: { name: '萊莫超市', pay: 8, island: 'earth', tiles: [50, 55, 59, 65], after: 'list65', kinds: ['shelf', 'clerk'] },
-    resto: { name: '綠洲餐廳', pay: 10, island: 'earth', tiles: [95], after: 'resto3', kinds: ['waiter', 'kitchen', 'clean'] }
+  // 2026-12-20 小小職人第 2a 批（LITTLE_PRO_PLAN.md 第 9 節）：超市薪水 8 → 10（COIN_ECONOMY_PLAN.md 第九節第 1 項；其他價格等我的餐廳那批）；
+  // 五島全通後冒險大廳「小小職人」入口（lobby: true 的職業，tiles 空＝只能從大廳進）；所有打工合起來每天 1 次
+  var JOB = { PAY: 10, PAY_RESTO: 10, PLACES: {
+    market: { name: '萊莫超市', job: '小小超市店員', icon: '🛒', pay: 10, island: 'earth', tiles: [50, 55, 59, 65], after: 'list65', lobby: true, kinds: ['shelf', 'clerk'] },
+    resto: { name: '綠洲餐廳', pay: 10, island: 'earth', tiles: [95], after: 'resto3', kinds: ['waiter', 'kitchen', 'clean'] },
+    train: { name: '火山隧道快車', job: '火島小小駕駛', icon: '🚂', pay: 10, island: 'fire', tiles: [], lobby: true, kinds: ['train'] },
+    fish: { name: '珊瑚灣', job: '小小漁夫', icon: '🎣', pay: 10, island: 'water', tiles: [], lobby: true, kinds: ['fish'] },
+    gearmom: { name: '齒輪小屋', job: '小齒媽媽幫手', icon: '👩‍🍳', pay: 10, island: 'gold', tiles: [], lobby: true, kinds: ['meal', 'wake'] }
   },
-    KIND_NAME: { shelf: '整理貨架', clerk: '超市小店員', waiter: '外場服務生', kitchen: '廚房幫手', clean: '收拾清潔' } };
+    KIND_NAME: { shelf: '整理貨架', clerk: '超市小店員', waiter: '外場服務生', kitchen: '廚房幫手', clean: '收拾清潔', train: '開火山隧道快車', fish: '撈魚', meal: '陪小齒吃飯', wake: '幫小齒起床出門' },
+    // 大廳職業選單（照島分組）；soon＝第 2b 批要買工具才能做的職業，先顯示「即將開放」
+    MENU: [
+      { island: 'earth', name: '土島', jobs: ['market', { soon: '小小飛行員', icon: '✈️', tool: '✈️ 飛行帽' }] },
+      { island: 'fire', name: '火島', jobs: ['train'] },
+      { island: 'water', name: '水島', jobs: ['fish', { soon: '小小海底尋寶家', icon: '🤿', tool: '🤿 潛水裝' }] },
+      { island: 'gold', name: '金島', jobs: ['gearmom', { soon: '小小礦工', icon: '⛏️', tool: '🔦 礦燈' }, { soon: '小小寶石工', icon: '💎', tool: '🔍 寶石放大鏡' }] },
+      { island: 'wood', name: '木島', jobs: [{ soon: '小小樹屋工', icon: '🪵', tool: '🔨 工具腰帶' }] }
+    ] };
   function jobClean(v) {
     v = v && typeof v === 'object' ? v : {};
     var place = JOB.PLACES[v.place] ? v.place : '';
@@ -3174,22 +3187,30 @@
    */
   Store.prototype.jobState = function (childId, place) {
     var P = JOB.PLACES[place], p = this.getPlayer(childId), j = p.job && p.job.date === this.today() ? p.job : null;
-    return { open: !!(P && p.story[P.after] && p.island === P.island), here: !!(P && P.tiles.indexOf(p.pos) >= 0),
+    return { open: !!(P && P.after && p.story[P.after] && p.island === P.island), here: !!(P && P.tiles.indexOf(p.pos) >= 0),
+      lobby: !!(P && P.lobby && p.allClear),   // 五島全通後可以從冒險大廳進（不用在那座島）
       done: !!(j && j.paid), kind: j && j.place === place ? j.kind : null, pay: P ? P.pay : JOB.PAY, coins: p.coins };
   };
+  /** 冒險大廳小小職人入口：show＝五島全通；can＝今天能打工；why＝不能的原因；paidPlace＝今天打過哪一個 */
+  Store.prototype.proState = function (childId) {
+    var p = this.getPlayer(childId), j = p.job && p.job.date === this.today() ? p.job : null;
+    var why = !p.allClear ? '五島全通後開放' : j && j.paid ? '今天打過工了，明天再來' : this.isAdventureEnded(childId) ? '今天的冒險已經結束了' : !this.canPlayToday(childId) ? '先進入今日冒險' : '';
+    return { show: !!p.allClear, can: !why, why: why, paidPlace: j && j.paid ? j.place : null, coins: p.coins };
+  };
   /** 開始打工：今天第一次打開就隨機指派一種（存起來）；打過了不能再打 @returns {string} kind */
-  Store.prototype.startJob = function (childId, place) {
+  Store.prototype.startJob = function (childId, place, lobby) {
     this._requirePlay(childId);
     var st = this.jobState(childId, place), P = JOB.PLACES[place];
-    if (!st.open) throw new Error('還不能在' + (P ? P.name : '這裡') + '打工喔！');
+    if (!(lobby ? st.lobby : st.open)) throw new Error('還不能在' + (P ? P.name : '這裡') + '打工喔！');
     if (st.done) throw new Error('今天打過工了，明天再來！');
     if (st.kind) return st.kind;
-    var kind = P.kinds[jobPick(this.today() + '|' + childId + '|' + place, P.kinds.length)];
+    var kinds = place === 'gearmom' && !this.wakeOpen(childId) ? ['meal'] : P.kinds;   // 尋寶書金島頁幫小齒起床做過才會抽到起床
+    var kind = kinds[jobPick(this.today() + '|' + childId + '|' + place, kinds.length)];
     this.getPlayer(childId).job = { date: this.today(), place: place, kind: kind, paid: false };
     this.save();
     return kind;
   };
-  /** 打工做完：發薪水（照職業：超市 8 元、餐廳 10 元島嶼幣），只發一次 @returns {{pay, coins, kind}} */
+  /** 打工做完：發薪水（所有職業 10 元島嶼幣；超市 12-20 從 8 元調高），只發一次 @returns {{pay, coins, kind}} */
   Store.prototype.payJob = function (childId) {
     this._requirePlay(childId);
     var p = this.getPlayer(childId), j = p.job;

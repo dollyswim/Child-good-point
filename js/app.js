@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.20-507';
+  var APP_VERSION = '2026.12.20-508';
   var store;
   try {
     store = new CGP.Store();
@@ -1114,12 +1114,109 @@
             : '<button class="btn primary map-cta" disabled>開始冒險 ›</button>')) + '</div>' +
       '<span class="compass" aria-hidden="true">🧭</span></section>' +
       (store.getPlayer(child.id).story.resto3 ? '<button type="button" class="btn my-resto" data-action="my-resto" data-testid="my-resto">🍽️ 我的餐廳<small>🪙 島幣 ' + store.getPlayer(child.id).coins + ' 元' + (store.getPlayer(child.id).restoDeco.gift ? '' : '・🎁 有一樣裝飾可以領') + '</small></button>' : '') +   // 2026-12-12 第 95 格做完才有
+      proButton(child) +
       '<div class="island-dots" aria-label="五座島">' + ISLANDS.map(function (is) {
         return '<span class="dot ' + (is.id === isl.id ? 'active' : '') + '" data-island="' + is.id + '" style="--d:' + is.color + '" title="' + is.name + '"></span>';
       }).join('') + '</div>';
 
     summary = summary.replace(/<\/div>$/, log + '</div>');
     return hero + '<main class="page adventure">' + tabs + starCard + summary + map + '</main>';
+  }
+
+  // ---------- 小小職人（2026-12-20 第 2a 批；docs/earth/LITTLE_PRO_PLAN.md 第 9 節） ----------
+  /** 冒險大廳「🧑‍🍳 小小職人」按鈕：五島全通後才有 */
+  function proButton(child) {
+    var ps = store.proState(child.id);
+    if (!ps.show) return '';
+    var P = ps.paidPlace && GAME.JOB.PLACES[ps.paidPlace];
+    return '<button type="button" class="btn my-resto little-pro" data-action="little-pro" data-testid="little-pro">🧑‍🍳 小小職人<small>' +
+      (ps.can ? '今天可以打工 1 次・做完 🪙 ' + GAME.JOB.PAY + ' 元' : P ? '今天當過' + h(P.job || P.name) + '了，明天再來' : h(ps.why)) + '・島幣 ' + ps.coins + ' 元</small></button>';
+  }
+  /** 每個職業的帶頭人（開場、發薪） */
+  var PRO_NPC = {
+    market: { who: '萊莫', img: 'images/earth/npc/lemo_wave.webp' },
+    train: { who: '洛洛', img: 'images/fire/npc/lolo_happy.webp' },
+    fish: { who: '漁夫爺爺', img: 'images/water/npc/fisherman.webp' },
+    gearmom: { who: '小齒媽媽', img: 'images/gold/gear-house/mom.webp' }
+  };
+  /** 職業選單：照島分組；回傳選到的職業代號（不選＝null） */
+  function proMenu(child) {
+    return new Promise(function (resolve) {
+      var ps = store.proState(child.id), J = GAME.JOB;
+      var el = document.createElement('div');
+      el.className = 'pilot-talk pro-menu'; el.id = 'pro-menu';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '小小職人');
+      el.innerHTML = '<div class="pro-box"><h2>🧑‍🍳 小小職人</h2>' +
+        '<p class="pro-note">' + (ps.can ? h(child.name) + '，今天想做什麼工作？所有工作一天合起來 1 次，做完 🪙 ' + J.PAY + ' 元。' : h(ps.why) + '。') + '</p>' +
+        '<p class="pilot-coins">🪙 島嶼幣 ' + ps.coins + ' 元</p>' +
+        J.MENU.map(function (g) {
+          return '<section class="pro-isle" data-island="' + g.island + '"><h3>' + h(g.name) + '</h3><div class="pro-jobs">' + g.jobs.map(function (k) {
+            if (typeof k !== 'string') return '<button type="button" class="pro-job soon" disabled aria-disabled="true"><span class="pro-ico">' + k.icon + '</span><b>' + h(k.soon) + '</b><small>即將開放・要 ' + h(k.tool) + '</small></button>';
+            var P = J.PLACES[k], done = ps.paidPlace === k;
+            return '<button type="button" class="pro-job" data-pro="' + k + '" data-testid="pro-' + k + '"' + (ps.can ? '' : ' disabled') + '><span class="pro-ico">' + P.icon + '</span><b>' + h(P.job) + '</b><small>' + (done ? '✅ 今天做過了' : h(P.name) + '・🪙 ' + P.pay + ' 元') + '</small></button>';
+          }).join('') + '</div></section>';
+        }).join('') +
+        '<div class="pilot-acts one"><button type="button" class="btn" data-pro-close data-testid="pro-close">關閉</button></div></div>';
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-pro],[data-pro-close]'); if (!b || b.disabled) return;
+        el.remove(); resolve(b.getAttribute('data-pro') || null);
+      });
+      document.body.appendChild(el);
+    });
+  }
+  /** 帶頭人說一句話＋按鈕（開場問要不要做、發薪）→ 回傳按下的值 */
+  function proTalk(place, text, btns, testid) {
+    return new Promise(function (resolve) {
+      var N = PRO_NPC[place], el = document.createElement('div');
+      el.className = 'pilot-talk pro-talk'; el.id = 'pro-talk';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', N.who);
+      el.innerHTML = '<div class="we-talk pilot-box" data-testid="' + testid + '">' + talkPortrait(N.img) + '<span class="we-who">' + h(N.who) + '</span>' +
+        '<p class="we-line">' + text + '</p><div class="pilot-acts' + (btns.length === 1 ? ' one' : '') + '">' + btns.map(function (b) {
+          return '<button type="button" class="btn' + (b[2] ? ' primary' : '') + '" data-v="' + b[0] + '" data-testid="' + testid + '-' + b[0] + '">' + b[1] + '</button>';
+        }).join('') + '</div></div>';
+      el.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (!b) return; el.remove(); resolve(b.getAttribute('data-v')); });
+      document.body.appendChild(el);
+    });
+  }
+  var PRO_ASK = {
+    train: function (n) { return n + '，今天要來當火島小小駕駛嗎？開快車把乘客平安送下山，做完有島嶼幣 ' + GAME.JOB.PLACES.train.pay + ' 元喔！'; },
+    fish: function (n) { return n + '，今天來幫爺爺撈魚好不好？撈完有島嶼幣 ' + GAME.JOB.PLACES.fish.pay + ' 元喔！'; },
+    gearmom: function (n, kind) { return n + '，今天可以來幫我照顧小齒嗎？今天的工作是──' + (kind === 'wake' ? '⏰ 幫小齒起床出門' : '🍚 陪小齒吃飯') + '！做完有島嶼幣 ' + GAME.JOB.PLACES.gearmom.pay + ' 元喔！'; }
+  };
+  /** 從冒險大廳打工：選職業 → 帶頭人開場 → 做工作 → 發薪（store.payJob）；中途離開今天還可以再來 */
+  async function openLittlePro(childId) {
+    var child = store.getChild(childId), place = await proMenu(child);
+    if (!place) return;
+    if (place === 'market') { await EARTH.marketJob(child, false, true); return; }
+    var kind;
+    try { kind = store.startJob(childId, place, true); } catch (e) { toast(e.message, 'neg'); return; }
+    if (place === 'gearmom') preloadImages(kind === 'wake' && window.CGPWake ? window.CGPWake.assets() : GEAR.assets ? GEAR.assets() : [], 6000);
+    var go = await proTalk(place, h(PRO_ASK[place](child.name, kind)), [['go', '🧑‍🍳 好，開始工作！', true], ['no', '下次再說']], 'pro-ask');
+    if (go !== 'go') { toast('今天還可以再來打工喔！'); return; }
+    var done = false;
+    if (place === 'train') {
+      document.body.classList.add('mg-open');
+      var res = await window.CGPTunnel.open({ mode: 'challenge', sound: soundOn(), job: true });
+      document.body.classList.remove('mg-open');
+      if (res.result === 'error') toast('這台手機沒辦法開 3D 快車，換別的工作試試看！', 'neg');
+      done = res.result === 'arrive' || res.result === 'rescue';
+    } else if (place === 'fish') {
+      var fr = await WATER.fishGame({ title: '🎣 小小漁夫打工', sub: '撈魚給漁夫爺爺（打工這次不給星星）', job: true, laterLabel: '下次再說' });
+      done = !fr.quit;
+    } else if (place === 'gearmom') {
+      if (kind === 'wake' && window.CGPWake) {
+        var wr = await window.CGPWake.play({ name: child.name, kidImg: 'images/characters/v2/' + charIdOf(child) + '.webp', reduceMotion: reduceMotion, sound: soundOn() });
+        done = !!(wr && wr.end !== 'error');
+      } else {
+        var mr = await GEAR.play(child, { replay: true, asked: true });
+        done = !!(mr && mr.done);
+      }
+    }
+    if (!done) { toast('今天還可以再來打工喔！'); render(); return; }
+    var pay;
+    try { pay = store.payJob(childId); } catch (e) { toast(e.message, 'neg'); render(); return; }
+    await proTalk(place, '今天辛苦了，' + h(child.name) + '！這是你的薪水：<b class="pro-pay" data-testid="pro-pay">🪙 島嶼幣 +' + pay.pay + ' 元</b>（現在 ' + pay.coins + ' 元）', [['ok', '謝謝！', true]], 'pro-paid');
+    render();
   }
 
   // ---------- 金島棋盤（Phase 3） ----------
@@ -5851,6 +5948,7 @@
         }
         case 'show-summary': showSummary(childId, false); break;
         case 'my-resto': openMyResto(childId).then(function () { render(); }); break;
+        case 'little-pro': openLittlePro(childId).then(function () { render(); }); break;
         case 'open-achievements': ui.achOpen = id; ui.achScroll = true; go('#child-' + id); break;
         case 'ach-info': {
           var ach = store.getAchievements(childId).concat(store.getHabitBadges ? store.getHabitBadges(childId) : []).find(function (a) { return a.id === id; });
