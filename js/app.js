@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.20-504';
+  var APP_VERSION = '2026.12.20-505';
   var store;
   try {
     store = new CGP.Store();
@@ -1023,11 +1023,12 @@
 
   /** 五座島：冒險大廳的地圖關卡卡依孩子所在島嶼（players[id].island）顯示對應插圖 */
   var ISLANDS = [
-    { id: 'gold', name: '金島', color: '#ffd23f', webp: 'images/gold-island.webp', jpg: 'images/gold-island.webp', alt: '金島：齒輪、礦坑、礦車、金屬橋與發光礦石' },
-    { id: 'wood', name: '木島', color: '#5cbf4a', webp: 'images/islands/wood.webp', jpg: 'images/islands/wood.webp', alt: '木島：巨樹、樹屋、藤蔓、森林動物與精靈' },
-    { id: 'water', name: '水島', color: '#3fb6e8', webp: 'images/islands/water.webp', jpg: 'images/islands/water.webp', alt: '水島：海洋、瀑布、珊瑚、小船與泡泡' },
-    { id: 'fire', name: '火島', color: '#ff6a3d', webp: 'images/islands/fire.webp', jpg: 'images/islands/fire.webp', alt: '火島：火山、熔岩、火焰精靈與礦坑' },
-    { id: 'earth', name: '土島', color: '#b07a4a', webp: 'images/islands/earth.webp', jpg: 'images/islands/earth.webp', alt: '土島：岩石、洞穴、化石、遺跡與礦石' }
+    // 2026-12-20 大廳插圖第 2 版（docs/art/LOBBY_ISLANDS_ART_PROMPTS.md；換新檔名讓圖片快取立刻生效，舊圖確認後再清）
+    { id: 'gold', name: '金島', color: '#ffd23f', webp: 'images/islands/gold_v3.webp', jpg: 'images/islands/gold_v3.webp', alt: '機器人吉祥物和齒輪叔叔在金島海邊，有金幣寶箱、礦坑、礦車、大齒輪、石橋、齒輪小屋和漂浮城堡' },
+    { id: 'wood', name: '木島', color: '#5cbf4a', webp: 'images/islands/wood_v3.webp', jpg: 'images/islands/wood_v3.webp', alt: '機器人吉祥物和森林小精靈在木島森林，有大樹上的樹屋、吊橋、小瀑布、蘑菇、森林動物和漂浮城堡' },
+    { id: 'water', name: '水島', color: '#3fb6e8', webp: 'images/islands/water_v3.webp', jpg: 'images/islands/water_v3.webp', alt: '機器人吉祥物和漁夫爺爺在水島海邊，有木頭碼頭、小船、珊瑚、小白鯨、瀑布、彩虹和漂浮城堡' },
+    { id: 'fire', name: '火島', color: '#ff6a3d', webp: 'images/islands/fire_v3.webp', jpg: 'images/islands/fire_v3.webp', alt: '機器人吉祥物和洛洛在火島村莊，有營火廣場、紅屋頂小房子、火箭發射台、冒煙的大火山和漂浮城堡' },
+    { id: 'earth', name: '土島', color: '#b07a4a', webp: 'images/islands/earth_v3.webp', jpg: 'images/islands/earth_v3.webp', alt: '機器人吉祥物和尼尼在火星綠洲小鎮，有綠洲餐廳、超市、飛行學院、前進基地、火箭、彩虹和漂浮城堡' }
   ];
   function islandOf(childId) {
     var id = store.getPlayer(childId).island;
@@ -3461,8 +3462,8 @@
    * 一張五島地圖（正式圖 art 到貨前，先用尋寶書封面的五島路線圖 map），程式畫虛線航線、目的地發光＋小旗子，專機（阿翔＋孩子的角色）沿著航線飛過去。
    * 正式圖：docs/earth/EARTH_BADGES_ART_PROMPTS.md「專機通用過場」；到貨後填 art、照新圖校正 pts（百分比座標）。
    */
-  var PILOT_ROUTE = { art: '', map: 'images/earth/book/book_cover.webp',
-    pts: { earth: [50, 50], fire: [25, 27], water: [74, 24], gold: [24, 72], wood: [77, 70], sky: [50, 6] } };
+  var PILOT_ROUTE = { art: '', map: 'images/earth/trip/pilot_route_map.webp',   // 2026-12-20 家長新畫的五島地圖（沒有紅筆標記的版本；有紅筆的當尋寶書封面）
+    pts: { earth: [48, 50], fire: [24, 24], water: [72, 30], gold: [24, 75], wood: [75, 76], sky: [50, 6] } };
   function pilotRouteScene(child, fl) {
     return new Promise(function (resolve) {
       var fast = window.__cgpFastEnding ? 0.08 : 1, still = reduceMotion, P = PILOT_ROUTE.pts;

@@ -51,7 +51,7 @@
     function foodOf(page) { return GAME.TRIP.FOOD.filter(function (f) { return f.day === page + 1; })[0]; }
 
     /** 走到第 92 格附近先下載的圖（不放 SHELL） */
-    function assets() { return PAGES.map(function (P) { return P.img; }).concat([IMG + 'book_cover.webp', IMG + 'book_icon.webp']); }
+    function assets() { return PAGES.map(function (P) { return P.img; }).concat([IMG + 'book_cover_v2.webp', IMG + 'book_icon.webp']); }
 
     /** 書上的一頁（地圖＋格子＋手寫標記＋棋子） */
     function pageHtml(child, page, pos, done) {
@@ -81,7 +81,7 @@
     /** 第一次打開：小莉送「開幕大餐尋寶書」，萊莫擔心食材都在別的島上 */
     async function intro(child) {
       await talkSeq([line(XL('hope'), '試營運好成功！開幕那天，我想做一桌特別的大餐。'), line(XL('smile'), child.name + '，這本「開幕大餐尋寶書」送你！要找的食材，都畫在書裡了。')]);
-      await bookCard(null, '<h2>📖 開幕大餐尋寶書</h2><img class="bk-cover" src="' + IMG + 'book_cover.webp" alt="開幕大餐尋寶書的封面" draggable="false">' +
+      await bookCard(null, '<h2>📖 開幕大餐尋寶書</h2><img class="bk-cover" src="' + IMG + 'book_cover_v2.webp" alt="開幕大餐尋寶書的封面" draggable="false">' +
         '<p class="muted small">每一頁是一座島：火山岩板、深海章魚、榛果、金礦紅茶包和黃金珍珠</p><p class="muted small">在書上用 6 面骰前進，走到 ' + PAGES[0].food + ' 就能拿到食材！</p>', '翻開第一頁');
       await talkSeq([line(LEMO('list'), '好厲害的書！……可是都在別的島上，要怎麼去呢？'), narr('（我口袋裡的古老石門碎片，忽然亮了起來！）'),
         line(me(child), '我的碎片發光了！奧提斯爺爺說，它會在需要的時候發光！'), line(me(child), '看來碎片在暗示我要先從火島開始，那就出發火島吧！')]);   // 家長 12-19 加一句
@@ -298,7 +298,7 @@
         document.body.appendChild(el);
         function draw() {
           var body;
-          if (idx === 0) body = '<img class="bk-cover big" src="' + IMG + 'book_cover.webp" alt="開幕大餐尋寶書的封面" draggable="false">';
+          if (idx === 0) body = '<img class="bk-cover big" src="' + IMG + 'book_cover_v2.webp" alt="開幕大餐尋寶書的封面" draggable="false">';
           else {
             var pg = idx - 1, seen = pg < st.page || (pg === st.page && st.arr >= pg);
             body = seen ? pageHtml(pg === st.page ? child : null, pg, pg === st.page ? st.pos : 0, st.done[pg]) : '<div class="bk-map' + (PAGES[pg].tall ? ' tall' : '') + ' locked"><img class="bk-art" src="' + PAGES[pg].img + '" alt="" draggable="false"><span class="bk-lock">🔒 還沒翻到這一頁</span></div>';

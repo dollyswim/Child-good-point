@@ -5666,7 +5666,7 @@ async function main() {
     };
     // 預設在金島
     await q.goto(url + '#adventure-' + ids[0]);
-    assert.deepEqual(await art(), { island: 'gold', src: 'images/gold-island.webp', w: 1200, dots: ['gold'] });
+    assert.deepEqual(await art(), { island: 'gold', src: 'images/islands/gold_v3.webp', w: 1200, dots: ['gold'] });
     const setIsland = (cid, island) => q.evaluate(([cid, island]) => {
       const s = window.__cgpStore; s.getPlayer(cid).island = island; s.save();
     }, [cid, island]);
@@ -5675,7 +5675,7 @@ async function main() {
       await q.reload();
       const a = await art();
       assert.equal(a.island, island);
-      assert.equal(a.src, island === 'gold' ? 'images/gold-island.webp' : 'images/islands/' + island + '.webp', island + ' 插圖');
+      assert.equal(a.src, 'images/islands/' + island + '_v3.webp', island + ' 插圖');
       assert.equal(a.w, 1200);
       assert.deepEqual(a.dots, [island], island + ' 圓點');
       if (SHOT_DIR) await q.locator('.map-card').screenshot({ path: path.join(SHOT_DIR, '19-island-' + island + '.png') });

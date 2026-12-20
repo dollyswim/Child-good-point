@@ -7,6 +7,10 @@
 
 ## 0. 新對話開始先看這裡
 
+### ★ 2026-12-20：大廳五島插圖第 2 版、新五島地圖（版本 2026.12.20-505）
+- 大廳插圖：`art_inbox/lobby/island_<島>_v3.jpg` 轉 1200×675 → `images/islands/<島>_v3.webp`（新檔名，圖片快取立刻生效），`ISLANDS` 路徑與 alt 已換；金島那張在 `SHELL`（取代 `images/gold-island.webp`），木水火土不放。阿翔選島選單小圖同一組圖，縮小後木牌、吉祥物、導遊和景物都看得到。**舊圖（`images/gold-island.webp`、`images/islands/<島>.webp`）先留著，確認新圖沒問題再刪。**
+- 家長新畫的五島地圖兩版：沒有紅筆的 → `images/earth/trip/pilot_route_map.webp`（專機通用過場，`PILOT_ROUTE.map`，`pts` 已照新圖校正）；有紅筆尋寶路線的 → `images/earth/book/book_cover_v2.webp`（尋寶書封面，`js/book.js`）。舊 `book_cover.webp` 先留著。專機正式飛行圖 `pilot_route_fly` 仍可另外交件（見 `EARTH_BADGES_ART_PROMPTS.md` 第四節）。
+
 ### ★ 2026-12-20：土島成就徽章、小遊戲道具、第 100 格阿翔專機（✅ 已做好，版本 2026.12.20-501）
 - **已做好（501）**：
   - 🧺 萊莫的購物籃 `lemoBasket`（`TREASURES`／`MYSTERY_POOL` 權重 50、`island: 'earth'`，土島沒開時濾掉；寶箱總權重變 1050，實際約 4.8%）。地圖道具列 `use-lemobasket` → 選擇視窗 `#basket-pick`（`basket-market`／`basket-resto`，沒解鎖的變灰）→ `store.useLemoBasket` 開額外一局（`bonus: true`）；每天上限 `getLimits().lemoBasket = 1`。
@@ -25,7 +29,7 @@
 - 其他價格改動（薪水統一 10、超市價 ×3、裝飾 200、小店員零用錢 30、尋寶書島嶼幣 3～6 等）**等小小職人、我的餐廳那批再改**，現在不要動。
 
 ### ★ 2026-12-15 交接：下一個對話從這裡開始
-- **現況**：最新程式版本 `2026.12.20-504`（快取 `cgp-shell-v514`）；`npm test` 249 項通過；全部 E2E 通過（版本 504）。
+- **現況**：最新程式版本 `2026.12.20-505`（快取 `cgp-shell-v515`）；`npm test` 249 項通過；全部 E2E 通過（版本 505）。
 - **已完成（12-15）**：第 100 格正式開幕＋五島大合照（`js/finale.js`）；角色身高比例統一；**五島全通第 1、2 批、第 3 批 3a（逐格重玩：共用框架＋金島、木島）、3b（水島、火島）、3c（土島）＝五島全通 3 批全部完成**（見第 1 節）。
 - **規劃文件**：五島全通施工規格 `docs/earth/FIVE_ISLAND_CLEAR_SPEC.md`（家長已確認）、逐格重玩 `docs/REPLAY_PLAN.md`、金木島遊戲型任務 `docs/gold_wood/GOLD_WOOD_GAMES_PLAN.md`、小小職人 `docs/earth/LITTLE_PRO_PLAN.md`、我的餐廳 `docs/earth/MY_RESTAURANT_PLAN.md`。
 - **開發順序（家長定）**：五島全通（分 3 批）→ 金島 3 個任務 → 木島 3 個任務 → 小小職人＋我的餐廳。金、木島任務**先給美術提示詞，圖到了再寫程式**。
