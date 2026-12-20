@@ -79,6 +79,8 @@
 | badge_restoEasy | 🍽️ 午餐小幫手 | `bowl_soup` | 紫色外框、深紫色底，一個托盤上放著一碗冒熱氣的蔬菜湯（陶土碗）、一支湯匙和一條摺好的餐巾 | Purple rim, deep purple background; a tray holding a steaming bowl of vegetable soup (terracotta bowl), a spoon and a folded napkin |
 | badge_restoKing | 👩‍🍳 午餐救星 | `bowl_soup` | 紫色外框、深紫色底，一頂白色廚師帽，後面疊著三碗冒熱氣的蔬菜湯，**廚師帽上方一頂小皇冠** | Purple rim, deep purple background; a white chef hat with three steaming bowls of vegetable soup stacked behind it, **a small crown above the hat** |
 
+> **收件進度（2026-12-20）**：**12 張全部收齊、家長審查通過**，原圖在 `art_inbox/earth/badges/`（1024×1024 webp、純白背景）。放進遊戲時：裁掉四周白邊後統一大小（`badge_marketKing` 徽章只佔畫面 90%，其他 93～96%），再照既有徽章規格轉成 `images/badges/badge_<代碼>.webp`。
+
 ### 交件清單（12 張）
 | 檔名 | 類型 | 用在 |
 |---|---|---|
