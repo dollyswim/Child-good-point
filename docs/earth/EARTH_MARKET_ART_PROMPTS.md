@@ -297,3 +297,4 @@ One cute handheld barcode scanner gun for a toy supermarket checkout, side view 
 
 - 五島特產（火山香料、章魚、榛果、紅茶包、黃金珍珠）採購時沿用尋寶書的圖，不另外畫（目前先用表情符號，3b 接書上的圖）。
 - 3b（營業）另外要做烤肉、蛋糕、章魚燒 3 個做菜小遊戲的提示詞，等 3b 開工時再寫（菜的成品圖已有 `images/earth/resto/dish_*.webp`）。
+- ✅ 2026-12-20 `coin_50`、`item_flour`、`item_ice` 交件：只去與外框相連的白底（門檻 240、飽和 ≤12），冰塊透明袋子保留；縮成 640×640 透明 webp 存 `images/earth/market/`（不放 SHELL）。硬幣和 `coin_10` 一樣留邊（硬幣 392px），商品底部對齊其他商品（高 609px）。採購頁麵粉、冰塊改用圖；收銀的 50 元改用圖（拿掉程式畫的金色圓圈）。

@@ -336,7 +336,7 @@
       '#market .co-gun .g-back{opacity:0}#market .co-gun:is(.pick,.drag,.beep) .g-back{opacity:1}#market .co-gun:is(.pick,.drag,.beep) .g-front{opacity:0}',
       '#market .co-gun .g-beam{position:absolute;left:-5%;top:16%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;opacity:0;background:radial-gradient(#fff 0 15%,#ff2020 35%,#ff202000 70%);pointer-events:none;transition:opacity .15s}#market .co-gun:is(.pick,.drag) .g-beam{opacity:.85}#market .co-gun.beep .g-beam{opacity:1;width:36%}',
       '#market .co-coin{--s:1;position:relative;display:inline-block;flex:none;width:calc(var(--cb,40px) * var(--s))}#market .co-coin.c1{--s:.72}#market .co-coin.c5{--s:.86}',
-      '#market .co-coin.c50{--s:1.12}#market .co-c50{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#f0c24a 45%,#c98a1c);box-shadow:inset 0 0 0 3px #b47a12,0 2px 3px rgba(0,0,0,.25)}',   /* 2026-12-20 50 元硬幣（圖到之前） */
+      '#market .co-coin.c50{--s:1.12}',   /* 2026-12-20 50 元硬幣（家長交件 coin_50.webp） */
       '#market .co-coin img{width:166%;max-width:none;margin:-33%;display:block;pointer-events:none}#market .co-coin b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cb,40px) * var(--s) * .4);color:#5a3a12;text-shadow:0 1px 0 #fff9;pointer-events:none}',
       '#market .co-pay{--cb:calc(var(--u) * 11);position:absolute;left:12%;top:57%;display:flex;gap:4px;animation:coIn .35s ease-out}',
       '#market .co-panel{position:absolute;left:4%;right:4%;top:4%;z-index:5;padding:10px;border-radius:18px;background:#fff8ec;box-shadow:0 6px 18px #0005;animation:mkZoom .25s ease-out}',
@@ -1475,7 +1475,7 @@
           o.connect(gn); gn.connect(actx.destination); o.start(t0); o.stop(t0 + 0.13);
         } catch (e) { /* 音效失敗不影響遊戲 */ }
       }
-      function coinHtml(v, attr) { return '<span class="co-coin c' + v + '"' + (attr || '') + '>' + (v === 50 ? '<i class="co-c50" aria-hidden="true"></i>' : '<img src="' + h(M + 'coin_' + v + '.webp') + '" alt="" draggable="false">') + '<b>' + v + '</b></span>'; }   // 2026-12-20 50 元硬幣：圖到之前程式畫
+      function coinHtml(v, attr) { return '<span class="co-coin c' + v + '"' + (attr || '') + '>' + '<img src="' + h(M + 'coin_' + v + '.webp') + '" alt="" draggable="false">' + '<b>' + v + '</b></span>'; }   // 2026-12-20 加 50 元硬幣
       /** o.brief：小店員第 2 次以後不再講條碼怎麼嗶；o.budget：狐獴小弟只有這麼多錢（超過要放回一樣）；pay 可以是 function(總價) → 硬幣 */
       function checkout(g, items, pay, o) {
         o = o || {};
@@ -2215,7 +2215,7 @@
 
     /** 主線第 50、55 格要用的圖（不在 SHELL；走近時先下載） */
     function assets() {
-      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks', 'guest_meerkat_coins', 'guest_meerkat_think', 'guest_marmot_ask', 'guest_marmot_oops', 'guest_marmot_thanks', 'guest_armadillo_ask', 'guest_armadillo_forgot', 'guest_armadillo_thanks', 'checkout_bg', 'barcode_scanner', 'barcode_scanner_back', 'paper_bag', 'cash_drawer', 'coin_1', 'coin_5', 'coin_10']
+      return ['market_bg2', 'market_fg3_back', 'market_fg3_front', 'lemo_board_long', 'lemo_board2_long', 'basket', 'cargo_box_closed', 'cargo_box_open', 'guest_tortoise_ask', 'guest_tortoise_thanks', 'guest_meerkat_ask', 'guest_meerkat_hold', 'guest_meerkat_thanks', 'guest_meerkat_coins', 'guest_meerkat_think', 'guest_marmot_ask', 'guest_marmot_oops', 'guest_marmot_thanks', 'guest_armadillo_ask', 'guest_armadillo_forgot', 'guest_armadillo_thanks', 'checkout_bg', 'barcode_scanner', 'barcode_scanner_back', 'paper_bag', 'cash_drawer', 'coin_1', 'coin_5', 'coin_10', 'coin_50']
         .concat(ITEMS.map(function (it) { return 'item_' + it.id; }), Object.keys(ZOOM).map(function (z) { return 'zoom_' + z; }))
         .map(function (n) { return M + n + '.webp'; }).concat(['images/earth/npc/xiaoli_talk.webp', 'images/water/items/blanket.webp']);   // 小被被：打工小狀況
     }

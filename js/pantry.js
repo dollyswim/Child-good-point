@@ -1,12 +1,12 @@
 /* 我的餐廳 3a：萊莫超市採購＋冰箱（2026-12-20；docs/earth/MY_RESTAURANT_PLAN.md、COIN_ECONOMY_PLAN.md）
  * 採購用清單（不玩條碼遊戲）：分區分頁、＋／－ 數量、總共幾元、結帳 → store.buyFood。
- * 商品圖沿用超市的 images/earth/market/item_*.webp（不放 SHELL）；麵粉、冰塊、五島特產還沒有圖，先用表情符號。
+ * 商品圖沿用超市的 images/earth/market/item_*.webp（不放 SHELL；麵粉、冰塊 12-20 交件）；五島特產先用表情符號。
  * 冰箱：照份數顯示，生鮮標「還能放 N 天」（只算開餐廳日），乾貨、特產不會壞。 */
 (function () {
   'use strict';
   window.CGPPantry = function (A) {
     var M = 'images/earth/market/', FOOD = A.FOOD;
-    var HAS_IMG = { milk: 1, egg: 1, chicken: 1, carrot: 1, potato: 1, tomato: 1, broccoli: 1, mushroom: 1, apple: 1, banana: 1, orange: 1, rice: 1, toast: 1 };
+    var HAS_IMG = { milk: 1, egg: 1, chicken: 1, carrot: 1, potato: 1, tomato: 1, broccoli: 1, mushroom: 1, apple: 1, banana: 1, orange: 1, rice: 1, toast: 1, flour: 1, ice: 1 };   // 麵粉、冰塊：家長 12-20 交件
     var ZONES = [
       { id: 'cold', name: '冷藏', icon: '🧊', items: ['milk', 'egg', 'chicken', 'ice'] },
       { id: 'veg', name: '蔬菜', icon: '🥕', items: ['carrot', 'potato', 'tomato', 'broccoli', 'mushroom'] },
