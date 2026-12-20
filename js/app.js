@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.20-505';
+  var APP_VERSION = '2026.12.20-506';
   var store;
   try {
     store = new CGP.Store();
@@ -1582,7 +1582,7 @@
    * 點一座島 → 飛機游標（背包「呼叫專機」的藍色小飛機，去外圍白底）飛過去 → 下方說明 → 按「出發」。加班要再過付錢確認卡。
    * 島框位置是地圖的百分比（x1, y1, x2, y2）；地圖 images/earth/trip/pilot_route_map.webp（4:3）。
    */
-  var PILOT_PICK = { map: 'images/earth/trip/pilot_route_map.webp', plane: 'images/items/airplane_cut.webp',
+  var PILOT_PICK = { map: 'images/earth/trip/pilot_route_map.webp', plane: 'images/items/pilot_plane.webp',
     box: { fire: [11, 9, 43, 40], water: [52, 14, 95, 48], earth: [32, 33, 66, 64], gold: [9, 57, 41, 90], wood: [59, 55, 92, 92] } };
   function earthPilotTalk(child) {
     var routes = store.crossRoutes(child.id).filter(function (r) { return r.way === 'pilot' || r.way === 'home'; });
@@ -3490,7 +3490,7 @@
   // 起飛 → 飛行 → 「抵達木島，降落！」。換島資料在過場開始前就已寫入；這裡只負責演出。圖片：images/flight/fly.webp、land.webp（家長正式圖）。
   var TRIP_ART = 'images/earth/trip/';
   /** 2026-12-20 家長：土島第 100 格阿翔專機（飛去金／木／水／火島、回土島第 0 格）選完島後的全螢幕飛行圖；正式圖 pilot_fly 到貨前先用金島→木島的飛行圖 */
-  var PILOT_FLY = 'images/flight/fly.webp';
+  var PILOT_FLY = TRIP_ART + 'pilot_fly.webp';
   function flightScene(child, fl) {
     return new Promise(function (resolve) {
       var fast = window.__cgpFastEnding ? 0.08 : 1, still = reduceMotion;

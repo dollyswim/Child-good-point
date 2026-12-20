@@ -1,11 +1,16 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-20｜App 版本 `2026.12.20-500`｜Service Worker 快取 `cgp-shell-v510`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-20｜App 版本 `2026.12.20-506`｜Service Worker 快取 `cgp-shell-v516`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
 
 ## 0. 新對話開始先看這裡
+
+### ★ 2026-12-20：第 100 格阿翔專機改用五島地圖選島＋全螢幕飛行圖（版本 2026.12.20-506）
+- `earthPilotTalk` 改成地圖選島（取代 504 的 `pilotRouteScene`／`PILOT_ROUTE` 航線過場，已移除）：底圖 `PILOT_PICK.map`（`images/earth/trip/pilot_route_map.webp`），五座島的框位置在 `PILOT_PICK.box`（百分比 [左, 上, 右, 下]），程式畫虛線框＋名牌；孩子頭像 `.pp-me` 在土島；點島後飛機游標 `.pp-plane`（`PILOT_PICK.plane` = `images/items/pilot_plane.webp`，家長新畫沒有陰影的飛機，原稿透明背景、只裁邊）移過去，再按 `[data-pilot-go]` 出發。土島＝回第 0 格。不能去／錢不夠的島 `.off`（aria-disabled），點了在 `.pp-info` 說還差多少。
+- 飛行過場：土島出發的專機（`way: 'pilot'` 從土島、`way: 'home'`）用 `PILOT_FLY` = `images/earth/trip/pilot_fly.webp`（家長新圖，阿翔飛在雲海上、沒有島，810×1085），沒有降落圖。原稿在 `art_inbox/earth/trip/pilot_fly.webp`、`pilot_plane.webp`；提示詞見 `EARTH_BADGES_ART_PROMPTS.md` 第四節。兩張都是土島圖，不放 `SHELL`。
+- 小差異：游標的機頭圈是金色、飛行圖是藍色，家長看過接受。
 
 ### ★ 2026-12-20：大廳五島插圖第 2 版、新五島地圖（版本 2026.12.20-505）
 - 大廳插圖：`art_inbox/lobby/island_<島>_v3.jpg` 轉 1200×675 → `images/islands/<島>_v3.webp`（新檔名，圖片快取立刻生效），`ISLANDS` 路徑與 alt 已換；金島那張在 `SHELL`（取代 `images/gold-island.webp`），木水火土不放。阿翔選島選單小圖同一組圖，縮小後木牌、吉祥物、導遊和景物都看得到。**舊圖（`images/gold-island.webp`、`images/islands/<島>.webp`）先留著，確認新圖沒問題再刪。**
