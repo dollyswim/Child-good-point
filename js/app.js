@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.19-498';
+  var APP_VERSION = '2026.12.20-499';
   var store;
   try {
     store = new CGP.Store();
@@ -3787,7 +3787,7 @@
     chorus: { icon: '🎶', M: function () { return window.CGPChorus; }, el: 'chorus', say: '森林合唱團在排練！仔細聽大家唱歌的順序，再照順序點回去。',
       king: function (K) { return '一直加長、越唱越快・點錯 3 次結束・最多 ⭐8，記住 ' + K[0][0] + ' 個音以上有神祕寶箱'; }, got: function (r) { return r.best; }, unit: function (n) { return '最長記住 ' + n + ' 個音'; } },
     treehouse: { icon: '🏠', M: function () { return window.CGPTreehouse; }, el: 'treehouse', say: '幫森林的朋友蓋樹屋！照角落的設計圖把木頭疊上平台，蓋得越像越好。',
-      king: function (K) { return '最難的設計圖・2 分鐘照著蓋・最多 ⭐8，和設計圖 ' + K[0][0] + '% 以上像有神祕寶箱'; }, got: function (r) { return r.best; }, unit: function (n) { return '和設計圖有 ' + n + '% 像'; } }
+      king: function (K) { return '最難的設計圖（16 塊）・2 分鐘照著蓋・最多 ⭐8，和設計圖 ' + K[0][0] + '% 以上像有神祕寶箱'; }, got: function (r) { return r.best; }, unit: function (n) { return '和設計圖有 ' + n + '% 像'; } }
   };
   function openWoodGame(childId, subtitle, game) {
     var Q = WOOD_QUICK[game], M = Q && Q.M();

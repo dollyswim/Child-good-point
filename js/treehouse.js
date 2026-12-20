@@ -30,15 +30,43 @@
   var ORDER = ['plank', 'block', 'log', 'roof'];
   /**
    * 設計圖：照順序放的木頭 [種類, x, 直放?]，每塊從上面輕輕放下（和孩子放的方式一樣），落點就是目標位置；材料＝設計圖用到的木頭。
-   * 每張都在 Node 用同樣的物理參數模擬過，照著蓋站得穩。
+   * 每張都在 Node 用同樣的物理參數模擬過，照著蓋站得穩（縮小後、照 10 單位格點放也穩）。
+   * 設計圖比平台寬的，整張（木頭大小和位置）等比例縮小到放得進平台（家長 12-20），見 planScale()。
    */
   var STORY_LEVELS = [{ name: '小紅松鼠的小樹屋', plan: [['block', 300, 1], ['block', 600, 1], ['log', 450, 0], ['plank', 450, 0], ['roof', 450, 0]] }];
+  /** 一般挑戰：每關一個題庫，每次隨機抽一張（家長 12-20：每關 3 張；第 1 關 7 塊、第 2 關 9 塊、第 3 關 12 塊） */
   var LEVELS = [
-    { name: '兩層樓樹屋', plan: [['block', 300, 1], ['block', 600, 1], ['plank', 450, 0], ['block', 380, 1], ['block', 520, 1], ['plank', 450, 0], ['roof', 450, 0]] },
-    { name: '高腳樹屋', plan: [['plank', 300, 1], ['plank', 600, 1], ['block', 450, 0], ['log', 450, 0], ['plank', 450, 0], ['roof', 450, 0]] },
-    { name: '有煙囪的樹屋', plan: [['plank', 450, 0], ['block', 330, 1], ['block', 570, 1], ['log', 450, 0], ['plank', 450, 0], ['block', 450, 0], ['roof', 450, 0]] }
+    [{ name: '兩層樓樹屋', plan: [['block', 300, 1], ['block', 600, 1], ['plank', 450, 0], ['block', 380, 1], ['block', 520, 1], ['plank', 450, 0], ['roof', 450, 0]] },
+      { name: '有煙囪的樹屋', plan: [['plank', 450, 0], ['block', 330, 1], ['block', 570, 1], ['log', 450, 0], ['plank', 450, 0], ['block', 450, 0], ['roof', 450, 0]] },
+      { name: '高腳兩層樹屋', plan: [['block', 450, 0], ['plank', 330, 1], ['plank', 570, 1], ['plank', 450, 0], ['block', 380, 1], ['block', 520, 1], ['roof', 450, 0]] }],
+    [{ name: '墊高兩層樹屋', plan: [['block', 300, 0], ['block', 600, 0], ['block', 300, 1], ['block', 600, 1], ['plank', 450, 0], ['block', 380, 1], ['block', 520, 1], ['plank', 450, 0], ['roof', 450, 0]] },
+      { name: '三層煙囪樹屋', plan: [['plank', 450, 0], ['block', 330, 1], ['block', 570, 1], ['plank', 450, 0], ['block', 380, 1], ['block', 520, 1], ['plank', 450, 0], ['block', 450, 0], ['roof', 450, 0]] },
+      { name: '寬地板樹屋', plan: [['block', 300, 0], ['block', 450, 0], ['block', 600, 0], ['plank', 300, 0], ['plank', 600, 0], ['block', 330, 1], ['block', 570, 1], ['plank', 450, 0], ['roof', 450, 0]] }],
+    [{ name: '三層樓大樹屋', plan: [['block', 300, 0], ['block', 450, 0], ['block', 600, 0], ['plank', 300, 0], ['plank', 600, 0], ['block', 330, 1], ['block', 570, 1], ['plank', 450, 0], ['block', 380, 1], ['block', 520, 1], ['plank', 450, 0], ['roof', 450, 0]] },
+      { name: '高腳寬樹屋', plan: [['block', 250, 1], ['block', 450, 1], ['block', 650, 1], ['plank', 300, 0], ['plank', 600, 0], ['block', 230, 1], ['block', 370, 1], ['block', 530, 1], ['block', 670, 1], ['plank', 300, 0], ['plank', 600, 0], ['roof', 450, 0]] },
+      { name: '閣樓寬樹屋', plan: [['block', 250, 1], ['block', 450, 1], ['block', 650, 1], ['plank', 300, 0], ['plank', 600, 0], ['block', 300, 0], ['block', 450, 0], ['block', 600, 0], ['block', 330, 1], ['block', 570, 1], ['plank', 450, 0], ['roof', 450, 0]] }]
   ];
-  var KING = { seconds: 120, name: '高高的瞭望樹屋', plan: [['plank', 300, 1], ['plank', 600, 1], ['block', 450, 0], ['plank', 450, 0], ['block', 370, 1], ['block', 530, 1], ['plank', 450, 0], ['roof', 450, 0]] };
+  /** 王者：題庫 4 張，每張 16 塊（家長 12-20：積木數多 1 倍），兩棟並排的寬造型 */
+  var KING = { seconds: 120, plans: [
+    { name: '雙子樹屋', plan: [['block', 300, 0], ['block', 450, 0], ['block', 600, 0], ['plank', 300, 0], ['plank', 600, 0], ['block', 190, 1], ['block', 410, 1], ['block', 490, 1], ['block', 710, 1], ['plank', 300, 0], ['plank', 600, 0], ['block', 300, 0], ['block', 450, 0], ['block', 600, 0], ['roof', 300, 0], ['roof', 600, 0]] },
+    { name: '高腳雙子樹屋', plan: [['block', 250, 1], ['block', 450, 1], ['block', 650, 1], ['plank', 300, 0], ['plank', 600, 0], ['block', 190, 1], ['block', 410, 1], ['block', 490, 1], ['block', 710, 1], ['plank', 300, 0], ['plank', 600, 0], ['block', 300, 0], ['block', 450, 0], ['block', 600, 0], ['roof', 300, 0], ['roof', 600, 0]] },
+    { name: '松鼠公寓', plan: [['block', 300, 0], ['block', 450, 0], ['block', 600, 0], ['plank', 300, 0], ['plank', 600, 0], ['block', 230, 1], ['block', 370, 1], ['block', 530, 1], ['block', 670, 1], ['plank', 300, 0], ['plank', 600, 0], ['block', 450, 0], ['block', 330, 1], ['block', 570, 1], ['plank', 450, 0], ['roof', 450, 0]] },
+    { name: '兩棟連排樹屋', plan: [['block', 300, 0], ['block', 450, 0], ['block', 600, 0], ['plank', 300, 0], ['plank', 600, 0], ['block', 230, 1], ['block', 370, 1], ['block', 530, 1], ['block', 670, 1], ['plank', 300, 0], ['plank', 600, 0], ['block', 300, 0], ['block', 450, 0], ['block', 600, 0], ['roof', 300, 0], ['roof', 600, 0]] }
+  ] };
+  /** 設計圖比平台寬就縮小：以平台中心為準，最外側的木頭要在平台裡面 */
+  function planScale(plan) {
+    var half = 0;
+    plan.forEach(function (st) { var K = KINDS[st[0]]; half = Math.max(half, Math.abs(st[1] - PLAT.x) + (st[2] && K.rot ? K.h : K.w) / 2); });
+    return Math.min(1, (PLAT.w / 2 - 6) / half);
+  }
+  /** 從題庫抽一張：window.__cgpThPick（數字）給自動測試指定第幾張；同一個題庫不會連續抽到同一張 */
+  var lastPick = {};
+  function pick(pool, key) {
+    if (typeof window.__cgpThPick === 'number') return pool[window.__cgpThPick % pool.length];
+    var i = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && i === lastPick[key]) i = (i + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+    lastPick[key] = i; return pool[i];
+  }
   /** 一般挑戰：按「蓋好了」時相似度幾 % 以上算過關（全對會自動過關） */
   var PASS = 70;
   /** 位置誤差：木頭中心離設計圖在這個距離內算對（世界座標；木頭會滑一點點） */
@@ -79,7 +107,11 @@
 
   function run(M, o) {
     var mode = o.mode === 'story' || o.mode === 'king' ? o.mode : 'challenge', king = mode === 'king';
-    var LVS = mode === 'story' ? STORY_LEVELS : king ? [KING] : LEVELS, snapOn = mode === 'story';
+    var LVS = mode === 'story' ? STORY_LEVELS : king ? [pick(KING.plans, 'k')] : LEVELS.map(function (pool, i) { return pick(pool, i); }), snapOn = mode === 'story';
+    /** 這一關的木頭尺寸（設計圖太寬時整張縮小，見 planScale） */
+    var sc = 1, KS = {};
+    function setScale(v) { sc = v; ORDER.forEach(function (k) { KS[k] = Object.assign({}, KINDS[k], { w: KINDS[k].w * v, h: KINDS[k].h * v }); }); }
+    setScale(1);
     var fast = Math.max(0.2, Number(window.__cgpThFast) || 1);
     var lvIdx = king ? 0 : Math.max(0, Math.min(LVS.length - 1, o.from || 0)), startLv = lvIdx;
     var awake = 0, hinted = false, phase = 'wait', closed = false, finish, timers = [], drops = 0, best = 0, scores = [], slots = [], last = { m: 0, extra: 0, score: 0 };
@@ -96,8 +128,8 @@
       '<button type="button" class="th-tool" data-testid="th-reset" aria-label="重來">↺<small>重來</small></button>' +
       '<button type="button" class="th-tool th-ok" data-testid="th-done" aria-label="蓋好了">✅<small>蓋好了</small></button></div>' +
       '<div class="th-tray" data-testid="th-tray">' + ORDER.map(function (k) {
-        return '<button type="button" class="th-mat" data-kind="' + k + '" data-testid="th-mat-' + k + '" aria-label="' + KINDS[k].name + '">' +
-          '<img alt="" draggable="false" src="' + IMG + KINDS[k].img + '"><b class="th-n"></b></button>';
+        return '<button type="button" class="th-mat" data-kind="' + k + '" data-testid="th-mat-' + k + '" aria-label="' + KS[k].name + '">' +
+          '<img alt="" draggable="false" src="' + IMG + KS[k].img + '"><b class="th-n"></b></button>';
       }).join('') + '</div>' +
       '<p class="rg-say" data-testid="th-say" aria-live="polite"></p><div class="rg-card" hidden></div></div>';
     document.body.appendChild(el);
@@ -120,7 +152,7 @@
     world.appendChild(baseImg);
 
     function makeBody(kind, x, y, r) {
-      var K = KINDS[kind], b;
+      var K = KS[kind], b;
       if (kind === 'log') b = M.Bodies.circle(x, y, K.w / 2, Object.assign({}, OPT, { frictionAir: 0.04 }));
       else if (kind === 'roof') b = M.Bodies.fromVertices(x, y, [[{ x: -K.w / 2, y: K.h / 2 }, { x: K.w / 2, y: K.h / 2 }, { x: 0, y: -K.h / 2 }]], OPT);
       else { b = M.Bodies.rectangle(x, y, K.w, K.h, OPT); if (r) M.Body.setAngle(b, Math.PI / 2); }
@@ -129,24 +161,24 @@
       return b;
     }
     /** 圖片中心相對物體位置的偏移（屋頂的物體位置是三角形重心，在圖片中心下面 h/6） */
-    function offY(kind) { return kind === 'roof' ? -KINDS.roof.h / 6 : 0; }
+    function offY(kind) { return kind === 'roof' ? -KS.roof.h / 6 : 0; }
     function makeImg(kind, cls) {
       var im = document.createElement('img');
-      im.className = 'th-piece th-' + kind + (cls ? ' ' + cls : ''); im.alt = ''; im.draggable = false; im.src = IMG + KINDS[kind].img;
-      im.style.width = (KINDS[kind].w * scale) + 'px'; im.style.height = (KINDS[kind].h * scale) + 'px';
+      im.className = 'th-piece th-' + kind + (cls ? ' ' + cls : ''); im.alt = ''; im.draggable = false; im.src = IMG + KS[kind].img;
+      im.style.width = (KS[kind].w * scale) + 'px'; im.style.height = (KS[kind].h * scale) + 'px';
       world.appendChild(im);
       return im;
     }
     function placeImg(im, kind, x, y, a) {
       var oy = offY(kind), cx = x - Math.sin(a) * oy, cy = y + Math.cos(a) * oy;
-      im.style.transform = 'translate(' + ((cx - KINDS[kind].w / 2) * scale).toFixed(1) + 'px,' + ((cy - KINDS[kind].h / 2) * scale).toFixed(1) + 'px) rotate(' + a.toFixed(3) + 'rad)';
+      im.style.transform = 'translate(' + ((cx - KS[kind].w / 2) * scale).toFixed(1) + 'px,' + ((cy - KS[kind].h / 2) * scale).toFixed(1) + 'px) rotate(' + a.toFixed(3) + 'rad)';
     }
     function layout() {
       scale = box.clientWidth / W || 1;
       baseImg.style.width = (PLAT.w * scale) + 'px';
       baseImg.style.transform = 'translate(' + ((PLAT.x - PLAT.w / 2) * scale) + 'px,' + ((TOP - 4) * scale) + 'px)';
-      pieces.forEach(function (p) { p.img.style.width = (KINDS[p.kind].w * scale) + 'px'; p.img.style.height = (KINDS[p.kind].h * scale) + 'px'; });
-      if (ghost) { ghost.img.style.width = (KINDS[ghost.kind].w * scale) + 'px'; ghost.img.style.height = (KINDS[ghost.kind].h * scale) + 'px'; }
+      pieces.forEach(function (p) { p.img.style.width = (KS[p.kind].w * scale) + 'px'; p.img.style.height = (KS[p.kind].h * scale) + 'px'; });
+      if (ghost) { ghost.img.style.width = (KS[ghost.kind].w * scale) + 'px'; ghost.img.style.height = (KS[ghost.kind].h * scale) + 'px'; }
       draw();
     }
     function draw() {
@@ -159,32 +191,32 @@
       var tmp = M.Engine.create(), out = [];
       M.Composite.add(tmp.world, M.Bodies.rectangle(PLAT.x, TOP + 50, PLAT.w, 100, STAT));
       plan.forEach(function (st) {
-        var L = landing(st[0], st[1], st[2], M.Composite.allBodies(tmp.world));
+        var L = landing(st[0], PLAT.x + (st[1] - PLAT.x) * sc, st[2], M.Composite.allBodies(tmp.world));
         var b = makeBody(st[0], L.x, L.y, st[2]); M.Body.setStatic(b, true); M.Composite.add(tmp.world, b);
-        out.push({ kind: st[0], r: KINDS[st[0]].rot ? (st[2] ? 1 : 0) : 0, x: L.x, y: L.y });
+        out.push({ kind: st[0], r: KS[st[0]].rot ? (st[2] ? 1 : 0) : 0, x: L.x, y: L.y });
       });
       M.Engine.clear(tmp);
       return out;
     }
     /** 設計圖畫成小圖（百分比位置，跟著框縮放）：平台上方那一段 */
     function planHtml(sl) {
-      var X0 = 180, X1 = 720, Y0 = Math.min.apply(null, sl.map(function (t) { var K = KINDS[t.kind]; return t.y - (t.r ? K.w : K.h) / 2; })) - 30, Y1 = TOP + 70, w = X1 - X0, hgt = Y1 - Y0;
+      var X0 = Math.min(180, Math.min.apply(null, sl.map(function (t) { var K = KS[t.kind]; return t.x - (t.r ? K.h : K.w) / 2; })) - 10), X1 = Math.max(720, Math.max.apply(null, sl.map(function (t) { var K = KS[t.kind]; return t.x + (t.r ? K.h : K.w) / 2; })) + 10), Y0 = Math.min.apply(null, sl.map(function (t) { var K = KS[t.kind]; return t.y - (t.r ? K.w : K.h) / 2; })) - 30, Y1 = TOP + 70, w = X1 - X0, hgt = Y1 - Y0;
       function im(src, x, y, kw, kh, a, cls) {
         return '<img class="' + cls + '" alt="" draggable="false" src="' + src + '" style="left:' + ((x - kw / 2 - X0) / w * 100).toFixed(2) + '%;top:' + ((y - kh / 2 - Y0) / hgt * 100).toFixed(2) + '%;width:' + (kw / w * 100).toFixed(2) + '%;height:' + (kh / hgt * 100).toFixed(2) + '%' + (a ? ';transform:rotate(90deg)' : '') + '">';
       }
       return '<span class="th-plan-in" style="padding-bottom:' + (hgt / w * 100).toFixed(1) + '%">' +
         im(IMG + 'th_base.webp', PLAT.x, TOP - 4 + PLAT.imgH / 2, PLAT.w, PLAT.imgH, 0, 'th-plan-base') +
-        sl.map(function (t) { var K = KINDS[t.kind]; return im(IMG + K.img, t.x, t.y + offY(t.kind), K.w, K.h, t.r, 'th-plan-p'); }).join('') + '</span>';
+        sl.map(function (t) { var K = KS[t.kind]; return im(IMG + K.img, t.x, t.y + offY(t.kind), K.w, K.h, t.r, 'th-plan-p'); }).join('') + '</span>';
     }
     /** 比對：設計圖每一塊找最近的同種類、同方向、在 TOL 內的木頭；回傳 { m: 對了幾塊, extra: 多放幾塊, score: 相似度 %, used: 對到的設計圖格 } */
     function vertical(p) { return Math.abs(Math.sin(p.body.angle)) > 0.7 ? 1 : 0; }
     function match() {
       var used = {}, hit = {}, m = 0;
       slots.forEach(function (t, si) {
-        var bestP = -1, bd = TOL + 1;
+        var bestP = -1, bd = TOL * sc + 1;
         pieces.forEach(function (p, pi) {
           if (used[pi] || p.kind !== t.kind) return;
-          if (KINDS[t.kind].rot ? vertical(p) !== t.r : (t.kind === 'roof' && Math.abs(p.body.angle) > 0.35)) return;
+          if (KS[t.kind].rot ? vertical(p) !== t.r : (t.kind === 'roof' && Math.abs(p.body.angle) > 0.35)) return;
           var d = Math.hypot(p.body.position.x - t.x, p.body.position.y - t.y);
           if (d < bd) { bd = d; bestP = pi; }
         });
@@ -228,7 +260,7 @@
         b.querySelector('.th-n').textContent = '×' + n;
         b.disabled = phase !== 'build' || n <= 0;
         b.classList.toggle('on', sel === k);
-        b.classList.toggle('rot', !!(KINDS[k].rot && rot[k]));
+        b.classList.toggle('rot', !!(KS[k].rot && rot[k]));
       });
       el.querySelector('[data-testid="th-rotate"]').disabled = phase !== 'build';
       el.querySelector('[data-testid="th-reset"]').disabled = phase !== 'build';
@@ -241,15 +273,15 @@
     function select(k) {
       if (phase !== 'build' || !(counts[k] > 0)) return;
       sel = k; trayUi();
-      say('放到平台上方' + (KINDS[k].rot ? '（可以按 🔄 轉一轉）' : ''), 2500);
+      say('放到平台上方' + (KS[k].rot ? '（可以按 🔄 轉一轉）' : ''), 2500);
     }
 
     /* ---------- 放木頭 ---------- */
     function allBodies() { return M.Composite.allBodies(engine.world); }
     /** 從上面往下找會落在哪裡（像吸附）：回傳 { x, y, ok } */
     function landing(kind, x, r, bodies) {
-      var K = KINDS[kind], half = (r && K.rot ? K.w : K.h) / 2, halfW = (r && K.rot ? K.h : K.w) / 2;
-      x = Math.max(halfW, Math.min(W - halfW, Math.round(x / 10) * 10));
+      var K = KS[kind], half = (r && K.rot ? K.w : K.h) / 2, halfW = (r && K.rot ? K.h : K.w) / 2;
+      x = Math.max(halfW, Math.min(W - halfW, bodies ? x : Math.round(x / 10) * 10));   // 設計圖的位置不對齊格點（縮小後不是整數）
       if (snapOn && !bodies) x = snapX(kind, x, r);
       var b = makeBody(kind, x, SKY + half, r), bs = bodies || allBodies(), y = SKY + half, last = null;
       function hit(yy) { M.Body.setPosition(b, { x: x, y: yy }); return M.Query.collides(b, bs).length > 0; }
@@ -261,13 +293,13 @@
     }
     /** 任務版對齊輔助：靠近設計圖還沒放對的位置，就吸過去 */
     function snapX(kind, x, r) {
-      var hit = match().hit, bx = x, bd = SNAP + 1, rr = KINDS[kind].rot ? (r ? 1 : 0) : 0;
+      var hit = match().hit, bx = x, bd = SNAP * sc + 1, rr = KS[kind].rot ? (r ? 1 : 0) : 0;
       slots.forEach(function (t, si) { if (!hit[si] && t.kind === kind && t.r === rr && Math.abs(t.x - x) < bd) { bd = Math.abs(t.x - x); bx = t.x; } });
       return bx;
     }
     function showGhost(wx) {
       if (!sel) return;
-      var r = KINDS[sel].rot ? rot[sel] : 0;
+      var r = KS[sel].rot ? rot[sel] : 0;
       if (!ghost || ghost.kind !== sel) { hideGhost(); ghost = { kind: sel, img: makeImg(sel, 'ghost') }; }
       var L = landing(sel, wx, r);
       ghost.at = L; ghost.r = r;
@@ -279,7 +311,7 @@
       if (phase !== 'build' || !(counts[kind] > 0)) return false;
       var L = landing(kind, x, r);
       if (!L.ok) { say('太高了，放不下！', 1800); sfx('oops'); return false; }
-      var b = makeBody(kind, L.x, L.fall ? SKY + KINDS[kind].h : L.y, r);
+      var b = makeBody(kind, L.x, L.fall ? SKY + KS[kind].h : L.y, r);
       M.Composite.add(engine.world, b);
       var p = { kind: kind, body: b, img: makeImg(kind) };
       pieces.push(p);
@@ -319,12 +351,11 @@
         hinted = true; say('木頭都放上去了，可是和設計圖還不一樣喔！點右上角的設計圖對照看看', 4000);
       }
       if (!ok) { if (stableSince) { stableSince = 0; el.classList.remove('th-hold'); say('還沒站穩喔…', 1200); } return; }
-      if (king) return;   // 王者：時間到或按「蓋好了」才算
       var now = performance.now();
       if (!stableSince) { stableSince = now; el.classList.add('th-hold'); }
       var left = Math.ceil((STABLE_MS / fast - (now - stableSince)) / (1000 / fast));
       if (left !== el._thLeft) { el._thLeft = left; if (left > 0) { say('🏠 和設計圖一樣！穩穩站住… ' + left, 0); sfx('tick'); } }
-      if (now - stableSince >= STABLE_MS / fast) { stableSince = 0; el.classList.remove('th-hold'); levelDone(100); }
+      if (now - stableSince >= STABLE_MS / fast) { stableSince = 0; el.classList.remove('th-hold'); if (king) kingTimeUp(true); else levelDone(100); }   // 王者全對也提早結束
     }
     /** 按「蓋好了」：等木頭停住再比對 */
     var wantCheck = false;
@@ -367,6 +398,7 @@
     function startLevel(i) {
       lvIdx = i; clearAll(); sel = null; stableSince = 0; wantCheck = false; hinted = false;
       counts = mats0();
+      setScale(planScale(LVS[i].plan)); layout();
       slots = planSlots(LVS[i].plan);
       planEl.innerHTML = planHtml(slots) + '<small>設計圖</small>';
       planEl.classList.remove('big');
@@ -415,7 +447,7 @@
     async function kingEnd() {
       if (closed) return;
       last = match(); best = last.score; scores.push(best); phase = 'over'; sfx('win'); hud();
-      await showCard('<h3>🏠 蓋好了！</h3><div class="th-card-plan">' + planHtml(slots) + '<small>設計圖：' + KING.name + '</small></div><p>' + (o.name || '你') + '蓋的「' + KING.name + '」和設計圖有 <b>' + best + '</b>% 像！（對了 ' + last.m + ' / ' + slots.length + ' 塊' + (last.extra ? '、多放 ' + last.extra + ' 塊' : '') + '）</p>', [{ v: 'end', label: '完成', tid: 'th-end', primary: true }]);
+      await showCard('<h3>🏠 蓋好了！</h3><div class="th-card-plan">' + planHtml(slots) + '<small>設計圖：' + LVS[0].name + '</small></div><p>' + (o.name || '你') + '蓋的「' + LVS[0].name + '」和設計圖有 <b>' + best + '</b>% 像！（對了 ' + last.m + ' / ' + slots.length + ' 塊' + (last.extra ? '、多放 ' + last.extra + ' 塊' : '') + '）</p>', [{ v: 'end', label: '完成', tid: 'th-end', primary: true }]);
       finish(true);
     }
 
@@ -453,9 +485,9 @@
     el.querySelector('[data-testid="th-rotate"]').addEventListener('click', function () {
       if (phase !== 'build') return;
       if (!sel) { say('先選一塊長木板或短木頭，再轉一轉', 2000); return; }
-      if (!KINDS[sel].rot) { say(KINDS[sel].name + '不用轉喔', 1600); return; }
+      if (!KS[sel].rot) { say(KS[sel].name + '不用轉喔', 1600); return; }
       rot[sel] = rot[sel] ? 0 : 1; trayUi();
-      say(KINDS[sel].name + (rot[sel] ? '直著放' : '橫著放'), 1400);
+      say(KS[sel].name + (rot[sel] ? '直著放' : '橫著放'), 1400);
     });
     el.querySelector('[data-testid="th-reset"]').addEventListener('click', reset);
     el.querySelector('[data-testid="th-done"]').addEventListener('click', askDone);
@@ -478,8 +510,8 @@
       startLevel(lvIdx);
       var guide = '<p><b>照設計圖蓋一間一樣的樹屋！</b>從下面拿木頭，拖到平台上方放開（或先點木頭、再點位置）。放上去就會受重力，不穩會倒喔！</p>' +
         '<div class="th-card-plan">' + planHtml(slots) + '<small>設計圖：' + LVS[lvIdx].name + '（玩的時候在右上角，點一下放大）</small></div>' +
-        '<div class="th-legend">' + ORDER.map(function (k) { return '<span><img alt="" src="' + IMG + KINDS[k].img + '">' + KINDS[k].name + '</span>'; }).join('') + '</div>';
-      var note = king ? '<p class="rg-note rg-king">👑 王者挑戰：最難的造型！' + Math.round((o.seconds || KING.seconds) / 60 * 10) / 10 + ' 分鐘內照設計圖蓋，時間到（或按 ✅ 蓋好了）看和設計圖有幾 % 像。</p>'
+        '<div class="th-legend">' + ORDER.map(function (k) { return '<span><img alt="" src="' + IMG + KS[k].img + '">' + KS[k].name + '</span>'; }).join('') + '</div>';
+      var note = king ? '<p class="rg-note rg-king">👑 王者挑戰：最難的造型（' + LVS[0].plan.length + ' 塊）！' + Math.round((o.seconds || KING.seconds) / 60 * 10) / 10 + ' 分鐘內照設計圖蓋，時間到（或按 ✅ 蓋好了）看和設計圖有幾 % 像。</p>'
         : mode === 'story' ? '<p class="rg-note">蓋得和設計圖一樣、站穩 3 秒就完成。放到差不多的地方，木頭會自己對齊。掉下去的木頭會回到材料區，不限時間。</p>'
         : '<p class="rg-note">和設計圖一樣就過關；也可以按 ✅ 蓋好了，有 ' + PASS + '% 像就過關。不限時間，要過 ' + LVS.length + ' 關喔！</p>';
       showCard('<h3>🏠 疊木頭蓋樹屋' + (mode === 'story' ? '' : '・' + MODES[mode]) + '</h3>' + guide + note, [{ v: 'go', label: '開始 ▶', tid: 'th-start', primary: true }]).then(function () {
@@ -499,7 +531,7 @@
       el.id = 'th-menu'; el.className = 'railgame'; el.setAttribute('data-testid', 'th-menu');
       el.innerHTML = '<div class="rg-card rg-menu"><h3>🏠 疊木頭蓋樹屋（試玩，不存檔）</h3><p>木島第 59 格的任務版、木島小遊戲格的一般／王者挑戰版都在這裡試玩。</p>' +
         '<p class="rg-note">模式：</p><div class="rg-acts rg-mode">' + [['story', '任務版（1 關、會對齊）'], ['challenge', '一般挑戰'], ['king', '👑 王者（2 分鐘）']].map(function (x) { return '<button type="button" class="btn small' + (x[0] === 'challenge' ? ' on' : '') + '" data-testid="th-mode-' + x[0] + '" data-md="' + x[0] + '" aria-pressed="' + (x[0] === 'challenge') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-        '<div class="rg-acts">' + LEVELS.map(function (L, i) { return '<button type="button" class="btn' + (i ? '' : ' primary') + '" data-testid="th-from-' + i + '" data-from="' + i + '">' + (i ? '從第 ' + (i + 1) + ' 關開始' : '開始玩') + '<small>一般挑戰：' + L.name + '（' + L.plan.length + ' 塊）</small></button>'; }).join('') +
+        '<div class="rg-acts">' + LEVELS.map(function (L, i) { return '<button type="button" class="btn' + (i ? '' : ' primary') + '" data-testid="th-from-' + i + '" data-from="' + i + '">' + (i ? '從第 ' + (i + 1) + ' 關開始' : '開始玩') + '<small>一般挑戰：' + L.map(function (x) { return x.name; }).join('、') + '（隨機一張）</small></button>'; }).join('') +
         '<button type="button" class="btn" data-testid="th-back" data-from="-1">← 回上一頁</button></div></div>';
       document.body.appendChild(el);
       var md = 'challenge';
