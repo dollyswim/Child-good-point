@@ -27,6 +27,8 @@
 - **2026-12-20 五樣工具收齊、家長審查通過**：`art_inbox/earth/pro/tool_flightCap.png`、`tool_diveSuit.png`、`tool_mineLamp.png`、`tool_gemLens.png`、`tool_toolBelt.png`（2048×2048，**已經是透明背景**，不用去背）。放進遊戲時：清掉四周很淡的半透明雜點（只清透明度很低、和物品不相連的點）→ 裁邊 → 統一大小 → `images/pro/tool_<代碼>.webp`。放大鏡鏡片本來就是半透明（像玻璃），保留。
 
 ## 4 種免費職業的圖示（家長 12-20：4 種都新畫，和 5 樣工具同一種畫法）
+
+> **收件進度（2026-12-20）**：`job_train`、`job_fish`、`job_gearmom` 收到、審查通過（2048×2048，已經是透明背景），原稿在 `art_inbox/earth/pro/`。**`job_market` 還沒收到**（那次第 1 張傳成工具腰帶）。
 > 規格和上面「共同規格」一樣（1024×1024、透明背景或純白底、沒有影子、不要文字人物手）。交件 `art_inbox/earth/pro/`，進遊戲後是 `images/pro/job_<代碼>.webp`，用在職業選單。
 
 | 檔名 | 職業 | 中文描述 | 英文提示詞 |
