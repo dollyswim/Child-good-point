@@ -283,3 +283,17 @@ One cute handheld barcode scanner gun for a toy supermarket checkout, side view 
 - ✅ 2026-12-09 `guest_meerkat_coins`（一手拿 1 枚金幣、一手攤開）、`guest_meerkat_think`（摸下巴想，頭上思考泡泡有甜甜圈和餅乾），和 `guest_meerkat_ask` 同一個角色；640×640 透明，存 `images/earth/market/`，不放 SHELL。
   - 去白底：只去與外框相連的白底（眼白很大，不去圍起來的白洞）；`think` 另外去掉腳底的灰色陰影和兩腿之間的白縫（只處理圖的下方 30%）；思考泡泡保留。
   - 同日家長重做 `guest_meerkat_think`（沒有腳底陰影），同檔名換上（程式還沒用到，不用換檔名）。
+
+---
+
+## 九、我的餐廳採購新商品＋50 元硬幣（家長 12-20；我的餐廳經營模式 3a）
+圖到之前程式先用表情符號（🌾 麵粉、🧊 冰塊）、50 元硬幣由程式畫金色圓圈。共用風格用上面「物品類」那段，最後加 `no shadow`；附 `item_rice.webp`（或任一張超市商品）並加 `same style and scale as the attached image`。交件放 `art_inbox/earth/market/`。
+
+| 檔名 | 參考圖 | 主體（英文） | 中文 |
+|---|---|---|---|
+| `item_flour` | `item_rice.webp` | `one small soft paper sack of flour, cream-white paper bag folded closed at the top, a simple cute wheat-stalk picture printed on the front, a little white flour dust at the bottom, no text` | 1 包麵粉（紙袋、印麥穗圖、沒有字） |
+| `item_ice` | `item_milk.webp` | `one small clear plastic bag full of chunky light-blue ice cubes, tied at the top with a little blue twist tie, a few tiny sparkle highlights, no text` | 1 袋冰塊（透明袋、淡藍冰塊、藍色綁帶） |
+| `coin_50` | `coin_10.webp` | `one extra-large round gold coin, a bit bigger and thicker than the attached gold coin, slightly brighter warm gold, double raised rim, completely blank smooth face, no symbols` | 50 元硬幣（比 10 元大一點、雙圈邊、空白面；數字由程式寫） |
+
+- 五島特產（火山香料、章魚、榛果、紅茶包、黃金珍珠）採購時沿用尋寶書的圖，不另外畫（目前先用表情符號，3b 接書上的圖）。
+- 3b（營業）另外要做烤肉、蛋糕、章魚燒 3 個做菜小遊戲的提示詞，等 3b 開工時再寫（菜的成品圖已有 `images/earth/resto/dish_*.webp`）。

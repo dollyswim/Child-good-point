@@ -1142,6 +1142,11 @@ img.mascot { width: 64px; height: auto; object-fit: contain; flex: none; }
 .go-row.locked, .go-row.done { cursor: default; }
 .go-row.locked { opacity: .6; }
 .go-row.done { background: #eaf8e6; }
+.go-day { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: -2px 0 4px 32px; }
+.go-day label { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px; background: #fff; border: 2px solid #f0e0c4; cursor: pointer; font-weight: 800; }
+.go-day label:has(input:checked) { border-color: #f0a020; background: #fff6df; }
+.go-day input { accent-color: #f0a020; }
+.go-day small { display: block; color: var(--muted); font-weight: 700; font-size: .78rem; }
 
 /* 商店按鈕：透明去背插圖，不用白框，直接浮在地圖上 */
 .map-shop { width: auto; padding: 0; background: none; border: none; box-shadow: none; gap: 0; }

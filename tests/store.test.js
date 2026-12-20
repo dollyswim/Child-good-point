@@ -4732,11 +4732,11 @@ test('土島第 97 格開幕大餐尋寶書（2026-12-13）：只用 6 面骰、
     assert.throws(() => store.rollDice(a.id, 'd12'), /尋寶書上只能用 6 面骰/);
     assert.throws(() => store.bookRoll(a.id), /先看完這一頁的開場/);
     assert.equal(store.bookArrive(a.id), true);
-    // 第 1 天（已經用了 1 次骰子走到第 97 格）：撿到 2 枚島嶼幣、退後 2 格
+    // 第 1 天（已經用了 1 次骰子走到第 97 格）：撿到 6 枚島嶼幣、退後 2 格
     const c0 = p.coins, d0 = p.bag.d6;
     push(face(2), face(2, 2));
     let r = store.bookRoll(a.id);
-    assert.deepEqual([r.from, r.to, r.path, r.event, p.coins - c0, p.bag.d6, p.pos], [0, 2, [1, 2], { type: 'coin', n: 2, coins: 2 }, 2, d0 - 1, 97], '第 2 格：島嶼幣 +2，棋子還在主地圖第 97 格');
+    assert.deepEqual([r.from, r.to, r.path, r.event, p.coins - c0, p.bag.d6, p.pos], [0, 2, [1, 2], { type: 'coin', n: 2, coins: 6 }, 6, d0 - 1, 97], '第 2 格：島嶼幣 +6（2026-12-20 改 3～6 元），棋子還在主地圖第 97 格');
     push(face(4)); r = store.bookRoll(a.id);
     assert.deepEqual([r.to, r.event, store.bookState(a.id).pos], [6, { type: 'back', n: 6, to: 4 }, 4], '第 6 格：退後 2 格到第 4 格（不觸發第 4 格）');
     assert.equal(store.getRollsLeft(a.id), 0, '今天 3 次用完');
@@ -4883,8 +4883,8 @@ test('土島第 100 格正式開幕（2026-12-15）：走到就停、演完才�
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
 
-test('島嶼幣與餐廳裝飾（2026-12-12）：3 個位置 × 3 款、每樣 24 元；第 95 格做完才能領送的 1 樣、買、換；重置任務不清掉', () => {
-  assert.deepEqual([G.DECO.PRICE, G.COIN_RATE, Object.keys(G.DECO.SLOTS), G.DECO.SLOTS.plant.length], [24, 2, ['plant', 'wall', 'garland'], 3]);
+test('島嶼幣與餐廳裝飾（2026-12-12）：3 個位置 × 3 款、每樣 24 元（2026-12-20 改 200 元）；第 95 格做完才能領送的 1 樣、買、換；重置任務不清掉', () => {
+  assert.deepEqual([G.DECO.PRICE, G.COIN_RATE, Object.keys(G.DECO.SLOTS), G.DECO.SLOTS.plant.length], [200, 2, ['plant', 'wall', 'garland'], 3]);
   assert.deepEqual(G.DECO.clean({ on: { plant: 'cactus', wall: 'flags', garland: 'lights' }, own: ['cactus', 'cactus', 'lights', '亂寫'], gift: 1 }),
     { on: { plant: 'cactus', wall: null, garland: 'lights' }, own: ['cactus', 'lights'], gift: true }, '存檔清乾淨：位置對不上、沒買過的不算');
   const { store, a, storage } = p3Store();
@@ -4901,11 +4901,11 @@ test('島嶼幣與餐廳裝飾（2026-12-12）：3 個位置 × 3 款、每樣 2
   assert.deepEqual(q.restoDeco, { on: { plant: 'monstera', wall: null, garland: null }, own: ['monstera'], gift: true });
   assert.deepEqual(store.buyDeco(a.id, 'lights'), { ok: false, why: 'coins' }, '島幣不夠');
   assert.equal(store.addCoins(a.id, -1), false, '不能扣到負的');
-  assert.equal(store.addCoins(a.id, 50), true);
+  assert.equal(store.addCoins(a.id, 402), true);
   assert.deepEqual(store.buyDeco(a.id, 'monstera'), { ok: false, why: 'own' }, '已經有了');
   assert.deepEqual(store.buyDeco(a.id, 'lights'), { ok: true });
   assert.deepEqual(store.buyDeco(a.id, 'cactus'), { ok: true });
-  assert.equal(q.coins, 2, '買 2 樣扣 48 元');
+  assert.equal(q.coins, 2, '買 2 樣扣 400 元');
   assert.equal(q.restoDeco.on.plant, 'cactus', '買了直接擺上去');
   assert.equal(store.setDeco(a.id, 'plant', 'monstera'), true, '換回有的款式');
   assert.equal(store.setDeco(a.id, 'plant', 'sunflower'), false, '沒買過不能擺');
@@ -5733,4 +5733,48 @@ test('疊木頭蓋樹屋一般挑戰照完成度給星（2026-12-20 家長）：
     mk(); assert.deepEqual(pick(store.finishWoodGame(a.id, 'treehouse', { mode: 'challenge', scores: [500, -3, 'x', 70] })), [5, 0, 3], '分數夾在 0～100、最多 3 關');
     mk(); assert.deepEqual(pick(store.finishWoodGame(a.id, 'treehouse', { mode: 'king', got: 92 })).slice(0, 2), [8, 1], '王者照舊');
   } finally { delete G.BOARDS.wood; }
+});
+
+test('我的餐廳 3a（2026-12-20）：餐廳日星星 1 換 2 元、最多 20 元、再結算補到上限；當天不能擲骰、打工；冰箱照份數、生鮮放 3 個開餐廳日；採購', () => {
+  const ctx = makeStore('2026-12-20T10:00:00');
+  const store = ctx.store, a = store.addChild({ name: 'A' });
+  store.recordItem(a.id, store.addItem({ kind: 'bonus', name: '小', points: 20 }).id);   // 4 星
+  const p = store.getPlayer(a.id);
+  assert.deepEqual([p.fridge, p.restoDay, p.fridgeWaste], [[], null, null], '舊存檔補預設值');
+  assert.equal(store.restoDayInfo(a.id).can, false, '營業還沒開放（RESTO_DAY_OPEN）');
+  globalThis.__cgpRestoOpen = true;
+  try {
+    assert.equal(store.restoDayInfo(a.id).can, false, '第 100 格正式開幕後才能選');
+    p.earth.opened = true;
+    assert.deepEqual([store.restoDayInfo(a.id).coins, store.restoDayInfo(a.id).have], [8, 0]);
+    assert.throws(() => store.chooseRestoDay(a.id), /先進入今日冒險/);
+    store.settleToday(a.id);
+    p.fridge = [{ id: 'milk', n: 2, d: 3 }, { id: 'egg', n: 6, d: 1 }, { id: 'rice', n: 6, d: -1 }];
+    const r = store.chooseRestoDay(a.id);
+    assert.deepEqual([r.stars, r.coins, r.total, store.getStarBalance(a.id)], [4, 8, 8, 0], '4 星換 8 元');
+    assert.deepEqual(r.waste, [{ id: 'milk', n: 2 }], '放超過 3 個開餐廳日的牛奶丟掉');
+    assert.deepEqual(store.fridgeView(a.id).map(x => [x.id, x.n, x.left]), [['egg', 6, 2], ['rice', 6, null]], '雞蛋含今天還能用 2 天、米不會壞');
+    assert.equal(store.isRestoDay(a.id), true);
+    assert.throws(() => store.chooseRestoDay(a.id), /已經是餐廳日/);
+    assert.throws(() => store.rollDice(a.id, 'd6'), /餐廳日/);
+    assert.equal(store.proState(a.id).why === '五島全通後開放' || /餐廳日/.test(store.proState(a.id).why), true);
+    store.allowPinReset();
+    store.recordItem(a.id, store.addItem({ kind: 'bonus', name: '大', points: 100 }).id);
+    store.resettleToday(a.id);
+    assert.deepEqual([p.restoDay.stars, p.restoDay.coins, p.coins], [10, 20, 20], '再結算補換到 20 元為止');
+    assert.ok(store.getStarBalance(a.id) > 0, '多的星星照常留著');
+    // 採購
+    assert.deepEqual(store.buyFood(a.id, {}), { ok: false, why: 'empty' });
+    assert.deepEqual(store.buyFood(a.id, { chicken: 1 }), { ok: false, why: 'coins', total: 21 });
+    assert.deepEqual(store.buyFood(a.id, { pearl: 10 }), { ok: false, why: 'full', id: 'pearl' }, '特產最多 9 份');
+    assert.deepEqual(store.buyFood(a.id, { egg: 1, flour: 0, carrot: 0 }), { ok: true, total: 18, coins: 2 });
+    assert.deepEqual(p.fridge.filter(x => x.id === 'egg'), [{ id: 'egg', n: 6, d: 2 }, { id: 'egg', n: 6, d: 1 }], '餐廳日買的生鮮從第 1 天算，跟舊的分開放');
+    p.coins = 100;
+    assert.equal(store.buyFood(a.id, { pearl: 1, flour: 1 }).total, 21);
+    assert.deepEqual([p.specials.pearl, p.fridge.find(x => x.id === 'flour')], [1, { id: 'flour', n: 6, d: -1 }]);
+    // 存檔
+    const s2 = new Store({ storage: ctx.storage, seed: false, now: () => new Date('2026-12-20T11:00:00') });
+    const q = s2.getPlayer(a.id);
+    assert.deepEqual([q.restoDay, q.fridge.length, q.coins], [{ date: '2026-12-20', stars: 10, coins: 20 }, 4, 79]);
+  } finally { delete globalThis.__cgpRestoOpen; }
 });

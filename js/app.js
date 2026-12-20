@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.20-510';
+  var APP_VERSION = '2026.12.20-511';
   var store;
   try {
     store = new CGP.Store();
@@ -1078,7 +1078,8 @@
     if (x) {
       summary = '<div class="adv-status ok"><span class="sum-state"><i>✅</i>今日已結算</span>' +
         '<span class="sum-cell"><small>淨得分</small><b class="pos">' + signed(x.net) + '</b></span>' +
-        '<span class="sum-cell"><small>獲得星星</small><b class="gold">' + STAR_IMG + x.stars + '</b>' + (x.bonusStars ? '<small>含額外 ' + x.bonusStars + '</small>' : '') + '</span></div>';
+        '<span class="sum-cell"><small>獲得星星</small><b class="gold">' + STAR_IMG + x.stars + '</b>' + (x.bonusStars ? '<small>含額外 ' + x.bonusStars + '</small>' : '') + '</span>' +
+        (store.isRestoDay(child.id) ? '<span class="sum-cell"><small>🍽️ 餐廳日換到</small><b class="gold">🪙' + store.getPlayer(child.id).restoDay.coins + ' 元</b><small>用掉 ⭐' + store.getPlayer(child.id).restoDay.stars + '</small></span>' : '') + '</div>';
     } else if (st.unlocked) {
       summary = '<div class="adv-status ready"><span class="sum-state"><i>🔓</i>今日冒險已解鎖</span>' +
         '<span class="sum-cell"><small>淨得分</small><b class="pos">' + signed(st.net) + '</b></span>' +
@@ -1110,7 +1111,8 @@
         ? '<span class="lock-pill">🏁 今天的冒險已結束</span><button class="btn primary map-cta" data-action="show-summary">📋 查看今日小結</button>' +
           '<a class="btn small map-view-link" href="#map-' + h(child.id) + '">看地圖</a>'
         : (x ? '<span class="lock-pill open">🔓 今天可以玩</span>' : '<span class="lock-pill">🔒 先進入今日冒險</span>') +
-          (x ? '<a class="btn primary map-cta" href="#map-' + h(child.id) + '">開始冒險 ›</a>'
+          (store.isRestoDay(child.id) ? '<span class="lock-pill open" data-testid="resto-day">🍽️ 今天是餐廳日・明天再去冒險</span><button type="button" class="btn primary map-cta" data-action="my-resto">去我的餐廳 ›</button>'
+        : x ? '<a class="btn primary map-cta" href="#map-' + h(child.id) + '">開始冒險 ›</a>'
             : '<button class="btn primary map-cta" disabled>開始冒險 ›</button>')) + '</div>' +
       '<span class="compass" aria-hidden="true">🧭</span></section>' +
       (store.getPlayer(child.id).story.resto3 ? '<button type="button" class="btn my-resto" data-action="my-resto" data-testid="my-resto">🍽️ 我的餐廳<small>🪙 島幣 ' + store.getPlayer(child.id).coins + ' 元' + (store.getPlayer(child.id).restoDeco.gift ? '' : '・🎁 有一樣裝飾可以領') + '</small></button>' : '') +   // 2026-12-12 第 95 格做完才有
@@ -2747,10 +2749,15 @@
         deco: p.restoDeco, coins: p.coins, canGift: !p.restoDeco.gift,
         onGift: function (id) { return store.giftDeco(childId, id); },
         onBuy: function (id) { return store.buyDeco(childId, id); },
-        onSet: function (slot, id) { return store.setDeco(childId, slot, id); }
+        onSet: function (slot, id) { return store.setDeco(childId, slot, id); },
+        pantry: GAME.restoOn() && !!p.earth.opened   // 2026-12-20 我的餐廳 3a：採購、冰箱
       });
+    }).then(function (go) {
+      if (go === 'shop') return PANTRY.shop(childId).then(function () { return openMyResto(childId); });
+      if (go === 'fridge') return PANTRY.fridge(childId).then(function () { return openMyResto(childId); });
     });
   }
+  var PANTRY = window.CGPPantry({ store: store, FOOD: GAME.FOOD, toast: toast });
   // ---------- 2026-12-13 土島第 97 格「開幕大餐尋寶書」在 js/book.js ----------
   var BOOK = window.CGPBook({
     store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, FIRE: FIRE, openMinigame: openMinigame,
@@ -4413,6 +4420,15 @@
     else confirmEl.setAttribute('open', '');
   }
 
+  /** 2026-12-20 我的餐廳 3a：第 100 格開幕後，進入今日冒險時每個孩子選 🎲 冒險日／🍽️ 餐廳日（docs/earth/MY_RESTAURANT_PLAN.md） */
+  function dayPick(c) {
+    var ri = store.restoDayInfo(c.id);
+    if (!ri.can) return '';
+    return '<div class="go-day" data-day-for="' + h(c.id) + '" role="radiogroup" aria-label="' + h(c.name) + '今天要做什麼">' +
+      '<label><input type="radio" name="day-' + h(c.id) + '" value="adv" checked><span>🎲 去冒險<small>擲骰子、走格子、打工</small></span></label>' +
+      '<label><input type="radio" name="day-' + h(c.id) + '" value="resto" data-testid="pick-resto"><span>🍽️ 開餐廳<small>星星換 🪙' + ri.coins + ' 元（你有 ' + ri.have + ' 元）</small></span></label></div>';
+  }
+
   /** 進入今日冒險：一個視窗列出所有孩子，勾選後一起結算出發（已出發打 ✅、未解鎖顯示原因） */
   function enterAdventure(childId) {
     var st = store.getAdventureStatus(childId);
@@ -4426,7 +4442,8 @@
           : '今日淨得分 ' + signed(s.net) + ' → 得到 ⭐' + s.previewStars;
       return '<label class="go-row ' + state + '">' +
         '<input type="checkbox" value="' + h(c.id) + '"' + (state === 'ready' ? ' checked' : ' disabled') + (state === 'done' ? ' checked' : '') + '>' +
-        avatar(c, 'sm') + '<span class="go-main"><b>' + h(c.name) + '</b><small>' + note + '</small></span></label>';
+        avatar(c, 'sm') + '<span class="go-main"><b>' + h(c.name) + '</b><small>' + note + '</small></span></label>' +
+        (state === 'ready' ? dayPick(c) : '');
     }).join('');
     confirmEl.innerHTML = '<div class="confirm-box go-box"><h2>🚀 今日冒險出發</h2>' +
       '<p class="muted small">勾選要一起出發的孩子。出發時用今日淨得分結算能量星星，之後再加的分不會再增加星星（一天只結算一次）。</p>' +
@@ -4445,7 +4462,12 @@
     yes.onclick = function () {
       var ids = picked(), got = [];
       ids.forEach(function (id) {
-        try { var x = store.settleToday(id); got.push(store.getChild(id).name + ' ⭐' + x.stars + (x.starterStars ? '＋🎁 新手禮 ⭐' + x.starterStars : '')); }
+        var dayEl = confirmEl.querySelector('[data-day-for="' + id + '"] input:checked'), resto = dayEl && dayEl.value === 'resto';
+        try {
+          var x = store.settleToday(id), msg = store.getChild(id).name + ' ⭐' + x.stars + (x.starterStars ? '＋🎁 新手禮 ⭐' + x.starterStars : '');
+          if (resto) { var rd = store.chooseRestoDay(id); msg += ' → 🍽️ 餐廳日 🪙' + rd.coins + ' 元'; }
+          got.push(msg);
+        }
         catch (err) { toast(err.message, 'neg'); }
       });
       confirmEl.close();

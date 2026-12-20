@@ -103,6 +103,7 @@
     var CSS = [
       '#resto{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#5a3424;color:#4a2d1c;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}',
       '#resto .rs-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 6px;color:#ffe9cf}',
+      '#resto .rs-pantry{display:flex;gap:8px;padding:0 12px 6px}#resto .rs-pantry .btn{flex:1}',
       '#resto .rs-top h2{flex:1;margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '#resto .rs-step{flex:none;font-size:13px;padding:3px 10px;border-radius:12px;background:#ffffff22;white-space:nowrap}',
       '#resto .rs-exit{padding:4px 12px;font-size:14px}',
@@ -751,8 +752,8 @@
       }
 
       // ================= 2026-12-12 小小職人：綠洲餐廳打工（docs/earth/LITTLE_PRO_PLAN.md 第 8 節） =================
-      // opt.seed＝日期＋孩子（同一天重來內容一樣）；JG＝今天的 2 位客人；JN＝左右座位各點幾碗；JPAY＝付 10 或 20 元；EVS＝小狀況發生在哪個座位
-      var JG = [], JN = { L: 1, R: 1 }, JPAY = { L: 10, R: 10 }, JOBEV = null, EVS = 'L';
+      // opt.seed＝日期＋孩子（同一天重來內容一樣）；JG＝今天的 2 位客人；JN＝左右座位各點幾碗；JPAY＝點一碗的客人付 20 或 50 元；EVS＝小狀況發生在哪個座位
+      var JG = [], JN = { L: 1, R: 1 }, JPAY = { L: 50, R: 50 }, JOBEV = null, EVS = 'L', SOUP_P = 20;   // 2026-12-20 一碗 20 元；點一碗的客人付 20（剛好）或 50 元
       function seeded(str) {
         var x = 0; for (var i = 0; i < str.length; i++) x = (x * 31 + str.charCodeAt(i)) >>> 0;
         return function () { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) / 16777216; };
@@ -950,18 +951,18 @@
           });
         });
       }
-      /** 結帳：一碗 5 元 × 幾碗 → 客人付 10／20 元 → 從錢盒拿硬幣找錢 */
+      /** 結帳：一碗 SOUP_P 元 × 幾碗 → 客人付錢 → 從錢盒拿硬幣找錢。2026-12-20 金流定案（COIN_ECONOMY_PLAN 第四節）：蔬菜湯一碗 5 → 20 元；1 碗付 20／50、2 碗付 50、3 碗付 100 */
       function payOne(sd) {
-        var od = order(sd), n = od.n, total = n * 5, paid = total <= 5 ? 10 : total === 10 ? JPAY[sd] : 20, change = paid - total;
+        var od = order(sd), n = od.n, total = n * SOUP_P, paid = n === 1 ? JPAY[sd] : n === 2 ? 50 : 100, change = paid - total;
         el.setAttribute('data-bill', total + ',' + change);   // 給測試看
         return talkSeq([L(gwho(od.who), '我吃飽了，要結帳！')]).then(function () {
           return new Promise(function (resolve) {   // 1. 算錢
-            var opts = [total, total + 5, total > 5 ? total - 5 : total + 10].sort(function (a, b) { return a - b; });
-            trayFn = function () { return '<div class="rs-pane" data-testid="bill"><span class="q">🧾 蔬菜湯一碗 5 元，' + gname(od.who) + '吃了 ' + n + ' 碗，要多少錢？</span>' + opts.map(function (v) { return '<button type="button" class="btn" data-sum="' + v + '">' + v + ' 元</button>'; }).join('') + '</div>'; };
-            drawTray(); tip(n === 1 ? '一碗 5 元，要多少錢？' : n + ' 碗，每碗 5 元，要多少錢？');
+            var opts = [total, total + 10, total > SOUP_P ? total - 10 : total + 20].sort(function (a, b) { return a - b; });
+            trayFn = function () { return '<div class="rs-pane" data-testid="bill"><span class="q">🧾 蔬菜湯一碗 ' + SOUP_P + ' 元，' + gname(od.who) + '吃了 ' + n + ' 碗，要多少錢？</span>' + opts.map(function (v) { return '<button type="button" class="btn" data-sum="' + v + '">' + v + ' 元</button>'; }).join('') + '</div>'; };
+            drawTray(); tip(n === 1 ? '一碗 ' + SOUP_P + ' 元，要多少錢？' : n + ' 碗，每碗 ' + SOUP_P + ' 元，要多少錢？');
             tray.onclick = function (e) {
               var b = e.target.closest('[data-sum]'); if (!b) return;
-              if (+b.getAttribute('data-sum') !== total) { tip(n === 1 ? '一碗就是 5 元喔！' : n === 2 ? '兩碗：5 元＋5 元，是多少？' : '三碗：5＋5＋5，是多少？', true); shake(b); return; }
+              if (+b.getAttribute('data-sum') !== total) { tip(n === 1 ? '一碗就是 ' + SOUP_P + ' 元喔！' : n === 2 ? '兩碗：20 元＋20 元，是多少？' : '三碗：20＋20＋20，是多少？', true); shake(b); return; }
               tray.onclick = null; resolve();
             };
           });
@@ -1092,7 +1093,7 @@
         if (JOBK === 'waiter' && Rn() < 0.6) JN[two] = 2;   // 有時候一位客人點兩碗
         if (JOBK === 'kitchen' && Rn() < 0.5) JN[two] = 2;   // 廚房幫手：一共 2～3 碗
         EVS = JN.L === JN.R ? (Rn() < 0.5 ? 'L' : 'R') : JN.L === 1 ? 'L' : 'R';   // 小狀況發生在點一碗的客人
-        JPAY = { L: Rn() < 0.5 ? 10 : 20, R: Rn() < 0.5 ? 10 : 20 };
+        JPAY = { L: Rn() < 0.5 ? 20 : 50, R: Rn() < 0.5 ? 20 : 50 };
         el.setAttribute('data-job', JOBK + ',' + JOBEV + ',' + JN.L + ',' + JN.R);   // 給測試看
         restore(); S.guests = true; S.seat = {}; draw(); drawTray(); drawList();
         step('小小職人｜' + J.name);
@@ -1288,6 +1289,8 @@
       var el = document.createElement('div');
       el.id = 'resto'; el.className = 'rs-room'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '我的餐廳');
       el.innerHTML = '<div class="rs-top"><h2>🍽️ 我的餐廳</h2><span class="rs-coin" data-a="coin"></span><button type="button" class="btn rs-exit" data-a="exit">離開</button></div>' +
+        (opt.pantry ? '<div class="rs-pantry"><button type="button" class="btn" data-go="shop" data-testid="rs-go-shop">🛒 去萊莫超市採購</button><button type="button" class="btn" data-go="fridge" data-testid="rs-go-fridge">🧊 看冰箱</button></div>' : '') +   // 2026-12-20 我的餐廳 3a
+
         '<div class="rs-stage" data-a="stage"><div class="rs-cam"></div></div>' +
         '<div class="rs-bench"><p class="rs-tip" data-a="tip" aria-live="polite"></p><div class="rs-ask" data-a="ask"></div></div>' +
         '<div class="rs-shop" data-a="shop"></div>';
@@ -1327,7 +1330,8 @@
       scene(); shop(); hello();
       return new Promise(function (resolve) {
         el.addEventListener('click', function (e) {
-          var b = e.target.closest('[data-tab],[data-good],[data-buy],[data-a=exit]'); if (!b) return;
+          var b = e.target.closest('[data-tab],[data-good],[data-buy],[data-a=exit],[data-go]'); if (!b) return;
+          if (b.hasAttribute('data-go')) { window.removeEventListener('resize', setU); el.remove(); resolve(b.getAttribute('data-go')); return; }
           if (pv) { pv = null; scene(); }   // 按任何按鈕，預覽先拿掉（要看別的再擺）
           if (b.getAttribute('data-a') === 'exit') { window.removeEventListener('resize', setU); el.remove(); resolve(); return; }
           if (b.hasAttribute('data-tab')) { tab = b.getAttribute('data-tab'); ask = null; shop(); hello(); return; }
@@ -1345,7 +1349,7 @@
             var r = opt.test ? (coins >= price ? { ok: true } : { ok: false, why: 'coins' }) : opt.onBuy(bid);
             name = DECO_INFO[tab].items[bid];
             if (r && r.ok) { coins -= price; dv.own.push(bid); dv.on[tab] = bid; newK = tab; scene(); shop(); tip('買到「' + name + '」了！已經擺上去囉。'); }
-            else { shop(); tip('島幣不夠喔（還差 ' + (price - coins) + ' 元）。以後去超市、餐廳打工就能賺島幣！', true); }
+            else { shop(); tip('島幣不夠喔（還差 ' + (price - coins) + ' 元）。去小小職人打工、開餐廳就能賺島幣！', true); }
             return;
           }
           var id = b.getAttribute('data-good'); name = DECO_INFO[tab].items[id];
@@ -1362,7 +1366,7 @@
             return;
           }
           pv = id; scene();   // 還沒買的：先擺上去預覽
-          if (coins < price) { ask = null; shop(); tip('「' + name + '」要 ' + price + ' 元，島幣還差 ' + (price - coins) + ' 元。以後去超市、餐廳打工就能賺島幣！', true); return; }
+          if (coins < price) { ask = null; shop(); tip('「' + name + '」要 ' + price + ' 元，島幣還差 ' + (price - coins) + ' 元。去小小職人打工、開餐廳就能賺島幣！', true); return; }
           ask = id; shop(); tip('先擺上去給你看。要花 ' + price + ' 元島幣買「' + name + '」嗎？（買了會剩 ' + (coins - price) + ' 元）');
         });
       });
@@ -1381,7 +1385,7 @@
           '<button type="button" class="btn" data-go="3,7">3️⃣ 第 3 天：試營運</button>' +
           ITEMS.map(function (r, i) { return i === 0 || i === 4 ? '' : '<button type="button" class="btn" data-go="' + (i < 4 ? 1 : 2) + ',' + i + '">' + r.icon + ' 從第 ' + (i + 1) + ' 項「' + r.name + '」開始</button>'; }).join('') +
           '<button type="button" class="btn" data-go="3,7,0,2">🍲 從試營運「送餐」開始</button>' +
-          '<button type="button" class="btn" data-go="room">🪴 我的餐廳（試玩：有 48 元島幣）</button>' +
+          '<button type="button" class="btn" data-go="room">🪴 我的餐廳（試玩：有 400 元島幣）</button>' +
           '<p style="margin:12px 0 0">🎮 土島小遊戲（第 95 格試營運完成後，小遊戲格會輪到）：</p>' +
           '<button type="button" class="btn" data-go="lunch,challenge" data-testid="rs-lunch-challenge">🍽️ 小莉的忙碌午餐・一般挑戰</button>' +
           '<button type="button" class="btn" data-go="lunch,king" data-testid="rs-lunch-king">👑 小莉的忙碌午餐・王者挑戰</button>' +
@@ -1401,7 +1405,7 @@
             if (lr && lr.lunch) toast(lr.lunch.mode === 'king' ? '👑 忙碌午餐：送對 ' + lr.lunch.got + ' 樣，小遊戲會得到 ⭐' + ([[12, 8], [8, 5], [4, 3], [0, 1]].filter(function (x) { return lr.lunch.got >= x[0]; })[0][1]) + (lr.lunch.got >= 12 ? '＋神祕寶箱' : '') + '（試玩，不會存檔）' : '🍽️ 忙碌午餐：過了 ' + lr.lunch.levels + ' 關，小遊戲會得到 ⭐6＋一般寶箱（試玩，不會存檔）', 'pos');
             el.hidden = false; return;
           }
-          if (g === 'room') { await room(null, { test: true, coins: 48, deco: null }); el.hidden = false; return; }
+          if (g === 'room') { await room(null, { test: true, coins: 400, deco: null }); el.hidden = false; return; }
           var r = await play(null, { day: a[0], resto: { done: a[1], t: a[3] || 0 }, to: a[2] || a[0], test: true, exit: true });
           if (r && r.done && (a[2] || a[0]) >= 3) await room(null, { test: true, canGift: true, coins: 0, deco: null });   // 試營運成功送 1 樣
           el.hidden = false;

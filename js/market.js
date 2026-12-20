@@ -34,25 +34,25 @@
       { id: 'home', name: '生活用品區', place: '左下的木架', color: '#8a5cc9', rep: 'tissue', box: [12, 61, 38, 28], sign: [33, 66],
         hint: function (n) { return n + '不是吃的，是生活用品喔！'; } }
     ];
-    /** 16 樣商品（p＝價格，家長 12-12 定的商品價格表，元；結帳、之後餐廳買菜共用）：s＝總覽上的寬度（場景寬 %）；slot＝固定的家（那區的第幾格：2 層 × 3 格，0～2 上層、3～5 下層；總覽位置查 OVER） */
+    /** 16 樣商品（p＝價格，元（家長 12-12 定價；2026-12-20 金流定案 ×3，COIN_ECONOMY_PLAN 第三節）；結帳、之後餐廳買菜共用）：s＝總覽上的寬度（場景寬 %）；slot＝固定的家（那區的第幾格：2 層 × 3 格，0～2 上層、3～5 下層；總覽位置查 OVER） */
     var QUICK = { need: null };   // 2026-12-19 快手補貨：自動測試讀現在客人要的東西
     var ITEMS = [
-      { id: 'milk', name: '牛奶', zone: 'cold', s: 7, slot: 0, p: 3 },
-      { id: 'egg', name: '雞蛋', zone: 'cold', s: 4.5, slot: 1, p: 6 },
-      { id: 'chicken', name: '雞肉', zone: 'cold', s: 8, slot: 3, p: 7 },
-      { id: 'carrot', name: '紅蘿蔔', zone: 'veg', s: 9, slot: 0, p: 2 },
-      { id: 'potato', name: '馬鈴薯', zone: 'veg', s: 8, slot: 1, p: 2 },
-      { id: 'tomato', name: '番茄', zone: 'veg', s: 8, slot: 2, p: 3 },
-      { id: 'broccoli', name: '花椰菜', zone: 'veg', s: 9, slot: 3, p: 4 },
-      { id: 'mushroom', name: '蘑菇', zone: 'veg', s: 8, slot: 4, p: 3 },
-      { id: 'apple', name: '蘋果', zone: 'fruit', s: 8, slot: 0, p: 3 },
-      { id: 'banana', name: '香蕉', zone: 'fruit', s: 9, slot: 1, p: 4 },
-      { id: 'orange', name: '橘子', zone: 'fruit', s: 8, slot: 2, p: 4 },
-      { id: 'rice', name: '白米', zone: 'grain', s: 9, slot: 0, p: 7 },
-      { id: 'toast', name: '吐司', zone: 'grain', s: 10, slot: 1, p: 5 },
-      { id: 'tissue', name: '衛生紙', zone: 'home', s: 10, slot: 0, p: 6 },
-      { id: 'soap', name: '肥皂', zone: 'home', s: 8, slot: 1, p: 4 },
-      { id: 'toothpaste', name: '牙膏', zone: 'home', s: 9, slot: 2, p: 5 }
+      { id: 'milk', name: '牛奶', zone: 'cold', s: 7, slot: 0, p: 9 },
+      { id: 'egg', name: '雞蛋', zone: 'cold', s: 4.5, slot: 1, p: 18 },
+      { id: 'chicken', name: '雞肉', zone: 'cold', s: 8, slot: 3, p: 21 },
+      { id: 'carrot', name: '紅蘿蔔', zone: 'veg', s: 9, slot: 0, p: 6 },
+      { id: 'potato', name: '馬鈴薯', zone: 'veg', s: 8, slot: 1, p: 6 },
+      { id: 'tomato', name: '番茄', zone: 'veg', s: 8, slot: 2, p: 9 },
+      { id: 'broccoli', name: '花椰菜', zone: 'veg', s: 9, slot: 3, p: 12 },
+      { id: 'mushroom', name: '蘑菇', zone: 'veg', s: 8, slot: 4, p: 9 },
+      { id: 'apple', name: '蘋果', zone: 'fruit', s: 8, slot: 0, p: 9 },
+      { id: 'banana', name: '香蕉', zone: 'fruit', s: 9, slot: 1, p: 12 },
+      { id: 'orange', name: '橘子', zone: 'fruit', s: 8, slot: 2, p: 12 },
+      { id: 'rice', name: '白米', zone: 'grain', s: 9, slot: 0, p: 21 },
+      { id: 'toast', name: '吐司', zone: 'grain', s: 10, slot: 1, p: 15 },
+      { id: 'tissue', name: '衛生紙', zone: 'home', s: 10, slot: 0, p: 18 },
+      { id: 'soap', name: '肥皂', zone: 'home', s: 8, slot: 1, p: 12 },
+      { id: 'toothpaste', name: '牙膏', zone: 'home', s: 9, slot: 2, p: 15 }
     ];
     /**
      * 正面特寫正式圖（家長 12-07 交件，1080×1340，不放 SHELL）：sign＝木牌中心；cols＝3 格的 x；rows＝兩層商品底部的 y；lab＝兩層小標籤的 y；w＝商品寬（%）
@@ -336,6 +336,7 @@
       '#market .co-gun .g-back{opacity:0}#market .co-gun:is(.pick,.drag,.beep) .g-back{opacity:1}#market .co-gun:is(.pick,.drag,.beep) .g-front{opacity:0}',
       '#market .co-gun .g-beam{position:absolute;left:-5%;top:16%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;opacity:0;background:radial-gradient(#fff 0 15%,#ff2020 35%,#ff202000 70%);pointer-events:none;transition:opacity .15s}#market .co-gun:is(.pick,.drag) .g-beam{opacity:.85}#market .co-gun.beep .g-beam{opacity:1;width:36%}',
       '#market .co-coin{--s:1;position:relative;display:inline-block;flex:none;width:calc(var(--cb,40px) * var(--s))}#market .co-coin.c1{--s:.72}#market .co-coin.c5{--s:.86}',
+      '#market .co-coin.c50{--s:1.12}#market .co-c50{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#f0c24a 45%,#c98a1c);box-shadow:inset 0 0 0 3px #b47a12,0 2px 3px rgba(0,0,0,.25)}',   /* 2026-12-20 50 元硬幣（圖到之前） */
       '#market .co-coin img{width:166%;max-width:none;margin:-33%;display:block;pointer-events:none}#market .co-coin b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cb,40px) * var(--s) * .4);color:#5a3a12;text-shadow:0 1px 0 #fff9;pointer-events:none}',
       '#market .co-pay{--cb:calc(var(--u) * 11);position:absolute;left:12%;top:57%;display:flex;gap:4px;animation:coIn .35s ease-out}',
       '#market .co-panel{position:absolute;left:4%;right:4%;top:4%;z-index:5;padding:10px;border-radius:18px;background:#fff8ec;box-shadow:0 6px 18px #0005;animation:mkZoom .25s ease-out}',
@@ -1378,7 +1379,7 @@
       // ================= 2026-12-09 第 65 格結尾：陸龜奶奶來買東西（聽清楚、拿貨）→ 結帳（嗶條碼、計算機加總、收錢、算找零、打開抽屜找錢） =================
       // checkout(客人, 商品, 付的錢) 之後「超市小店員」也要用：items＝[{id, n, p}]（p＝單價），pay＝客人給的硬幣 [10, 10]
       var GRANNY = { who: '陸龜奶奶', ask: M + 'guest_tortoise_ask.webp', ok: M + 'guest_tortoise_thanks.webp' };
-      var GRANNY_BUY = [{ id: 'toast', n: 1, p: 5 }, { id: 'apple', n: 2, p: 3 }, { id: 'soap', n: 1, p: 4 }];
+      var GRANNY_BUY = [{ id: 'toast', n: 1, p: 15 }, { id: 'apple', n: 2, p: 9 }, { id: 'soap', n: 1, p: 12 }];
       function sayOrder(items) { return items.map(function (r) { return NUM[r.n] + unit(r.id) + itemOf(r.id).name; }).join('、'); }
       /** 客人用說的（沒有寫下來的清單）：孩子點貨架拿進客人的籃子；記不得就按「再說一次」；拿好了才比對（只提示，不給答案） */
       /**
@@ -1474,7 +1475,7 @@
           o.connect(gn); gn.connect(actx.destination); o.start(t0); o.stop(t0 + 0.13);
         } catch (e) { /* 音效失敗不影響遊戲 */ }
       }
-      function coinHtml(v, attr) { return '<span class="co-coin c' + v + '"' + (attr || '') + '><img src="' + h(M + 'coin_' + v + '.webp') + '" alt="" draggable="false"><b>' + v + '</b></span>'; }
+      function coinHtml(v, attr) { return '<span class="co-coin c' + v + '"' + (attr || '') + '>' + (v === 50 ? '<i class="co-c50" aria-hidden="true"></i>' : '<img src="' + h(M + 'coin_' + v + '.webp') + '" alt="" draggable="false">') + '<b>' + v + '</b></span>'; }   // 2026-12-20 50 元硬幣：圖到之前程式畫
       /** o.brief：小店員第 2 次以後不再講條碼怎麼嗶；o.budget：狐獴小弟只有這麼多錢（超過要放回一樣）；pay 可以是 function(總價) → 硬幣 */
       function checkout(g, items, pay, o) {
         o = o || {};
@@ -1687,10 +1688,10 @@
           L(lemo('awkward'), '好的！……咦？奶奶剛剛說要買什麼？'), L(M1, '我來幫忙拿！記不清楚的話，就請奶奶再說一次。')])
           .then(function () { return stageFetch(GRANNY, GRANNY_BUY); })
           .then(function () { return talkSeq([L(TORT_OK, '對對對，就是這些！'), L(lemoS('wave'), '我們到櫃台結帳吧！')]); })
-          .then(function () { step('第 65 格｜結帳'); return checkout(GRANNY, GRANNY_BUY, [10, 10]); });
+          .then(function () { step('第 65 格｜結帳'); return checkout(GRANNY, GRANNY_BUY, [50]); });
       }
       // ================= 2026-12-10 超市小店員（家長 12-09 規格、12-10：一次 2 位客人、每天第 1 次 ⭐5；2026-12-12 併進小小職人超市打工，不再給星） =================
-      // 前 4 位客人依序、內容固定（第一次好教）；之後隨機客人、隨機商品和價格（20 元以內）。
+      // 前 4 位客人依序、內容固定（第一次好教）；之後隨機客人、隨機商品和價格（18～57 元）。
       var GUESTS = {
         tortoise: { who: '陸龜奶奶', ask: M + 'guest_tortoise_ask.webp', ok: M + 'guest_tortoise_thanks.webp' },
         marmot: { who: '土撥鼠爸爸', ask: M + 'guest_marmot_ask.webp', ok: M + 'guest_marmot_thanks.webp', oops: M + 'guest_marmot_oops.webp' },
@@ -1699,26 +1700,27 @@
       };
       var CLERK_ORDER = ['tortoise', 'marmot', 'armadillo', 'meerkat'];
       var FIXED = {   // 第一次來的固定內容
-        tortoise: [{ id: 'banana', n: 1, p: 4 }, { id: 'milk', n: 2, p: 3 }, { id: 'tissue', n: 1, p: 6 }],
-        marmot: { list: [{ id: 'apple', n: 2, p: 3 }, { id: 'egg', n: 1, p: 6 }], from: 'apple', to: { id: 'banana', n: 2, p: 4 } },   // 家長：籃子有蘋果後才說換成香蕉
-        armadillo: { list: [{ id: 'carrot', n: 2, p: 2 }, { id: 'rice', n: 1, p: 7 }, { id: 'soap', n: 1, p: 4 }], pre: { carrot: 1, rice: 1, orange: 1 } },   // 數量錯、多拿、少拿
-        meerkat: [{ id: 'orange', n: 1, p: 4 }, { id: 'toast', n: 1, p: 5 }, { id: 'milk', n: 1, p: 3 }]   // 12 元 > 10 元，放回哪一樣都夠
+        tortoise: [{ id: 'banana', n: 1, p: 12 }, { id: 'milk', n: 2, p: 9 }, { id: 'tissue', n: 1, p: 18 }],
+        marmot: { list: [{ id: 'apple', n: 2, p: 9 }, { id: 'egg', n: 1, p: 18 }], from: 'apple', to: { id: 'banana', n: 2, p: 12 } },   // 家長：籃子有蘋果後才說換成香蕉
+        armadillo: { list: [{ id: 'carrot', n: 2, p: 6 }, { id: 'rice', n: 1, p: 21 }, { id: 'soap', n: 1, p: 12 }], pre: { carrot: 1, rice: 1, orange: 1 } },   // 數量錯、多拿、少拿
+        meerkat: [{ id: 'orange', n: 1, p: 12 }, { id: 'toast', n: 1, p: 15 }, { id: 'milk', n: 1, p: 9 }]   // 36 元 > 30 元，放回哪一樣都夠（2026-12-20 ×3）
       };
       function rnd(n) { return Math.floor(Math.random() * n); }
       function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
       function sum(rows) { return rows.reduce(function (s, r) { return s + r.n * r.p; }, 0); }
       function clone(rows) { return rows.map(function (r) { return { id: r.id, n: r.n, p: r.p }; }); }
-      /** 隨機：kinds 樣、每樣最多 maxN 個、照價格表；總價 6～19 元（不要剛好 10 元） */
+      /** 隨機：kinds 樣、每樣最多 maxN 個、照價格表；總價 18～57 元（不要剛好整十元；2026-12-20 價格 ×3） */
       function genRows(kinds, maxN, not) {
         for (var t = 0; t < 200; t++) {
           var rows = shuffle(ITEMS.map(function (it) { return it.id; }).filter(function (id) { return (not || []).indexOf(id) < 0; })).slice(0, kinds)
             .map(function (id) { return { id: id, n: 1 + rnd(maxN), p: itemOf(id).p }; });
           var T = sum(rows);
-          if (T >= 6 && T <= 19 && T !== 10) return rows;
+          if (T >= 18 && T <= 57 && T % 10) return rows;
         }
         return clone(FIXED.tortoise);
       }
-      function payFor(total) { return total <= 9 ? [10] : [10, 10]; }
+      /** 客人給的錢（2026-12-20：30 元以下給 10 元硬幣湊到整十、31～50 給一個 50 元、超過 50 給 50＋10） */
+      function payFor(total) { return total > 50 ? [50, 10] : total > 30 ? [50] : Array(Math.ceil(total / 10)).fill(10); }
       function scenario(kind, fixed) {
         if (kind === 'tortoise') return { rows: fixed ? clone(FIXED.tortoise) : genRows(2 + rnd(2), 2) };
         if (kind === 'marmot') {
@@ -1727,7 +1729,7 @@
             var rows = genRows(2, 2), x = rows[rnd(rows.length)], y = genRows(1, 1, rows.map(function (r) { return r.id; }))[0];
             y = { id: y.id, n: x.n, p: y.p };
             var T = sum(rows) - x.n * x.p + y.n * y.p;
-            if (T >= 6 && T <= 19 && T !== 10) return { rows: rows, from: x.id, to: y };
+            if (T >= 18 && T <= 57 && T % 10) return { rows: rows, from: x.id, to: y };
           }
           return { rows: clone(FIXED.marmot.list), from: FIXED.marmot.from, to: Object.assign({}, FIXED.marmot.to) };
         }
@@ -1742,11 +1744,11 @@
           });
           return { rows: L3, pre: pre };
         }
-        // 狐獴小弟：3 樣各 1 個，總共 11～15 元（超過 10 元）
+        // 狐獴小弟：3 樣各 1 個，總共 33～45 元（超過 30 元零用錢，2026-12-20 ×3）
         if (fixed) return { rows: clone(FIXED.meerkat) };
         for (var u = 0; u < 200; u++) {
           var m = shuffle(ITEMS.map(function (it) { return it.id; })).slice(0, 3).map(function (id) { return { id: id, n: 1, p: itemOf(id).p }; }), S = sum(m);
-          if (S >= 11 && S <= 15) return { rows: m };
+          if (S >= 33 && S <= 45 && m.every(function (r) { return S - r.p <= 30; })) return { rows: m };
         }
         return { rows: clone(FIXED.meerkat) };
       }
@@ -1776,11 +1778,11 @@
             L(lemoS('list'), '我們一樣一樣對：清單上有沒有、數量對不對！多的放回去，少的去貨架拿。')])
             .then(function () { return stageFetch(g, rows, { list: true, pre: sc.pre, done: '檢查好了', tip: '一樣一樣對清單和籃子：多的點它放回去，少的去貨架拿。' }); });
         } else {
-          go = talkSeq([L({ who: g.who, img: g.coins }, '我有 10 元零用錢！'), L({ who: g.who, img: g.hold }, '我要買' + sayOrder(rows) + '！'), L(lemoS('list'), '好！我們去櫃台結帳。')]);
+          go = talkSeq([L({ who: g.who, img: g.coins }, '我有 30 元零用錢！'), L({ who: g.who, img: g.hold }, '我要買' + sayOrder(rows) + '！'), L(lemoS('list'), '好！我們去櫃台結帳。')]);
         }
         return go
           .then(function () { if (kind !== 'meerkat') return talkSeq([L({ who: g.who, img: g.ok }, '對，就是這些！'), L(lemoS('wave'), '我們到櫃台結帳吧！')]); })
-          .then(function () { return checkout(g, rows, kind === 'meerkat' ? [10] : payFor, { brief: true, budget: kind === 'meerkat' ? 10 : 0 }); });
+          .then(function () { return checkout(g, rows, kind === 'meerkat' ? [10, 10, 10] : payFor, { brief: true, budget: kind === 'meerkat' ? 30 : 0 }); });
       }
       /** 一次 2 位客人；opt.clerkN＝之前接過幾位（前 4 位依序、內容固定），opt.guests 可以指定（試玩用） */
       function clerk(inJob) {

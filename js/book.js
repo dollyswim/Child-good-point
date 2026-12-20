@@ -196,7 +196,7 @@
         S.pos = to;
         var ev = { type: BK.tileType(S.page, to), n: to };
         if (ev.type === 'target' && S.target) ev.type = 'line';
-        if (ev.type === 'coin') ev.coins = 1 + Math.floor(Math.random() * 2);
+        if (ev.type === 'coin') ev.coins = 3 + Math.floor(Math.random() * 4);   // 2026-12-20 3～6 元
         if (ev.type === 'back') { S.pos = Math.max(0, to - 2); ev.to = S.pos; }
         if (ev.type === 'mg') ev.type = 'mgTry';
         return { value: value, from: from, to: to, path: path, event: ev };
