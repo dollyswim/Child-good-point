@@ -3457,7 +3457,7 @@ async function main() {
     const openBook = async () => { await q.click('[data-testid=open-book]'); await q.waitForSelector('#book, #fire-s5, #water-talk', { state: 'attached', timeout: 10000 }); };   // 地圖鏡頭移過去後才打開書
     const reopen = async () => { await q.goto(url + '#child-' + kid); await q.reload(); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn'); };
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
-    await dice(1.5 / 6, 1.5 / 6, 0.75, 5.5 / 6, 0);   // 主地圖 2 → 第 97 格｜書上 2（第 2 格撿到 2 枚島嶼幣）｜6 → 第 8 格（撿到 1 枚）
+    await dice(1.5 / 6, 1.5 / 6, 0.75, 5.5 / 6, 0);   // 主地圖 2 → 第 97 格｜書上 2（第 2 格撿到 6 枚島嶼幣）｜6 → 第 8 格（撿到 3 枚）
     await q.click('.dice-btn.d6');
     await q.waitForSelector('#water-talk', { timeout: 15000 });
     assert.equal((await tst()).pos, 97, '第 97 格走到就停');
@@ -3466,7 +3466,7 @@ async function main() {
     await play();
     let t = await tst();
     assert.ok(lines.includes('書卡：📖 開幕大餐尋寶書'), '小莉送尋寶書');
-    assert.deepEqual([rolled, t.book.pos, t.book.arr, t.coins - c0, t.left, t.done], [2, 8, 0, 3, 0, false], '書上擲 2 次：撿到 2＋1 枚島嶼幣、走到第 8 格；今天 3 次用完');
+    assert.deepEqual([rolled, t.book.pos, t.book.arr, t.coins - c0, t.left, t.done], [2, 8, 0, 9, 0, false], '書上擲 2 次：撿到 6＋3 枚島嶼幣（2026-12-20 改 3～6 元）、走到第 8 格；今天 3 次用完');
     assert.match(await q.textContent('[data-testid=bk-left]'), /今天的骰子用完了/);
     await reopen();
     assert.equal(await q.locator('[data-testid=open-book]').count(), 1, '第 97 格：擲骰按鈕變成「打開尋寶書」');
