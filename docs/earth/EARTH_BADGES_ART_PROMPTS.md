@@ -50,7 +50,7 @@
 | 之後 | littleChef | 🍲 | 小小主廚 | 我的餐廳營業累計 5 次 | 等我的餐廳做好再加 |
 
 - 第 5 個「火星奇遇」、第 6 個「專注飛行」家長 12-20 定案。
-- 「火星奇遇」的判斷：`story.earthBase` 完成即可。尼尼在火箭降落過場（`js/earth.js` 第 1～7 句）就已經出場，一定比蓋好前進基地早，不需要另外記錄；已經蓋好基地的舊存檔直接算達成。
+- 「火星奇遇」的判斷：**第 0 格要整段演完**（家長 12-20）。第 0 格的順序是：火箭降落過場 → 蓋前進基地（建造、接線、日夜）→ 尼尼探頭（發現火星生物）→ 第二章「原來這裡是土島」。程式裡 `story.earthBase` 是在第二章演完、`finishEarthBase` 時才記下（`js/earth.js` `earthWelcome`），所以檢查 `story.earthBase` 就等於整段演完、遇到尼尼。只蓋好基地、中途離開（只有 `earth.base`）**不算**。已經完成第 0 格的舊存檔直接算達成。
 - 新成就只在 `earthOn` 時加入（比照 `flightCadet`）。「專注飛行」的判斷：訓練三（`flight3`，`js/flight/` 任務版）結算時 `won` 為真、`rescued` 為假、`assists === 0`（阿翔遙控拉回 0 次），而且金環全部通過；要把這三個結果傳給 store，記一個新欄位（例如 `stats.flightFocus`，`migrate()` 補 false）。第一次沒達成，之後用任務逐格重玩訓練三再挑戰也算；舊紀錄不補算。
 - 小遊戲成就看「單局結果」，和 catch5/catch10、fish20/fish90、lavaEasy/Hard/King 同一類；分類用 `minigame`（沒有的話比照既有小遊戲成就的分類）。
 - 徽章圖對應：在 `app.js` 的 `BADGE_IMG` 加 `images/badges/badge_<代碼>.webp`。徽章圖屬於成就頁，比照既有徽章處理快取。
