@@ -7229,15 +7229,16 @@ async function main() {
     await q.goto(url + '#adventure-' + kid);
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-lobby.png') });
     assert.match(await q.locator('[data-testid=five-title]').first().innerText(), /🏆 五島冒險王/);
-    // 2. 土島第 100 格：阿翔（頭上有「！」）→ 選火島 → 專機過場 → 火島第 0 格
+    // 2. 土島第 100 格（2026-12-20 只搭專機）：進地圖阿翔主動來問、骰子換成「搭阿翔的專機」→ 選火島 → 專機過場 → 火島第 0 格
+    await q.evaluate(() => { window.__cgpNoStory = false; });   // 阿翔主動來問屬於劇情自動演出
     await q.goto(url + '#map-' + kid);
     await q.waitForSelector('#pilot .story-bang');
-    assert.match(await q.locator('.map-hint').innerText(), /阿翔在餐廳旁/);
-    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-earth-pilot.png') });
-    await q.click('#pilot', { force: true });
-    await q.waitForSelector('#pilot-talk');
-    assert.match(await q.locator('#pilot-talk').innerText(), /小王，今天要免費飛去哪一島？[\s\S]*金島[\s\S]*木島[\s\S]*水島[\s\S]*火島/);
-    assert.equal(await q.locator('#pilot-talk [data-pilot-to]:not([data-pilot-to=""])').count(), 4, '金木水火 4 個按鈕');
+    await q.waitForSelector('#pilot-talk', { timeout: 5000 });
+    assert.match(await q.locator('.map-hint').innerText(), /第 100 格不擲骰，點飛行員阿翔選要坐專機去哪裡/);
+    assert.equal(await q.locator('.dice-bar [data-action=roll]').count(), 0, '第 100 格沒有擲骰按鈕');
+    assert.equal(await q.locator('[data-testid=pilot-call]').count(), 1, '改成「搭阿翔的專機」');
+    assert.match(await q.locator('#pilot-talk').innerText(), /小王，今天要坐專機去哪裡？[\s\S]*金島[\s\S]*木島[\s\S]*水島[\s\S]*火島[\s\S]*回土島第 0 格/);
+    assert.equal(await q.locator('#pilot-talk [data-pilot-to]:not([data-pilot-to=""])').count(), 5, '金木水火＋回土島第 0 格 5 個按鈕');
     if (SHOT_DIR) { await q.evaluate(() => { const t = document.getElementById('toast'); if (t) t.hidden = true; }); await q.screenshot({ path: path.join(SHOT_DIR, 'five-pilot-pick.png') }); }
     await q.click('#pilot-talk [data-pilot-to=fire]');
     await q.waitForSelector('#flight .fl-frame');
@@ -7247,16 +7248,46 @@ async function main() {
     await q.click('[data-fl-ok]');
     await q.waitForSelector('#flight', { state: 'detached' });
     assert.equal(await q.locator('[data-testid=pos]').innerText(), '0 / 100');
-    // 3. 回土島第 100 格：今天飛過了
-    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'earth'; s.setPlayerTile(cid, 100); s.save(); }, kid);
+    // 3. 回土島第 100 格：免費的飛過了 → 4 島按鈕「🎫 加班 300 元」→ 確認卡（明天再說不扣錢／付 300 元出發）
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'earth'; p.coins = 650; s.setPlayerTile(cid, 100); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
     await q.waitForSelector('#pilot');
     assert.equal(await q.locator('#pilot .story-bang').count(), 0, '今天用過：沒有「！」');
+    await q.waitForTimeout(900);
+    assert.equal(await q.locator('#pilot-talk').count(), 0, '今天問過了，不再主動跳出');
+    await q.click('[data-testid=pilot-call]');
+    await q.waitForSelector('#pilot-talk');
+    assert.match(await q.locator('#pilot-talk').innerText(), /島嶼幣 650 元/);
+    assert.match(await q.locator('[data-testid=pilot-wood]').innerText(), /🎫 加班 300 元/);
+    assert.ok(!(await q.locator('[data-testid=pilot-wood]').isDisabled()), '錢夠：按鈕不變灰');
+    await q.click('[data-testid=pilot-wood]');
+    assert.match(await q.locator('#pilot-talk').innerText(), /今天的免費專機飛過囉！要付 300 元請我加班嗎？[\s\S]*現在有 650 元/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-pilot-overtime.png') });
+    await q.click('[data-testid=pilot-pay-no]');
+    await q.waitForSelector('#pilot-talk', { state: 'detached' });
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.island, p.pos, p.coins]; }, kid), ['earth', 100, 650], '明天再說：不扣錢、不移動');
     await q.click('#pilot', { force: true });
     await q.waitForSelector('#pilot-talk');
+    await q.click('[data-testid=pilot-wood]'); await q.click('[data-testid=pilot-pay]');
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 8000 });
+    assert.match(await q.locator('[data-testid=flight-arrive]').innerText(), /抵達木島，降落！/);
+    await q.click('[data-fl-ok]');
+    await q.waitForSelector('#flight', { state: 'detached' });
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.island, p.pos, p.coins]; }, kid), ['wood', 0, 350], '付 300 元加班');
+    // 錢不夠：按鈕變灰寫「還差 N 元」，阿翔說明天再來；回土島第 0 格免費
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'earth'; p.coins = 100; s.setPlayerTile(cid, 100); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    await q.click('[data-testid=pilot-call]');
+    await q.waitForSelector('#pilot-talk');
     assert.match(await q.locator('#pilot-talk').innerText(), /今天的專機飛過囉，明天再來載你！/);
-    await q.click('#pilot-talk [data-pilot-to=""]');
-    await q.waitForSelector('#pilot-talk', { state: 'detached' });
+    assert.ok(await q.locator('[data-testid=pilot-gold]').isDisabled(), '錢不夠：變灰');
+    assert.match(await q.locator('[data-testid=pilot-gold]').innerText(), /還差 200 元/);
+    await q.click('[data-testid=pilot-home]');
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 8000 });
+    assert.match(await q.locator('[data-testid=flight-arrive]').innerText(), /回到土島第 0 格/);
+    await q.click('[data-fl-ok]');
+    await q.waitForSelector('#flight', { state: 'detached' });
+    assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.island, p.pos, p.coins]; }, kid), ['earth', 0, 100], '回第 0 格不扣錢');
     // 4. 金島第 100 格：全通後多「回土島」，過場先演金島小機場
     await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'gold'; s.setPlayerTile(cid, 100); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
@@ -7287,7 +7318,55 @@ async function main() {
     assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [p.island, p.pos, p.bag.airplane]; }, kid), ['water', 0, 1]);
     assert.ok(await q.locator('[data-action=use-airplane]').isDisabled(), '每天只能用 1 個');
     await c.close();
-    console.log('✔ 五島全通第 1 批：大廳稱號、土島阿翔每日免費專機（今天用過說明天再來）、金島專機回土島、呼叫專機飛去過的島');
+    console.log('✔ 五島全通第 1 批：大廳稱號、土島第 100 格只搭阿翔專機（主動來問、5 個選項、每天第 1 次免費、加班 300 元確認卡、錢不夠變灰、回第 0 格免費）、金島專機回土島、呼叫專機飛去過的島');
+  }
+
+  // ---------- 2026-12-20 土島小遊戲道具：萊莫的購物籃（選快手補貨／忙碌午餐，額外一局）、飛行學員證（每天多飛 1 次，不會用掉） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; window.__cgpFastEnding = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, G = window.CGPGame, a = s.addChild({ name: '小籃' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done';
+      ['gold', 'wood', 'water', 'fire'].forEach((k) => { G.storiesOf(k).forEach((id) => { p.story[id] = '2026-12-01'; }); p.islandClears[k] = 1; });
+      ['earthBase', 'flight1', 'flight2', 'flight3', 'list65'].forEach((id) => { if (G.STORIES[id]) p.story[id] = '2026-12-01'; });
+      p.earth.intro = true; p.earth.base = true; p.fire.intro = true; p.water.welcomed = true;
+      p.bag.lemoBasket = 2; p.bag.flightPass = 1;
+      p.island = 'earth'; s.setPlayerTile(a.id, 70); s.save(); return a.id; });
+    const mgs = () => q.evaluate((cid) => window.__cgpStore.data.adventure.minigames.filter((m) => m.childId === cid).map((m) => [m.game, m.status, !!m.bonus]), kid);
+    await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('[data-action=use-lemobasket]');
+    await q.click('[data-action=use-lemobasket]');
+    await q.waitForSelector('#basket-pick');
+    assert.ok(await q.locator('[data-testid=basket-resto]').isDisabled(), '忙碌午餐還沒解鎖（第 95 格之後）');
+    assert.match(await q.locator('#basket-pick').innerText(), /第 95 格之後解鎖/);
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'earth-basket-pick.png') });
+    await q.click('[data-testid=basket-market]');
+    await q.waitForSelector('[data-testid=earth-choose]');
+    assert.match(await q.locator('[data-testid=earth-choose]').innerText(), /萊莫的購物籃：額外一局[\s\S]*額外一局，不占今天的 1 次小遊戲/);
+    await q.click('[data-testid=earth-mode-later]');
+    await q.waitForSelector('[data-testid=earth-choose]', { state: 'detached' });
+    assert.deepEqual(await mgs(), [['market', 'pending', true]], '購物籃：額外一局（bonus）');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.lemoBasket, kid), 1, '用掉 1 個');
+    // 飛行學員證：先把額外一局收掉，再多飛一次（假成績），學員證不會用掉、今天的 1 次小遊戲還在
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames = s.data.adventure.minigames.filter((m) => m.childId !== cid); s.save();
+      window.__cgpFlightFake = { outcome: 'completed', mode: 'challenge', passed: 3 }; }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    assert.ok(await q.locator('[data-action=use-lemobasket]').isDisabled(), '購物籃每天 1 個');
+    await q.click('[data-action=use-flightpass]');
+    await q.click('#confirm [data-yes]');
+    await q.waitForFunction((cid) => window.__cgpStore.data.adventure.minigames.some((m) => m.childId === cid && m.game === 'flight' && m.status !== 'pending'), kid, { timeout: 8000 });
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.flightPass, kid), 1, '學員證不會用掉');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getMinigamesToday(cid).length, kid), 0, '不占今天的 1 次小遊戲');
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+    assert.ok(await q.locator('[data-action=use-flightpass]').isDisabled(), '每天多飛 1 次');
+    assert.match(await q.locator('[data-action=use-flightpass]').innerText(), /今天已多飛過/);
+    assert.equal(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).earthBest.flightEasy, kid), true, '一般挑戰 3 個金環：飛行好手成就');
+    await c.close();
+    console.log('✔ 土島小遊戲道具：萊莫的購物籃（沒解鎖的變灰、選快手補貨開額外一局、每天 1 個）、飛行學員證（多飛一次不會用掉、每天 1 次）、飛行一般挑戰 3 金環記成就');
   }
 
   // ---------- 2026-12-15 五島全通第 2 批：火島第 0 格潛水艇 → 水島、水島第 0 格爬樹洞（每天第一次 ⭐3）→ 木島、木島結局打開樹冠寶箱 → 金島 ----------

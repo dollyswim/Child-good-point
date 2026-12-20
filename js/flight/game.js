@@ -173,7 +173,7 @@ function chestSprite(scene, course, kind) {
  * @param {{test?:boolean, replay?:boolean, title?:string, mode?:'story'|'challenge'|'king', modes?:string[], sound?:boolean}} opts
  *   test：顯示 FPS 面板與匯出紀錄；replay：通關後可以「再飛一次」；mode：開始畫面預設選哪個模式；
  *   modes：開始畫面可以選哪些模式（預設三個都有；只有一個就不顯示選擇）；sound：偏離提示音。
- * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, rescued:boolean（機會用完由阿翔救援抵達，passed＝救援前自己通過的金環）, passed:number, retries:number, elapsed:number, mode:string, level:'kid'|'adult', assists:number, chestKind:'chest'|'mystery'|null, chest:0|1, sessionId:string|null, error?:string}>}
+ * @returns {Promise<{outcome:'completed'|'exited'|'error', won:boolean, gates:number（這條航線的金環數）, rescued:boolean（機會用完由阿翔救援抵達，passed＝救援前自己通過的金環）, passed:number, retries:number, elapsed:number, mode:string, level:'kid'|'adult', assists:number, chestKind:'chest'|'mystery'|null, chest:0|1, sessionId:string|null, error?:string}>}
  */
 // 訓練二結算：尼尼分心幾次、孩子自己修回幾次（其餘是阿翔幫忙拉回來）
 function focusLine(n, fixed) {
@@ -567,7 +567,7 @@ function run(opts, done) {
   function snapshot() {
     const s = session, f = s?.flight;
     const record = f ? {
-      elapsed: f.elapsed, progress: f.progress, passed: f.rescue ? f.rescuePassed : f.passed, won: f.status === 'won' && !f.rescue, rescued: f.rescue, reason: f.reason, retries: f.retries,
+      elapsed: f.elapsed, progress: f.progress, passed: f.rescue ? f.rescuePassed : f.passed, won: f.status === 'won' && !f.rescue, rescued: f.rescue, reason: f.reason, retries: f.retries, gates: f.course.gates.length,
       mode: s.mode, level: f.course.level, assist: f.assist, chestKind: f.chest ? f.chest.kind : null, chest: chestKept(f) ? 1 : 0, assists: f.assists, autopilot: f.autopilot > 0, drift: f.drift, offset: +f.offset.toFixed(2),
       focusFixed: f.focusFixed, focusSeen: f.events.filter(e => e.state !== 'wait' && e.state !== 'skip').length, distract: f.distract ? f.distract.kind + ':' + f.distract.state : null, pilot: f.nini ? (f.niniFlying ? 'nini' : 'me') : null, critters: s.critters.kinds(),
       checkpointResults: f.attempts.map(a => ({...a})), stats: statsSnapshot(s), controlsUsed: {...s.controlsUsed},
@@ -613,7 +613,7 @@ function run(opts, done) {
     el.remove();
     if (audio) audio.close().catch(() => {});
     done({outcome, won: !!snap.won, rescued: !!snap.rescued, passed: snap.passed || 0, retries: snap.retries || 0, elapsed: snap.elapsed || 0,
-      mode: snap.mode || mode, level: snap.level || MODE[mode].level, assists: snap.assists || 0, focusFixed: snap.focusFixed || 0, focusSeen: snap.focusSeen,
+      mode: snap.mode || mode, level: snap.level || MODE[mode].level, assists: snap.assists || 0, gates: snap.gates || 0, focusFixed: snap.focusFixed || 0, focusSeen: snap.focusSeen,
       chestKind: MODE[snap.mode || mode].chest, chest: snap.chest || 0,
       sessionId: runLog ? runLog.sessionId : null, error});
   }

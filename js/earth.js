@@ -135,6 +135,7 @@
       if (/^flight[123]$/.test(group)) {
         if (!A.ACADEMY) return false;
         r = group === 'flight1' ? await A.ACADEMY.maintenance(child) : group === 'flight2' ? await A.ACADEMY.focusFlight(child) : await A.ACADEMY.finalFlight(child);
+        if (group === 'flight3' && r && r.flight && store.recordFlightFocus(child.id, r.flight) && A.announceAchievements) A.announceAchievements(child.id);   // 2026-12-20 逐格重玩訓練三也算專注飛行（重玩是預覽模式，這個另外記）
         return !!(r && r.done);
       }
       if (group === 'market50' || group === 'market55' || group === 'list65' || group === 'market65') {
@@ -223,6 +224,7 @@
       if (store.waterTaskHere(child.id) !== id || !A.ACADEMY) return;
       var r = id === 'flight1' ? await A.ACADEMY.maintenance(child) : id === 'flight2' ? await A.ACADEMY.focusFlight(child) : await A.ACADEMY.finalFlight(child);
       if (!r || !r.done) { toast('下次走到這裡（或點教官）可以再試一次！'); return; }
+      if (id === 'flight3' && r.flight) store.recordFlightFocus(child.id, r.flight);   // 2026-12-20 專注飛行成就（earthDone 會跳成就）
       earthDone(child, id);
     }
     /**

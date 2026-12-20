@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.20-500';
+  var APP_VERSION = '2026.12.20-501';
   var store;
   try {
     store = new CGP.Store();
@@ -290,6 +290,9 @@
         if (mp.island === 'fire' && !window.__cgpNoStory && store.canPlayToday(mc.id) && !mp.fire.intro) {   // 火島：洛洛登場（只播一次）
           ui.busy = true; FIRE.fireWelcome(mc).then(function () { ui.busy = false; render(); }, function () { ui.busy = false; });
           return;
+        }
+        if (store.pilotOnly(mc.id) && !window.__cgpNoStory && store.canPlayToday(mc.id) && ui.pilotAsked !== mc.id + store.today()) {   // 2026-12-20 全通後第 100 格：阿翔主動來問（每天進地圖一次）
+          ui.pilotAsked = mc.id + store.today(); earthPilotTalk(mc); return;
         }
         if (!storyResetAsk(mc)) towerIntro(mc);
       }, 600); }
@@ -1527,10 +1530,10 @@
   var EARTH_PILOT = { x: 505, y: 245 };   // 12-15 家長圈選：第 100 格左邊（餐廳和路之間）
   function pilotDecor(child, board, scene) {
     if (board.id === 'earth') {
-      var rs = store.crossRoutes(child.id).filter(function (r) { return r.way === 'pilot'; });
+      var rs = store.crossRoutes(child.id).filter(function (r) { return r.way === 'pilot' || r.way === 'home'; });   // 2026-12-20 回第 0 格也算（火島休息日仍可回家）
       if (!rs.length || (scene && board.tiles[board.tiles.length - 1].regionId !== scene.id)) return '';
       return '<div class="story-guide pilot" id="pilot" data-tap="pilot" style="left:' + EARTH_PILOT.x + 'px;top:' + EARTH_PILOT.y + 'px;z-index:' + Math.round(EARTH_PILOT.y / 6) + '" role="img" aria-label="' + PILOT.name + '：點我搭專機去其他島">' +
-        pilotArt('pilot-art') + (rs[0].free ? '<span class="story-bang" aria-hidden="true">！</span>' : '') + '</div>';
+        pilotArt('pilot-art') + (rs.some(function (r) { return r.way === 'pilot' && r.free; }) ? '<span class="story-bang" aria-hidden="true">！</span>' : '') + '</div>';
     }
     if (board.id !== 'gold' || !store.flightReady(child.id)) return '';
     return '<div class="story-guide pilot" id="pilot" data-tap="pilot" style="left:' + PILOT.x + 'px;top:' + PILOT.y + 'px;z-index:' + Math.round(PILOT.y / 6) + '" role="img" aria-label="' + PILOT.name + '：點我搭飛行者去木島">' +
@@ -1574,34 +1577,84 @@
    * 2026-12-15 五島全通：土島第 100 格的阿翔，每天免費載孩子飛去金／木／水／火島的第 0 格（今天用過就說明天再來）。
    */
   function earthPilotTalk(child) {
-    var routes = store.crossRoutes(child.id).filter(function (r) { return r.way === 'pilot'; });
+    var routes = store.crossRoutes(child.id).filter(function (r) { return r.way === 'pilot' || r.way === 'home'; });
     if (!routes.length || document.getElementById('pilot-talk') || document.getElementById('flight')) return;
     if (ui.cam) { ui.cam.cx = EARTH_PILOT.x; ui.cam.cy = EARTH_PILOT.y - 60; applyCam(true); }
-    var free = routes[0].free;
+    var isles = routes.filter(function (r) { return r.way === 'pilot'; }), free = !isles.length || isles[0].free;
+    var coins = store.getPlayer(child.id).coins, cost = GAME.PILOT_OVERTIME, short = Math.max(0, cost - coins);
     var el = document.createElement('div');
     el.className = 'pilot-talk'; el.id = 'pilot-talk';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', PILOT.name);
     var isl = function (id) { return ISLANDS.filter(function (x) { return x.id === id; })[0] || {}; };
-    el.innerHTML = '<div class="we-talk pilot-box">' + (PILOT.img ? talkPortrait(PILOT.img) : '') + '<span class="we-who">' + (PILOT.img ? '' : pilotArt('pilot-face')) + PILOT.name + '</span>' +
-      (free ? '<p class="we-line">' + h(child.name) + '，今天要免費飛去哪一島？</p>' +
-        '<div class="pilot-isles">' + routes.map(function (r) {
-          return '<button type="button" class="btn pilot-isle" data-pilot-to="' + r.to + '" style="--c:' + h(isl(r.to).color || '#ccc') + '"><img src="' + h(isl(r.to).webp) + '" alt="" aria-hidden="true" draggable="false"><b>' + h(r.name) + '</b></button>';
-        }).join('') + '</div>' +
-        '<div class="pilot-acts"><button type="button" class="btn" data-pilot-to="">等一下</button></div>'
-        : '<p class="we-line">今天的專機飛過囉，明天再來載你！</p><div class="pilot-acts"><button type="button" class="btn primary" data-pilot-to="">好</button></div>') + '</div>';
-    el.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-pilot-to]');
-      if (!t) return;
-      var to = t.getAttribute('data-pilot-to');
+    var head = '<div class="we-talk pilot-box">' + (PILOT.img ? talkPortrait(PILOT.img) : '') + '<span class="we-who">' + (PILOT.img ? '' : pilotArt('pilot-face')) + PILOT.name + '</span>';
+    // 2026-12-20 家長：全通後在第 100 格只能搭專機。四島每天第 1 次免費，之後「🎫 加班 300 元」（錢不夠變灰、寫還差幾元）；回土島第 0 格隨時免費
+    function main() {
+      var say = free ? h(child.name) + '，今天要坐專機去哪裡？' : short ? '今天的專機飛過囉，明天再來載你！' : h(child.name) + '，今天的免費專機飛過囉！要請我加班嗎？';
+      el.innerHTML = head + '<p class="we-line">' + say + '</p>' +
+        (free ? '' : '<p class="pilot-coins" data-testid="pilot-coins">🪙 島嶼幣 ' + coins + ' 元</p>') +
+        '<div class="pilot-isles">' + isles.map(function (r) {
+          var off = !free && short > 0;
+          return '<button type="button" class="btn pilot-isle" data-pilot-to="' + r.to + '" data-testid="pilot-' + r.to + '" style="--c:' + h(isl(r.to).color || '#ccc') + '"' + (off ? ' disabled' : '') + '><img src="' + h(isl(r.to).webp) + '" alt="" aria-hidden="true" draggable="false"><b>' + h(r.name) + '</b>' +
+            (free ? '' : '<small>' + (off ? '還差 ' + short + ' 元' : '🎫 加班 ' + cost + ' 元') + '</small>') + '</button>';
+        }).join('') +
+        '<button type="button" class="btn pilot-isle pilot-home" data-pilot-to="home" data-testid="pilot-home" style="--c:' + h(isl('earth').color || '#d9a45b') + '"><img src="' + h(isl('earth').webp) + '" alt="" aria-hidden="true" draggable="false"><b>回土島第 0 格</b><small>免費</small></button>' +
+        '</div><div class="pilot-acts"><button type="button" class="btn" data-pilot-to="">等一下</button></div></div>';
+    }
+    function confirmPay(to) {
+      var r = isles.filter(function (x) { return x.to === to; })[0];
+      el.innerHTML = head + '<p class="we-line">今天的免費專機飛過囉！要付 ' + cost + ' 元請我加班嗎？</p>' +
+        '<p class="pilot-coins" data-testid="pilot-coins">🪙 現在有 ' + coins + ' 元，付完剩 ' + (coins - cost) + ' 元・目的地：' + h(r.name) + '</p>' +
+        '<div class="pilot-acts"><button type="button" class="btn" data-pilot-no data-testid="pilot-pay-no">明天再說</button><button type="button" class="btn primary" data-pilot-pay="' + to + '" data-testid="pilot-pay">付 ' + cost + ' 元出發</button></div></div>';
+    }
+    function go(to, way, pay) {
       el.remove(); document.body.classList.remove('pawn-acting');
-      if (!to) { followPawn(true); return; }
       try {
-        var fl = store.takeRoute(child.id, to, 'pilot');   // 先寫入（已在目的島第 0 格），再演過場
+        var fl = store.takeRoute(child.id, to, way, pay ? { pay: true } : null);   // 先寫入（已在目的地），再演過場
+        if (fl.paid) toast('🎫 付了 ' + fl.paid + ' 元請阿翔加班', 'pos');
         flightScene(child, fl);
       } catch (err) { toast(err.message, 'neg'); render(); }
+    }
+    el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-pilot-no]')) { el.remove(); document.body.classList.remove('pawn-acting'); followPawn(true); return; }
+      var pay = e.target.closest('[data-pilot-pay]');
+      if (pay) { go(pay.getAttribute('data-pilot-pay'), 'pilot', true); return; }
+      var t = e.target.closest('[data-pilot-to]');
+      if (!t || t.disabled) return;
+      var to = t.getAttribute('data-pilot-to');
+      if (!to) { el.remove(); document.body.classList.remove('pawn-acting'); followPawn(true); return; }
+      if (to === 'home') { go('earth', 'home'); return; }
+      if (!free) { confirmPay(to); return; }
+      go(to, 'pilot');
     });
+    main();
     document.body.appendChild(el);
     document.body.classList.add('pawn-acting');
+  }
+  /**
+   * 2026-12-20 萊莫的購物籃：選一個已經解鎖的土島小遊戲（快手補貨要過第 65 格、忙碌午餐要過第 95 格），選了就用掉 1 個、馬上玩。
+   */
+  function basketPick(childId) {
+    var ok = store.basketGames(childId);
+    if (document.getElementById('basket-pick')) return;
+    var el = document.createElement('div');
+    el.className = 'pilot-talk'; el.id = 'basket-pick';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '萊莫的購物籃');
+    var games = [['market', '🧺 萊莫的快手補貨', '第 65 格之後'], ['resto', '🍽️ 小莉的忙碌午餐', '第 95 格之後']];
+    el.innerHTML = '<div class="we-talk pilot-box"><span class="we-who">🧺 萊莫的購物籃</span><p class="we-line">要多玩哪一個？（不占今天的 1 次小遊戲，每天最多用 1 個）</p>' +
+      '<div class="pilot-isles">' + games.map(function (g) {
+        var on = ok.indexOf(g[0]) >= 0;
+        return '<button type="button" class="btn pilot-isle" data-basket="' + g[0] + '" data-testid="basket-' + g[0] + '"' + (on ? '' : ' disabled') + '><b>' + g[1] + '</b>' + (on ? '' : '<small>' + g[2] + '解鎖</small>') + '</button>';
+      }).join('') + '</div><div class="pilot-acts"><button type="button" class="btn" data-basket="">先不要</button></div></div>';
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-basket]');
+      if (!t || t.disabled) return;
+      var g = t.getAttribute('data-basket');
+      el.remove();
+      if (!g) return;
+      try { store.useLemoBasket(childId, g); setTimeout(function () { openMinigame(childId, '🧺 萊莫的購物籃：額外一局'); }, 0); }
+      catch (err) { toast(err.message, 'neg'); render(); }
+    });
+    document.body.appendChild(el);
   }
   /**
    * 2026-12-15 呼叫專機（背包）：飛行學院訓練三完成後才能用；選一座去過的島 → 飛到那島第 0 格（每天最多 1 個）。
@@ -2367,6 +2420,7 @@
     var ended = store.isAdventureEnded(child.id);
     var reason = ended ? '🏁 今天的冒險已經結束了，明天見！' : !canPlay ? '🔒 今日冒險還沒出發，先回任務頁按「進入今日冒險」'
       : picking ? (ui.pickKind === 'shoes' ? '👟 魔法鞋：點地圖上發亮的格子（前後 3 格內）' : ui.pickKind === 'drone' ? '🚁 無人機載我：點地圖上發亮的格子（往前 1～3 格）' : ui.pickKind === 'sub' ? '🚤 潛水艇：點地圖上的格子選擇要開到哪裡（可以用 ◀ ▶ 換場景）' : '🚪 傳送門：點地圖上的格子選擇要去的地方')
+      : store.pilotOnly(child.id) ? '✈️ 綠洲餐廳開幕了！在第 100 格不擲骰，點飛行員阿翔選要坐專機去哪裡（金島、木島、水島、火島，或回土島第 0 格）'
       : store.fireRestToday(child.id) && player.island === 'earth' ? '🌙 今天的劇情冒險完成了！' + ({ cookClass: '下次出發：下鍋煮蔬菜湯', resto2: '下次出發：設定菜單、掛招牌', resto3: '下次出發：餐廳試營運' }[store.waterTaskHere(child.id)] || '下次出發再繼續') + '（小遊戲、商店照常）'   // 2026-12-10 土島拆天的關卡
       : store.fireRestToday(child.id) ? (player.story.igniDay2 ? '🚪 今天的劇情冒險完成了！下次出發：穿過祖傳石門（小遊戲、商店、無人機遙控器照常）' : '🚙 今天的劇情冒險完成了！下次出發：搭火山隧道快車下山（小遊戲、商店照常）')
       : store.waterTaskHere(child.id) === 'trip5' && store.tripWait(child.id) ? '🌙 今天的四島之旅演完了！下次出發：在第 97 格和小莉做黃金珍珠奶茶（小遊戲、商店照常）'   // 2026-12-14 第 5 天：一個遊玩日只演一天
@@ -2427,10 +2481,11 @@
       (player.medalArmed ? '<p class="medal-on">🥇 好運金牌已啟用：下一個寶箱升級成神祕寶箱、機會格效果 2 次</p>' : '') +
       (canPlay && store.getPendingMinigame(child.id) ? '<button type="button" class="btn primary block mg-resume" data-action="play-minigame">🎮 今天的小遊戲還沒玩完，點這裡開始</button>' : '') +
       '<section class="dice-bar">' +
+      (store.pilotOnly(child.id) ? '<button class="dice-btn d6 pilot-call" data-action="pilot-call" data-testid="pilot-call"' + (!canPlay || picking ? ' disabled' : '') + '>' + pilotArt('dice-icon') + '<b>搭阿翔的專機</b><small>第 100 格不擲骰</small></button>' :   // 2026-12-20 全通後第 100 格只搭專機
       (store.bookPage(child.id) >= 0 ? '<button class="dice-btn d6 book-open" data-action="open-book" data-testid="open-book"' + (!canPlay || !!pending || picking ? ' disabled' : '') + '><img class="dice-icon" src="images/earth/book/book_icon.webp" alt="" width="256" height="256"><b>📖 打開尋寶書</b><small>6 面骰 ×' + bag.d6 + '</small></button>'   // 2026-12-13 第 97 格：擲骰改成打開尋寶書
         : act('d6', '6 面骰', bag.d6, !canPlay || noRolls || !bag.d6 || !!pending || picking)) +
       act('d12', '12 面骰', bag.d12, !canPlay || noRolls || !bag.d12 || !!pending || picking) +
-      (board.id === 'water' ? belugaAct(child, player, !canPlay || !!pending || picking) : act('skates', '溜冰鞋 +3', bag.skates, !canPlay || !bag.skates || !lim.move || !!pending || picking, lim.move ? '' : '・今天已用完')) +
+      (board.id === 'water' ? belugaAct(child, player, !canPlay || !!pending || picking) : act('skates', '溜冰鞋 +3', bag.skates, !canPlay || !bag.skates || !lim.move || !!pending || picking, lim.move ? '' : '・今天已用完'))) +
       '</section>' +
       itemBar(child, player, { canPlay: canPlay, atEnd: atEnd, pending: !!pending, picking: picking, quota: quota }) +
       (canPlay ? '<button type="button" class="btn block end-day" data-action="end-day"' + (pending || picking ? ' disabled' : '') + '>🏁 結束今日冒險</button>' : '') +
@@ -2490,6 +2545,7 @@
   var TEA = window.CGPTea({ toast: toast, h: h, talkSeq: WATER.talkSeq });
   // 2026-12-15 第 100 格綠洲餐廳正式開幕＋五島謝幕遊行＋大合照（js/finale.js；串接在 earth.js opening）
   var FINALE = window.CGPFinale({ h: h, talkSeq: WATER.talkSeq, preloadImages: preloadImages, islandCard: islandCard, announceAchievements: announceAchievements, soundOn: soundOn, render: function () { render(); },
+    pilotCall: function (child) { setTimeout(function () { if (route().name === 'map' && store.pilotOnly(child.id)) earthPilotTalk(child); }, reduceMotion ? 100 : 700); },   // 2026-12-20 通關後阿翔主動來問
     kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; }, get BADGE_IMG() { return BADGE_IMG; }, get reduceMotion() { return reduceMotion; } });
   var RESTO = window.CGPResto({ RESTO: GAME.RESTO, DECO: GAME.DECO, KITCHEN: KITCHEN, toast: toast, h: h, talkSeq: WATER.talkSeq });
   /** 2026-12-12「我的餐廳」（家長）：看餐廳、換裝飾、用島嶼幣買裝飾；第 95 格試營運成功送的 1 樣也在這裡領 */
@@ -2931,6 +2987,7 @@
   async function playMove(childId, kind, arg) {
     if (ui.busy) return;
     var child = store.getChild(childId);
+    if (store.pilotOnly(childId)) { earthPilotTalk(child); return; }   // 2026-12-20 全通後土島第 100 格不能擲骰：找阿翔搭專機
     if (kind !== 'door' && store.flightReady(childId)) { pilotTalk(child); return; }   // 金島終點：要去木島請找阿翔（不扣骰子、不算次數）
     if (store.replayHold(childId)) { replayResume(child); return; }   // 2026-12-15 還停在重玩格：先回答
     var fromIsland = store.getPlayer(childId).island;   // 換島過場用：從哪座島出發
@@ -3411,6 +3468,8 @@
       var art = fl.island === 'earth' ? { start: TRIP_ART + 'gold_airfield.webp', fly: TRIP_ART + 'gold_to_earth_fly.webp', land: TRIP_ART + 'earth_resto_land.webp' }
         : { fly: 'images/flight/fly.webp', land: fl.island === 'wood' ? 'images/flight/land.webp' : '' };
       if (fl.from !== '金島' && fl.island === 'earth') art.start = '';   // 不是從金島起飛：不演金島小機場
+      if (fl.way === 'home') art.land = '';   // 2026-12-20 土島第 100 格回第 0 格：沿用飛回土島的圖，不降落在餐廳旁
+      if (fl.way === 'pilot' && fl.island === 'gold') art.land = TRIP_ART + 'gold_airfield.webp';   // 2026-12-20 阿翔載回金島：降落在金島小機場（沿用圖）
       el.innerHTML = (art.start ? '<i class="fl-frame fl-start" style="background-image:url(' + art.start + ')"></i>' : '') + '<i class="fl-frame fl-fly" style="background-image:url(' + art.fly + ')"></i>' + (art.land ? '<i class="fl-frame fl-land" style="background-image:url(' + art.land + ')"></i>' : '') +
         '<p class="fl-msg" role="status">✈️ 「飛行者」起飛，前往' + h(fl.name) + '！</p>' +
         (repeat ? '<button type="button" class="we-skip" data-trip-skip>略過 ›</button>' : '');
@@ -3438,7 +3497,7 @@
         await trip.wait((still ? 700 : 1500) * fast);
         trip.done(); el.classList.add('go', 'near', 'land');
         el.insertAdjacentHTML('beforeend', '<div class="fl-card" data-testid="flight-arrive"><h2>🛬 抵達' + h(fl.name) + '，降落！</h2>' +
-          '<p>' + h(child.name) + ' 來到' + h(fl.name) + '的起點了。<br>新的冒險開始囉！</p>' +
+          '<p>' + h(child.name) + (fl.way === 'home' ? ' 回到土島第 0 格的前進基地了。<br>再走一次土島吧！' : ' 來到' + h(fl.name) + '的起點了。<br>新的冒險開始囉！') + '</p>' +
           '<button type="button" class="btn primary block" data-fl-ok>開始' + h(fl.name) + '冒險！</button></div>');
         el.querySelector('[data-fl-ok]').onclick = function () { el.remove(); document.body.classList.remove('pawn-acting'); render(); resolve(); };
       })();
@@ -3695,7 +3754,7 @@
       '<p>' + (game === 'rail' ? '點轉轍器換方向，把每台礦車送到同顏色的車站！' : '把輸送帶上的寶石分進對的礦車！') + '</p><div class="rg-acts">' +
       '<button type="button" class="btn primary" data-mode="challenge" data-testid="gold-mode-challenge">一般挑戰版<small>3 關・最多 ⭐6，全過有一般寶箱</small></button>' +
       '<button type="button" class="btn" data-mode="king" data-testid="gold-mode-king">👑 王者挑戰版<small>速度變快・5 顆寶石生命・最多 ⭐8，全過有神祕寶箱</small></button>' +
-      '<button type="button" class="btn" data-mode="" data-testid="gold-mode-later">等一下再玩</button></div><p class="rg-note">兩種都算今天的 1 次小遊戲</p></div>';
+      '<button type="button" class="btn" data-mode="" data-testid="gold-mode-later">等一下再玩</button></div><p class="rg-note">' + (((store.getPendingMinigame(childId) || {}).bonus) ? '額外一局，不占今天的 1 次小遊戲' : '兩種都算今天的 1 次小遊戲') + '</p></div>';
     document.body.appendChild(el);
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-mode]'); if (!b) return;
@@ -3763,7 +3822,7 @@
       '<p>' + Q.say + '</p><div class="rg-acts">' +
       '<button type="button" class="btn primary" data-mode="challenge" data-testid="earth-mode-challenge">一般挑戰版<small>3 關・不限時・最多 ⭐6，全過有一般寶箱</small></button>' +
       '<button type="button" class="btn" data-mode="king" data-testid="earth-mode-king">👑 王者挑戰版<small>2 分鐘・' + Q.king + '越多星星越多・最多 ⭐8，12 樣以上有神祕寶箱</small></button>' +
-      '<button type="button" class="btn" data-mode="" data-testid="earth-mode-later">等一下再玩</button></div><p class="rg-note">兩種都算今天的 1 次小遊戲</p></div>';
+      '<button type="button" class="btn" data-mode="" data-testid="earth-mode-later">等一下再玩</button></div><p class="rg-note">' + (((store.getPendingMinigame(childId) || {}).bonus) ? '額外一局，不占今天的 1 次小遊戲' : '兩種都算今天的 1 次小遊戲') + '</p></div>';
     document.body.appendChild(el);
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-mode]'); if (!b) return;
@@ -3801,7 +3860,7 @@
       '<p>' + Q.say + '</p><div class="rg-acts">' +
       '<button type="button" class="btn primary" data-mode="challenge" data-testid="wood-mode-challenge">一般挑戰版<small>3 關・不限時・最多 ⭐6，全過有一般寶箱</small></button>' +
       '<button type="button" class="btn" data-mode="king" data-testid="wood-mode-king">👑 王者挑戰版<small>' + Q.king(G.king) + '</small></button>' +
-      '<button type="button" class="btn" data-mode="" data-testid="wood-mode-later">等一下再玩</button></div><p class="rg-note">兩種都算今天的 1 次小遊戲</p></div>';
+      '<button type="button" class="btn" data-mode="" data-testid="wood-mode-later">等一下再玩</button></div><p class="rg-note">' + (((store.getPendingMinigame(childId) || {}).bonus) ? '額外一局，不占今天的 1 次小遊戲' : '兩種都算今天的 1 次小遊戲') + '</p></div>';
     document.body.appendChild(el);
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-mode]'); if (!b) return;
@@ -4488,6 +4547,14 @@
       var used = store._usesToday(child.id, [x[0]]) >= L[x[0]];
       btn(x[0], x[1], x[2], used ? '今天已用・×' + bag[x[0]] : '×' + bag[x[0]] + '・玩一局', busy || used || !!store.getPendingMinigame(child.id));
     });
+    if (bag.lemoBasket) {   // 2026-12-20 土島小遊戲道具：自己選快手補貨或忙碌午餐（要先解鎖）
+      var lbUsed = store._usesToday(child.id, ['lemoBasket']) >= L.lemoBasket, lbGames = store.basketGames(child.id);
+      btn('lemoBasket', 'use-lemobasket', '萊莫的購物籃', lbUsed ? '今天已用・×' + bag.lemoBasket : !lbGames.length ? '×' + bag.lemoBasket + '・土島第 65 格後' : '×' + bag.lemoBasket + '・玩一局', busy || lbUsed || !lbGames.length || !!store.getPendingMinigame(child.id));
+    }
+    if (bag.flightPass && player.island === 'earth' && player.story.flight3) {   // 2026-12-20 飛行學員證：在土島每天多玩 1 次飛行學院（不會用掉）
+      var fpUsed = store.flightPassUsed(child.id);
+      btn('flightPass', 'use-flightpass', '飛行學員證', fpUsed ? '今天已多飛過' : '多飛一次飛行學院', busy || fpUsed || !!store.getPendingMinigame(child.id));
+    }
     if (bag.starCall) { var scUsed = store._usesToday(child.id, ['starCall']) >= L.starCall; btn('starCall', 'use-starcall', '星星呼喚', scUsed ? '今天已用・×' + bag.starCall : '×' + bag.starCall + '・玩一局', busy || scUsed || !!store.getPendingMinigame(child.id)); }
     if (bag.bonusPlay) btn('bonusPlay', 'activate-bonus', '再來 3 次', '×' + bag.bonusPlay + '・點我啟用', busy);
     if (bag.magnet) btn('magnet', 'use-magnet', '寶物磁鐵', '×' + bag.magnet + '・前後 ' + GAME.MAGNET_RANGE + ' 格', busy);
@@ -4563,6 +4630,7 @@
     pineHide: { name: '松果躲躲', img: 'images/wood/leaf_pinecone.webp', note: '地圖上使用' },
     bubbleNet: { name: '泡泡網', img: 'images/water/items/fish_bucket.webp', note: '地圖上使用' },   // 2026-12-02
     lavaShoes: { name: '熔岩跳鞋', img: 'images/fire/tiles/hazard_lava.webp', note: '地圖上使用' },
+    lemoBasket: { name: '萊莫的購物籃', img: 'images/earth/market/basket.webp', note: '地圖上使用・自己選快手補貨或忙碌午餐' },   // 2026-12-20
     fishBucket: { name: '魚桶', img: 'images/water/items/fish_bucket.webp', note: '撈到的魚存在這裡' },
     fish: { name: '魚', img: 'images/water/items/fish.webp', note: '餵小白鯨用' },
     chest: { name: '一般寶箱', img: 'images/tiles/chest.webp', open: true },
@@ -4572,7 +4640,7 @@
     droneRemote: { name: '無人機遙控器', img: 'images/fire/items/drone_remote.webp', note: '只能在火島用・每天 1 次' },   // 2026-12-03 第 5 批
     droneRide: { name: '無人機載我', img: 'images/fire/items/drone_body.webp', note: '只能在火島用' },
     stoneShard: { name: '古老石門碎片', img: 'images/fire/items/stone_shard.webp', note: '紀念品' },   // 2026-12-04 火島第 6 批
-    flightPass: { name: '飛行學員證', icon: '🪪', note: '紀念品' },   // 2026-12-07 土島第 1 批（還沒有圖，先用圖示）
+    flightPass: { name: '飛行學員證', icon: '🪪', note: '在土島每天多玩 1 次飛行學院（不會用掉）' },   // 2026-12-07 土島第 1 批（還沒有圖，先用圖示）
     lemoBoard2: { name: '萊莫的小板板（二）', icon: '📋', img: 'images/earth/market/lemo_board2.webp', note: '紀念品' },   // 2026-12-08 土島第 3 批；2026-12-09 換成配合第 4～6 頁的新圖 lemo_board2
     tripFood: { name: '開幕食材', icon: '🧺', note: '紀念品' },   // 2026-12-12 第 97 格四島之旅（還沒有圖，先用圖示）
     tripBook: { name: '開幕大餐尋寶書', icon: '📖', img: 'images/earth/book/book_icon.webp', note: '紀念品' },   // 2026-12-13 第 97 格（圖不放 SHELL）
@@ -4982,6 +5050,7 @@
     ['pineHide', '🌰 松果躲躲', ''],
     ['bubbleNet', '🫧 泡泡網（撈魚）', ''],
     ['lavaShoes', '🌋 熔岩跳鞋（熔岩跳跳路）', '火島開放後才買得到'],
+    ['lemoBasket', '🧺 萊莫的購物籃（快手補貨／忙碌午餐）', '土島開放後才買得到'],   // 2026-12-20
     ['beluga', '🐳 小白鯨載著前進（水島）', '餵過小白鯨後才有，不用骰子、不算擲骰次數'],
     ['sub', '🚤 潛水艇（水島）', ''],
     ['shoes', '👟 魔法鞋（自選 1～6 步）', '不占擲骰和前進道具次數'],
@@ -5728,6 +5797,7 @@
         case 'export': exportData(); break;
         case 'snooze-backup': store.snoozeBackup(); toast('好的，明天再提醒'); render(); break;
         case 'enter-adventure': enterAdventure(childId); break;
+        case 'pilot-call': earthPilotTalk(store.getChild(childId)); break;   // 2026-12-20
         case 'roll': { var rk = el.getAttribute('data-kind'); coachHide(); if (rk === 'd6' && store.getPlayer(childId).tutorial === 'roll') store.setTutorial(childId, 'move'); playMove(childId, rk === 'magicDice' ? 'magic' : rk); break; }   // 神奇骰子按鈕代號 magicDice → 擲骰種類 magic
         case 'use-skates': playMove(childId, 'skates'); break;
         case 'use-item': playMove(childId, el.getAttribute('data-kind')); break;
@@ -5821,6 +5891,15 @@
           });
           break;
         }
+        case 'use-lemobasket':
+          basketPick(childId);
+          break;
+        case 'use-flightpass':
+          confirmThen('使用 🪪 飛行學員證？\n在土島每天可以多玩 1 次「飛行學院」（不占今天的 1 次小遊戲，學員證不會用掉）。', '開始飛', false, function () {
+            store.useFlightPass(childId);
+            setTimeout(function () { openMinigame(childId, '🪪 飛行學員證：多飛一次'); }, 0);
+          });
+          break;
         case 'activate-bonus':
           confirmThen('啟用 🎮 再來 3 次？\n今天額外 +3 次擲骰、+3 次小遊戲，今天沒用完就失效。', '啟用', false, function () {
             store.activateBonusPlay(childId); toast('🎮 今天多了 3 次擲骰和 3 次小遊戲！', 'pos');

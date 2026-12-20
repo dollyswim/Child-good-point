@@ -410,7 +410,9 @@
         : [L(AX, '最後一項：綜合飛行！'), L(AX, '從高原出發，穿過峽谷、瀑布，再飛過彩虹隧道。'), L(NI, '我們一起加油！')];
     }
     /** 飛一次：回傳 'completed'｜'exited'｜'nogl'（不支援 3D：直接演結尾） */
+    var lastFly = null;
     async function fly(kind, child) {
+      lastFly = null;
       var mods;
       try { mods = await loadFlight(); } catch (e) { await talkSeq(introLines(kind, child)); return 'nogl'; }   // 不支援 3D：開頭對話照樣講
       var game = mods[0], F = mods[1];
@@ -429,6 +431,7 @@
       };
       lesson.cancelTalk = function () { var t = document.getElementById('water-talk'); if (t) t.remove(); };
       var res = await game.open({ lesson: lesson, kidImg: child && A.kidImg ? A.kidImg(child) : '', title: kind === 'focus' ? '🛩️ 訓練二：專注飛行' : '🛩️ 訓練三：綜合飛行', sound: A.soundOn ? A.soundOn() : false });
+      lastFly = res;   // 2026-12-20 專注飛行成就要看這次的結果（won、rescued、assists、passed、gates）
       if (res.outcome === 'completed') return 'completed';
       if (res.outcome === 'error') { await talkSeq(introLines(kind, child)); return 'nogl'; }
       return 'exited';
@@ -444,11 +447,11 @@
       return { done: true, nogl: r === 'nogl' };
     }
     async function finalFlight(child) {
-      var r = await fly('final', child);
+      var r = await fly('final', child), res = r === 'completed' ? lastFly : null;
       if (r === 'exited') return { done: false };
       if (r === 'nogl') toast('這支手機不支援 3D 畫面，直接看訓練結果～');
       await ceremony(child);
-      return { done: true, nogl: r === 'nogl' };
+      return { done: true, nogl: r === 'nogl', flight: res };   // flight：飛行結果（專注飛行成就）
     }
     // ---------------- 飛行學員證典禮 ----------------
     function passCard(child) {

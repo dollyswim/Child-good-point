@@ -1383,7 +1383,7 @@ test('寶箱庫存：一般寶箱沿用地圖寶箱內容；神諭祝福的神�
   assert.equal(store.data.adventure.itemLog.filter(x => x.action === 'open').length, 6);
   // 2026-12-02 家長：一般道具 4×17.5%、小遊戲道具 4×5%、飛行翼 7%、傳送門 3%（呼叫專機另外加，還沒開放先不開出）
   const w = Object.fromEntries(G.MYSTERY_POOL.map(x => [x.id, x.weight]));
-  assert.equal(G.MYSTERY_POOL.filter(x => x.id !== 'airplane').reduce((s, x) => s + x.weight, 0), 1000);
+  assert.equal(G.MYSTERY_POOL.filter(x => x.id !== 'airplane' && x.island !== 'earth').reduce((s, x) => s + x.weight, 0), 1000);   // 2026-12-20 土島的購物籃（權重 50）另外加，其他道具權重不變
   assert.deepEqual([w.skates, w.magicDice, w.luckyMedal, w.shield, w.starCall, w.pineHide, w.bubbleNet, w.lavaShoes, w.wings, w.door], [175, 175, 175, 175, 50, 50, 50, 50, 70, 30]);
 });
 
@@ -2677,7 +2677,7 @@ test('加分時另外給能量星星：馬上入帳、只限加分、上限 20�
 
 test('冒險每日上限：全部孩子共用、0～10、要家長密碼；擲骰、小遊戲、前進道具、傳送門、神奇骰子、星星呼喚、松果躲躲都照設定', () => {
   const { store, a, push } = p3Store();
-  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增；遙控器 2026-12-03）');
+  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, lemoBasket: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增；遙控器 2026-12-03）');
   assert.throws(() => store.setLimits({ dice: 5 }), /家長密碼/);
   store.allowPinReset();
   assert.equal(store.setLimits({ dice: 99, minigame: -3 }).dice, 10, '最多 10');
@@ -4928,7 +4928,7 @@ test('阿翔第 100 格專機：全通後才有；金木水火四島、每天免
     p.island = 'earth'; store.setPlayerTile(a.id, 100);
     assert.deepEqual(store.crossRoutes(a.id), [], '還沒全通：沒有路線');
     p.allClear = true;
-    assert.deepEqual(store.crossRoutes(a.id).map((r) => [r.to, r.way, r.free]), [['gold', 'pilot', true], ['wood', 'pilot', true], ['water', 'pilot', true], ['fire', 'pilot', true]]);
+    assert.deepEqual(store.crossRoutes(a.id).map((r) => [r.to, r.way, r.free]), [['gold', 'pilot', true], ['wood', 'pilot', true], ['water', 'pilot', true], ['fire', 'pilot', true], ['earth', 'home', true]]);
     store.setPlayerTile(a.id, 99);
     assert.deepEqual(store.crossRoutes(a.id), [], '不在第 100 格沒有');
     assert.throws(() => store.takeRoute(a.id, 'fire', 'pilot'), /不能/);
@@ -4942,13 +4942,125 @@ test('阿翔第 100 格專機：全通後才有；金木水火四島、每天免
     assert.equal(p.islands.earth.maxReached, 100, '土島進度保存');
     // 回土島第 100 格：今天用過
     p.island = 'earth'; store.setPlayerTile(a.id, 100);
-    assert.ok(store.crossRoutes(a.id).every((x) => x.free === false));
+    assert.ok(store.crossRoutes(a.id).filter((x) => x.way === 'pilot').every((x) => x.free === false && x.cost === 300), '今天用過：改成加班 300 元');
     assert.throws(() => store.takeRoute(a.id, 'gold', 'pilot'), /明天再來/);
     nextDay(env, '2026-11-07T10:00:00');
-    assert.ok(store.crossRoutes(a.id).every((x) => x.free === true), '換日可以再飛');
+    assert.ok(store.crossRoutes(a.id).every((x) => x.free === true && x.cost === 0), '換日可以再飛');
     assert.equal(store.takeRoute(a.id, 'gold', 'pilot').island, 'gold');
     assert.equal(store.storyResetOffer(a.id), null, '到了不問重置');
   } finally { dropFive(); }
+});
+
+test('土島第 100 格全通後只能搭阿翔專機（2026-12-20）：不能擲骰和用前進道具；回第 0 格隨時免費；免費用完加班 300 島嶼幣（不夠不扣、不改 flyDay、不限次數）', () => {
+  const env = fiveStore(), { store, a } = env;
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'earth'; store.setPlayerTile(a.id, 100);
+    assert.equal(store.pilotOnly(a.id), false, '還沒全通：照舊');
+    G.storiesOf('earth').forEach((k) => { p.story[k] = '2026-12-01'; }); p.earth.opened = true;
+    p.allClear = true; p.bag.d6 = 3; p.bag.skates = 1; store.data.adventure.rolls = [];
+    assert.equal(store.pilotOnly(a.id), true);
+    assert.throws(() => store.rollDice(a.id, 'd6'), /搭阿翔的專機/, '不能擲骰（拿掉擲骰回金島）');
+    assert.throws(() => store.useSkates(a.id), /搭阿翔的專機/, '不能用溜冰鞋');
+    assert.deepEqual([p.island, p.pos, p.bag.d6, p.bag.skates], ['earth', 100, 3, 1], '什麼都沒動');
+    // 回土島第 0 格：免費、不改 flyDay
+    let r = store.takeRoute(a.id, 'earth', 'home');
+    assert.deepEqual([r.island, p.island, p.pos, p.flyDay], ['earth', 'earth', 0, ''], '回第 0 格');
+    assert.equal(store.pilotOnly(a.id), false);
+    // 第 1 次免費（記 flyDay）
+    store.setPlayerTile(a.id, 100);
+    r = store.takeRoute(a.id, 'gold', 'pilot');
+    assert.deepEqual([r.island, r.paid, p.flyDay], ['gold', undefined, store.today()]);
+    // 第 2 次：加班 300 元
+    p.island = 'earth'; store.setPlayerTile(a.id, 100); p.coins = 299;
+    const pr = store.crossRoutes(a.id);
+    assert.deepEqual(pr.map((x) => [x.to, x.way, x.free, x.cost]), [['gold', 'pilot', false, 300], ['wood', 'pilot', false, 300], ['water', 'pilot', false, 300], ['fire', 'pilot', false, 300], ['earth', 'home', true, 0]]);
+    assert.throws(() => store.takeRoute(a.id, 'wood', 'pilot'), /明天再來/, '沒說要付錢：不扣');
+    assert.throws(() => store.takeRoute(a.id, 'wood', 'pilot', { pay: true }), /還差 1 元/, '不夠：不扣');
+    assert.deepEqual([p.coins, p.island], [299, 'earth']);
+    p.coins = 650;
+    r = store.takeRoute(a.id, 'wood', 'pilot', { pay: true });
+    assert.deepEqual([r.island, r.paid, p.coins, p.flyDay], ['wood', 300, 350, store.today()], '付 300、flyDay 不變');
+    const log = store.data.adventure.itemLog.filter((x) => x.childId === a.id && x.item === 'coins');
+    assert.deepEqual(log.map((x) => [x.qty, /專機加班/.test(x.result)]), [[300, true]]);
+    p.island = 'earth'; store.setPlayerTile(a.id, 100);
+    assert.equal(store.takeRoute(a.id, 'water', 'pilot', { pay: true }).island, 'water', '同一天可以再加班');
+    assert.equal(p.coins, 50);
+    p.island = 'earth'; store.setPlayerTile(a.id, 100);
+    assert.equal(store.takeRoute(a.id, 'earth', 'home').pos, undefined, '錢不夠還是可以回第 0 格');
+    assert.equal(p.pos, 0);
+  } finally { dropFive(); }
+});
+
+test('土島小遊戲道具（2026-12-20）：萊莫的購物籃選已解鎖的快手補貨／忙碌午餐、每天 1 個、不占小遊戲次數；飛行學員證每天多玩 1 次飛行學院、不消耗', () => {
+  const { store, a } = p3Store();
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
+  try {
+    const p = store.getPlayer(a.id);
+    p.island = 'earth'; store.setPlayerTile(a.id, 10); p.bag.lemoBasket = 2;
+    assert.deepEqual(G.MYSTERY_POOL.find((x) => x.id === 'lemoBasket'), { id: 'lemoBasket', name: '萊莫的購物籃', icon: '🧺', weight: 50, island: 'earth' });
+    assert.throws(() => store.useLemoBasket(a.id, 'market'), /要先在土島解鎖「萊莫的快手補貨」/);
+    p.story.flight3 = p.story.list65 = '2026-11-01';
+    assert.deepEqual(store.basketGames(a.id), ['market'], '飛行學院不能選；忙碌午餐還沒解鎖');
+    assert.throws(() => store.useLemoBasket(a.id, 'resto'), /小莉的忙碌午餐/);
+    const mg = store.useLemoBasket(a.id, 'market');
+    assert.deepEqual([mg.game, mg.bonus, p.bag.lemoBasket, store.getMinigamesToday(a.id).length], ['market', true, 1, 0], '額外一局，不占每天 1 次');
+    const r = store.finishEarthGame(a.id, 'market', { mode: 'challenge', levels: 3 });
+    assert.equal(r.stars, 6, '給星照原本規則');
+    p.story.resto3 = '2026-11-01';
+    assert.throws(() => store.useLemoBasket(a.id, 'resto'), /每天只能用 1 個/);
+    // 飛行學員證
+    assert.equal(store.flightPassReady(a.id), false, '還沒有學員證');
+    p.bag.flightPass = 1;
+    assert.equal(store.flightPassReady(a.id), true);
+    const fm = store.useFlightPass(a.id);
+    assert.deepEqual([fm.game, fm.bonus, p.bag.flightPass, store.getMinigamesToday(a.id).length], ['flight', true, 1, 0], '不消耗、不占次數');
+    const fr = store.finishFlightGame(a.id, { mode: 'king', passed: 3, chest: 0 });
+    assert.equal(fr.stars, G.flightStars(3, 'king'));
+    assert.throws(() => store.useFlightPass(a.id), /明天再來/, '每天 1 次');
+    assert.equal(store.flightPassReady(a.id), false);
+    p.island = 'fire';
+    assert.throws(() => store.useFlightPass(a.id), /要在土島/);
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
+});
+
+test('土島成就（2026-12-20）：火星奇遇看 story.earthBase（只蓋基地不算）；專注飛行要自己抵達、沒救援、阿翔 0 次、金環全過；小遊戲一般 3 關／3 環、王者 12 以上；舊紀錄不補算', () => {
+  const { store, a, storage } = p3Store();
+  G.registerBoard('fire', G.buildFire()); G.registerBoard('earth', G.buildEarth());
+  try {
+    globalThis.__cgpEarthOpen = true; delete globalThis.__cgpWaterClosed; delete require.cache[require.resolve('../js/game.js')];
+    const GE = require('../js/game.js');
+    delete globalThis.__cgpEarthOpen; globalThis.__cgpWaterClosed = true; delete require.cache[require.resolve('../js/game.js')];
+    const ach = (id) => GE.ACHIEVEMENTS.find((x) => x.id === id);
+    const ids = ['marsMeet', 'flightFocus', 'flightEasy', 'flightKing', 'marketEasy', 'marketKing', 'restoEasy', 'restoKing'];
+    assert.deepEqual(ids.map((k) => ach(k).cat), ['adventure', 'adventure', 'collect', 'collect', 'collect', 'collect', 'collect', 'collect']);
+    assert.ok(!G.ACHIEVEMENTS.find((x) => x.id === 'marsMeet'), '土島沒開放：不加入');
+    const p = store.getPlayer(a.id);
+    assert.deepEqual(p.earthBest, {}, '預設沒有');
+    const chk = () => ids.filter((k) => ach(k).check(store, a.id));
+    p.earth.base = true;
+    assert.deepEqual(chk(), [], '只蓋好基地不算火星奇遇');
+    p.story.earthBase = '2026-11-01';
+    assert.deepEqual(chk(), ['marsMeet'], '第 0 格整段演完（舊存檔直接算）');
+    // 專注飛行
+    const gates = 12;
+    [{ won: false, rescued: false, assists: 0, passed: 12, gates }, { won: true, rescued: true, assists: 0, passed: 12, gates }, { won: true, rescued: false, assists: 1, passed: 12, gates },
+      { won: true, rescued: false, assists: 0, passed: 11, gates }, null].forEach((r) => assert.equal(store.recordFlightFocus(a.id, r), false));
+    assert.equal(store.recordFlightFocus(a.id, { won: true, rescued: false, assists: 0, passed: 12, gates }), true);
+    assert.equal(store.recordFlightFocus(a.id, { won: true, rescued: false, assists: 0, passed: 12, gates }), false, '只記第一次');
+    // 小遊戲（自己放一局待玩的）
+    const play = (game) => { store.data.adventure.minigames.push({ id: 'm' + Math.random(), childId: a.id, date: store.today(), status: 'pending', bonus: true, game, caught: 0, stars: 0, ts: 1 }); };
+    play('flight'); store.finishFlightGame(a.id, { mode: 'challenge', passed: 2 });
+    play('flight'); store.finishFlightGame(a.id, { mode: 'king', passed: 3 });
+    play('market'); store.finishEarthGame(a.id, 'market', { mode: 'challenge', levels: 3 });
+    play('market'); store.finishEarthGame(a.id, 'market', { mode: 'king', got: 11 });
+    play('resto'); store.finishEarthGame(a.id, 'resto', { mode: 'challenge', levels: 2 });
+    play('resto'); store.finishEarthGame(a.id, 'resto', { mode: 'king', got: 12 });
+    assert.deepEqual(chk(), ['marsMeet', 'flightFocus', 'flightKing', 'marketEasy', 'restoKing']);
+    // 存檔重開保留
+    const s2 = new Store({ storage, seed: false, now: () => store.now() });
+    assert.deepEqual(Object.keys(s2.getPlayer(a.id).earthBest).sort(), ['flightFocus', 'flightKing', 'marketEasy', 'restoKing']);
+  } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
 
 test('金島專機：全通前只去木島；全通後多「回土島」；原本往下一島的出口還在', () => {

@@ -46,7 +46,7 @@
   var ITEM_KINDS = ['bonus', 'penalty', 'task'];
   var SCORE_TYPES = ['bonus', 'penalty', 'task']; // 計入今日淨得分的紀錄類型
   // 2026-11-09 家長決定：冒險世界每日使用上限的預設值（設定裡可調 0～LIMIT_MAX）
-  var DEFAULT_LIMITS = { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 };   // remote：火島無人機遙控器（2026-12-03 第 5 批）   // bubbleNet／lavaShoes：水島、火島小遊戲道具（2026-12-02）   // shoes：魔法鞋（2026-11-25）   // beluga／sub：水島小白鯨、潛水艇（2026-11-16）
+  var DEFAULT_LIMITS = { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, lemoBasket: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 };   // remote：火島無人機遙控器（2026-12-03 第 5 批）   // bubbleNet／lavaShoes：水島、火島小遊戲道具（2026-12-02）   // shoes：魔法鞋（2026-11-25）   // beluga／sub：水島小白鯨、潛水艇（2026-11-16）
   var LIMIT_MAX = 10;
   // 2026-11-24 家長：家庭點數尺度。typicalDay＝「表現不錯的一天大約拿幾分」，倍率 scale＝typicalDay / 200（我們家 200＝倍率 1，行為完全不變）
   var TYPICAL_DAY_DEFAULT = 200, TYPICAL_DAY_MIN = 1, TYPICAL_DAY_MAX = 100000;
@@ -66,7 +66,7 @@
   };
   var SPECIAL_TASK_POINTS = 20;
   /** 冒險背包的道具代號（穩定、唯一；不以中文名稱判斷） */
-  var BAG_KEYS = ['d6', 'd12', 'skates', 'shield', 'magicDice', 'luckyMedal', 'wings', 'door', 'airplane', 'goldenKey', 'magnet', 'rerollTicket', 'bonusPlay', 'starCall', 'pineHide', 'bubbleNet', 'lavaShoes', 'submarine', 'magicShoes', 'droneRemote', 'droneRide', 'stoneShard',   // droneRemote／droneRide：火島無人機遙控器（不會用掉）、無人機載我（2026-12-03 第 5 批）
+  var BAG_KEYS = ['d6', 'd12', 'skates', 'shield', 'magicDice', 'luckyMedal', 'wings', 'door', 'airplane', 'goldenKey', 'magnet', 'rerollTicket', 'bonusPlay', 'starCall', 'pineHide', 'bubbleNet', 'lavaShoes', 'lemoBasket', 'submarine', 'magicShoes', 'droneRemote', 'droneRide', 'stoneShard',   // droneRemote／droneRide：火島無人機遙控器（不會用掉）、無人機載我（2026-12-03 第 5 批）
     'chest', 'giftMysteryChest', 'mysteryChest']; // 寶箱庫存：一般寶箱、神諭祝福的神祕寶箱（免鑰匙）、地圖撿到的神祕寶箱（要鑰匙）
   function emptyBag() { var b = {}; BAG_KEYS.forEach(function (k) { b[k] = 0; }); return b; }
   var SPECIAL_TASK_DAYS = 3;
@@ -515,6 +515,7 @@
               var g = p.gearHouse && typeof p.gearHouse === 'object' ? p.gearHouse : {}, day = function (d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : undefined; };
               return { plays: Math.max(0, toInt(g.plays, 0)), giftDone: day(g.giftDone), chestDate: day(g.chestDate), wakeChestDate: day(g.wakeChestDate) };   // wakeChestDate：2026-12-16 第 53 格重玩小齒起床拿寶箱的日期
             })(),
+            earthBest: (function () { var b = p.earthBest && typeof p.earthBest === 'object' ? p.earthBest : {}, o = {}; Object.keys(b).forEach(function (k) { if (/^[a-zA-Z]{1,20}$/.test(k) && typeof b[k] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b[k])) o[k] = b[k]; }); return o; })(),   // 2026-12-20 土島成就第一次達成日期
             lavaBest: (function () { var b = p.lavaBest && typeof p.lavaBest === 'object' ? p.lavaBest : {}, o = {}; ['easy', 'hard', 'king'].forEach(function (k) { if (typeof b[k] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b[k])) o[k] = b[k]; }); return o; })(),   // 熔岩跳跳路各關第一次正常過關日期（成就）
             lavaDemo: typeof p.lavaDemo === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.lavaDemo) ? p.lavaDemo : undefined,   // 熔岩跳跳路：洛洛示範看過的日期
             // 換島：其他島的保存進度 { 島: { laps, maxReached } }、金島以外的通關次數 { 島: 次數 }

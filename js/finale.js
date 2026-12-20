@@ -532,7 +532,7 @@
         el.className = 'clear-screen fn-end'; el.id = 'clear-screen';
         var card = A.islandCard({ testid: 'earth-end-card', badge: A.BADGE_IMG.earthClear1 || 'images/earth/resto/resto_sign.webp', title: '土島冒險完成！', quote: '「綠洲餐廳正式開幕！<br>五座島的朋友都來慶祝了！」',
           first: ev.clear.first, chest: 1, chestName: '神祕寶箱', ach: '土島通關', soon: false,
-          next: ev.clear.next ? '下次出發會前往「' + h(ev.clear.next) + '」！' : '下次出發會從起點開始新的一輪。', ok: 'data-earth-ok' });
+          next: '飛行員阿翔在餐廳旁等你，點他選要坐專機去哪裡！', ok: 'data-earth-ok' });   // 2026-12-20 全通後第 100 格只搭阿翔專機
         el.innerHTML = '<div class="confetti" aria-hidden="true">' + new Array(25).join('<i></i>') + '</div>' + card;
         document.body.appendChild(el);
         var t = document.createElement('div'); t.className = 'fn-thumb'; t.setAttribute('data-testid', 'fn-thumb'); t.style.backgroundImage = 'url(' + BG.lake + ')';
@@ -544,6 +544,7 @@
         el.querySelector('[data-earth-ok]').onclick = function () {
           el.remove(); if (A.render) A.render();
           if (!child.preview && A.announceAchievements) A.announceAchievements(child.id, ['earthClear1']);   // 卡片已列出「土島通關」，劇場不重複
+          if (!child.preview && A.pilotCall) A.pilotCall(child);
           resolve();
         };
       });
