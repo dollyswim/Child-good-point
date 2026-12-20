@@ -2426,6 +2426,36 @@ async function main() {
     await c.close();
     console.log('✔ 小小職人第 2b 批：選單裡買工具（不夠提示還差幾元、買了扣 50 元）、沒做過第 30 格礦工不能打工、小小海底尋寶家（伊格尼開場、中途離開不算、抓 2 隻章魚領 10 元）');
   }
+  // ---------- 2026-12-20 小小飛行員打工抽到「最後的飛行」：不再演飛行學員證典禮（家長 12-20；逐格重玩第 40 格同一套） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; window.__cgpEarthOpen = true; });
+    await c.route('**/js/flight/**', (r) => r.abort());   // 不支援 3D：直接看結果
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url + '#home');
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小飛' }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.allClear = true; p.tools = ['flightCap'];
+      p.job = { date: s.today(), place: 'pilot', kind: 'flight3', paid: false }; s.save(); return a.id; });
+    await q.goto(url + '#adventure-' + kid); await q.waitForSelector('[data-testid=little-pro]');
+    await q.click('[data-testid=little-pro]'); await q.click('[data-testid=pro-pilot]');
+    assert.match(await q.textContent('[data-testid=pro-ask]'), /阿翔教官[\s\S]*🛫 最後的飛行/);
+    await q.click('[data-testid=pro-ask-go]');
+    let pass = false, lines = '';
+    for (let i = 0; i < 300 && !(await q.$('[data-testid=pro-paid]')); i++) {
+      if (await q.$('#academy-pass')) { pass = true; await q.click('#academy-pass [data-a=ok]').catch(() => {}); }
+      else if (await q.$('#water-talk [data-talk]')) { lines += (await q.locator('#water-talk .we-line').innerText().catch(() => '')) + '｜'; await q.click('#water-talk [data-talk]:last-child').catch(() => {}); }
+      await q.waitForTimeout(80);
+    }
+    await q.waitForSelector('[data-testid=pro-paid]');
+    assert.equal(pass, false, '沒有學員證典禮');
+    assert.doesNotMatch(lines, /這是你們的飛行學員證|一千五百個小時/, '典禮台詞拿掉');
+    assert.match(lines, /今天的綜合飛行完成了/);
+    await q.click('[data-testid=pro-paid-ok]');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).coins, kid), 10);
+    await c.close();
+    console.log('✔ 小小飛行員打工抽到最後的飛行：不演飛行學員證典禮（阿翔一句話收尾）、領 10 元');
+  }
   // ---------- 2026-12-09 土島第 4 批：第 78 格小莉的料理教室（試玩 #kitchen-test 與主線）：食譜 7 步（沒做完不能勾、不能跳步）、冰箱拿錯提示看食譜、到錯的地方提示、左右滑洗菜、沿虛線切 3 刀、下鍋、煮（還沒好提醒再等一下）、自己關火、盛 3 杓（空湯杓提示）、清潔歸位（影子放錯提示）；主線中途離開記住第幾步 ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', wood: true, water: true, fire: true, story: true });

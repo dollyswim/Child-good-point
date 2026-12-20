@@ -450,7 +450,8 @@
       var r = await fly('final', child), res = r === 'completed' ? lastFly : null;
       if (r === 'exited') return { done: false };
       if (r === 'nogl') toast('這支手機不支援 3D 畫面，直接看訓練結果～');
-      await ceremony(child);
+      if (child.replay) await talkSeq([L(AX, '飛得很穩！' + (child.name || '') + '，今天的綜合飛行完成了！')]);   // 2026-12-20 家長：逐格重玩、小小飛行員打工不再演學員證典禮
+      else await ceremony(child);
       return { done: true, nogl: r === 'nogl', flight: res };   // flight：飛行結果（專注飛行成就）
     }
     // ---------------- 飛行學員證典禮 ----------------
