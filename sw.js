@@ -1,5 +1,5 @@
 /* 親子集點 Service Worker：離線可用。資料存在 localStorage，不受快取影響。 */
-var CACHE = 'cgp-shell-v516';
+var CACHE = 'cgp-shell-v517';
 // 2026-11-09：其他島（木島以後）的大廳插圖、木島劇情圖不預先下載，第一次用到才下載並存進圖片快取（金島小遊戲用的落葉找松果圖保留）
 var SHELL = [
   'images/challenge_scroll.webp', 'images/challenge_medal.webp', 'images/challenge_done.webp',
@@ -30,7 +30,7 @@ self.addEventListener('install', function (e) {
 /** 背景下載離線用的圖片與字型：已經有的跳過，一次一個，不搶網路 */
 function precacheImages() {
   // 先下載畫面常用的小圖（角色、功能列、標題、道具…），金島大地圖與完整字型最後
-  function rank(u) { return /fonts\/jf-openhuninn-2\.0/.test(u) ? 3 : /gold\/region|gold-island|islands\/gold_v3|minigame\/bg/.test(u) ? 2 : /characters|nav\/|plaque|items|badges|tiles|mascot|float-castle|jf-openhuninn-app/.test(u) ? 0 : 1; }
+  function rank(u) { return /fonts\/jf-openhuninn-2\.0/.test(u) ? 3 : /gold\/region|islands\/gold_v3|minigame\/bg/.test(u) ? 2 : /characters|nav\/|plaque|items|badges|tiles|mascot|float-castle|jf-openhuninn-app/.test(u) ? 0 : 1; }
   var imgs = SHELL.filter(isImage).sort(function (a, b) { return rank(a) - rank(b); });
   return caches.open(IMG_CACHE).then(function (ic) {
     return imgs.reduce(function (p, u) {

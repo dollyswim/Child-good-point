@@ -1,11 +1,13 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-20｜App 版本 `2026.12.20-506`｜Service Worker 快取 `cgp-shell-v516`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-20｜App 版本 `2026.12.20-507`｜Service Worker 快取 `cgp-shell-v517`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
 
 ## 0. 新對話開始先看這裡
+
+### ★ 2026-12-20（版本 2026.12.20-507）：刪除舊大廳插圖 `images/gold-island.webp`、`images/islands/<島>.webp` 和舊尋寶書封面 `images/earth/book/book_cover.webp`（程式和測試都已不用；`sw.js` 的 rank 拿掉 `gold-island`）。
 
 ### ★ 2026-12-20：第 100 格阿翔專機改用五島地圖選島＋全螢幕飛行圖（版本 2026.12.20-506）
 - `earthPilotTalk` 改成地圖選島（取代 504 的 `pilotRouteScene`／`PILOT_ROUTE` 航線過場，已移除）：底圖 `PILOT_PICK.map`（`images/earth/trip/pilot_route_map.webp`），五座島的框位置在 `PILOT_PICK.box`（百分比 [左, 上, 右, 下]），程式畫虛線框＋名牌；孩子頭像 `.pp-me` 在土島；點島後飛機游標 `.pp-plane`（`PILOT_PICK.plane` = `images/items/pilot_plane.webp`，家長新畫沒有陰影的飛機，原稿透明背景、只裁邊）移過去，再按 `[data-pilot-go]` 出發。土島＝回第 0 格。不能去／錢不夠的島 `.off`（aria-disabled），點了在 `.pp-info` 說還差多少。
@@ -13,14 +15,14 @@
 - 小差異：游標的機頭圈是金色、飛行圖是藍色，家長看過接受。
 
 ### ★ 2026-12-20：大廳五島插圖第 2 版、新五島地圖（版本 2026.12.20-505）
-- 大廳插圖：`art_inbox/lobby/island_<島>_v3.jpg` 轉 1200×675 → `images/islands/<島>_v3.webp`（新檔名，圖片快取立刻生效），`ISLANDS` 路徑與 alt 已換；金島那張在 `SHELL`（取代 `images/gold-island.webp`），木水火土不放。阿翔選島選單小圖同一組圖，縮小後木牌、吉祥物、導遊和景物都看得到。**舊圖（`images/gold-island.webp`、`images/islands/<島>.webp`）先留著，確認新圖沒問題再刪。**
-- 家長新畫的五島地圖兩版：沒有紅筆的 → `images/earth/trip/pilot_route_map.webp`（專機通用過場，`PILOT_ROUTE.map`，`pts` 已照新圖校正）；有紅筆尋寶路線的 → `images/earth/book/book_cover_v2.webp`（尋寶書封面，`js/book.js`）。舊 `book_cover.webp` 先留著。專機正式飛行圖 `pilot_route_fly` 仍可另外交件（見 `EARTH_BADGES_ART_PROMPTS.md` 第四節）。
+- 大廳插圖：`art_inbox/lobby/island_<島>_v3.jpg` 轉 1200×675 → `images/islands/<島>_v3.webp`（新檔名，圖片快取立刻生效），`ISLANDS` 路徑與 alt 已換；金島那張在 `SHELL`（取代 `images/gold-island.webp`），木水火土不放。阿翔選島選單小圖同一組圖，縮小後木牌、吉祥物、導遊和景物都看得到。舊圖（`images/gold-island.webp`、`images/islands/<島>.webp`）已在版本 507 刪除（家長 12-20 確認）。
+- 家長新畫的五島地圖兩版：沒有紅筆的 → `images/earth/trip/pilot_route_map.webp`（506 起當第 100 格選島地圖 `PILOT_PICK.map`）；有紅筆尋寶路線的 → `images/earth/book/book_cover_v2.webp`（尋寶書封面，`js/book.js`）。舊 `book_cover.webp` 已在 507 刪除。
 
 ### ★ 2026-12-20：土島成就徽章、小遊戲道具、第 100 格阿翔專機（✅ 已做好，版本 2026.12.20-501）
 - **已做好（501）**：
   - 🧺 萊莫的購物籃 `lemoBasket`（`TREASURES`／`MYSTERY_POOL` 權重 50、`island: 'earth'`，土島沒開時濾掉；寶箱總權重變 1050，實際約 4.8%）。地圖道具列 `use-lemobasket` → 選擇視窗 `#basket-pick`（`basket-market`／`basket-resto`，沒解鎖的變灰）→ `store.useLemoBasket` 開額外一局（`bonus: true`）；每天上限 `getLimits().lemoBasket = 1`。
   - 🪪 飛行學員證：`use-flightpass`（土島＋完成訓練三）→ `store.useFlightPass` 開額外一局飛行學院（不消耗，`_usesToday(['flightPass'])` 每天 1 次）。
-  - 第 100 格只搭專機：`store.pilotOnly()`（土島＋allClear＋站在終點）時 `prepareRoll`、前進道具都擋掉；地圖骰子列換成「搭阿翔的專機」（`pilot-call`），進地圖每天主動跳一次 `earthPilotTalk`（`__cgpNoStory` 時不跳）。`crossRoutes` 多 `way: 'home'`（回土島第 0 格，`_newLap`、免費不算次數）；四島每天第 1 次免費（`flyDay`），之後 `cost: 300`，`takeRoute(..., { pay: true })` 才扣 `addCoins(-300)`＋`_logItem` 寫「專機加班」，不改 `flyDay`。土島通關卡改成「阿翔在餐廳旁等你」，按好之後阿翔主動來問（`FINALE` 的 `pilotCall`）。專機過場（版本 504）：土島出發的專機和回第 0 格改用通用過場 `pilotRouteScene`（五島地圖＋程式畫的虛線航線、目的地發光圈、「前往○島」小旗、阿翔＋孩子頭像沿線飛）；正式圖 `pilot_route_fly` 的提示詞在 `docs/earth/EARTH_BADGES_ART_PROMPTS.md` 第四節，到貨前先用 `book_cover.webp`，到貨後填 `PILOT_ROUTE.art` 並校正 `pts`。
+  - 第 100 格只搭專機：`store.pilotOnly()`（土島＋allClear＋站在終點）時 `prepareRoll`、前進道具都擋掉；地圖骰子列換成「搭阿翔的專機」（`pilot-call`），進地圖每天主動跳一次 `earthPilotTalk`（`__cgpNoStory` 時不跳）。`crossRoutes` 多 `way: 'home'`（回土島第 0 格，`_newLap`、免費不算次數）；四島每天第 1 次免費（`flyDay`），之後 `cost: 300`，`takeRoute(..., { pay: true })` 才扣 `addCoins(-300)`＋`_logItem` 寫「專機加班」，不改 `flyDay`。土島通關卡改成「阿翔在餐廳旁等你」，按好之後阿翔主動來問（`FINALE` 的 `pilotCall`）。專機選島與過場：506 起改成五島地圖選島＋全螢幕飛行圖 `pilot_fly.webp`（見第 0 節 506 條）；504 的 `pilotRouteScene` 已移除。
   - 成就 8 個（只有 `earthOn` 時加）：`marsMeet`（`story.earthBase`）、`flightFocus`、`flightEasy`／`flightKing`／`marketEasy`／`marketKing`／`restoEasy`／`restoKing`。後 7 個記在新欄位 `player.earthBest`（第一次達成的日期，`store.js` migrate 白名單；沒有用文件建議的 `stats.flightFocus`，改成同一個欄位一起記）。專注飛行：`recordFlightFocus`（贏、沒救援、`assists === 0`、全部金環），主線訓練三與逐格重玩都會記；舊紀錄不補。徽章圖 12 張（含土島通關、土島小英雄、飛行學員、五島全通）已上線（版本 2026.12.20-502）：`images/badges/badge_<代碼>.webp`，只去外圍白底（從四邊連通的白色）、裁白邊、等比例放進 256×256；不放 SHELL。原檔留在 `art_inbox/earth/badges/`。
 - 規格與美術提示詞：`docs/earth/EARTH_BADGES_ART_PROMPTS.md`。
 - 道具：新增 🧺 萊莫的購物籃（50 點，多玩一局快手補貨或忙碌午餐，每天 1 個，寶箱 5%）；🪪 飛行學員證在土島每天多玩 1 次飛行學院（不消耗）。
