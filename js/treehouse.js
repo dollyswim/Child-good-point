@@ -28,6 +28,14 @@
     roof: { name: '屋頂', img: 'th_roof.webp', w: 280, h: 150 }
   };
   var ORDER = ['plank', 'block', 'log', 'roof'];
+  /** 工具按鈕圖示（家長 12-20：四顆要一眼分得出來；不用 emoji，手機上 🔄、✅ 都是一樣的方塊） */
+  var SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">';
+  var ICON = {
+    rot: SVG + '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg>',
+    undo: SVG + '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H10"/></svg>',
+    reset: SVG + '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg>',
+    ok: SVG + '<path d="M4 12.5 9.5 18 20 6"/></svg>'
+  };
   /**
    * 設計圖：照順序放的木頭 [種類, x, 直放?]，每塊從上面輕輕放下（和孩子放的方式一樣），落點就是目標位置；材料＝設計圖用到的木頭。
    * 每張都在 Node 用同樣的物理參數模擬過，照著蓋站得穩（縮小後、照 10 單位格點放也穩）。
@@ -124,9 +132,10 @@
       '<button type="button" class="th-plan" data-testid="th-plan" aria-label="設計圖（點一下放大）"></button>' +
       '<div class="rg-hud"><span class="rg-lv" data-testid="th-level"></span><span class="rg-prog" data-testid="th-prog"></span></div>' +
       '<button type="button" class="rg-x" data-testid="th-quit" aria-label="離開">✕</button>' +
-      '<div class="th-tools"><button type="button" class="th-tool" data-testid="th-rotate" aria-label="轉一轉">🔄<small>轉一轉</small></button>' +
-      '<button type="button" class="th-tool" data-testid="th-reset" aria-label="重來">↺<small>重來</small></button>' +
-      '<button type="button" class="th-tool th-ok" data-testid="th-done" aria-label="蓋好了">✅<small>蓋好了</small></button></div>' +
+      '<div class="th-tools th-tools-r"><button type="button" class="th-tool th-t-undo" data-testid="th-undo" aria-label="回上一步">' + ICON.undo + '<small>回上一步</small></button>' +
+      '<button type="button" class="th-tool th-t-rot" data-testid="th-rotate" aria-label="轉一轉">' + ICON.rot + '<small>轉一轉</small></button></div>' +
+      '<div class="th-tools th-tools-l"><button type="button" class="th-tool th-t-ok" data-testid="th-done" aria-label="蓋好了">' + ICON.ok + '<small>蓋好了</small></button>' +
+      '<button type="button" class="th-tool th-t-reset" data-testid="th-reset" aria-label="重來">' + ICON.reset + '<small>重來</small></button></div>' +
       '<div class="th-tray" data-testid="th-tray">' + ORDER.map(function (k) {
         return '<button type="button" class="th-mat" data-kind="' + k + '" data-testid="th-mat-' + k + '" aria-label="' + KS[k].name + '">' +
           '<img alt="" draggable="false" src="' + IMG + KS[k].img + '"><b class="th-n"></b></button>';
@@ -264,6 +273,7 @@
       });
       el.querySelector('[data-testid="th-rotate"]').disabled = phase !== 'build';
       el.querySelector('[data-testid="th-reset"]').disabled = phase !== 'build';
+      el.querySelector('[data-testid="th-undo"]').disabled = phase !== 'build' || !pieces.length;
       el.querySelector('[data-testid="th-done"]').disabled = phase !== 'build';
     }
     function hud() {
@@ -405,6 +415,14 @@
       last = { m: 0, extra: 0, score: 0 };
       layout(); trayUi(); hud();
     }
+    /** 回上一步：收回最後放上去的那塊木頭（回材料區） */
+    function undo() {
+      if (phase !== 'build' || !pieces.length) return;
+      var p = pieces[pieces.length - 1];
+      removePiece(p, true);
+      stableSince = 0; wantCheck = false; hinted = false; el.classList.remove('th-hold');
+      trayUi(); hud(); draw(); loop(); say('收回上一塊' + KS[p.kind].name, 1500);
+    }
     function reset() {
       if (phase !== 'build') return;
       clearAll();
@@ -490,6 +508,7 @@
       say(KS[sel].name + (rot[sel] ? '直著放' : '橫著放'), 1400);
     });
     el.querySelector('[data-testid="th-reset"]').addEventListener('click', reset);
+    el.querySelector('[data-testid="th-undo"]').addEventListener('click', undo);
     el.querySelector('[data-testid="th-done"]').addEventListener('click', askDone);
     planEl.addEventListener('click', function () { planEl.classList.toggle('big'); });
 

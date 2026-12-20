@@ -3759,7 +3759,6 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .th-card-plan { max-width: 220px; margin: 8px auto; padding: 6px; border: 3px solid #8a5a2b; border-radius: 12px; background: #fff8e8; }
 .th-card-plan small { display: block; text-align: center; font-size: .75rem; font-weight: 700; color: #4a2d1c; }
 .th-hold .th-plan { border-color: #ffd23f; box-shadow: 0 0 10px #ffd23f; }
-.th-ok:disabled, .th-tool:disabled { opacity: .45; }
 .th-tray { position: absolute; left: 6px; right: 6px; bottom: calc(env(safe-area-inset-bottom) + 54px); z-index: 5; display: flex; justify-content: center; gap: 6px; padding: 6px; border-radius: 16px; background: rgba(255, 248, 232, .88); }
 .th-mat { position: relative; flex: 1; max-width: 92px; height: 64px; display: grid; place-items: center; border: 3px solid transparent; border-radius: 12px; background: #fff3d6; cursor: pointer; touch-action: none; }
 .th-mat[hidden] { display: none; }
@@ -3768,10 +3767,19 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .th-mat.on { border-color: #f2a93b; background: #ffe2a8; box-shadow: 0 0 0 3px rgba(242, 169, 59, .35); }
 .th-mat:disabled { opacity: .4; }
 .th-n { position: absolute; right: 4px; bottom: 2px; font-size: .85rem; color: #4a2d1c; }
-.th-tools { position: absolute; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 140px); z-index: 5; display: flex; flex-direction: column; gap: 8px; }
-.th-tool { width: 58px; height: 58px; display: grid; place-items: center; align-content: center; border: 0; border-radius: 50%; background: rgba(255, 248, 232, .94); color: #4a2d1c; font-size: 1.3rem; line-height: 1; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); cursor: pointer; }
-.th-tool small { font-size: .62rem; font-weight: 800; margin-top: 2px; }
-.th-tool:disabled { opacity: .5; }
+.th-tools { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 140px); z-index: 5; display: flex; flex-direction: column; gap: 10px; }
+.th-tools-r { right: 8px; }
+.th-tools-l { left: 8px; }   /* 重來、蓋好了放左邊，和回上一步分開，比較不會按錯 */
+.th-tool { width: 60px; height: 60px; display: grid; place-items: center; align-content: center; border: 3px solid #fff; border-radius: 50%; color: #fff; line-height: 1; box-shadow: 0 3px 8px rgba(0, 0, 0, .28); cursor: pointer; }
+.th-tool svg { width: 26px; height: 26px; }
+.th-tools-r .th-tool { width: 70px; height: 70px; }   /* 轉一轉、回上一步最常按：放大、放在拇指旁邊 */
+.th-tools-r .th-tool svg { width: 30px; height: 30px; }
+.th-t-rot { background: #2f80ed; }
+.th-t-undo { background: #f2994a; }
+.th-t-reset { background: #e0465e; }
+.th-t-ok { background: #27ae60; }
+.th-tool small { font-size: .62rem; font-weight: 800; margin-top: 1px; white-space: nowrap; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
+.th-tool:disabled { opacity: .4; filter: grayscale(.6); }
 .th-done { display: block; width: 58%; margin: 4px auto; }
 .th-legend { display: flex; justify-content: center; gap: 6px; margin: 8px 0; font-weight: 800; font-size: .85rem; }
 .th-legend span { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; background: #fff3d6; flex: 1; }

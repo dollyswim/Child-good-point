@@ -3452,9 +3452,14 @@ async function main() {
     // 還沒蓋完就按蓋好了：提醒還差幾塊
     await q.click('[data-testid=th-done]');
     await q.waitForFunction(() => /還差一點！對了 2 \/ 5 塊/.test(document.querySelector('[data-testid=th-say]').textContent), null, { timeout: 8000 });
+    // 回上一步：收回最後放的那塊（回材料區）
+    await q.click('[data-testid=th-undo]');
+    await q.waitForFunction(() => /收回上一塊短木頭/.test(document.querySelector('[data-testid=th-say]').textContent), null, { timeout: 5000 });
+    assert.deepEqual(await q.evaluate(() => [window.CGPTreehouse.peek().pieces.length, window.CGPTreehouse.peek().pieces[0].x, window.CGPTreehouse.peek().counts.block]), [1, 300, 1]);
     // 重來：木頭都回去
     await q.click('[data-testid=th-reset]');
     assert.deepEqual(await q.evaluate(() => [window.CGPTreehouse.peek().pieces.length, window.CGPTreehouse.peek().counts]), [0, { block: 2, log: 1, plank: 1, roof: 1 }]);
+    assert.ok(await q.locator('[data-testid=th-undo]').isDisabled(), '沒有木頭時回上一步按不了');
     // 蓋得和設計圖一樣、站穩 3 秒 → 完成
     await thBuild(q, TH_HOUSE);
     await q.waitForFunction(() => /和設計圖一樣！穩穩站住/.test(document.querySelector('[data-testid=th-say]').textContent), null, { timeout: 8000 });
@@ -3505,7 +3510,7 @@ async function main() {
     await q.waitForFunction(() => document.getElementById('toast').textContent.includes('和設計圖有 50% 像：小遊戲會得到 ⭐3（試玩'), null, { timeout: 8000 });
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), snap, '試玩不動存檔');
     await c.close();
-    console.log('✔ 木島第 59 格疊木頭蓋樹屋（試玩，照設計圖仿拼）：角落設計圖（點一下放大）、拖曳／點一下再點位置、預覽、轉一轉、任務版對齊輔助、掉下去回材料區、蓋好了還不像的提醒、重來、一樣站穩 3 秒過關；一般挑戰不對齊、70% 以上過關；題庫（7／9／12 塊各 3 張、王者 16 塊 4 張）、太寬的縮小；王者按蓋好了算相似度；不寫存檔');
+    console.log('✔ 木島第 59 格疊木頭蓋樹屋（試玩，照設計圖仿拼）：角落設計圖（點一下放大）、拖曳／點一下再點位置、預覽、轉一轉、任務版對齊輔助、掉下去回材料區、蓋好了還不像的提醒、回上一步、重來、一樣站穩 3 秒過關；一般挑戰不對齊、70% 以上過關；題庫（7／9／12 塊各 3 張、王者 16 塊 4 張）、太寬的縮小；王者按蓋好了算相似度；不寫存檔');
   }
 
   // ---------- 2026-12-19 木島第 50 格「森林合唱團」試玩 #chorus-test（js/chorus.js）：任務版 2 關（記 3、4 個音，點錯重唱同一段）、一般 3 關（4、5、6 個）、王者點錯 3 次結束算最長幾個音；不寫存檔 ----------
