@@ -97,15 +97,32 @@
 | badge_restoEasy | 徽章 1024 | 午餐小幫手 |
 | badge_restoKing | 徽章 1024 | 午餐救星 |
 
-## 四、專機通用過場（1 張飛行圖，家長 12-20）
+## 四、專機選島與飛行過場（家長 12-20 改版）
 
-土島第 100 格搭阿翔專機飛去金、木、水、火島，以及回土島第 0 格，都共用這一張圖。
+土島第 100 格全通後，搭阿翔專機去金、木、水、火島或回土島第 0 格，都走同一套畫面：
 
-- **程式現況（版本 505）**：用家長新畫的五島地圖（沒有紅筆標記的版本，`images/earth/trip/pilot_route_map.webp`；有紅筆的那張當尋寶書封面）。程式在圖上畫白色虛線航線、目的地發光圈和「前往○島」小旗子，阿翔＋孩子角色的圓形頭像沿著航線飛過去（`js/app.js` 的 `PILOT_ROUTE`、`pilotRouteScene`）。
-- **正式圖到貨後**：在 `PILOT_ROUTE.art` 填上新圖路徑，照新圖校正五座島的百分比座標 `pts`。航線、目的地發光和小旗子照樣由程式加，所以一張圖就能用在每座島。專機改用圖裡畫的那架（輕輕上下晃），不再用圓形頭像沿線飛。
-- **孩子的角色**：圖裡阿翔的後座留空，程式把孩子選的冒險夥伴疊在後座（和其他過場一樣）。
-- **交件**：`art_inbox/earth/trip/pilot_route_fly.webp`，直式 **1080×1440（3:4）**，和 `gold_to_earth_fly` 同畫風、同一架飛機。
+1. **選島（程式已做，版本 506）**：用家長新畫的五島地圖（沒有紅筆標記的版本 `images/earth/trip/pilot_route_map.webp`）。每座島由程式加白色虛線框和名牌（島名＋「免費／加班 300 元／還差 N 元／回第 0 格・免費」），孩子的圓形頭像放在土島代表現在的位置，點一座島後**飛機游標**飛過去，再按「出發去○島 ✈️」。
+2. **飛行過場**：選完島後換成全螢幕的飛行圖。正式圖到貨前暫用 `images/flight/fly.webp`（金島→木島那張）。
+
+### 4-1 飛機游標（沒有陰影的新圖）
+
+目前暫用背包「呼叫專機」的 `images/items/airplane.webp` 去背（`images/items/airplane_cut.webp`），但原圖輪子下有一團灰白陰影，去背後還留著一塊。請重畫一張**沒有陰影**的。
+
+- **交件**：`art_inbox/earth/trip/pilot_plane.webp`，**1024×1024**，飛機四周留約 8% 空白。
+- **底色**：能給透明背景（PNG／WebP 透明）最好；不行就**純白底**，而且飛機下面**不要有任何影子、地面、雲、煙**，這樣去背只需要去掉外框相連的白色。
+- **到貨後**：去背存成 `images/items/pilot_plane.webp`，改 `js/app.js` 的 `PILOT_PICK.plane`。
 
 | 檔名 | 用途 | 參考圖 | 中文描述 | 英文提示詞 |
 |---|---|---|---|---|
-| pilot_route_fly | 專機通用過場（飛行中） | `gold_to_earth_fly`（畫風、飛機、阿翔）、`book_cover`（五島位置） | 黏土 3D 可愛畫風，粉橘色黃昏天空、柔軟雲海。從高空斜斜往下看到五座浮在雲海上的小島，**位置照尋寶書封面**：左上火島（冒煙的小火山、岩漿）、右上水島（紅白燈塔、浪花、木棧橋）、正中央土島（綠洲餐廳：圓圓的陶土屋頂長滿青草，旁邊小湖和椰子樹、小跑道）、左下金島（金色城堡、齒輪、金礦）、右下木島（大樹、樹屋、蘑菇）。五座島**大小差不多、彼此分開、中間留雲海空間**（程式要在島和島之間畫航線）。畫面上方三分之一，阿翔駕駛藍色小飛機（同 `gold_to_earth_fly` 那架：藍白機身、金色螺旋槳、透明座艙），揮手微笑，**後座空著**。不要文字、不要虛線航線、不要箭頭（程式會畫）。 | Clay 3D cute style, soft peach-pink sunset sky over fluffy cloud sea. A high-angle view of five small floating islands on the clouds, **placed like a treasure map**: top-left Fire Island (small smoking volcano with lava), top-right Water Island (red-and-white lighthouse, splashing waves, wooden pier), center Earth Island (an oasis restaurant with a round terracotta grass-topped roof, a small lake, palm trees and a tiny runway), bottom-left Gold Island (golden castle, gears, gold ore), bottom-right Wood Island (big tree, treehouse, mushrooms). The five islands are **similar in size, clearly separated, with open cloud space between them**. In the upper third, pilot Ah-Xiang flies the same little blue plane as in the reference (blue-and-white body, golden propeller, clear cockpit), smiling and waving, **with an empty rear seat**. No text, no dashed route lines, no arrows. Portrait 3:4. |
+| pilot_plane | 選島地圖上的飛機游標 | `images/items/airplane.webp`（同一架飛機） | 黏土 3D 可愛畫風，一架藍白色小螺旋槳飛機，**和參考圖同一架**：天藍色機翼和尾翼、奶油白機身、金色螺旋槳和金色窗框、尾翼一顆黃色星星、兩個黑色小輪子。**側前方 3/4 視角，機頭朝右**，微微往上飛的姿勢。座艙空著（不要畫人）。**完全沒有影子、沒有地面、沒有雲朵、沒有煙、沒有速度線**，只有飛機本身。透明背景（不行就純白背景），四周留白。不要文字。 | Clay 3D cute style, a small blue-and-white propeller plane, **the same plane as the reference**: sky-blue wings and tail, cream-white body, golden propeller and golden window rims, a yellow star on the tail, two small black wheels. **Three-quarter side view, nose pointing right**, slightly climbing. Empty cockpit, no people. **Absolutely no shadow, no ground, no clouds, no smoke, no motion lines** — only the plane itself. Transparent background (or plain pure white if transparency is not possible), generous empty margin around the plane. No text. Square 1:1. |
+
+### 4-2 全螢幕飛行圖
+
+- **交件**：`art_inbox/earth/trip/pilot_fly.webp`，直式 **810×1085**（和 `images/flight/fly.webp` 同尺寸比例）。
+- **不畫任何一座島**，這樣飛去哪座島都能用。
+- **孩子的角色**：阿翔的後座留空，程式把孩子選的冒險夥伴疊上去（和其他過場一樣）。
+- **到貨後**：存成 `images/earth/trip/pilot_fly.webp`，改 `js/app.js` 的 `PILOT_FLY`。
+
+| 檔名 | 用途 | 參考圖 | 中文描述 | 英文提示詞 |
+|---|---|---|---|---|
+| pilot_fly | 專機飛行中（全螢幕） | `images/flight/fly.webp`（構圖、畫風）、`pilot_plane`／`airplane.webp`（同一架飛機）、阿翔角色圖 | 黏土 3D 可愛畫風，晴朗的藍天，大片柔軟白色雲海，遠方淡淡的彩虹和幾隻小鳥。畫面中間偏上，飛行員阿翔（棕色飛行帽、護目鏡、白圍巾、藍色飛行夾克）駕駛藍白小飛機（和參考圖同一架：天藍機翼、奶油白機身、金色螺旋槳、尾翼黃星星）往右前方飛，笑著揮手，**後座空著**。飛機後面拖一條白色雲朵軌跡，螺旋槳有轉動的感覺。**畫面裡不要出現任何島嶼、陸地、建築**，下方只有雲海。不要文字。 | Clay 3D cute style, a bright clear blue sky above a vast soft white cloud sea, a faint rainbow and a few little birds in the distance. Slightly above center, pilot Ah-Xiang (brown leather flight cap, goggles, white scarf, blue flight jacket) flies the same little blue-and-white plane as the reference (sky-blue wings, cream-white body, golden propeller, yellow star on the tail) toward the front-right, smiling and waving, **with an empty rear seat**. A puffy white cloud trail behind the plane, the propeller spinning. **No islands, no land, no buildings anywhere** — only clouds below. No text. Portrait, 810×1085. |

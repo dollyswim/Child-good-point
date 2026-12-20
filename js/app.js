@@ -1577,6 +1577,13 @@
   /**
    * 2026-12-15 五島全通：土島第 100 格的阿翔，每天免費載孩子飛去金／木／水／火島的第 0 格（今天用過就說明天再來）。
    */
+  /**
+   * 2026-12-20 家長：第 100 格選島改用新五島地圖。每座島程式加框（可以點）＋文字說明；孩子的圓形頭像代表現在在哪座島（土島），
+   * 點一座島 → 飛機游標（背包「呼叫專機」的藍色小飛機，去外圍白底）飛過去 → 下方說明 → 按「出發」。加班要再過付錢確認卡。
+   * 島框位置是地圖的百分比（x1, y1, x2, y2）；地圖 images/earth/trip/pilot_route_map.webp（4:3）。
+   */
+  var PILOT_PICK = { map: 'images/earth/trip/pilot_route_map.webp', plane: 'images/items/airplane_cut.webp',
+    box: { fire: [11, 9, 43, 40], water: [52, 14, 95, 48], earth: [32, 33, 66, 64], gold: [9, 57, 41, 90], wood: [59, 55, 92, 92] } };
   function earthPilotTalk(child) {
     var routes = store.crossRoutes(child.id).filter(function (r) { return r.way === 'pilot' || r.way === 'home'; });
     if (!routes.length || document.getElementById('pilot-talk') || document.getElementById('flight')) return;
@@ -1584,29 +1591,53 @@
     var isles = routes.filter(function (r) { return r.way === 'pilot'; }), free = !isles.length || isles[0].free;
     var coins = store.getPlayer(child.id).coins, cost = GAME.PILOT_OVERTIME, short = Math.max(0, cost - coins);
     var el = document.createElement('div');
-    el.className = 'pilot-talk'; el.id = 'pilot-talk';
+    el.className = 'pilot-talk pilot-pick'; el.id = 'pilot-talk';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', PILOT.name);
     var isl = function (id) { return ISLANDS.filter(function (x) { return x.id === id; })[0] || {}; };
     var head = '<div class="we-talk pilot-box">' + (PILOT.img ? talkPortrait(PILOT.img) : '') + '<span class="we-who">' + (PILOT.img ? '' : pilotArt('pilot-face')) + PILOT.name + '</span>';
-    // 2026-12-20 家長：全通後在第 100 格只能搭專機。四島每天第 1 次免費，之後「🎫 加班 300 元」（錢不夠變灰、寫還差幾元）；回土島第 0 格隨時免費
+    var pick = null;
+    function mid(id) { var b = PILOT_PICK.box[id]; return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; }
+    function tag(id) {
+      if (id === 'earth') return '回第 0 格・免費';
+      if (!isles.some(function (r) { return r.to === id; })) return '今天不能去';
+      return free ? '免費' : short ? '還差 ' + short + ' 元' : '🎫 加班 ' + cost + ' 元';
+    }
     function main() {
-      var say = free ? h(child.name) + '，今天要坐專機去哪裡？' : short ? '今天的專機飛過囉，明天再來載你！' : h(child.name) + '，今天的免費專機飛過囉！要請我加班嗎？';
+      var say = free ? h(child.name) + '，今天要坐專機去哪裡？點一座島吧！' : short ? '今天的專機飛過囉，明天再來載你！（回土島第 0 格免費）' : h(child.name) + '，今天的免費專機飛過囉！要請我加班嗎？';
+      var me = mid('earth');
       el.innerHTML = head + '<p class="we-line">' + say + '</p>' +
         (free ? '' : '<p class="pilot-coins" data-testid="pilot-coins">🪙 島嶼幣 ' + coins + ' 元</p>') +
-        '<div class="pilot-isles">' + isles.map(function (r) {
-          var off = !free && short > 0;
-          return '<button type="button" class="btn pilot-isle" data-pilot-to="' + r.to + '" data-testid="pilot-' + r.to + '" style="--c:' + h(isl(r.to).color || '#ccc') + '"' + (off ? ' disabled' : '') + '><img src="' + h(isl(r.to).webp) + '" alt="" aria-hidden="true" draggable="false"><b>' + h(r.name) + '</b>' +
-            (free ? '' : '<small>' + (off ? '還差 ' + short + ' 元' : '🎫 加班 ' + cost + ' 元') + '</small>') + '</button>';
+        '<div class="pp-map" data-testid="pilot-map"><img src="' + PILOT_PICK.map + '" alt="五座島的地圖" draggable="false">' +
+        ['gold', 'wood', 'water', 'fire', 'earth'].map(function (id) {
+          var b = PILOT_PICK.box[id], to = id === 'earth' ? 'home' : id, can = id === 'earth' || isles.some(function (r) { return r.to === id; }), off = !can || (id !== 'earth' && !free && short > 0);
+          return '<button type="button" class="pp-isle' + (off ? ' off' : '') + '" data-pilot-to="' + to + '" data-testid="pilot-' + to + '"' + (off ? ' aria-disabled="true"' : '') + ' style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + (b[2] - b[0]) + '%;height:' + (b[3] - b[1]) + '%;--c:' + h(isl(id).color || '#ccc') + '">' +
+            '<b class="pp-tag"><span>' + (id === 'earth' ? '土島' : h(isl(id).name)) + '</span><small>' + tag(id) + '</small></b></button>';
         }).join('') +
-        '<button type="button" class="btn pilot-isle pilot-home" data-pilot-to="home" data-testid="pilot-home" style="--c:' + h(isl('earth').color || '#d9a45b') + '"><img src="' + h(isl('earth').webp) + '" alt="" aria-hidden="true" draggable="false"><b>回土島第 0 格</b><small>免費</small></button>' +
-        '</div><div class="pilot-acts"><button type="button" class="btn" data-pilot-to="">等一下</button></div></div>';
+        '<span class="pp-me" style="left:' + me[0] + '%;top:' + me[1] + '%" aria-hidden="true">' + characterArt(child) + '</span>' +
+        '<img class="pp-plane" src="' + PILOT_PICK.plane + '" alt="" aria-hidden="true" draggable="false" style="left:' + me[0] + '%;top:' + me[1] + '%"></div>' +
+        '<p class="pp-info" data-testid="pilot-info">點地圖上的島，飛機會飛過去</p>' +
+        '<div class="pilot-acts"><button type="button" class="btn" data-pilot-no>等一下</button><button type="button" class="btn primary" data-pilot-go data-testid="pilot-go" disabled>出發 ✈️</button></div></div>';
+    }
+    function choose(to) {
+      var id = to === 'home' ? 'earth' : to, m = mid(id), r = isles.filter(function (x) { return x.to === to; })[0];
+      var btn = el.querySelector('[data-pilot-to="' + to + '"]'), info = el.querySelector('.pp-info'), go = el.querySelector('[data-pilot-go]');
+      if (btn.classList.contains('off')) {
+        info.textContent = to !== 'home' && !free && short > 0 ? '島嶼幣還差 ' + short + ' 元，今天的專機飛過囉，明天再來載你！' : '今天不能飛去那裡喔';
+        return;
+      }
+      pick = to;
+      el.querySelectorAll('.pp-isle').forEach(function (b) { b.classList.toggle('on', b === btn); });
+      var pl = el.querySelector('.pp-plane'); pl.style.left = m[0] + '%'; pl.style.top = m[1] + '%'; pl.classList.toggle('flip', m[0] < mid('earth')[0] - 1);
+      info.textContent = to === 'home' ? '回土島第 0 格（免費，不算今天的專機）' : '前往' + r.name + '・' + (free ? '今天的免費專機' : '🎫 請阿翔加班 ' + cost + ' 元');
+      go.disabled = false; go.textContent = to === 'home' ? '回第 0 格 ✈️' : '出發去' + r.name + ' ✈️';
     }
     function confirmPay(to) {
       var r = isles.filter(function (x) { return x.to === to; })[0];
       el.innerHTML = head + '<p class="we-line">今天的免費專機飛過囉！要付 ' + cost + ' 元請我加班嗎？</p>' +
         '<p class="pilot-coins" data-testid="pilot-coins">🪙 現在有 ' + coins + ' 元，付完剩 ' + (coins - cost) + ' 元・目的地：' + h(r.name) + '</p>' +
-        '<div class="pilot-acts"><button type="button" class="btn" data-pilot-no data-testid="pilot-pay-no">明天再說</button><button type="button" class="btn primary" data-pilot-pay="' + to + '" data-testid="pilot-pay">付 ' + cost + ' 元出發</button></div></div>';
+        '<div class="pilot-acts"><button type="button" class="btn" data-pilot-later data-testid="pilot-pay-no">明天再說</button><button type="button" class="btn primary" data-pilot-pay="' + to + '" data-testid="pilot-pay">付 ' + cost + ' 元出發</button></div></div>';
     }
+    function close() { el.remove(); document.body.classList.remove('pawn-acting'); followPawn(true); }
     function go(to, way, pay) {
       el.remove(); document.body.classList.remove('pawn-acting');
       try {
@@ -1616,16 +1647,17 @@
       } catch (err) { toast(err.message, 'neg'); render(); }
     }
     el.addEventListener('click', function (e) {
-      if (e.target.closest('[data-pilot-no]')) { el.remove(); document.body.classList.remove('pawn-acting'); followPawn(true); return; }
+      if (e.target.closest('[data-pilot-no]') || e.target.closest('[data-pilot-later]')) { close(); return; }
       var pay = e.target.closest('[data-pilot-pay]');
       if (pay) { go(pay.getAttribute('data-pilot-pay'), 'pilot', true); return; }
+      if (e.target.closest('[data-pilot-go]')) {
+        if (!pick) return;
+        if (pick === 'home') { go('earth', 'home'); return; }
+        if (!free) { confirmPay(pick); return; }
+        go(pick, 'pilot'); return;
+      }
       var t = e.target.closest('[data-pilot-to]');
-      if (!t || t.disabled) return;
-      var to = t.getAttribute('data-pilot-to');
-      if (!to) { el.remove(); document.body.classList.remove('pawn-acting'); followPawn(true); return; }
-      if (to === 'home') { go('earth', 'home'); return; }
-      if (!free) { confirmPay(to); return; }
-      go(to, 'pilot');
+      if (t) choose(t.getAttribute('data-pilot-to'));
     });
     main();
     document.body.appendChild(el);
@@ -3457,53 +3489,9 @@
   // ---------- 金島 → 木島：專機過場（2026-11-14 家長設計）----------
   // 起飛 → 飛行 → 「抵達木島，降落！」。換島資料在過場開始前就已寫入；這裡只負責演出。圖片：images/flight/fly.webp、land.webp（家長正式圖）。
   var TRIP_ART = 'images/earth/trip/';
-  /**
-   * 2026-12-20 家長：土島第 100 格阿翔專機（飛去金／木／水／火島、回土島第 0 格）共用的通用過場。
-   * 一張五島地圖（正式圖 art 到貨前，先用尋寶書封面的五島路線圖 map），程式畫虛線航線、目的地發光＋小旗子，專機（阿翔＋孩子的角色）沿著航線飛過去。
-   * 正式圖：docs/earth/EARTH_BADGES_ART_PROMPTS.md「專機通用過場」；到貨後填 art、照新圖校正 pts（百分比座標）。
-   */
-  var PILOT_ROUTE = { art: '', map: 'images/earth/trip/pilot_route_map.webp',   // 2026-12-20 家長新畫的五島地圖（沒有紅筆標記的版本；有紅筆的當尋寶書封面）
-    pts: { earth: [48, 50], fire: [24, 24], water: [72, 30], gold: [24, 75], wood: [75, 76], sky: [50, 6] } };
-  function pilotRouteScene(child, fl) {
-    return new Promise(function (resolve) {
-      var fast = window.__cgpFastEnding ? 0.08 : 1, still = reduceMotion, P = PILOT_ROUTE.pts;
-      var home = fl.way === 'home', a = home ? P.sky : P.earth, b = P[fl.island] || P.earth;
-      var el = document.createElement('div');
-      el.className = 'flight fl-route' + (still ? ' still' : ''); el.id = 'flight';
-      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '阿翔的專機前往' + fl.name);
-      el.innerHTML = '<div class="flr-map' + (PILOT_ROUTE.art ? ' art' : '') + '" data-testid="pilot-route"><img src="' + (PILOT_ROUTE.art || PILOT_ROUTE.map) + '" alt="五座島的地圖" draggable="false">' +
-        '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="flr-line" d="M' + a[0] + ' ' + a[1] + ' Q' + ((a[0] + b[0]) / 2 + (home ? 18 : 0)) + ' ' + (Math.min(a[1], b[1]) - 14) + ' ' + b[0] + ' ' + b[1] + '"/></svg>' +
-        '<i class="flr-ring" style="left:' + b[0] + '%;top:' + b[1] + '%"></i>' +
-        '<b class="flr-flag" style="left:' + b[0] + '%;top:' + Math.max(4, b[1] - 21) + '%">' + (home ? '回土島第 0 格' : '前往' + h(fl.name)) + '</b>' +
-        '<span class="flr-plane" style="left:' + a[0] + '%;top:' + a[1] + '%">' + pilotArt('flr-pilot') + '<span class="flr-kid">' + characterArt(child) + '</span><i class="flr-ico">✈️</i></span></div>' +
-        '<p class="fl-msg" role="status">✈️ 阿翔的專機起飛，' + (home ? '回土島第 0 格！' : '前往' + h(fl.name) + '！') + '</p>' +
-        '<button type="button" class="we-skip" data-trip-skip>略過 ›</button>';
-      var trip = tripSkipper(el);
-      document.body.appendChild(el);
-      document.body.classList.add('pawn-acting');
-      toastEl.hidden = true;
-      var plane = el.querySelector('.flr-plane');
-      (async function () {
-        await preloadImages([PILOT_ROUTE.art || PILOT_ROUTE.map], 3000);
-        render();   // 背後的地圖先換成新島嶼
-        await trip.wait((still ? 300 : 700) * fast);
-        el.classList.add('go'); plane.style.left = b[0] + '%'; plane.style.top = b[1] + '%';
-        await trip.wait((still ? 900 : 1800) * fast);
-        el.querySelector('.fl-msg').textContent = '☁️ 飛過雲海，' + fl.name + '就在前面…';
-        await trip.wait((still ? 700 : 1400) * fast);
-        el.querySelector('.fl-msg').textContent = ({ wood: '🌳', earth: '🍳', water: '🌊', fire: '🌋', gold: '⚙️' }[fl.island] || '🛬') + ' 到' + fl.name + '了，準備降落！';
-        el.classList.add('near');
-        await trip.wait((still ? 500 : 1000) * fast);
-        trip.done(); el.classList.add('go', 'near', 'land'); plane.style.left = b[0] + '%'; plane.style.top = b[1] + '%';
-        el.insertAdjacentHTML('beforeend', '<div class="fl-card" data-testid="flight-arrive"><h2>🛬 抵達' + h(fl.name) + '，降落！</h2>' +
-          '<p>' + h(child.name) + (home ? ' 回到土島第 0 格的前進基地了。<br>再走一次土島吧！' : ' 來到' + h(fl.name) + '的起點了。<br>新的冒險開始囉！') + '</p>' +
-          '<button type="button" class="btn primary block" data-fl-ok>開始' + h(fl.name) + '冒險！</button></div>');
-        el.querySelector('[data-fl-ok]').onclick = function () { el.remove(); document.body.classList.remove('pawn-acting'); render(); resolve(); };
-      })();
-    });
-  }
+  /** 2026-12-20 家長：土島第 100 格阿翔專機（飛去金／木／水／火島、回土島第 0 格）選完島後的全螢幕飛行圖；正式圖 pilot_fly 到貨前先用金島→木島的飛行圖 */
+  var PILOT_FLY = 'images/flight/fly.webp';
   function flightScene(child, fl) {
-    if (fl.way === 'home' || (fl.way === 'pilot' && fl.from === '土島')) return pilotRouteScene(child, fl);   // 2026-12-20 土島第 100 格阿翔專機：通用過場
     return new Promise(function (resolve) {
       var fast = window.__cgpFastEnding ? 0.08 : 1, still = reduceMotion;
       var el = document.createElement('div');
@@ -3516,8 +3504,7 @@
       var art = fl.island === 'earth' ? { start: TRIP_ART + 'gold_airfield.webp', fly: TRIP_ART + 'gold_to_earth_fly.webp', land: TRIP_ART + 'earth_resto_land.webp' }
         : { fly: 'images/flight/fly.webp', land: fl.island === 'wood' ? 'images/flight/land.webp' : '' };
       if (fl.from !== '金島' && fl.island === 'earth') art.start = '';   // 不是從金島起飛：不演金島小機場
-      if (fl.way === 'home') art.land = '';   // 2026-12-20 土島第 100 格回第 0 格：沿用飛回土島的圖，不降落在餐廳旁
-      if (fl.way === 'pilot' && fl.island === 'gold') art.land = TRIP_ART + 'gold_airfield.webp';   // 2026-12-20 阿翔載回金島：降落在金島小機場（沿用圖）
+      if (fl.way === 'home' || (fl.way === 'pilot' && fl.from === '土島')) art = { fly: PILOT_FLY, land: '' };   // 2026-12-20 土島第 100 格阿翔專機：全螢幕飛行圖（通用）
       el.innerHTML = (art.start ? '<i class="fl-frame fl-start" style="background-image:url(' + art.start + ')"></i>' : '') + '<i class="fl-frame fl-fly" style="background-image:url(' + art.fly + ')"></i>' + (art.land ? '<i class="fl-frame fl-land" style="background-image:url(' + art.land + ')"></i>' : '') +
         '<p class="fl-msg" role="status">✈️ 「飛行者」起飛，前往' + h(fl.name) + '！</p>' +
         (repeat ? '<button type="button" class="we-skip" data-trip-skip>略過 ›</button>' : '');
