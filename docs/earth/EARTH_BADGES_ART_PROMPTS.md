@@ -96,3 +96,16 @@
 | badge_marketKing | 徽章 1024 | 快手店長 |
 | badge_restoEasy | 徽章 1024 | 午餐小幫手 |
 | badge_restoKing | 徽章 1024 | 午餐救星 |
+
+## 四、專機通用過場（1 張飛行圖，家長 12-20）
+
+土島第 100 格搭阿翔專機飛去金、木、水、火島，以及回土島第 0 格，都共用這一張圖。
+
+- **程式現況（版本 504）**：正式圖到貨前，先用尋寶書封面的五島路線圖（`images/earth/book/book_cover.webp`）。程式在圖上畫白色虛線航線、目的地發光圈和「前往○島」小旗子，阿翔＋孩子角色的圓形頭像沿著航線飛過去（`js/app.js` 的 `PILOT_ROUTE`、`pilotRouteScene`）。
+- **正式圖到貨後**：在 `PILOT_ROUTE.art` 填上新圖路徑，照新圖校正五座島的百分比座標 `pts`。航線、目的地發光和小旗子照樣由程式加，所以一張圖就能用在每座島。專機改用圖裡畫的那架（輕輕上下晃），不再用圓形頭像沿線飛。
+- **孩子的角色**：圖裡阿翔的後座留空，程式把孩子選的冒險夥伴疊在後座（和其他過場一樣）。
+- **交件**：`art_inbox/earth/trip/pilot_route_fly.webp`，直式 **1080×1440（3:4）**，和 `gold_to_earth_fly` 同畫風、同一架飛機。
+
+| 檔名 | 用途 | 參考圖 | 中文描述 | 英文提示詞 |
+|---|---|---|---|---|
+| pilot_route_fly | 專機通用過場（飛行中） | `gold_to_earth_fly`（畫風、飛機、阿翔）、`book_cover`（五島位置） | 黏土 3D 可愛畫風，粉橘色黃昏天空、柔軟雲海。從高空斜斜往下看到五座浮在雲海上的小島，**位置照尋寶書封面**：左上火島（冒煙的小火山、岩漿）、右上水島（紅白燈塔、浪花、木棧橋）、正中央土島（綠洲餐廳：圓圓的陶土屋頂長滿青草，旁邊小湖和椰子樹、小跑道）、左下金島（金色城堡、齒輪、金礦）、右下木島（大樹、樹屋、蘑菇）。五座島**大小差不多、彼此分開、中間留雲海空間**（程式要在島和島之間畫航線）。畫面上方三分之一，阿翔駕駛藍色小飛機（同 `gold_to_earth_fly` 那架：藍白機身、金色螺旋槳、透明座艙），揮手微笑，**後座空著**。不要文字、不要虛線航線、不要箭頭（程式會畫）。 | Clay 3D cute style, soft peach-pink sunset sky over fluffy cloud sea. A high-angle view of five small floating islands on the clouds, **placed like a treasure map**: top-left Fire Island (small smoking volcano with lava), top-right Water Island (red-and-white lighthouse, splashing waves, wooden pier), center Earth Island (an oasis restaurant with a round terracotta grass-topped roof, a small lake, palm trees and a tiny runway), bottom-left Gold Island (golden castle, gears, gold ore), bottom-right Wood Island (big tree, treehouse, mushrooms). The five islands are **similar in size, clearly separated, with open cloud space between them**. In the upper third, pilot Ah-Xiang flies the same little blue plane as in the reference (blue-and-white body, golden propeller, clear cockpit), smiling and waving, **with an empty rear seat**. No text, no dashed route lines, no arrows. Portrait 3:4. |

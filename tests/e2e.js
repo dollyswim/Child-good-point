@@ -7274,10 +7274,14 @@ async function main() {
     assert.match(await q.locator('#pilot-talk').innerText(), /小王，今天要坐專機去哪裡？[\s\S]*金島[\s\S]*木島[\s\S]*水島[\s\S]*火島[\s\S]*回土島第 0 格/);
     assert.equal(await q.locator('#pilot-talk [data-pilot-to]:not([data-pilot-to=""])').count(), 5, '金木水火＋回土島第 0 格 5 個按鈕');
     if (SHOT_DIR) { await q.evaluate(() => { const t = document.getElementById('toast'); if (t) t.hidden = true; }); await q.screenshot({ path: path.join(SHOT_DIR, 'five-pilot-pick.png') }); }
+    if (SHOT_DIR) await q.evaluate(() => { window.__cgpFastEnding = false; });
     await q.click('#pilot-talk [data-pilot-to=fire]');
-    await q.waitForSelector('#flight .fl-frame');
+    await q.waitForSelector('#flight [data-testid=pilot-route]');   // 2026-12-20 通用過場：五島地圖＋航線＋目的地小旗
+    assert.match(await q.locator('#flight .flr-flag').innerText(), /前往火島/);
     assert.deepEqual(await st(), ['fire', 0, true], '先寫入：已在火島第 0 格、今天的專機用掉了');
-    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 8000 });
+    if (SHOT_DIR) { await q.waitForTimeout(2200); await q.screenshot({ path: path.join(SHOT_DIR, 'five-pilot-route.png') }); }
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 12000 });
+    if (SHOT_DIR) { await q.screenshot({ path: path.join(SHOT_DIR, 'five-pilot-route-end.png') }); await q.evaluate(() => { window.__cgpFastEnding = true; }); }
     assert.match(await q.locator('[data-testid=flight-arrive]').innerText(), /抵達火島，降落！/);
     await q.click('[data-fl-ok]');
     await q.waitForSelector('#flight', { state: 'detached' });
@@ -7293,9 +7297,11 @@ async function main() {
     await q.waitForSelector('#pilot-talk');
     assert.match(await q.locator('#pilot-talk').innerText(), /島嶼幣 650 元/);
     assert.match(await q.locator('[data-testid=pilot-wood]').innerText(), /🎫 加班 300 元/);
+    if (SHOT_DIR) { await q.waitForTimeout(500); await q.screenshot({ path: path.join(SHOT_DIR, 'five-pilot-paid.png') }); }
     assert.ok(!(await q.locator('[data-testid=pilot-wood]').isDisabled()), '錢夠：按鈕不變灰');
     await q.click('[data-testid=pilot-wood]');
     assert.match(await q.locator('#pilot-talk').innerText(), /今天的免費專機飛過囉！要付 300 元請我加班嗎？[\s\S]*現在有 650 元/);
+    if (SHOT_DIR) await q.waitForTimeout(500);
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'five-pilot-overtime.png') });
     await q.click('[data-testid=pilot-pay-no]');
     await q.waitForSelector('#pilot-talk', { state: 'detached' });
@@ -7316,6 +7322,7 @@ async function main() {
     assert.match(await q.locator('#pilot-talk').innerText(), /今天的專機飛過囉，明天再來載你！/);
     assert.ok(await q.locator('[data-testid=pilot-gold]').isDisabled(), '錢不夠：變灰');
     assert.match(await q.locator('[data-testid=pilot-gold]').innerText(), /還差 200 元/);
+    if (SHOT_DIR) { await q.waitForTimeout(500); await q.screenshot({ path: path.join(SHOT_DIR, 'five-pilot-short.png') }); }
     await q.click('[data-testid=pilot-home]');
     await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 8000 });
     assert.match(await q.locator('[data-testid=flight-arrive]').innerText(), /回到土島第 0 格/);

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.20-503';
+  var APP_VERSION = '2026.12.20-504';
   var store;
   try {
     store = new CGP.Store();
@@ -3456,7 +3456,53 @@
   // ---------- 金島 → 木島：專機過場（2026-11-14 家長設計）----------
   // 起飛 → 飛行 → 「抵達木島，降落！」。換島資料在過場開始前就已寫入；這裡只負責演出。圖片：images/flight/fly.webp、land.webp（家長正式圖）。
   var TRIP_ART = 'images/earth/trip/';
+  /**
+   * 2026-12-20 家長：土島第 100 格阿翔專機（飛去金／木／水／火島、回土島第 0 格）共用的通用過場。
+   * 一張五島地圖（正式圖 art 到貨前，先用尋寶書封面的五島路線圖 map），程式畫虛線航線、目的地發光＋小旗子，專機（阿翔＋孩子的角色）沿著航線飛過去。
+   * 正式圖：docs/earth/EARTH_BADGES_ART_PROMPTS.md「專機通用過場」；到貨後填 art、照新圖校正 pts（百分比座標）。
+   */
+  var PILOT_ROUTE = { art: '', map: 'images/earth/book/book_cover.webp',
+    pts: { earth: [50, 50], fire: [25, 27], water: [74, 24], gold: [24, 72], wood: [77, 70], sky: [50, 6] } };
+  function pilotRouteScene(child, fl) {
+    return new Promise(function (resolve) {
+      var fast = window.__cgpFastEnding ? 0.08 : 1, still = reduceMotion, P = PILOT_ROUTE.pts;
+      var home = fl.way === 'home', a = home ? P.sky : P.earth, b = P[fl.island] || P.earth;
+      var el = document.createElement('div');
+      el.className = 'flight fl-route' + (still ? ' still' : ''); el.id = 'flight';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '阿翔的專機前往' + fl.name);
+      el.innerHTML = '<div class="flr-map' + (PILOT_ROUTE.art ? ' art' : '') + '" data-testid="pilot-route"><img src="' + (PILOT_ROUTE.art || PILOT_ROUTE.map) + '" alt="五座島的地圖" draggable="false">' +
+        '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="flr-line" d="M' + a[0] + ' ' + a[1] + ' Q' + ((a[0] + b[0]) / 2 + (home ? 18 : 0)) + ' ' + (Math.min(a[1], b[1]) - 14) + ' ' + b[0] + ' ' + b[1] + '"/></svg>' +
+        '<i class="flr-ring" style="left:' + b[0] + '%;top:' + b[1] + '%"></i>' +
+        '<b class="flr-flag" style="left:' + b[0] + '%;top:' + Math.max(4, b[1] - 21) + '%">' + (home ? '回土島第 0 格' : '前往' + h(fl.name)) + '</b>' +
+        '<span class="flr-plane" style="left:' + a[0] + '%;top:' + a[1] + '%">' + pilotArt('flr-pilot') + '<span class="flr-kid">' + characterArt(child) + '</span><i class="flr-ico">✈️</i></span></div>' +
+        '<p class="fl-msg" role="status">✈️ 阿翔的專機起飛，' + (home ? '回土島第 0 格！' : '前往' + h(fl.name) + '！') + '</p>' +
+        '<button type="button" class="we-skip" data-trip-skip>略過 ›</button>';
+      var trip = tripSkipper(el);
+      document.body.appendChild(el);
+      document.body.classList.add('pawn-acting');
+      toastEl.hidden = true;
+      var plane = el.querySelector('.flr-plane');
+      (async function () {
+        await preloadImages([PILOT_ROUTE.art || PILOT_ROUTE.map], 3000);
+        render();   // 背後的地圖先換成新島嶼
+        await trip.wait((still ? 300 : 700) * fast);
+        el.classList.add('go'); plane.style.left = b[0] + '%'; plane.style.top = b[1] + '%';
+        await trip.wait((still ? 900 : 1800) * fast);
+        el.querySelector('.fl-msg').textContent = '☁️ 飛過雲海，' + fl.name + '就在前面…';
+        await trip.wait((still ? 700 : 1400) * fast);
+        el.querySelector('.fl-msg').textContent = ({ wood: '🌳', earth: '🍳', water: '🌊', fire: '🌋', gold: '⚙️' }[fl.island] || '🛬') + ' 到' + fl.name + '了，準備降落！';
+        el.classList.add('near');
+        await trip.wait((still ? 500 : 1000) * fast);
+        trip.done(); el.classList.add('go', 'near', 'land'); plane.style.left = b[0] + '%'; plane.style.top = b[1] + '%';
+        el.insertAdjacentHTML('beforeend', '<div class="fl-card" data-testid="flight-arrive"><h2>🛬 抵達' + h(fl.name) + '，降落！</h2>' +
+          '<p>' + h(child.name) + (home ? ' 回到土島第 0 格的前進基地了。<br>再走一次土島吧！' : ' 來到' + h(fl.name) + '的起點了。<br>新的冒險開始囉！') + '</p>' +
+          '<button type="button" class="btn primary block" data-fl-ok>開始' + h(fl.name) + '冒險！</button></div>');
+        el.querySelector('[data-fl-ok]').onclick = function () { el.remove(); document.body.classList.remove('pawn-acting'); render(); resolve(); };
+      })();
+    });
+  }
   function flightScene(child, fl) {
+    if (fl.way === 'home' || (fl.way === 'pilot' && fl.from === '土島')) return pilotRouteScene(child, fl);   // 2026-12-20 土島第 100 格阿翔專機：通用過場
     return new Promise(function (resolve) {
       var fast = window.__cgpFastEnding ? 0.08 : 1, still = reduceMotion;
       var el = document.createElement('div');
