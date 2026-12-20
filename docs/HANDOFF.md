@@ -12,7 +12,7 @@
   - 🧺 萊莫的購物籃 `lemoBasket`（`TREASURES`／`MYSTERY_POOL` 權重 50、`island: 'earth'`，土島沒開時濾掉；寶箱總權重變 1050，實際約 4.8%）。地圖道具列 `use-lemobasket` → 選擇視窗 `#basket-pick`（`basket-market`／`basket-resto`，沒解鎖的變灰）→ `store.useLemoBasket` 開額外一局（`bonus: true`）；每天上限 `getLimits().lemoBasket = 1`。
   - 🪪 飛行學員證：`use-flightpass`（土島＋完成訓練三）→ `store.useFlightPass` 開額外一局飛行學院（不消耗，`_usesToday(['flightPass'])` 每天 1 次）。
   - 第 100 格只搭專機：`store.pilotOnly()`（土島＋allClear＋站在終點）時 `prepareRoll`、前進道具都擋掉；地圖骰子列換成「搭阿翔的專機」（`pilot-call`），進地圖每天主動跳一次 `earthPilotTalk`（`__cgpNoStory` 時不跳）。`crossRoutes` 多 `way: 'home'`（回土島第 0 格，`_newLap`、免費不算次數）；四島每天第 1 次免費（`flyDay`），之後 `cost: 300`，`takeRoute(..., { pay: true })` 才扣 `addCoins(-300)`＋`_logItem` 寫「專機加班」，不改 `flyDay`。土島通關卡改成「阿翔在餐廳旁等你」，按好之後阿翔主動來問（`FINALE` 的 `pilotCall`）。
-  - 成就 8 個（只有 `earthOn` 時加）：`marsMeet`（`story.earthBase`）、`flightFocus`、`flightEasy`／`flightKing`／`marketEasy`／`marketKing`／`restoEasy`／`restoKing`。後 7 個記在新欄位 `player.earthBest`（第一次達成的日期，`store.js` migrate 白名單；沒有用文件建議的 `stats.flightFocus`，改成同一個欄位一起記）。專注飛行：`recordFlightFocus`（贏、沒救援、`assists === 0`、全部金環），主線訓練三與逐格重玩都會記；舊紀錄不補。徽章先用程式畫的分類框＋圖示，圖到 `art_inbox/earth/badges/` 再加 `BADGE_IMG`。
+  - 成就 8 個（只有 `earthOn` 時加）：`marsMeet`（`story.earthBase`）、`flightFocus`、`flightEasy`／`flightKing`／`marketEasy`／`marketKing`／`restoEasy`／`restoKing`。後 7 個記在新欄位 `player.earthBest`（第一次達成的日期，`store.js` migrate 白名單；沒有用文件建議的 `stats.flightFocus`，改成同一個欄位一起記）。專注飛行：`recordFlightFocus`（贏、沒救援、`assists === 0`、全部金環），主線訓練三與逐格重玩都會記；舊紀錄不補。徽章圖 12 張（含土島通關、土島小英雄、飛行學員、五島全通）已上線（版本 2026.12.20-502）：`images/badges/badge_<代碼>.webp`，只去外圍白底（從四邊連通的白色）、裁白邊、等比例放進 256×256；不放 SHELL。原檔留在 `art_inbox/earth/badges/`。
 - 規格與美術提示詞：`docs/earth/EARTH_BADGES_ART_PROMPTS.md`。
 - 道具：新增 🧺 萊莫的購物籃（50 點，多玩一局快手補貨或忙碌午餐，每天 1 個，寶箱 5%）；🪪 飛行學員證在土島每天多玩 1 次飛行學院（不消耗）。
 - 第 100 格全通後不能擲骰，阿翔主動問 5 個選項（金／木／水／火／回土島第 0 格）；飛其他島用每天 1 次免費專機，**回第 0 格隨時免費不算次數**；拿掉擲骰自動換回金島。
@@ -25,7 +25,7 @@
 - 其他價格改動（薪水統一 10、超市價 ×3、裝飾 200、小店員零用錢 30、尋寶書島嶼幣 3～6 等）**等小小職人、我的餐廳那批再改**，現在不要動。
 
 ### ★ 2026-12-15 交接：下一個對話從這裡開始
-- **現況**：最新程式版本 `2026.12.20-501`（快取 `cgp-shell-v511`）；`npm test` 248 項通過；全部 E2E 通過（版本 501）。
+- **現況**：最新程式版本 `2026.12.20-502`（快取 `cgp-shell-v512`）；`npm test` 248 項通過；全部 E2E 通過（版本 502）。
 - **已完成（12-15）**：第 100 格正式開幕＋五島大合照（`js/finale.js`）；角色身高比例統一；**五島全通第 1、2 批、第 3 批 3a（逐格重玩：共用框架＋金島、木島）、3b（水島、火島）、3c（土島）＝五島全通 3 批全部完成**（見第 1 節）。
 - **規劃文件**：五島全通施工規格 `docs/earth/FIVE_ISLAND_CLEAR_SPEC.md`（家長已確認）、逐格重玩 `docs/REPLAY_PLAN.md`、金木島遊戲型任務 `docs/gold_wood/GOLD_WOOD_GAMES_PLAN.md`、小小職人 `docs/earth/LITTLE_PRO_PLAN.md`、我的餐廳 `docs/earth/MY_RESTAURANT_PLAN.md`。
 - **開發順序（家長定）**：五島全通（分 3 批）→ 金島 3 個任務 → 木島 3 個任務 → 小小職人＋我的餐廳。金、木島任務**先給美術提示詞，圖到了再寫程式**。
