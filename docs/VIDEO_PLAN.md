@@ -43,24 +43,25 @@
 | V5 | `resto_open` | 綠洲餐廳開幕開場鏡頭 | 6 | 第 100 格開幕第 1 鏡（`finale_front.webp`）之前 | 1 次 |
 
 **額度**：每支平均重做 3～4 次，共約 15～20 次，保留約 5 次備用。
-**建議生成順序**：V4 → V3 → V5 → V1 → V2。先做有參考圖、最好控制的，練熟後再做難度高的。V1 有 5 個角色同時入鏡，最難，可能要多重做幾次。
+**建議生成順序**：V4 → V3 → V5 → V1 → V2。先做有參考圖、最好控制的，練熟後再做難度高的。V1 有 6 個角色同時入鏡，最難，可能要多重做幾次。
 
 ### 各支影片的注意事項
 
 - **V1 五島全通**（家長 12-21 改版）：
   - 整個 App 最大的里程碑，和綠洲餐廳開幕的結尾結合。
-  - **不放機器貓和城堡**，改放五島代表人物：
+  - **不放機器貓和城堡**，改放五島代表人物，再加上萊莫，共 6 位：
     - 金島：小齒爸爸（齒輪叔叔）
     - 木島：森林小精靈
-    - 水島：漁夫爺爺
+    - 水島：小白鯨（在湖裡，家長 12-21 由漁夫爺爺改）
     - 火島：伊格尼
     - 土島：尼尼
+    - 加入：萊莫（水島來的健忘怪，現在在土島超市工作，提著購物籃）
   - 不畫孩子：孩子在 App 裡自選角色，畫出來的一定對不上。
   - 場景用 `finale_lake.webp`：傍晚的湖邊廣場、綠洲餐廳、彩旗燈串。
   - **取代鏡 8 謝幕遊行**：
     - 影片播完，只接陸龜奶奶那句「五座島的朋友都到齊了！來，大家一起拍張照吧！」，接著進入鏡 9，讓孩子排大合照。
-    - 原本遊行的 4 組對話（小精靈與小松鼠、漁夫爺爺與小白鯨噴水、洛洛、小齒爸爸）不再演出。
-  - 大合照的角色**不變**：合照照樣有全部角色（`finale.js` 的 `CAST`），影片只演五位代表到場，其他朋友當作一起來了。
+    - 原本遊行的 4 組對話（小精靈與小松鼠、漁夫爺爺與小白鯨噴水、洛洛、小齒爸爸）不再演出；小白鯨噴水改在影片裡演。
+  - 大合照的角色**不變**：合照照樣有全部角色（`finale.js` 的 `CAST`），影片只演五島代表和萊莫，其他朋友當作一起來了。
   - **原本遊行的程式要保留，當作備案**：影片關閉、失敗、離線、手機設定減少動態效果時，照樣演原本的謝幕遊行。
   - 重玩第 100 格（`opt.skip`）本來就會略過遊行，也不播影片；要看影片可到「冒險回憶」。
   - 招牌一樣要空白（同 V5），最後 1.5 秒鏡頭停住不動。
@@ -184,7 +185,8 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 | 五島外觀 | `images/islands/<isl>_v3.webp` |
 | 小齒爸爸（齒輪叔叔，V1） | `images/gold/technician2.webp` |
 | 森林小精靈（V1） | `images/wood/elf.webp` |
-| 漁夫爺爺（V1） | `images/water/npc/fisherman.webp` |
+| 小白鯨（V1） | `images/water/npc/beluga.webp` |
+| 萊莫（V1） | `images/water/npc/monster_surprised.webp` |
 | 伊格尼（V1） | `images/fire/npc/igni_calm2.webp` |
 | 尼尼（V1） | `images/earth/npc/nini_happy.webp` |
 | 湖邊廣場（V1） | `images/earth/finale/finale_lake.webp` |
@@ -202,7 +204,9 @@ GEARDAD (Gold Island): a friendly young man with messy brown hair and clear work
 
 ELF (Wood Island): a tiny forest fairy child with a big brown acorn-cap hat, brown hair, rosy cheeks, a green leaf dress with a vine belt, translucent glowing wings, holding a small twig wand with a bud on top.
 
-FISHER (Water Island): a cheerful chubby grandpa with a woven straw sun hat, a big fluffy white beard and eyebrows, a round pink nose, a blue-and-white striped sweater, brown pants, black rubber boots, holding a wooden fishing rod.
+BELUGA (Water Island): a small, round, chubby baby beluga whale with soft white-and-pale-blue skin, a big rounded forehead, shiny black eyes, rosy pink cheeks and a gentle smile; it swims in the water.
+
+LEMO: a tall, round, friendly purple-blue monster with two small cream-colored horns, a cream-and-orange knitted beanie, big shiny eyes, a light lavender round belly, and mismatched socks (one striped, one polka-dot); about one and a half times taller than the others; a little clumsy and sweet.
 
 IGNI (Fire Island): a young inventor boy with spiky flame-shaped orange-red hair, brass goggles on his forehead, a white t-shirt under navy overalls, orange work gloves, a brown tool belt with a wrench and screwdriver, brown boots.
 
@@ -221,20 +225,21 @@ STYLE: bright, saturated, soft clay-like 3D animation, warm gentle daylight, chi
 
 ```text
 Vertical 9:16, 10 seconds, 24fps.
-[GEARDAD] [ELF] [FISHER] [IGNI] [NINI] [STYLE]
+[GEARDAD] [ELF] [BELUGA] [IGNI] [NINI] [LEMO] [STYLE]
 Scene: a desert oasis lakeside plaza at a warm golden sunset, pastel pink and orange sky. On the left is a cozy round clay restaurant with a green grassy dome roof dotted with little flowers, round wooden windows and an arched wooden door; warm string lights glow softly along the roof and colorful bunting flags stretch to the palm trees. Sunflower pots, vegetable crates and colorful balloons by the door. On the right is a calm blue oasis lake with cattails and rounded red rocks. The wooden sign board above the door is completely blank and plain, with nothing written on it.
 Action:
-0-2s: NINI stands in the middle of the plaza, bouncing happily and waving toward the edges of the frame, welcoming friends.
-2-5s: ELF flutters in gently from the left, leaving a few soft green leaf sparkles; FISHER rows a small wooden boat to the lake shore on the right, steps out and waves his straw hat.
+0-2s: NINI stands in the middle of the plaza, bouncing happily and waving toward the edges of the frame, welcoming friends; LEMO stands beside NINI holding a woven shopping basket full of fruit and vegetables, waving shyly.
+2-5s: ELF flutters in gently from the left, leaving a few soft green leaf sparkles; BELUGA pops its head up out of the lake on the right and blows a small, soft, sparkling water spout, smiling.
 5-8s: GEARDAD walks in from the left, waving his wrench cheerfully; IGNI steps out of the restaurant door, smiling and waving.
-8-10s: all five stand together side by side in front of the glowing restaurant, waving at the camera with big smiles, while a few soft pastel paper petals drift down. Hold this final frame steady.
+8-10s: NINI, LEMO, ELF, GEARDAD and IGNI stand together side by side in front of the glowing restaurant, with BELUGA floating at the lake edge right next to them, all waving at the camera with big smiles, while a few soft pastel paper petals drift down. Hold this final frame steady.
 Camera: a slow, smooth wide shot that gently pushes in toward the group, then stays still for the last 1.5 seconds.
 Mood: warm, joyful, a heartfelt reunion of good friends celebrating the end of a big adventure. No fireworks flashes.
 ```
 
 > 生成小提醒：
-> - 一支影片裡有 5 個角色，AI 最容易把長相畫錯。請同時上傳 5 張角色原圖和 `finale_lake.webp`（如果 Vids 可以上傳）。
-> - 如果角色一直畫錯，可以降低難度：改成「五位已經站在餐廳前，一起轉身向鏡頭揮手」，不演一位一位到場。
+> - 一支影片裡有 6 個角色，AI 最容易把長相畫錯。請同時上傳 6 張角色原圖和 `finale_lake.webp`（如果 Vids 可以上傳）。
+> - 如果角色一直畫錯，可以降低難度：改成「大家已經在餐廳前，一起轉身向鏡頭揮手」，不演一位一位到場；或把秒數加到 12 秒，讓動作慢一點。
+> - 小白鯨只能在湖裡，不能上岸；噴水要小而溫和，不要整片水花。
 > - 不要讓角色的嘴巴像在說話；影片沒有聲音，看起來會很怪。
 
 ### V2 第一次開啟歡迎片（9:16，8 秒）
