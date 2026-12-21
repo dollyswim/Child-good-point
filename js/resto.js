@@ -96,7 +96,7 @@
     var EVENT_NAME = { spill: '🥣 湯撒了要擦', forgot: '🎒 客人忘了東西', spoon: '🥄 少給了湯匙', more: '🍲 客人要再來一碗', napkin: '🧻 客人要紙巾' };
     var DOOR = [66.3, 55, 21, 24];   // 門口（背景圖的木門）
     var XL = function (k) { return { who: '小莉', img: NPC + 'xiaoli_' + (k === 'cook' ? 'cook2' : k) + '.webp' }; };
-    var LEMO = function (k) { return { who: '萊莫', img: NPC + 'lemo_' + k + '.webp' }; };
+    // 家長 12-21：餐廳裡是小莉說話（萊莫是超市店員），第 95 格原本萊莫的 3 句改小莉
     var NINI = { who: '尼尼', img: NPC + 'nini_happy.webp' }, AX = { who: '阿翔', img: 'images/gold/pilot2.webp' };
     function L(w, text, extra) { return Object.assign({}, w, { text: text }, extra || {}); }
     function hi(child, t) { return child ? child.name + '，' + t : t; }   // 開頭叫名字；試玩沒有孩子就不叫（避免「你，你來了」）
@@ -1530,7 +1530,7 @@
 
       // ================= 劇情 =================
       function dayStart() {
-        if (day === 1 && cur === 0) return talkSeq([L(XL('smile'), hi(child, '餐廳終於蓋好了！')), L(LEMO('list'), '開幕要做的事好多，我們先寫一張準備清單吧！'), L(XL('cook'), '每做完一件事，就自己打一個勾。')]);
+        if (day === 1 && cur === 0) return talkSeq([L(XL('smile'), hi(child, '餐廳終於蓋好了！')), L(XL('talk'), '開幕要做的事好多，我們先寫一張準備清單吧！'), L(XL('cook'), '每做完一件事，就自己打一個勾。')]);
         if (day === 2 && cur === DAY[0]) return talkSeq([L(XL('smile'), hi(child, '你來了！準備清單做了一半囉。')), L(XL('cook'), '今天來設定開幕菜單、掛招牌，最後再檢查一次！')]);
         if (day === 3 && trial === 0) return talkSeq([L(XL('smile'), '都準備好了！開始試營運吧。'), L(NINI, '我是第一位客人！'), L(AX, '我也來了，聽說這裡的蔬菜湯很好喝！')]);
         if (day === 3) return talkSeq([L(XL('talk'), '試營運接著做吧！')]);
@@ -1538,10 +1538,10 @@
       }
       function dayEnd() {
         if (day === 1) return talkSeq([L(XL('smile'), '桌椅、餐具、廚房和備料都準備好了！'), L(XL('talk'), '下次再來設定菜單、掛招牌！')]).then(function () { if (opt.test) toast('🍽️ 第 95 格第 1 天完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
-        if (day === 2) return talkSeq([L(XL('smile'), '準備清單 7 項全部打勾了！'), L(LEMO('wave'), '下次就來試營運吧！我去找客人！')]).then(function () { if (opt.test) toast('🍽️ 第 95 格第 2 天完成：主線會得到 ⭐3＋神奇骰子 ×1（試玩，不會存檔）', 'pos'); });
+        if (day === 2) return talkSeq([L(XL('smile'), '準備清單 7 項全部打勾了！'), L(XL('cook'), '下次就來試營運吧！我去找客人！')]).then(function () { if (opt.test) toast('🍽️ 第 95 格第 2 天完成：主線會得到 ⭐3＋神奇骰子 ×1（試玩，不會存檔）', 'pos'); });
         return talkSeq([
           L(XL('smile'), '試營運成功！謝謝你' + (child ? '，' + child.name + '。' : '！')),
-          L(LEMO('wave'), '正式開幕那天，一定會有好多客人！'),
+          L(XL('cook'), '正式開幕那天，一定會有好多客人！'),
           L(XL('talk'), '正式開幕要準備一桌開幕大餐……可是有些特殊食材，土島沒有。'),
           L(XL('hope'), '我們再想想辦法吧！')
         ]).then(function () { if (opt.test) toast('🍽️ 第 95 格第 3 天完成：主線會得到 ⭐3（試玩，不會存檔）', 'pos'); });
@@ -1727,7 +1727,7 @@
     function assets() {
       return ['resto_bg', 'resto_table', 'resto_chair', 'resto_spoon', 'resto_napkin', 'resto_sign', 'bowl_used', 'nini_sit', 'axiang_sit', 'rag']   // 4 張菜卡（dish_*）12-12 起不顯示，留給之後
         .map(function (n) { return R + n + '.webp'; })
-        .concat([K + 'bowl_soup.webp', 'images/gold/pilot2.webp', NPC + 'nini_happy.webp', NPC + 'lemo_list.webp', NPC + 'lemo_wave.webp'])
+        .concat([K + 'bowl_soup.webp', 'images/gold/pilot2.webp', NPC + 'nini_happy.webp'])
         .concat(A.KITCHEN ? A.KITCHEN.assets() : []);
     }
 

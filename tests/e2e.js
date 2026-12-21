@@ -3141,7 +3141,10 @@ async function main() {
           s.bizStart = function () {
             const r = o.apply(this, arguments);
             if (r.ok) {
-              const b = r.biz, i = b.guests.findIndex((x) => x.dish && b.menu[x.dish].n > b.guests.filter((y) => y.dish === x.dish).length);
+              const b = r.biz, spare = (x) => x && x.dish && b.menu[x.dish].n > b.guests.filter((y) => y.dish === x.dish).length;
+              const mate = (k) => b.guests[k % 2 ? k - 1 : k + 1];   // 同一批的另一位（兩位兩位進來）
+              let i = b.guests.findIndex((x, k) => spare(x) && mate(k) && mate(k).dish);   // 同一批另一位也有點餐卡 → 可以先點錯
+              if (i < 0) i = b.guests.findIndex((x) => spare(x));
               const x = b.guests[i]; x.n = 2; x.paid = x.price * 2 <= 50 ? 50 : 100; b.ev = { kind: 'more', i, extra: true }; this.save();
             }
             s.bizStart = o; return r;
@@ -3216,9 +3219,10 @@ async function main() {
         assert.ok(seen.praiseRep && seen.praiseDeco, '口碑好：「聽說這家店服務不錯！」；裝飾擺滿：「這家店好漂亮呀！」');
         assert.deepEqual([st1.b.rep, st1.b.deco], [true, true]);
         assert.ok(seen.ev && seen.bill2, '3c：遇到客人小狀況（再多點 1 份、結帳算 2 份）');
-        assert.deepEqual([st1.b.ev.kind, st1.b.ev.ok, st1.b.result.rep], ['more', false, 0], '點錯點餐卡一次 → 不算第一次就做對、口碑沒加分');
+        // 那一批只有 1 位客人時沒有別張點餐卡可以點錯 → 第一次就做對
+        assert.deepEqual([st1.b.ev.kind, st1.b.ev.ok, st1.b.result.rep], wrong.ord ? ['more', false, 0] : ['more', true, 1], wrong.ord ? '點錯點餐卡一次 → 不算第一次就做對、口碑沒加分' : '第一次就做對 → 口碑好評');
         assert.match(await q.textContent('#biz [data-testid=biz-ev]'), /要再多點 1 份/);
-        assert.match(await q.textContent('#biz [data-testid=biz-rep]'), /還沒有加分/);
+        assert.match(await q.textContent('#biz [data-testid=biz-rep]'), wrong.ord ? /還沒有加分/ : /好評/);
         const sw = st1.b.result.swap;
         assert.ok(sw && ['milk', 'carrot', 'potato', 'tomato', 'mushroom', 'apple'].includes(sw.id), '做了 7 份、最多 5 位客人：一定有賣不完的 → 跟萊莫換材料');
         assert.match(await q.textContent('#biz [data-testid=biz-swap]'), new RegExp('萊莫：沒賣完的菜給我吧！我跟你換 .*' + sw.name));
