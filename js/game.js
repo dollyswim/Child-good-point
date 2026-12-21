@@ -2692,16 +2692,16 @@
   /* ---------- 2026-12-21 我的餐廳 3b：營業（docs/earth/MY_RESTAURANT_PLAN.md、COIN_ECONOMY_PLAN.md 第四、六節） ----------
    * 家長 12-21：開店前一次做好（選每道菜做幾份 → 扣材料 → 玩做菜遊戲），營業時只要帶位、點餐、送餐、結帳。
    * 客人一開始營業就用「日期＋孩子」定好（同一天重開一樣，不能重抽）；水電瓦斯 5 元結算時從收入扣，島嶼幣不會變負的。
-   * ready＝做菜遊戲做好了：蔬菜湯（kitchen.js）、珍珠奶茶（tea.js）；烤肉、蛋糕、章魚燒等美術圖到了再開（RESTO_COOK_ART_PROMPTS.md）。
+   * ready＝做菜遊戲做好了：蔬菜湯（kitchen.js）、珍珠奶茶（tea.js）；烤肉、蛋糕、章魚燒（cook.js，2026-12-21 美術到齊）。
    * batch＝做一鍋（壺）固定用的材料；per＝每一份用的材料；max＝一次最多做幾份。 */
   var BIZ = {
     FEE: 5, BASE: 3, MAX_GUESTS: 5, PRICEY_MAX: 4, LV: ['便宜', '普通', '貴'],
     GUESTS: ['tortoise', 'marmot', 'armadillo', 'meerkat'],
     TYPES: { thrift: { icon: '🪙', name: '節省型', max: 0 }, normal: { icon: '🙂', name: '一般型', max: 1 }, rich: { icon: '💎', name: '大方型', max: 2 } },
     DISHES: {
-      bbq: { name: '火燒石板烤肉', icon: '🔥', price: [35, 40, 45], batch: {}, per: { chicken: 2, spice: 1, broccoli: 1, mushroom: 1 }, max: 6, ready: false },
-      cake: { name: '森林榛果蛋糕', icon: '🌰', price: [30, 35, 40], batch: {}, per: { nut: 1, flour: 1, egg: 2, milk: 1 }, max: 6, ready: false },
-      tako: { name: '深海章魚燒', icon: '🐙', price: [25, 30, 35], batch: {}, per: { octo: 1, flour: 1, egg: 1 }, max: 6, ready: false },
+      bbq: { name: '火燒石板烤肉', icon: '🔥', price: [35, 40, 45], batch: {}, per: { chicken: 2, spice: 1, broccoli: 1, mushroom: 1 }, max: 6, ready: true },
+      cake: { name: '森林榛果蛋糕', icon: '🌰', price: [30, 35, 40], batch: {}, per: { nut: 1, flour: 1, egg: 2, milk: 1 }, max: 6, ready: true },
+      tako: { name: '深海章魚燒', icon: '🐙', price: [25, 30, 35], batch: {}, per: { octo: 1, flour: 1, egg: 1 }, max: 6, ready: true },
       tea: { name: '黃金珍珠奶茶', icon: '🧋', price: [20, 25, 30], batch: { teabag: 1, pearl: 1 }, per: { milk: 2, ice: 1 }, max: 6, ready: true },
       soup: { name: '土島田園蔬菜湯', icon: '🥣', price: [15, 20, 25], batch: { carrot: 1, potato: 1, tomato: 1 }, per: {}, max: 6, ready: true }
     }

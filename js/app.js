@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.21-515';
+  var APP_VERSION = '2026.12.21-516';
   var store;
   try {
     store = new CGP.Store();
@@ -103,6 +103,7 @@
     if (hs === 'trip-test') return { name: 'trip-test', arg: null };
     if (hs === 'wake-test') return { name: 'wake-test', arg: null };   // 2026-12-14 家長試玩幫小齒起床出門上學（js/wake.js，不存檔）
     if (hs === 'tea-test') return { name: 'tea-test', arg: null };
+    if (hs === 'cook-test') return { name: 'cook-test', arg: null };   // 2026-12-21 家長試玩我的餐廳開店做菜（烤肉、蛋糕、章魚燒；js/cook.js，不存檔）
     if (hs === 'railgame-test') return { name: 'railgame-test', arg: null };
     if (hs === 'woodpecker-test') return { name: 'woodpecker-test', arg: null };
     if (hs === 'treehouse-test') return { name: 'treehouse-test', arg: null };   // 2026-12-19 家長試玩疊木頭蓋樹屋（js/treehouse.js，不存檔）
@@ -320,6 +321,11 @@
     if (r.name === 'market-test' && !document.getElementById('market-menu')) MARKET.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'kitchen-test' && !document.getElementById('kitchen-menu')) KITCHEN.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'tea-test' && !document.getElementById('tea-menu')) EARTH.teaTest().then(function () { location.replace('#home'); render(); });
+    if (r.name === 'cook-test' && !cookTesting) {   // 先預載圖再開選單：用旗標避免預載中又開一次
+      cookTesting = true;
+      Promise.race([preloadImages(COOK.assets(), 6000), sleep(6000)]).catch(function () {})
+        .then(function () { return COOK.testMenu(currentChild() || { name: '小朋友' }); }).then(function () { cookTesting = false; location.replace('#home'); render(); });
+    }
     if (r.name === 'finale-test' && !document.getElementById('finale') && !document.getElementById('clear-screen') && !finaleTesting) { finaleTesting = true; EARTH.finaleTest().then(function () { finaleTesting = false; location.replace('#home'); render(); }); }
     if (r.name === 'resto-test' && !document.getElementById('resto-menu')) RESTO.testMenu().then(function () { location.replace('#home'); render(); });
     if (r.name === 'climb-test' && !document.getElementById('climb') && !climbTesting && window.CGPClimb) {
@@ -2735,6 +2741,8 @@
   // ---------- 土島第 95 格綠洲餐廳在 js/resto.js（2026-12-11 第 5 批，試玩 #resto-test）----------
   // 2026-12-14 第 97 格第 5 天：和小莉做黃金珍珠奶茶（js/tea.js；開場、收尾在 fire.js tripPart，串接在 earth.js teaDay）
   var TEA = window.CGPTea({ toast: toast, h: h, talkSeq: WATER.talkSeq });
+  var cookTesting = false;
+  var COOK = window.CGPCook({ toast: toast, h: h, talkSeq: WATER.talkSeq });   // 2026-12-21 我的餐廳開店做菜：烤肉、蛋糕、章魚燒（js/cook.js）
   // 2026-12-15 第 100 格綠洲餐廳正式開幕＋五島謝幕遊行＋大合照（js/finale.js；串接在 earth.js opening）
   var FINALE = window.CGPFinale({ h: h, talkSeq: WATER.talkSeq, preloadImages: preloadImages, islandCard: islandCard, announceAchievements: announceAchievements, soundOn: soundOn, render: function () { render(); },
     pilotCall: function (child) { setTimeout(function () { if (route().name === 'map' && store.pilotOnly(child.id)) earthPilotTalk(child); }, reduceMotion ? 100 : 700); },   // 2026-12-20 通關後阿翔主動來問
@@ -2790,7 +2798,10 @@
         } else if (d === 'tea') {
           await Promise.race([preloadImages(TEA.assets(), 6000), sleep(6000)]).catch(function () {});
           r = await TEA.play(child, { from: 0, exit: true, title: '🧋 開店前做珍珠奶茶（' + n + ' 杯）' });
-        } else r = { done: true };   // 烤肉、蛋糕、章魚燒：做菜遊戲還沒做（ready＝false，選不到）
+        } else {   // 2026-12-21 烤肉、蛋糕、章魚燒（js/cook.js）
+          await Promise.race([preloadImages(COOK.assets(), 6000), sleep(6000)]).catch(function () {});
+          r = await COOK.play(child, { dish: d, n: n, exit: true, title: GAME.BIZ.DISHES[d].icon + ' 開店前做' + names[d] + '（' + n + ' 份）' });
+        }
         if (!r || !r.done) return;
         store.bizCooked(childId, d);
         toast('✅ ' + names[d] + ' ' + n + ' 份做好了，放到出餐台！', 'pos');
@@ -5135,7 +5146,7 @@
     var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
       '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、第 50／55 格萊莫的超市、沿路短句；第 65 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
       // 2026-12-08 家長：試玩入口放進設定（不存檔、不給星星）
-      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁、金島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a><a class="btn small" href="#wake-test">⏰ 幫小齒起床出門試玩（金島頁第 10 格）</a><a class="btn small" href="#tea-test">🧋 做黃金珍珠奶茶試玩（第 97 格第 5 天）</a><a class="btn small" href="#finale-test" data-testid="finale-try">🎉 綠洲餐廳正式開幕試玩（第 100 格）</a><a class="btn small" href="#railgame-test" data-testid="railgame-try">🚃 礦車轉軌道試玩（金島第 30 格，新遊戲）</a><a class="btn small" href="#gemsort-test" data-testid="gemsort-try">💎 分類寶石試玩（金島第 48 格，新遊戲）</a><a class="btn small" href="#woodpecker-test" data-testid="woodpecker-try">🐦 啄木鳥幫樹抓蟲試玩（木島第 20 格，新遊戲）</a><a class="btn small" href="#chorus-test" data-testid="chorus-try">🎶 森林合唱團試玩（木島第 50 格，新遊戲）</a><a class="btn small" href="#treehouse-test" data-testid="treehouse-try">🏠 疊木頭蓋樹屋試玩（木島第 59 格，新遊戲）</a></div>' +
+      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁、金島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a><a class="btn small" href="#wake-test">⏰ 幫小齒起床出門試玩（金島頁第 10 格）</a><a class="btn small" href="#tea-test">🧋 做黃金珍珠奶茶試玩（第 97 格第 5 天）</a><a class="btn small" href="#cook-test" data-testid="cook-try">🍳 我的餐廳開店做菜試玩（烤肉、蛋糕、章魚燒）</a><a class="btn small" href="#finale-test" data-testid="finale-try">🎉 綠洲餐廳正式開幕試玩（第 100 格）</a><a class="btn small" href="#railgame-test" data-testid="railgame-try">🚃 礦車轉軌道試玩（金島第 30 格，新遊戲）</a><a class="btn small" href="#gemsort-test" data-testid="gemsort-try">💎 分類寶石試玩（金島第 48 格，新遊戲）</a><a class="btn small" href="#woodpecker-test" data-testid="woodpecker-try">🐦 啄木鳥幫樹抓蟲試玩（木島第 20 格，新遊戲）</a><a class="btn small" href="#chorus-test" data-testid="chorus-try">🎶 森林合唱團試玩（木島第 50 格，新遊戲）</a><a class="btn small" href="#treehouse-test" data-testid="treehouse-try">🏠 疊木頭蓋樹屋試玩（木島第 59 格，新遊戲）</a></div>' +
       '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
       (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +

@@ -109,6 +109,42 @@ async function wakeStep(q, o) {
  * 2026-12-14 第 97 格第 5 天做黃金珍珠奶茶（js/tea.js）：從第 from 步做到第 to 步（0 起算，含打勾）。
  * 每一步先故意做錯一次，記下提示（o.tips）；小莉的話記在 o.lines。需要 window.__cgpTeaFast。
  */
+/** 2026-12-21 我的餐廳開店做菜（js/cook.js）：照畫面上的道具和位置一個一個試（做錯只給提示，不會失敗），攪拌就在碗上畫圈；做到完成卡片按「放到出餐台」 */
+async function cookSolve(q) {
+  for (let it = 0; it < 900; it++) {
+    if (await q.$('#water-talk')) { await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(60); continue; }
+    if (await q.$('[data-testid=cook-done]')) { await q.click('[data-testid=cook-done] [data-a=ok]'); return it; }
+    if (!(await q.$('#cook'))) return it;
+    const tgs = await q.$$eval('#cook [data-t]', a => a.map(x => ({ id: x.getAttribute('data-t'), want: x.classList.contains('want'), stir: !!x.getAttribute('data-stir') })));
+    const items = await q.$$eval('#cook [data-ti]', a => a.map(x => ({ id: x.getAttribute('data-ti'), pick: x.classList.contains('pick') })));
+    if (!tgs.length) { await q.waitForTimeout(150); continue; }
+    const st = tgs.find(t => t.stir);
+    if (st) {
+      const w = items.find(x => x.id === 'whisk'); if (w && !w.pick) await q.click('#cook [data-ti=whisk]');
+      const bb = await q.locator('#cook [data-t="' + st.id + '"]').boundingBox(); const cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2, r = Math.min(bb.width, bb.height) / 3;
+      await q.mouse.move(cx + r, cy); await q.mouse.down();
+      for (let a = 0; a < 60; a++) await q.mouse.move(cx + r * Math.cos(a / 4), cy + r * Math.sin(a / 4));
+      await q.mouse.up(); continue;
+    }
+    const sig = () => q.evaluate(() => { const c = document.getElementById('cook'); return c ? c.querySelector('[data-a=stage]').innerHTML.replace(/ class="ck-t[^"]*"/g, '') + '|' + c.getAttribute('data-step') : 'gone'; });
+    const order = tgs.slice().sort((a, b) => b.want - a.want);
+    let moved = false;
+    outer: for (const item of [null].concat(items.map(x => x.id))) {
+      for (const t of order) {
+        const cur = await q.$$eval('#cook [data-ti].pick', a => a.map(x => x.getAttribute('data-ti')));
+        if (item === null && cur.length) await q.click('#cook [data-ti=' + cur[0] + ']');
+        if (item && cur[0] !== item) { if (!(await q.$('#cook [data-ti=' + item + ']'))) continue; await q.click('#cook [data-ti=' + item + ']'); }
+        const s0 = await sig();
+        if (!(await q.$('#cook [data-t="' + t.id + '"]'))) continue outer;
+        await q.click('#cook [data-t="' + t.id + '"]', { force: true, timeout: 2000 }).catch(() => {});
+        await q.waitForTimeout(40);
+        if ((await sig()) !== s0) { moved = true; break outer; }
+      }
+    }
+    if (!moved) await q.waitForTimeout(250);
+  }
+  throw new Error('做菜小遊戲沒有做完（data-step=' + (await q.getAttribute('#cook', 'data-step').catch(() => '?')) + '）');
+}
 async function teaSteps(q, from, to, o) {
   const RECIPE_N = 6;
   const tips = o.tips || (o.tips = {}), lines = o.lines || (o.lines = []);
@@ -3088,7 +3124,7 @@ async function main() {
         await q.click('.map-cta[data-action=my-resto]'); await q.waitForSelector('.rs-room [data-testid=rs-go-biz]');
         assert.match(await q.textContent('.rs-room [data-testid=rs-go-biz]'), /開店營業/);
         await q.click('.rs-room [data-testid=rs-go-biz]'); await q.waitForSelector('#biz [data-dish=soup]');
-        assert.match(await q.textContent('#biz [data-dish=bbq]'), /做菜遊戲準備中/, '烤肉還沒開放');
+        assert.match(await q.textContent('#biz [data-dish=bbq]'), /材料不夠/, '烤肉開放了，但冰箱沒雞肉：材料不夠');
         assert.equal(await q.isChecked('#biz [data-on=soup]'), true);
         assert.equal(await q.textContent('[data-testid=bz-n-tea]'), '3', '奶茶：牛奶 6 份只夠 3 杯');
         await q.click('#biz [data-n="tea:1"]');
@@ -3149,7 +3185,7 @@ async function main() {
         assert.match(await q.textContent('.rs-room [data-testid=rs-go-biz]'), /看今天的結算/, '營業完：只能看結算');
         await q.click('.rs-room [data-a=exit]');
         await q.evaluate((cid) => { window.__cgpRestoOpen = false; window.__cgpBizCookDone = false; const s = window.__cgpStore; s.deleteChild(cid); s.save(); }, bk);
-        console.log('✔ 我的餐廳 3b 營業：餐廳日開店準備（烤肉等還沒開放、材料不夠提示、選價格、份數）、開店扣材料；帶位、聽客人點什麼並記在點餐卡（記錯再聽一次）、從出餐台送菜（送錯提示）、結帳算錢（算錯提示菜單價錢）找錢、收拾湯碗；結算（收入－水電瓦斯 5 元放進島嶼幣）、營業完只能看結算');
+        console.log('✔ 我的餐廳 3b 營業：餐廳日開店準備（烤肉沒材料提示、材料不夠提示、選價格、份數）、開店扣材料；帶位、聽客人點什麼並記在點餐卡（記錯再聽一次）、從出餐台送菜（送錯提示）、結帳算錢（算錯提示菜單價錢）找錢、收拾湯碗；結算（收入－水電瓦斯 5 元放進島嶼幣）、營業完只能看結算');
       }
       // 主線：第 95 格三天做完、停在第 95 格 → 小莉問；下次再說 → 不開始；好 → 打工 → 10 元島嶼幣；同一天不再問
       const jst = () => q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return { pos: p.pos, coins: p.coins, job: p.job, n: p.jobCount.resto }; }, kid);
@@ -3358,6 +3394,25 @@ async function main() {
     await q.click('#tea-menu [data-from=exit]');
     await q.waitForFunction(() => location.hash === '#home', null, { timeout: 10000 });
     assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '做珍珠奶茶試玩不寫存檔');
+    // 2026-12-21 我的餐廳開店做菜試玩 #cook-test（js/cook.js）：烤肉、蛋糕、章魚燒都能從頭做到完成卡片（做錯只給提示）；先試做錯一次看提示；不寫存檔
+    for (const dish of ['bbq', 'cake', 'tako']) {
+      await q.goto(url + '#cook-test');
+      await q.evaluate(() => { window.__cgpCookFast = true; });
+      await q.waitForSelector('#cook-menu', { timeout: 10000 });
+      assert.equal(await q.locator('#cook-menu [data-dish]').count(), 4, '試玩：烤肉、蛋糕、章魚燒、返回');
+      await q.click('[data-testid=cook-try-' + dish + ']');
+      await q.waitForSelector('#cook[data-dish=' + dish + ']', { timeout: 10000 });
+      assert.equal(await q.locator('#cook .ck-ck').count(), dish === 'bbq' ? 6 : 7, dish + '：食譜步驟數');
+      if (dish === 'cake') {
+        for (let k = 0; k < 20 && (await q.$('#water-talk')); k++) { await q.click('#water-talk [data-talk]', { force: true }); await q.waitForTimeout(60); }
+        await q.waitForSelector('#cook [data-t=bowl]', { timeout: 5000 });
+        await q.click('#cook [data-t=bowl]');
+        assert.match(await q.textContent('#cook [data-a=tip]'), /先打蛋/, '沒拿雞蛋就點碗：提示先打蛋');
+      }
+      await cookSolve(q);
+      await q.waitForFunction(() => !document.getElementById('cook'), null, { timeout: 10000 });
+    }
+    assert.equal(await q.evaluate(() => localStorage.getItem('cgp-data')), before, '開店做菜試玩不寫存檔');
     // 2026-12-18 礦車轉軌道試玩 #railgame-test（js/railgame.js）：從第 2 關開始，第一台故意開錯（繞回來、不扣分）→ 之後照 need() 切轉轍器 → 2 關都完成；不寫存檔
     await q.evaluate(() => { window.__cgpRailFast = 3; });
     await q.goto(url + '#railgame-test');

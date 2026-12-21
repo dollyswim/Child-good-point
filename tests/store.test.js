@@ -5806,7 +5806,7 @@ test('我的餐廳 3b（2026-12-21）：開店前一次做好（扣材料、先�
     p.fridge = [{ id: 'carrot', n: 1, d: 2 }, { id: 'carrot', n: 1, d: 0 }, { id: 'potato', n: 1, d: 0 }, { id: 'tomato', n: 1, d: 0 }, { id: 'milk', n: 6, d: 0 }, { id: 'ice', n: 6, d: 0 }];
     p.specials.teabag = 1; p.specials.pearl = 2;
     const info = Object.fromEntries(store.bizMenuInfo(a.id).map(m => [m.id, m]));
-    assert.deepEqual([info.soup.can, info.tea.can, info.bbq.can, info.bbq.ready, info.soup.price], [6, 3, 0, false, [15, 20, 25]], '湯一鍋 6 碗；奶茶牛奶 6 份只夠 3 杯；烤肉還沒開放');
+    assert.deepEqual([info.soup.can, info.tea.can, info.bbq.can, info.bbq.ready, info.soup.price], [6, 3, 0, true, [15, 20, 25]], '湯一鍋 6 碗；奶茶牛奶 6 份只夠 3 杯；烤肉做菜遊戲開放了（沒材料做 0 份）');
     assert.deepEqual(store.bizStart(a.id, {}), { ok: false, why: 'empty' });
     assert.deepEqual(store.bizStart(a.id, { tea: { lv: 1, n: 4 } }), { ok: false, why: 'stock', dish: 'tea' });
     const r = store.bizStart(a.id, { soup: { lv: 1, n: 6 }, tea: { lv: 0, n: 2 } });
