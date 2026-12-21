@@ -91,4 +91,8 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 合計 **27 張**。家長 12-21：圖到之前，3b 先做營業流程（沿用餐廳打工的帶位、點餐、送餐、結帳找錢、收拾）＋蔬菜湯＋珍珠奶茶；三道新菜等圖到再一道一道接上。
 
 ## 審查紀錄
-（還沒有）
+- **12-21 第 1 批（共用 3 張）**：`spice_jar`、`whisk`、`mixing_bowl` 通過。原圖 `art_inbox/earth/cook/`，去背後放 `images/earth/cook/`（寬 512，不放 SHELL）。
+  - 都是純白底、主體完整。只去掉與外框相連的白底（min≥246、sat≤8）；打蛋器鐵絲中間圍住的純白（≥400 像素）也一起去掉，否則鐵絲之間會留白塊。
+  - 攪拌碗有一圈碗腳，之後 `bowl_eggs`、`bowl_batter` 一定要附這張，碗型才會一樣。
+  - 火山香料罐之後也可以取代採購、冰箱的 🌶️ 表情符號。
+  - 還差 24 張：蛋糕 9、烤肉 6、章魚燒 9。
