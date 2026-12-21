@@ -536,6 +536,10 @@
             job: p.job && typeof p.job === 'object' ? JSON.parse(JSON.stringify(p.job)) : undefined,   // 2026-12-12 小小職人
             jobCount: p.jobCount && typeof p.jobCount === 'object' ? JSON.parse(JSON.stringify(p.jobCount)) : undefined,
             fridge: Array.isArray(p.fridge) ? JSON.parse(JSON.stringify(p.fridge)) : undefined,   // 2026-12-20 我的餐廳：冰箱、餐廳日、壞掉的材料（內容由 game.js 的 getPlayer 再整理）
+            specialLots: p.specialLots && typeof p.specialLots === 'object' ? JSON.parse(JSON.stringify(p.specialLots)) : undefined,   // 2026-12-21 特產每批放了幾天
+            biz: p.biz && typeof p.biz === 'object' ? JSON.parse(JSON.stringify(p.biz)) : undefined,   // 2026-12-21 我的餐廳 3b 營業
+            bizLast: p.bizLast && typeof p.bizLast === 'object' ? JSON.parse(JSON.stringify(p.bizLast)) : undefined,
+            bizRep: p.bizRep || undefined,
             restoDay: p.restoDay && typeof p.restoDay === 'object' ? JSON.parse(JSON.stringify(p.restoDay)) : undefined,
             fridgeWaste: p.fridgeWaste && typeof p.fridgeWaste === 'object' ? JSON.parse(JSON.stringify(p.fridgeWaste)) : undefined,
             tools: Array.isArray(p.tools) ? p.tools.filter(function (t) { return typeof t === 'string'; }) : undefined,   // 2026-12-20 小小職人買的工具（內容由 game.js 的 getPlayer 再整理）

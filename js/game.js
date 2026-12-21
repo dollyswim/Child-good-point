@@ -468,9 +468,14 @@
     if (!p.tripRedo || typeof p.tripRedo !== 'object') p.tripRedo = {};
     // 2026-12-20 我的餐廳經營模式 3a（docs/earth/MY_RESTAURANT_PLAN.md）：fridge＝冰箱庫存 [{ id, n: 份數, d: 經過幾個開餐廳日（乾貨 -1） }]；restoDay＝今天選了餐廳日 { date, stars: 換掉幾顆星, coins: 換到幾元 }
     p.fridge = fridgeClean(p.fridge);
+    syncSpecialLots(p);   // 2026-12-21 家長：特產也會壞（放 SPECIAL_KEEP 個開餐廳日），每批記住放了幾天
     if (!p.restoDay || typeof p.restoDay !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(p.restoDay.date || '')) p.restoDay = null;
     else p.restoDay = { date: p.restoDay.date, stars: Math.max(0, Math.floor(Number(p.restoDay.stars)) || 0), coins: Math.max(0, Math.floor(Number(p.restoDay.coins)) || 0) };
     if (!p.fridgeWaste || typeof p.fridgeWaste !== 'object' || !Array.isArray(p.fridgeWaste.items)) p.fridgeWaste = null;
+    // 2026-12-21 我的餐廳 3b 營業：biz＝今天的營業（菜單、客人、收入）；bizLast＝上次營業的結算（給萊莫比較）；bizRep＝口碑加分（3c）
+    if (!p.biz || typeof p.biz !== 'object' || !p.biz.date || !Array.isArray(p.biz.guests) || !p.biz.menu) p.biz = null;
+    if (!p.bizLast || typeof p.bizLast !== 'object') p.bizLast = null;
+    p.bizRep = Math.max(0, Math.min(1, Math.floor(Number(p.bizRep)) || 0));
     // replayHold＝走路途中停在重玩格、還沒回答（{ group, tile, left }：剩下的步數）
     if (!p.replayHold || typeof p.replayHold !== 'object' || !(p.replayHold.left >= 0)) p.replayHold = null;
     p.storyAsk = null;   // 舊的「整座島重置」詢問作廢（第 1 批拿掉）
@@ -2527,11 +2532,12 @@
    * 冰箱：超市買的材料照份數存；生鮮保存 3 個「開餐廳日」（冒險日不算），乾貨不會壞。
    * RESTO_DAY_OPEN：營業（3b）做好才打開；之前只有自動測試（window.__cgpRestoOpen）能選餐廳日、採購。 */
   var RESTO_DAY_OPEN = false;
-  var RESTO_DAY = { STAR_COIN: 2, MAX_COINS: 20, KEEP: 3 };
+  var RESTO_DAY = { STAR_COIN: 2, MAX_COINS: 20, KEEP: 3, SPECIAL_KEEP: 6 };
   function restoOn() { return RESTO_DAY_OPEN || (typeof window !== 'undefined' && !!window.__cgpRestoOpen) || (typeof globalThis !== 'undefined' && !!globalThis.__cgpRestoOpen); }
   /**
    * 超市食材（價格＝js/market.js 的 ITEMS ×3 後的價格；portions＝買一樣有幾份；fresh＝生鮮會壞）。
-   * 特產（spice、octo、nut、teabag、pearl）存在 p.specials（每種最多 SPECIAL_MAX 份），不進冰箱。
+   * 特產（spice、octo、nut、teabag、pearl）存在 p.specials（每種最多 SPECIAL_MAX 份），不進冰箱；
+   * 家長 12-21：特產也會壞，放 SPECIAL_KEEP（6）個開餐廳日，每批天數記在 p.specialLots（份數總和永遠＝p.specials）。
    */
   var FOOD = {
     milk: { name: '牛奶', icon: '🥛', p: 9, portions: 3, fresh: true, unit: '瓶' },
@@ -2563,6 +2569,20 @@
       if (n > 0) out.push({ id: x.id, n: Math.min(999, n), d: d });
     });
     return out;
+  }
+  /** p.specialLots＝{ 特產: [{ n, d }] }，和 p.specials 對齊：多出來的當新的一批（d＝0），少掉的從放最久的扣 */
+  function syncSpecialLots(p) {
+    var old = p.specialLots && typeof p.specialLots === 'object' ? p.specialLots : {}, out = {};
+    Object.keys(FOOD).forEach(function (id) {
+      if (!FOOD[id].special) return;
+      var lots = (Array.isArray(old[id]) ? old[id] : []).map(function (x) { return { n: Math.max(0, Math.floor(Number(x && x.n)) || 0), d: Math.max(0, Math.floor(Number(x && x.d)) || 0) }; })
+        .filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.d - a.d; });
+      var want = p.specials[id] || 0, sum = lots.reduce(function (t, x) { return t + x.n; }, 0);
+      while (sum > want && lots.length) { var k = Math.min(lots[0].n, sum - want); lots[0].n -= k; sum -= k; if (!lots[0].n) lots.shift(); }
+      if (sum < want) { var z = lots.filter(function (x) { return x.d === 0; })[0]; if (z) z.n += want - sum; else lots.push({ n: want - sum, d: 0 }); }
+      out[id] = lots;
+    });
+    p.specialLots = out;
   }
   Store.prototype.isRestoDay = function (childId) {
     var p = this.getPlayer(childId);
@@ -2609,6 +2629,14 @@
       if (x.d > RESTO_DAY.KEEP) { waste[x.id] = (waste[x.id] || 0) + x.n; return false; }
       return true;
     });
+    syncSpecialLots(p);
+    Object.keys(p.specialLots).forEach(function (id) {
+      p.specialLots[id] = p.specialLots[id].filter(function (x) {
+        x.d++;
+        if (x.d > RESTO_DAY.SPECIAL_KEEP) { waste[id] = (waste[id] || 0) + x.n; p.specials[id] -= x.n; return false; }
+        return true;
+      });
+    });
     var items = Object.keys(waste).map(function (id) { return { id: id, n: waste[id] }; });
     p.fridgeWaste = items.length ? { date: this.today(), items: items } : null;
     return items;
@@ -2621,7 +2649,12 @@
       o.n += x.n;
       if (x.d >= 0) { var l = RESTO_DAY.KEEP - x.d + (rdToday ? 1 : 0); o.left = o.left == null ? l : Math.min(o.left, l); }
     });
-    Object.keys(FOOD).forEach(function (id) { if (FOOD[id].special && p.specials[id]) by[id] = { id: id, name: FOOD[id].name, icon: FOOD[id].icon, n: p.specials[id], left: null, special: true }; });
+    syncSpecialLots(p);
+    Object.keys(FOOD).forEach(function (id) {
+      if (!FOOD[id].special || !p.specials[id]) return;
+      var maxD = Math.max.apply(null, p.specialLots[id].map(function (x) { return x.d; }).concat([0]));
+      by[id] = { id: id, name: FOOD[id].name, icon: FOOD[id].icon, n: p.specials[id], left: RESTO_DAY.SPECIAL_KEEP - maxD + (rdToday ? 1 : 0), special: true };
+    });
     return Object.keys(FOOD).filter(function (id) { return by[id]; }).map(function (id) { return by[id]; });
   };
   /**
@@ -2641,7 +2674,11 @@
     var d0 = this.isRestoDay(childId) ? 1 : 0, self = this;
     ids.forEach(function (id) {
       var q = Math.min(20, Math.floor(cart[id])), F = FOOD[id], n = q * F.portions;
-      if (F.special) p.specials[id] = (p.specials[id] || 0) + n;
+      if (F.special) {
+        syncSpecialLots(p); p.specials[id] = (p.specials[id] || 0) + n;
+        var sl = p.specialLots[id].filter(function (x) { return x.d === d0; })[0];
+        if (sl) sl.n += n; else p.specialLots[id].push({ n: n, d: d0 });
+      }
       else {
         var d = F.fresh ? d0 : -1, lot = p.fridge.filter(function (x) { return x.id === id && x.d === d; })[0];
         if (lot) lot.n += n; else p.fridge.push({ id: id, n: n, d: d });
@@ -2650,6 +2687,154 @@
     });
     this.save();
     return { ok: true, total: total, coins: p.coins };
+  };
+
+  /* ---------- 2026-12-21 我的餐廳 3b：營業（docs/earth/MY_RESTAURANT_PLAN.md、COIN_ECONOMY_PLAN.md 第四、六節） ----------
+   * 家長 12-21：開店前一次做好（選每道菜做幾份 → 扣材料 → 玩做菜遊戲），營業時只要帶位、點餐、送餐、結帳。
+   * 客人一開始營業就用「日期＋孩子」定好（同一天重開一樣，不能重抽）；水電瓦斯 5 元結算時從收入扣，島嶼幣不會變負的。
+   * ready＝做菜遊戲做好了：蔬菜湯（kitchen.js）、珍珠奶茶（tea.js）；烤肉、蛋糕、章魚燒等美術圖到了再開（RESTO_COOK_ART_PROMPTS.md）。
+   * batch＝做一鍋（壺）固定用的材料；per＝每一份用的材料；max＝一次最多做幾份。 */
+  var BIZ = {
+    FEE: 5, BASE: 3, MAX_GUESTS: 5, PRICEY_MAX: 4, LV: ['便宜', '普通', '貴'],
+    GUESTS: ['tortoise', 'marmot', 'armadillo', 'meerkat'],
+    TYPES: { thrift: { icon: '🪙', name: '節省型', max: 0 }, normal: { icon: '🙂', name: '一般型', max: 1 }, rich: { icon: '💎', name: '大方型', max: 2 } },
+    DISHES: {
+      bbq: { name: '火燒石板烤肉', icon: '🔥', price: [35, 40, 45], batch: {}, per: { chicken: 2, spice: 1, broccoli: 1, mushroom: 1 }, max: 6, ready: false },
+      cake: { name: '森林榛果蛋糕', icon: '🌰', price: [30, 35, 40], batch: {}, per: { nut: 1, flour: 1, egg: 2, milk: 1 }, max: 6, ready: false },
+      tako: { name: '深海章魚燒', icon: '🐙', price: [25, 30, 35], batch: {}, per: { octo: 1, flour: 1, egg: 1 }, max: 6, ready: false },
+      tea: { name: '黃金珍珠奶茶', icon: '🧋', price: [20, 25, 30], batch: { teabag: 1, pearl: 1 }, per: { milk: 2, ice: 1 }, max: 6, ready: true },
+      soup: { name: '土島田園蔬菜湯', icon: '🥣', price: [15, 20, 25], batch: { carrot: 1, potato: 1, tomato: 1 }, per: {}, max: 6, ready: true }
+    }
+  };
+  BIZ.ORDER = Object.keys(BIZ.DISHES);
+  function seeded(str) {
+    var x = 0; for (var i = 0; i < str.length; i++) x = (x * 31 + str.charCodeAt(i)) >>> 0;
+    return function () { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) / 16777216; };
+  }
+  function foodHave(p, id) {
+    if (FOOD[id].special) return p.specials[id] || 0;
+    return p.fridge.reduce(function (t, x) { return t + (x.id === id ? x.n : 0); }, 0);
+  }
+  /** 扣材料：先用放最久的（生鮮 d 大的先、乾貨最後） */
+  function foodTake(p, id, n) {
+    if (FOOD[id].special) { p.specials[id] = Math.max(0, (p.specials[id] || 0) - n); syncSpecialLots(p); return; }
+    p.fridge.filter(function (x) { return x.id === id; }).sort(function (a, b) { return b.d - a.d; }).forEach(function (x) { var k = Math.min(x.n, n); x.n -= k; n -= k; });
+    p.fridge = p.fridge.filter(function (x) { return x.n > 0; });
+  }
+  function bizUnitCost(id) { return FOOD[id].p / FOOD[id].portions; }
+  /** 這道菜做 n 份的材料錢（約；只給結算顯示，錢在超市買的時候就付了） */
+  function bizCost(dish, n) {
+    var D = BIZ.DISHES[dish], c = 0;
+    Object.keys(D.batch).forEach(function (id) { c += bizUnitCost(id) * D.batch[id]; });
+    Object.keys(D.per).forEach(function (id) { c += bizUnitCost(id) * D.per[id] * n; });
+    return c;
+  }
+  /** 開店準備畫面：每道菜最多做得出幾份、缺什麼 */
+  Store.prototype.bizMenuInfo = function (childId) {
+    var p = this.getPlayer(childId);
+    return BIZ.ORDER.map(function (dish) {
+      var D = BIZ.DISHES[dish], miss = [], can = D.max;
+      Object.keys(D.batch).forEach(function (id) { if (foodHave(p, id) < D.batch[id]) { miss.push(id); can = 0; } });
+      Object.keys(D.per).forEach(function (id) { var k = Math.floor(foodHave(p, id) / D.per[id]); if (k < 1) miss.push(id); can = Math.min(can, k); });
+      return { id: dish, name: D.name, icon: D.icon, price: D.price.slice(), ready: D.ready, can: D.ready ? can : 0, miss: miss,
+        cost1: Math.round(bizCost(dish, 1)), need: Object.assign({}, D.batch, D.per) };
+    });
+  };
+  /** 今天的營業狀態：can＝可以開店（今天是餐廳日、還沒營業過）；biz＝今天的營業（進行中或做完） */
+  Store.prototype.bizState = function (childId) {
+    var p = this.getPlayer(childId), today = this.today(), biz = p.biz && p.biz.date === today ? p.biz : null;
+    return { can: this.isRestoDay(childId) && !biz, today: this.isRestoDay(childId), biz: biz, last: p.bizLast,
+      decoFull: ['plant', 'wall', 'garland'].every(function (k) { return !!p.restoDeco.on[k]; }) };
+  };
+  /**
+   * 開店：plan＝{ 菜: { lv: 0～2（便宜／普通／貴）, n: 做幾份 } }。扣材料、定好今天的客人（日期＋孩子當種子），存檔。
+   * @returns {{ ok: true, biz } | { ok: false, why: 'day'|'done'|'empty'|'stock', dish? }}
+   */
+  Store.prototype.bizStart = function (childId, plan) {
+    var p = this.getPlayer(childId), st = this.bizState(childId), info = {}, self = this;
+    if (!st.today) return { ok: false, why: 'day' };
+    if (st.biz) return { ok: false, why: 'done' };
+    this.bizMenuInfo(childId).forEach(function (m) { info[m.id] = m; });
+    var dishes = BIZ.ORDER.filter(function (d) { return plan && plan[d] && Math.floor(Number(plan[d].n)) > 0; });
+    if (!dishes.length) return { ok: false, why: 'empty' };
+    var bad = dishes.filter(function (d) { return !info[d].ready || Math.floor(plan[d].n) > info[d].can; })[0];
+    if (bad) return { ok: false, why: 'stock', dish: bad };
+    var menu = {};
+    dishes.forEach(function (d) {
+      var D = BIZ.DISHES[d], n = Math.floor(plan[d].n), lv = Math.max(0, Math.min(2, Math.floor(Number(plan[d].lv)) || 0));
+      Object.keys(D.batch).forEach(function (id) { foodTake(p, id, D.batch[id]); });
+      Object.keys(D.per).forEach(function (id) { foodTake(p, id, D.per[id] * n); });
+      menu[d] = { lv: lv, price: D.price[lv], n: n, cost: Math.round(bizCost(d, n)), cooked: false };
+      self._logItem(childId, 'use', 'dish:' + d, n, '餐廳開店做菜', '');
+    });
+    // 客人（COIN_ECONOMY_PLAN 第六節）：基本 3～5 位，裝飾擺滿、口碑、菜單 3 道以上各 +1，最多 5 位
+    var rand = seeded('biz|' + this.today() + '|' + childId);
+    var bonus = (st.decoFull ? 1 : 0) + (p.bizRep ? 1 : 0) + (dishes.length >= 3 ? 1 : 0);
+    var count = Math.min(BIZ.MAX_GUESTS, BIZ.BASE + Math.floor(rand() * 3) + bonus);
+    var left = {}, pricey = 0, guests = [], prev = null;
+    dishes.forEach(function (d) { left[d] = menu[d].n; });
+    for (var i = 0; i < count; i++) {
+      var r = rand(), type = bonus >= 2 ? (r < 3 / 7 ? 'thrift' : r < 6 / 7 ? 'normal' : 'rich') : (r < 0.5 ? 'thrift' : 'normal');
+      var pool = BIZ.GUESTS.filter(function (g) { return g !== prev; }), g = pool[Math.floor(rand() * pool.length)]; prev = g;
+      var want = dishes[Math.floor(rand() * dishes.length)];
+      var okFor = function (d) { return menu[d].lv <= BIZ.TYPES[type].max && (menu[d].lv < 2 || pricey < BIZ.PRICEY_MAX); };
+      var pick = left[want] > 0 && okFor(want) ? want : dishes.filter(function (d) { return d !== want && left[d] > 0 && okFor(d); })[0] || null;
+      var why = pick === want ? 'want' : pick ? 'other' : dishes.some(function (d) { return okFor(d); }) ? 'soldout' : 'pricey';
+      guests.push({ g: g, type: type, want: want, dish: pick, why: why, r: rand() });
+      if (why === 'other') guests[i].wwhy = left[want] > 0 ? 'pricey' : 'soldout';   // 想吃的那道為什麼沒買
+      if (pick) { left[pick]--; if (menu[pick].lv === 2) pricey++; }
+    }
+    // 保底：有材料的話，至少 1 位會買（第一位改買最便宜、還有的那道）
+    if (!guests.some(function (x) { return x.dish; })) {
+      var cheap = dishes.slice().sort(function (a, b) { return menu[a].price - menu[b].price; })[0];
+      guests[0].dish = cheap; guests[0].why = guests[0].want === cheap ? 'want' : 'other';
+    }
+    guests.forEach(function (x) {
+      if (!x.dish) { x.price = 0; x.paid = 0; return; }
+      x.price = menu[x.dish].price;
+      x.paid = x.price < 20 ? (x.r < 0.5 ? 20 : 50) : x.price === 20 ? (x.r < 0.5 ? 20 : 50) : x.price <= 50 ? 50 : 100;
+      delete x.r;
+    });
+    guests.forEach(function (x) { delete x.r; });
+    p.biz = { date: this.today(), menu: menu, guests: guests, at: 0, income: 0, bonus: bonus, done: false };
+    this.save();
+    return { ok: true, biz: p.biz };
+  };
+  /** 做菜遊戲做完了（中途離開下次接著做；材料已經扣了） */
+  Store.prototype.bizCooked = function (childId, dish) {
+    var b = this.bizState(childId).biz;
+    if (!b || !b.menu[dish]) return false;
+    b.menu[dish].cooked = true; this.save(); return true;
+  };
+  /** 招待完第 i 位客人（照順序；買了就收錢） */
+  Store.prototype.bizServe = function (childId, i) {
+    var b = this.bizState(childId).biz;
+    if (!b || b.done || i !== b.at || !b.guests[i]) return false;
+    var x = b.guests[i];
+    if (x.dish) { b.income += x.price; x.served = true; }
+    b.at++; this.save(); return true;
+  };
+  /** 結算：收入－水電瓦斯（不夠就扣到 0）＝放進島嶼幣；做太多賣不完的、沒吃到的客人、萊莫的建議 */
+  Store.prototype.bizSettle = function (childId) {
+    var p = this.getPlayer(childId), b = this.bizState(childId).biz;
+    if (!b) return null;
+    if (b.done) return b.result;
+    var fee = Math.min(BIZ.FEE, b.income), profit = b.income - fee, sold = {}, unsold = {}, cost = 0, last = p.bizLast;
+    Object.keys(b.menu).forEach(function (d) { sold[d] = 0; cost += b.menu[d].cost; });
+    b.guests.forEach(function (x) { if (x.served) sold[x.dish]++; });
+    Object.keys(b.menu).forEach(function (d) { var u = b.menu[d].n - sold[d]; if (u > 0) unsold[d] = u; });
+    var soldout = b.guests.filter(function (x) { return x.why === 'soldout'; }).length, pricey = b.guests.filter(function (x) { return x.why === 'pricey'; }).length;
+    var nUnsold = Object.keys(unsold).reduce(function (t, d) { return t + unsold[d]; }, 0);
+    var tip = pricey ? 'pricey' : soldout ? 'soldout' : nUnsold >= 2 ? 'unsold' : 'good';
+    p.coins += profit;
+    var res = { income: b.income, fee: fee, profit: profit, cost: cost, earn: profit - cost, sold: sold, unsold: unsold, guests: b.guests.length,
+      buyers: b.guests.filter(function (x) { return x.served; }).length, soldout: soldout, pricey: pricey, tip: tip, coins: p.coins,
+      vsLast: last ? profit - last.profit : null };
+    b.done = true; b.result = res;
+    p.bizLast = { date: b.date, profit: profit, income: b.income, guests: b.guests.length };
+    this._logItem(childId, 'grant', 'coins', profit, '餐廳營業', '收入 ' + b.income + '－水電瓦斯 ' + fee);
+    this.save();
+    return res;
   };
 
   /**
@@ -3629,7 +3814,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { FOOD: FOOD, RESTO_DAY: RESTO_DAY, restoOn: restoOn, CLIMB_STARS: CLIMB_STARS, REPLAY: REPLAY, REPLAY_STARS: REPLAY_STARS, REPLAY_COINS: REPLAY_COINS, SPECIALS: SPECIALS, SPECIAL_GIVE: SPECIAL_GIVE, SPECIAL_MAX: SPECIAL_MAX, FIVE_TITLE: FIVE_TITLE, PILOT_ISLANDS: PILOT_ISLANDS, PILOT_OVERTIME: PILOT_OVERTIME, EARTH_BEST: EARTH_BEST, BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, EARTH_GAMES: EARTH_GAMES, quickKingStars: quickKingStars, GOLD_GAME_STARS: GOLD_GAME_STARS, GOLD_GAMES: GOLD_GAMES, goldGameStars: goldGameStars, WOOD_GAMES: WOOD_GAMES, WOOD_KING: WOOD_KING, woodKingStars: woodKingStars, treehouseTier: treehouseTier, treehouseStars: treehouseStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { BIZ: BIZ, FOOD: FOOD, RESTO_DAY: RESTO_DAY, restoOn: restoOn, CLIMB_STARS: CLIMB_STARS, REPLAY: REPLAY, REPLAY_STARS: REPLAY_STARS, REPLAY_COINS: REPLAY_COINS, SPECIALS: SPECIALS, SPECIAL_GIVE: SPECIAL_GIVE, SPECIAL_MAX: SPECIAL_MAX, FIVE_TITLE: FIVE_TITLE, PILOT_ISLANDS: PILOT_ISLANDS, PILOT_OVERTIME: PILOT_OVERTIME, EARTH_BEST: EARTH_BEST, BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, EARTH_GAMES: EARTH_GAMES, quickKingStars: quickKingStars, GOLD_GAME_STARS: GOLD_GAME_STARS, GOLD_GAMES: GOLD_GAMES, goldGameStars: goldGameStars, WOOD_GAMES: WOOD_GAMES, WOOD_KING: WOOD_KING, woodKingStars: woodKingStars, treehouseTier: treehouseTier, treehouseStars: treehouseStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);

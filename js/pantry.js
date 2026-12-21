@@ -60,7 +60,7 @@
           return '<button type="button" data-zone="' + x.id + '" class="' + (x.id === zone ? 'on' : '') + '">' + x.icon + ' ' + x.name + '</button>';
         }).join('') + '</div><div class="pn-list">' + z.items.map(function (id) {
           var F = FOOD[id], q = cart[id] || 0;
-          var info = F.p + ' 元／' + F.unit + (F.portions > 1 ? '（' + F.portions + ' 份）' : '') + (F.special ? '・最多放 9 份，你有 ' + (p.specials[id] || 0) + ' 份' : F.fresh ? '・放 3 個開餐廳日' : '・不會壞');
+          var info = F.p + ' 元／' + F.unit + (F.portions > 1 ? '（' + F.portions + ' 份）' : '') + (F.special ? '・放 6 個開餐廳日・最多 9 份，你有 ' + (p.specials[id] || 0) + ' 份' : F.fresh ? '・放 3 個開餐廳日' : '・不會壞');
           return '<div class="pn-row" data-item="' + id + '">' + pic(id) + '<span><b>' + F.name + (F.isNew ? ' 🆕' : '') + '</b><small>' + info + '</small></span>' +
             '<span class="pn-qty"><button type="button" data-minus="' + id + '" aria-label="少買一' + F.unit + F.name + '"' + (q ? '' : ' disabled') + '>－</button><b>' + q + '</b>' +
             '<button type="button" data-plus="' + id + '" aria-label="多買一' + F.unit + F.name + '">＋</button></span></div>';
@@ -101,7 +101,7 @@
       el.querySelector('[data-a=coin]').textContent = '🪙 ' + p.coins + ' 元';
       var w = p.fridgeWaste && p.fridgeWaste.date === store.today() ? p.fridgeWaste.items : [];
       el.querySelector('[data-a=tip]').textContent = w.length ? '🥀 放太久壞掉丟掉了：' + w.map(function (x) { return FOOD[x.id].name + ' ' + x.n + ' 份'; }).join('、') + '。下次買剛好就好！'
-        : '生鮮只能放 3 個開餐廳日（去冒險的日子不算），米、麵粉和特產不會壞。';
+        : '生鮮只能放 3 個開餐廳日、五島特產 6 個（去冒險的日子不算），米和麵粉不會壞。';
       if (w.length) el.querySelector('[data-a=tip]').classList.add('warn');
       el.querySelector('[data-a=body]').innerHTML = list.length ? '<div class="pn-list">' + list.map(function (x) {
         var left = x.left == null ? '' : '<span class="pn-left' + (x.left <= 1 ? ' soon' : '') + '">' + (x.left <= 0 ? '今天就要用完' : '還能放 ' + x.left + ' 天') + '</span>';

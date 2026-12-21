@@ -5778,3 +5778,80 @@ test('我的餐廳 3a（2026-12-20）：餐廳日星星 1 換 2 元、最多 20 
     assert.deepEqual([q.restoDay, q.fridge.length, q.coins], [{ date: '2026-12-20', stars: 10, coins: 20 }, 4, 79]);
   } finally { delete globalThis.__cgpRestoOpen; }
 });
+
+test('我的餐廳 3a（家長 12-21）：五島特產也會壞，放 6 個開餐廳日；批次和 p.specials 對齊、用的時候先扣放最久的', () => {
+  const { store, a } = p3Store();
+  const p = store.getPlayer(a.id);
+  p.specials.octo = 5; p.specialLots = { octo: [{ n: 2, d: 6 }, { n: 1, d: 3 }] };
+  let q = store.getPlayer(a.id);
+  assert.deepEqual(q.specialLots.octo, [{ n: 2, d: 6 }, { n: 1, d: 3 }, { n: 2, d: 0 }], '多出來的（尋寶書拿到的）當新的一批');
+  q.specials.octo = 4;
+  assert.deepEqual(store.getPlayer(a.id).specialLots.octo, [{ n: 1, d: 6 }, { n: 1, d: 3 }, { n: 2, d: 0 }], '少掉的從放最久的扣');
+  assert.deepEqual(store.fridgeView(a.id).find(x => x.id === 'octo'), { id: 'octo', name: '章魚', icon: '🐙', n: 4, left: 0, special: true });
+  const waste = store._ageFridge(a.id);
+  assert.deepEqual([waste, q.specials.octo, q.specialLots.octo], [[{ id: 'octo', n: 1 }], 3, [{ n: 1, d: 4 }, { n: 2, d: 1 }]], '超過 6 個開餐廳日的丟掉');
+});
+
+test('我的餐廳 3b（2026-12-21）：開店前一次做好（扣材料、先用快壞的）、客人用日期＋孩子定好不能重抽、照順序收錢、結算扣水電瓦斯 5 元', () => {
+  const ctx = makeStore('2026-12-21T10:00:00');
+  const store = ctx.store, a = store.addChild({ name: 'A' });
+  store.recordItem(a.id, store.addItem({ kind: 'bonus', name: '小', points: 50 }).id);
+  const p = store.getPlayer(a.id);
+  globalThis.__cgpRestoOpen = true;
+  try {
+    p.earth.opened = true;
+    store.settleToday(a.id);
+    assert.deepEqual(store.bizStart(a.id, { soup: { lv: 1, n: 6 } }), { ok: false, why: 'day' }, '要先選餐廳日');
+    store.chooseRestoDay(a.id);
+    p.fridge = [{ id: 'carrot', n: 1, d: 2 }, { id: 'carrot', n: 1, d: 0 }, { id: 'potato', n: 1, d: 0 }, { id: 'tomato', n: 1, d: 0 }, { id: 'milk', n: 6, d: 0 }, { id: 'ice', n: 6, d: 0 }];
+    p.specials.teabag = 1; p.specials.pearl = 2;
+    const info = Object.fromEntries(store.bizMenuInfo(a.id).map(m => [m.id, m]));
+    assert.deepEqual([info.soup.can, info.tea.can, info.bbq.can, info.bbq.ready, info.soup.price], [6, 3, 0, false, [15, 20, 25]], '湯一鍋 6 碗；奶茶牛奶 6 份只夠 3 杯；烤肉還沒開放');
+    assert.deepEqual(store.bizStart(a.id, {}), { ok: false, why: 'empty' });
+    assert.deepEqual(store.bizStart(a.id, { tea: { lv: 1, n: 4 } }), { ok: false, why: 'stock', dish: 'tea' });
+    const r = store.bizStart(a.id, { soup: { lv: 1, n: 6 }, tea: { lv: 0, n: 2 } });
+    assert.equal(r.ok, true);
+    assert.deepEqual(p.fridge, [{ id: 'carrot', n: 1, d: 0 }, { id: 'milk', n: 2, d: 0 }, { id: 'ice', n: 4, d: 0 }], '先用放比較久的紅蘿蔔；奶茶 2 杯用牛奶 4 份、冰塊 2 份');
+    assert.deepEqual([p.specials.teabag, p.specials.pearl], [0, 1]);
+    const b = r.biz;
+    assert.ok(b.guests.length >= 3 && b.guests.length <= 5, '3～5 位客人');
+    assert.ok(b.guests.some(x => x.dish), '至少 1 位會買');
+    assert.ok(b.guests.every(x => !x.dish || (x.price === b.menu[x.dish].price && x.paid >= x.price)));
+    assert.ok(b.guests.filter(x => x.dish === 'tea').length <= 2, '賣完就沒有');
+    assert.deepEqual(store.bizStart(a.id, { soup: { lv: 1, n: 6 } }), { ok: false, why: 'done' }, '一天只營業一次');
+    // 同一天、同一個孩子：客人一樣（不能重抽）
+    const s2 = new Store({ storage: ctx.storage, seed: false, now: () => new Date('2026-12-21T11:00:00') });
+    assert.deepEqual(s2.getPlayer(a.id).biz.guests, b.guests);
+    assert.equal(store.bizServe(a.id, 1), false, '照順序');
+    let income = 0;
+    b.guests.forEach((x, i) => { assert.equal(store.bizServe(a.id, i), true); if (x.dish) income += x.price; });
+    const coins0 = p.coins;
+    const res = store.bizSettle(a.id);
+    assert.deepEqual([res.income, res.fee, res.profit, p.coins - coins0], [income, 5, income - 5, income - 5]);
+    assert.equal(res.buyers, b.guests.filter(x => x.dish).length);
+    assert.equal(store.bizSettle(a.id), res, '不重複結算');
+    assert.deepEqual(p.bizLast, { date: '2026-12-21', profit: income - 5, income, guests: b.guests.length });
+  } finally { delete globalThis.__cgpRestoOpen; }
+});
+
+test('我的餐廳 3b：客人類型照加分（裝飾擺滿、口碑、3 道菜）；節省型只買便宜的、太貴就走；水電瓦斯不夠扣到 0', () => {
+  const ctx = makeStore('2026-12-22T10:00:00');
+  const store = ctx.store, a = store.addChild({ name: 'B' });
+  store.recordItem(a.id, store.addItem({ kind: 'bonus', name: '小', points: 50 }).id);
+  const p = store.getPlayer(a.id);
+  globalThis.__cgpRestoOpen = true;
+  try {
+    p.earth.opened = true; store.settleToday(a.id); store.chooseRestoDay(a.id);
+    p.fridge = [{ id: 'carrot', n: 1, d: 0 }, { id: 'potato', n: 1, d: 0 }, { id: 'tomato', n: 1, d: 0 }];
+    const b = store.bizStart(a.id, { soup: { lv: 2, n: 1 } }).biz;
+    assert.equal(b.bonus, 0);
+    assert.ok(b.guests.every(x => x.type !== 'rich'), '加分 0～1 項：沒有大方型');
+    b.guests.forEach(x => { if (x.dish) assert.ok(x === b.guests[0] || x.type === 'rich', '貴的只有大方型會買（或保底的第一位）'); });
+    assert.equal(b.guests.filter(x => x.dish).length, 1, '只做 1 份');
+    assert.ok(b.guests.slice(1).every(x => x.why === 'pricey' || x.why === 'soldout'));
+    b.guests.forEach((x, i) => store.bizServe(a.id, i));
+    const res = store.bizSettle(a.id);
+    assert.deepEqual([res.income, res.fee, res.profit], [25, 5, 20]);
+    assert.ok(['pricey', 'soldout'].includes(res.tip));
+  } finally { delete globalThis.__cgpRestoOpen; }
+});
