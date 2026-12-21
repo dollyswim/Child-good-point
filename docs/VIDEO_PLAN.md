@@ -96,7 +96,17 @@
   - 火箭外觀和 F1 是同一枝（第 4 節的 ROCKET）。
 - **F1 開幕片**（15 秒，3 段）：
   - 0～5 秒：開幕當天的餐廳門口（照 `finale_front.webp`），4 位土島居民從兩邊走來；尼尼、萊莫、小莉在門口迎接。
-  - 5～10 秒：大家抬頭，火箭從天上慢慢降落在餐廳右邊，揚起柔和的沙塵（照 `finale_rocket.webp`）。**不要白光、不要震動、不要爆炸**。
+  - 5～10 秒：**火箭降落要有震撼感**（家長 12-21）：
+    - 天空出現一道橘紅色的火光尾巴，火箭由遠而近、越來越大，噴著長長的火焰往下衝；
+    - 快落地時減速，噴出的氣流把沙子吹成一大圈翻滾的沙浪；棕櫚樹被吹彎、彩旗狂飄、萊莫的毛線帽被吹飛、氣球亂晃；
+    - 居民嚇得抱住彼此、躲到桶子後面、壓住帽子（表情是「哇！」的驚訝，不是害怕）；
+    - 觸地那一刻用慢動作，地面輕輕一震，沙塵往四周炸開，再慢慢落下；
+    - 火箭穩穩站好，引擎冒出幾縷白煙，沙塵散去（照 `finale_rocket.webp`）。
+  - 震撼感靠「**規模、氣勢、風、沙塵、慢動作**」，而不是閃光。給孩子看的底線：
+    - **不要白光、不要閃爍、亮度不要突然變化**；火焰是暖橘色光，不是刺眼白光；
+    - 鏡頭晃動只在觸地那一下，**1 秒以內、幅度小**；
+    - 不要爆炸、不要東西壞掉、不要有人受傷或害怕到哭。
+  - 程式加碼（工作對話做）：影片沒有聲音，在火箭觸地那一刻，用 WebAudio 合成一聲低沉的「轟隆——」，手機支援的話再加輕微震動（`navigator.vibrate(200)`）。音效開關關閉時就不發聲。
   - 10～15 秒：艙門打開，伊格尼走出來揮手；大家圍過去，在戶外一起笑成一團、拍手，最後 1.5 秒停住。
   - **招牌一定要空白**；最後一格的構圖要接近 `finale_rocket.webp`（左邊餐廳、右邊火箭），播完換成 J-4 接鏡 5 才不會跳。
   - 孩子不入鏡：孩子在 App 裡自選角色，畫出來的一定對不上；孩子的台詞照樣在鏡 5 用原本的方式出現。
@@ -119,7 +129,7 @@
   - **原本遊行的程式要保留，當作備案**：影片關閉、失敗、離線，或手機設定了減少動態效果時，照樣演原本的謝幕遊行。
   - 招牌一樣要空白。
 - **第 100 格重玩**（`opt.skip`）：本來就會略過對話和遊行，也不播影片；要看影片可以到「冒險回憶」。
-- **F1 失敗時的備案**：照原本的「旁白第 10 句 → J-1 震一下 → 換成 J-4」，但**拿掉白光一閃**；鏡 5 以後照常演出。
+- **F1 失敗時的備案**：照原本的「旁白第 10 句 → J-1 震一下 → 換成 J-4」，保留震動和「轟隆」音效，但**拿掉白光一閃**；鏡 5 以後照常演出。
 
 ## 2. 效能與播放規格（4 支都一樣）
 
@@ -211,6 +221,7 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 
 - 不閃光、不頻閃、不快速剪接；亮度不可以突然全白或全黑。
 - 鏡頭慢慢移動，不要甩鏡、不要快速旋轉。
+- 唯一例外：F1 火箭觸地時可以有 1 秒以內、幅度小的鏡頭晃動（家長 12-21 要震撼感）。
 - 明亮、飽和、柔和，和遊戲的黏土 3D 畫風一致。
 - 不要有文字或字母：AI 寫的字常常是亂碼。
 - 不要恐怖或衝突的畫面（火只能是溫和的火焰和蓬鬆白煙，不要爆炸）。
@@ -324,10 +335,10 @@ Horizontal 16:9, 15 seconds, 24fps. Keep the main action in the center of the fr
 Scene: the RESTAURANT on its opening day, on a warm golden morning with a pastel pink sky and a few puffy clouds. The restaurant stands on the left side of the frame; open sand is on the right.
 Action:
 0-5s: the TOWNSFOLK walk slowly toward the restaurant from both sides, waving happily; NINI, LEMO and XIAOLI stand by the front door welcoming them. The bunting flags flutter softly and the balloons sway.
-5-10s: everyone looks up in surprise as the ROCKET appears high in the sky and slowly, steadily descends upright, with a soft warm glow under it and gentle puffs of white smoke. It lands softly on the sand to the right of the restaurant, stirring up a gentle, slow cloud of beige sand dust that drifts away. No shaking, no bright flash.
+5-10s: an epic, dramatic rocket landing. Everyone looks up as a long warm orange fire trail streaks across the sky; the ROCKET grows bigger and bigger as it roars down toward the ground, a long bright orange flame blasting from its engine. Near the ground it slows down, and its powerful exhaust blows the sand into a huge rolling ring of swirling sand waves; the palm trees bend in the strong wind, the bunting flags whip wildly, the balloons tug on their strings, and LEMO's knitted beanie flies off his head. The TOWNSFOLK hug each other, duck behind crates and hold on to their hats with amazed "wow!" faces (surprised and excited, not scared). The touchdown happens in dramatic slow motion: the ground gives one small thump and a big ring of sand dust bursts outward and then slowly settles. The rocket stands tall and steady, with a few wisps of white steam rising from its engine as the dust clears.
 10-15s: the rocket's hatch door opens and IGNI steps out, waving with a big proud smile. Everyone gathers around him in front of the restaurant, laughing together, clapping and hugging happily. Hold the final frame steady for the last 1.5 seconds, with the restaurant on the left and the rocket on the right.
-Camera: a calm wide shot of the restaurant front; slowly tilts up to follow the rocket in the sky and back down as it lands, then gently settles on the whole happy group between the restaurant and the rocket.
-Mood: festive and warm, a gentle surprise turning into joyful laughter. No explosions, no flashes.
+Camera: a calm wide shot of the restaurant front; tilts up to follow the rocket in the sky and back down with it as it lands, with one small, brief camera shake (under one second) at the touchdown, then gently settles on the whole happy group between the restaurant and the rocket.
+Mood: festive opening, then an epic, powerful, jaw-dropping landing, then joyful laughter. Impact comes from scale, wind, sand and slow motion only: the flame is a warm orange glow, never a white flash; no strobing, no sudden brightness changes, no explosions, nothing breaks.
 ```
 
 ### F2 第 100 格聚集片：五島居民聚集（16:9，12 秒）
