@@ -95,4 +95,7 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
   - 都是純白底、主體完整。只去掉與外框相連的白底（min≥246、sat≤8）；打蛋器鐵絲中間圍住的純白（≥400 像素）也一起去掉，否則鐵絲之間會留白塊。
   - 攪拌碗有一圈碗腳，之後 `bowl_eggs`、`bowl_batter` 一定要附這張，碗型才會一樣。
   - 火山香料罐之後也可以取代採購、冰箱的 🌶️ 表情符號。
-  - 還差 24 張：蛋糕 9、烤肉 6、章魚燒 9。
+- **12-21 第 2 批（烤肉 5 張）**：`skewer_empty`、`skewer_raw`、`skewer_cooked`、`chicken_cubes`、`broccoli_florets` 通過。
+  - 3 根竹籤位置幾乎完全重疊（輪廓重疊 99.5% 以上），去背時 3 張用**同一個裁切框**（原圖 250,470–1735,1560 → 512×376），程式換圖、漸變不會跳。
+  - 串的順序照提示詞：雞肉、蘑菇、花椰菜、雞肉、蘑菇、雞肉；烤好的有烤痕和紅色香料。
+- 還差 19 張：烤肉 `mushroom_slices`、蛋糕 9、章魚燒 9。
