@@ -102,4 +102,8 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
   - 碗 3 張（`mixing_bowl`、`bowl_eggs`、`bowl_batter`）輪廓完全重疊；烤模 3 張（`cake_pan`、`_batter`、`_baked`）重疊 99.6%。各用**同一個裁切框**（1024 原圖：碗 93,156–931,888 → 512×447；烤模 92,176–932,860 → 512×417）。`mixing_bowl` 因此改用 1024 版重裁（檔名不變，還沒有程式用到）。
   - `cake_plain` 的盤子和 `dish_hazelnut_cake` 一樣；成品是夾層蛋糕，裝飾完換成品圖即可。
   - 蘑菇片之間圍住的白底（9634 像素）、隔熱手套掛環的洞也一起去掉。
-- **烤肉 6 張、蛋糕 9 張、共用 3 張到齊**；還差章魚燒 9 張。
+- **12-21 第 4 批（`resto_cook_assets_4_takoyaki.zip`）**：章魚燒 9 張全部通過，**27 張到齊**。
+  - 烤盤正上方俯視、9 個洞、木柄在右；章魚腳、章魚塊沒有臉。
+  - `tk_raw`／`tk_half`／`tk_done` 輪廓重疊 99.5% 以上，用同一個裁切框（1024 原圖 202,203–822,823 → 256×256）。
+  - `batter_jug` 把手的洞一起去掉；`octo_bits` 底下有一圈淡灰影子，改用「與外框相連、min≥170、sat≤20」才去乾淨（白色切面在章魚塊裡面，沒被吃到）。
+  - `tk_boat` 和 `dish_takoyaki` 的船盤同色同形。
