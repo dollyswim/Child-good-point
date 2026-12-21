@@ -105,5 +105,5 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 - **12-21 第 4 批（`resto_cook_assets_4_takoyaki.zip`）**：章魚燒 9 張全部通過，**27 張到齊**。
   - 烤盤正上方俯視、9 個洞、木柄在右；章魚腳、章魚塊沒有臉。
   - `tk_raw`／`tk_half`／`tk_done` 輪廓重疊 99.5% 以上，用同一個裁切框（1024 原圖 202,203–822,823 → 256×256）。
-  - `batter_jug` 把手的洞一起去掉；`octo_bits` 底下有一圈淡灰影子，改用「與外框相連、min≥170、sat≤20」才去乾淨（白色切面在章魚塊裡面，沒被吃到）。**家長會重給一張純白底、沒有影子的 `octo_bits`**，目前這張先暫用，到了就換。
+  - `batter_jug` 把手的洞一起去掉；`octo_bits` 底下有一圈淡灰影子，改用「與外框相連、min≥170、sat≤20」才去乾淨（白色切面在章魚塊裡面，沒被吃到）。12-21 家長重給純白底、沒有影子的 `octo_bits`（2000 原圖），照一般條件（min≥246、sat≤8、與外框相連）去背，已換上。
   - `tk_boat` 和 `dish_takoyaki` 的船盤同色同形。
