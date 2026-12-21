@@ -1120,7 +1120,7 @@
       function bzLeft() {   // 出餐台還有幾份（開店做好的份數－已經賣掉的）
         var left = {};
         Object.keys(BZ.menu).forEach(function (d) { left[d] = BZ.menu[d].n; });
-        BZ.guests.forEach(function (x, i) { if (x.dish && (i < BZ.at || x.out)) left[x.dish]--; });
+        BZ.guests.forEach(function (x, i) { if (x.dish && (i < BZ.at || x.out)) left[x.dish] -= x.n || 1; });
         return left;
       }
       function bzSay(x) {
@@ -1220,16 +1220,16 @@
       }
       /** 結帳：算錢（價錢就是菜單上的價錢）→ 客人付錢 → 找錢 */
       function bzPay(r) {
-        var x = r.x, od = order(r.sd), total = x.price, paid = x.paid, change = paid - total;
+        var x = r.x, od = order(r.sd), nn = x.n || 1, total = x.price * nn, paid = x.paid, change = paid - total;
         el.setAttribute('data-bill', total + ',' + change);   // 給測試看
         return talkSeq([L(gwho(x.g), '我吃飽了，要結帳！')]).then(function () {
           return new Promise(function (resolve) {
-            var opts = [total, total + 5, total - 5].sort(function (a, b) { return a - b; });
-            trayFn = function () { return '<div class="rs-pane" data-testid="bill"><span class="q">🧾 ' + gname(x.g) + '吃了一份「' + bzName(x.dish) + '」，看菜單，要多少錢？</span>' + opts.map(function (v) { return '<button type="button" class="pad" data-sum="' + v + '">' + v + ' 元</button>'; }).join('') + '</div>'; };
-            drawTray(); tip('「' + bzName(x.dish) + '」今天賣多少錢？');
+            var opts = (nn > 1 ? [total, x.price, total + 5] : [total, total + 5, total - 5]).sort(function (a, b) { return a - b; });   // 多點 1 份：算成 1 份的錢是錯的
+            trayFn = function () { return '<div class="rs-pane" data-testid="bill"><span class="q">🧾 ' + gname(x.g) + '吃了' + (nn > 1 ? ' ' + nn + ' 份' : '一份') + '「' + bzName(x.dish) + '」，看菜單，要多少錢？</span>' + opts.map(function (v) { return '<button type="button" class="pad" data-sum="' + v + '">' + v + ' 元</button>'; }).join('') + '</div>'; };
+            drawTray(); tip(nn > 1 ? '「' + bzName(x.dish) + '」一份 ' + x.price + ' 元，' + nn + ' 份要多少錢？' : '「' + bzName(x.dish) + '」今天賣多少錢？');
             tray.onclick = function (e) {
               var b = e.target.closest('[data-sum]'); if (!b) return;
-              if (+b.getAttribute('data-sum') !== total) { tip('今天的菜單上，「' + bzName(x.dish) + '」一份 ' + total + ' 元喔！', true); shake(b); return; }
+              if (+b.getAttribute('data-sum') !== total) { tip(nn > 1 ? '「' + bzName(x.dish) + '」一份 ' + x.price + ' 元，' + gname(x.g) + '吃了 ' + nn + ' 份，' + x.price + '＋' + x.price + '＝' + total + ' 元喔！' : '今天的菜單上，「' + bzName(x.dish) + '」一份 ' + total + ' 元喔！', true); shake(b); return; }
               tray.onclick = null; resolve();
             };
           });
@@ -1284,11 +1284,69 @@
             .then(wipeTask)
             .then(function () { S.stains = null; draw(); bzEvEnd(good); return talkSeq([L(gwho(gid, true), '桌子乾淨了，謝謝你！')]); });
         }
+        if (BZ.ev.kind === 'toilet') {   // 家長 12-21：問廁所在哪裡，選一句回答
+          step('營業｜廁所在哪裡？');
+          return talkSeq([L(gwho(gid), '不好意思，請問廁所在哪裡？'),
+            L(XL('talk'), '要怎麼回答' + gname(gid) + '呢？', { choices: [{ label: '在後面，我帶你去！', val: 'show', primary: true }, { label: '我不知道', val: 'idk' }] })])
+            .then(function (v) {
+              var ok = v === 'show';
+              return talkSeq((ok ? [] : [L(XL('hope'), '我們是餐廳的人，要知道廁所在哪裡喔！廁所在後面，帶客人過去吧！')])
+                .concat([L(gwho(gid, true), '原來在後面，謝謝你帶我去！')])).then(function () { bzEvEnd(ok); });
+            });
+        }
+        if (BZ.ev.kind === 'more') return null;   // 再多點 1 份：吃完才發生（bzMore）
         step('營業｜客人要紙巾');
         var miss0 = wareMiss;
         return talkSeq([L(gwho(gid), '哎呀，嘴巴沾到' + sauce + '了……有紙巾嗎？'), L(XL('talk'), '去餐具櫃拿餐巾紙給' + gname(gid) + '！')])
           .then(function () { return giveWare(sd, 'napkin'); })
           .then(function () { S.napkin[sd] = true; draw(); bzEvEnd(wareMiss === miss0); return talkSeq([L(gwho(gid, true), '擦乾淨了，謝謝你！')]); });
+      }
+      function bzMore(round) {   // 家長 12-21：吃完要再多點 1 份（有剩：點餐卡加 1 份 → 送 → 結帳算 2 份；賣完：跟客人說對不起）
+        var r = bzEvOf(round); if (!r || BZ.ev.kind !== 'more') return null;
+        var sd = r.sd, gid = r.x.g, d = r.x.dish, od = order(sd);
+        el.setAttribute('data-bizev', 'more');
+        step('營業｜再多點 1 份');
+        if (!BZ.ev.extra) {
+          return talkSeq([L(gwho(gid), '太好吃了！我要再多點 1 份「' + bzName(d) + '」！'),
+            L(XL('hope'), '哎呀，「' + bzName(d) + '」已經賣完了……要怎麼跟' + gname(gid) + '說呢？', { choices: [{ label: '對不起，今天已經賣完了，歡迎明天早點來喔！', val: 'sorry', primary: true }, { label: '沒有了啦！', val: 'rude' }] })])
+            .then(function (v) {
+              var ok = v === 'sorry';
+              return talkSeq((ok ? [] : [L(XL('hope'), gname(gid) + '很喜歡我們的菜，要好好說喔！跟客人說對不起，歡迎明天早點來。')])
+                .concat([L(gwho(gid, true), '好，那我明天早點來！')])).then(function () { bzEvEnd(ok); });
+            });
+        }
+        var miss = 0;
+        return talkSeq([L(gwho(gid), '太好吃了！我要再多點 1 份「' + bzName(d) + '」！'), L(XL('smile'), '好的！先在點餐卡上幫' + gname(gid) + '加 1 份。')])
+          .then(function () {
+            return new Promise(function (resolve) {
+              S.want = 'addord'; draw(); tip('點上面「' + gname(gid) + '」的點餐卡，加 1 份！');
+              ordHook = function (side) {
+                if (side !== sd) { miss++; tip('是' + gname(gid) + '要再多點 1 份喔！', true); return; }
+                ordHook = null; od.n = 2; od.st = 3; od.fresh = true; S.want = null; draw();
+                tip(gname(gid) + '的點餐卡：' + bzName(d) + ' ×2'); resolve();
+              };
+            });
+          })
+          .then(function () { return talkSeq([L(XL('cook'), '從出餐台再拿 1 份「' + bzName(d) + '」送過去吧！')]); })
+          .then(function () {
+            S.want = 'serve'; draw();
+            trayFn = function () {
+              var left = bzLeft();
+              round.forEach(function (q) { if (!q.gone) left[q.x.dish]--; });
+              return '<em class="rs-cab">🍽️ 出餐台</em>' + Object.keys(left).filter(function (k) { return left[k] > 0; }).map(function (k) { return ti('dish:' + k, DSRC[k], bzName(k), left[k]); }).join('');
+            };
+            drawTray(); tip('從出餐台把「' + bzName(d) + '」送到' + gname(gid) + '面前。');
+            return task({
+              targets: tg('[data-guest]'), pickTip: function (id) { return '好，拿了「' + bzName(id.slice(5)) + '」。現在點' + gname(gid) + '。'; },
+              drop: function (id, t) {
+                if (t.getAttribute('data-guest') !== sd) { miss++; tip('是' + gname(gid) + '要再多點 1 份喔！', true); shake(t); return false; }
+                if (id.slice(5) !== d) { miss++; tip(gname(gid) + '要的是「' + bzName(d) + '」喔！看看點餐卡。', true); shake(t); return false; }
+                S.dish[sd] = d; S.nb[sd] = 1; S.bowls[sd] = 'new'; od.st = 4; od.fresh = true; S.want = null; trayFn = null; draw(); drawTray(); return true;
+              }
+            });
+          })
+          .then(function () { return talkSeq([L(gwho(gid, true), '還是一樣好吃！')]); })
+          .then(function () { S.bowls[sd] = d === 'soup' ? 'empty' : null; od.st = 5; od.fresh = true; draw(); bzEvEnd(!miss); });
       }
       function bzForgot(round) {   // 客人走了：椅子上有紙袋
         var r = bzEvOf(round); if (!r || BZ.ev.kind !== 'forgot') return null;
@@ -1315,7 +1373,7 @@
         return bzSeat(round).then(function () { return bzOrder(round); }).then(function () {
           var eaters = round.filter(function (r) { return !r.gone; });
           if (!eaters.length) return null;
-          return bzServe(round).then(function () { return bzMid(round); }).then(function () { return bzEat(round); })
+          return bzServe(round).then(function () { return bzMid(round); }).then(function () { return bzEat(round); }).then(function () { return bzMore(round); })
             .then(function () { jobSteps(3); step('營業｜結帳'); return eaters.reduce(function (pr, r) { return pr.then(function () { return bzPay(r); }); }, Promise.resolve()); })
             .then(function () {
               return talkSeq(eaters.map(function (r, k) { return L(gwho(r.x.g, true), k ? '下次還要再來！' : '謝謝招待！'); }));

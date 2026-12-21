@@ -5824,7 +5824,7 @@ test('我的餐廳 3b（2026-12-21）：開店前一次做好（扣材料、先�
     assert.deepEqual(s2.getPlayer(a.id).biz.guests, b.guests);
     assert.equal(store.bizServe(a.id, 1), false, '照順序');
     let income = 0;
-    b.guests.forEach((x, i) => { assert.equal(store.bizServe(a.id, i), true); if (x.dish) income += x.price; });
+    b.guests.forEach((x, i) => { assert.equal(store.bizServe(a.id, i), true); if (x.dish) income += x.price * (x.n || 1); });
     const coins0 = p.coins;
     const res = store.bizSettle(a.id);
     assert.deepEqual([res.income, res.fee, res.profit, p.coins - coins0], [income, 5, income - 5, income - 5]);
@@ -5878,7 +5878,7 @@ test('我的餐廳 3c（2026-12-21）：客人小狀況（80%、日期＋孩子�
     const fridge0 = JSON.stringify(p.fridge);
     const res = store.bizSettle(a.id);
     assert.deepEqual([res.rep, p.bizRep, res.ev.ok], [1, 1, true], '做對 → 口碑');
-    const sold = b.guests.filter(x => x.dish).length;
+    const sold = b.guests.filter(x => x.dish).reduce((t, x) => t + (x.n || 1), 0);
     if (sold < 6) {
       assert.ok(G.BIZ.SWAP.includes(res.swap.id) && G.FOOD[res.swap.id].p <= 9, '換 1 樣 9 元以內的材料');
       assert.ok(p.fridge.some(x => x.id === res.swap.id), '放進冰箱');
@@ -5916,4 +5916,36 @@ test('我的餐廳 3c：口碑規則（做不好歸 0、沒狀況維持）；新
   assert.equal(store.storyCoinPick(a.id, 'rail'), false, '做過了就不再選');
   assert.equal(store.completeStory(a.id, 'gemsort', 'star'), true);
   assert.equal(store.getStarBalance(a.id) - stars0, G.STORY_STARS, '選星星 ⭐3');
+});
+
+test('我的餐廳 3c（家長 12-21 加）：小狀況 5 種一樣多；再多點 1 份：有剩 → 這位客人吃 2 份（收 2 份的錢、賣出算 2 份），賣完 → extra false', () => {
+  assert.deepEqual(G.BIZ.EVENTS, ['spill', 'napkin', 'forgot', 'toilet', 'more']);
+  let seenMore = { yes: 0, no: 0 }, kinds = {};
+  for (let k = 0; k < 120; k++) {
+    const ctx = makeStore('2026-12-21T10:00:00');
+    const store = ctx.store, a = store.addChild({ name: 'M' + k });
+    store.recordItem(a.id, store.addItem({ kind: 'bonus', name: '小', points: 50 }).id);
+    const p = store.getPlayer(a.id);
+    globalThis.__cgpRestoOpen = true;
+    try {
+      p.earth.opened = true; store.settleToday(a.id); store.chooseRestoDay(a.id);
+      p.fridge = [{ id: 'carrot', n: 1, d: 0 }, { id: 'potato', n: 1, d: 0 }, { id: 'tomato', n: 1, d: 0 }];
+      const b = store.bizStart(a.id, { soup: { lv: 0, n: k % 2 ? 6 : 1 } }).biz;
+      if (!b.ev) continue;
+      kinds[b.ev.kind] = (kinds[b.ev.kind] || 0) + 1;
+      if (b.ev.kind !== 'more') continue;
+      const x = b.guests[b.ev.i], buy = b.guests.filter(y => y.dish).length;
+      if (b.ev.extra) {
+        seenMore.yes++;
+        assert.equal(x.n, 2); assert.ok(x.paid >= x.price * 2, '付的錢夠 2 份');
+        assert.ok(buy + 1 <= b.menu.soup.n, '多的那份是有剩的');
+        b.guests.forEach((y, i) => store.bizServe(a.id, i));
+        const res = store.bizSettle(a.id);
+        assert.equal(res.income, b.guests.filter(y => y.dish).reduce((t, y) => t + y.price * (y.n || 1), 0));
+        assert.equal(res.sold.soup, buy + 1);
+      } else { seenMore.no++; assert.equal(x.n, undefined); assert.equal(buy, b.menu.soup.n, '賣完了才沒有多的'); }
+    } finally { delete globalThis.__cgpRestoOpen; }
+  }
+  assert.equal(Object.keys(kinds).length, 5, '5 種都會抽到：' + JSON.stringify(kinds));
+  assert.ok(seenMore.yes > 0 && seenMore.no > 0, JSON.stringify(seenMore));
 });

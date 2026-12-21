@@ -96,7 +96,7 @@
       unsold: '做太多了，有些菜賣不完。下次少做一點，比較不浪費！',
       good: '今天的價格和份數都剛剛好，做得太好了！'
     };
-    var EVN = { spill: '把水打翻了', napkin: '要紙巾', forgot: '忘了紙袋' };
+    var EVN = { spill: '把水打翻了', napkin: '要紙巾', forgot: '忘了紙袋', toilet: '問廁所在哪裡', more: '要再多點 1 份' };
     /** 結算畫面（按「收下」或「離開」結束） */
     function settle(childId, r, menu) {
       var store = A.store, child = store.getChild(childId), el = shell('📊 今天的結算', '今天的結算');

@@ -2697,7 +2697,8 @@
   var BIZ = {
     FEE: 5, BASE: 3, MAX_GUESTS: 5, PRICEY_MAX: 4, LV: ['便宜', '普通', '貴'],
     // 3c：客人小狀況（沿用餐廳打工的狀況；營業的菜不一定是湯，只用每道菜都會發生的 3 種）、剩菜跟萊莫換的便宜材料
-    EV_RATE: 0.8, EVENTS: ['spill', 'napkin', 'forgot'], SWAP: ['milk', 'carrot', 'potato', 'tomato', 'mushroom', 'apple'],
+    // 家長 12-21 加 2 種：toilet 問廁所在哪裡（選一句回答）、more 吃完要再多點 1 份（有剩：點餐卡加 1 份、再送、結帳算 2 份；賣完：跟客人說對不起）
+    EV_RATE: 0.8, EVENTS: ['spill', 'napkin', 'forgot', 'toilet', 'more'], SWAP: ['milk', 'carrot', 'potato', 'tomato', 'mushroom', 'apple'],
     GUESTS: ['tortoise', 'marmot', 'armadillo', 'meerkat'],
     TYPES: { thrift: { icon: '🪙', name: '節省型', max: 0 }, normal: { icon: '🙂', name: '一般型', max: 1 }, rich: { icon: '💎', name: '大方型', max: 2 } },
     DISHES: {
@@ -2789,19 +2790,25 @@
     // 保底：有材料的話，至少 1 位會買（第一位改買最便宜、還有的那道）
     if (!guests.some(function (x) { return x.dish; })) {
       var cheap = dishes.slice().sort(function (a, b) { return menu[a].price - menu[b].price; })[0];
-      guests[0].dish = cheap; guests[0].why = guests[0].want === cheap ? 'want' : 'other';
+      guests[0].dish = cheap; guests[0].why = guests[0].want === cheap ? 'want' : 'other'; left[cheap]--;
     }
-    guests.forEach(function (x) {
-      if (!x.dish) { x.price = 0; x.paid = 0; return; }
-      x.price = menu[x.dish].price;
-      x.paid = x.price < 20 ? (x.r < 0.5 ? 20 : 50) : x.price === 20 ? (x.r < 0.5 ? 20 : 50) : x.price <= 50 ? 50 : 100;
-      delete x.r;
-    });
-    guests.forEach(function (x) { delete x.r; });
     // 3c 客人小狀況：另一個種子（不影響客人），80% 有一件，發生在有買菜的客人身上
     var er = seeded('bizev|' + this.today() + '|' + childId), eaters = [];
     guests.forEach(function (x, k) { if (x.dish) eaters.push(k); });
     var ev = er() < BIZ.EV_RATE && eaters.length ? { kind: BIZ.EVENTS[Math.floor(er() * BIZ.EVENTS.length)], i: eaters[Math.floor(er() * eaters.length)] } : null;
+    if (ev && ev.kind === 'more') {   // 再多點 1 份：出餐台還有剩（所有客人買完後）→ 這位客人吃 2 份；賣完 → 跟客人說對不起
+      var mx = guests[ev.i];
+      ev.extra = left[mx.dish] > 0;
+      if (ev.extra) { left[mx.dish]--; mx.n = 2; }
+    }
+    guests.forEach(function (x) {
+      if (!x.dish) { x.price = 0; x.paid = 0; return; }
+      x.price = menu[x.dish].price;
+      var tot = x.price * (x.n || 1);
+      x.paid = tot < 20 ? (x.r < 0.5 ? 20 : 50) : tot === 20 ? (x.r < 0.5 ? 20 : 50) : tot <= 50 ? 50 : 100;
+      delete x.r;
+    });
+    guests.forEach(function (x) { delete x.r; });
     p.biz = { date: this.today(), menu: menu, guests: guests, at: 0, income: 0, bonus: bonus, ev: ev, done: false };
     this.save();
     return { ok: true, biz: p.biz };
@@ -2817,7 +2824,7 @@
     var b = this.bizState(childId).biz;
     if (!b || b.done || i !== b.at || !b.guests[i]) return false;
     var x = b.guests[i];
-    if (x.dish) { b.income += x.price; x.served = true; }
+    if (x.dish) { b.income += x.price * (x.n || 1); x.served = true; }
     b.at++; this.save(); return true;
   };
   /** 客人小狀況處理完：ok＝第一次就做對（只記第一次） */
@@ -2833,7 +2840,7 @@
     if (b.done) return b.result;
     var fee = Math.min(BIZ.FEE, b.income), profit = b.income - fee, sold = {}, unsold = {}, cost = 0, last = p.bizLast;
     Object.keys(b.menu).forEach(function (d) { sold[d] = 0; cost += b.menu[d].cost; });
-    b.guests.forEach(function (x) { if (x.served) sold[x.dish]++; });
+    b.guests.forEach(function (x) { if (x.served) sold[x.dish] += x.n || 1; });
     Object.keys(b.menu).forEach(function (d) { var u = b.menu[d].n - sold[d]; if (u > 0) unsold[d] = u; });
     var soldout = b.guests.filter(function (x) { return x.why === 'soldout'; }).length, pricey = b.guests.filter(function (x) { return x.why === 'pricey'; }).length;
     var nUnsold = Object.keys(unsold).reduce(function (t, d) { return t + unsold[d]; }, 0);
