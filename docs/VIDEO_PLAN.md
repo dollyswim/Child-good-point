@@ -56,7 +56,7 @@
 
 | # | 代號 | 內容 | 秒數 | 比例 | 播放時機 |
 |---|---|---|---|---|---|
-| V4 | `flight` | 金 → 木專機飛行 | 6 | 9:16（全螢幕） | 金島到木島飛行過場 `flightScene`，第 1 張（`images/flight/fly.webp`）之前 |
+| V4 | `flight` | **通用專機飛行**：阿翔開著專機飛過雲海（家長 12-21：所有搭專機到其他島的過場共用，機器貓不出現） | 6 | 9:16（全螢幕） | 每次搭專機的飛行過場 `flightScene`，取代「飛行中」那一段圖；起飛圖、降落圖照舊 |
 | V3 | `rocket` | 火島火箭升空穿雲 | 8 | 16:9（劇情框） | 火島第 100 格發射，取代 `launch_far` → `rocket_sky` 那幾張，接「火箭會飛到哪裡呢？（待續）」 |
 | F1 | `fn_open` | 第 100 格開幕片：門口開幕 → 火箭降落 → 伊格尼走出來，大家驚訝又崇拜 | 14 | 16:9（劇情框） | 開幕旁白 2 句之後，詳見下表 |
 | F2 | `fn_laugh` | 第 100 格笑成一團片：大家在戶外笑成一團 | 6 | 16:9（劇情框） | 鏡 6「火星套餐」之後，取代原本室內的鏡 7 |
@@ -93,7 +93,16 @@
 
 ### 各支影片的注意事項
 
-- **V4 專機**：照原圖 `images/flight/fly.webp`，阿翔駕駛、機器貓坐後座。這是全螢幕過場，用 9:16。
+- **V4 通用專機**（家長 12-21 改版）：
+  - 所有搭阿翔專機的過場**共用這一支**：金 → 木、去土島、第 100 格全通後的專機路線、回土島第 0 格都一樣。
+  - **機器貓不出現**，也**不畫任何島嶼**，只有阿翔、專機、雲海和彩虹，所以去哪座島都能用。
+  - 用 `images/earth/trip/pilot_fly.webp`（通用飛行圖）當起始畫面，用 Vids 的「圖片」方式讓它動起來。
+  - 播放位置：取代 `flightScene` 裡「飛行中」那一段（`fly.webp`、`gold_to_earth_fly.webp`、`pilot_fly.webp`）；金島小機場起飛圖、木島和土島的降落圖照舊；畫面上的「✈️ 起飛，前往○○島！」文字照樣由程式疊上。
+  - 專機會常搭，所以：
+    - 第一次播完後就存在快取裡，之後不用再下載；
+    - 原本「去過的島可以略過」的按鈕照舊；
+    - 不是「每人只播 1 次」：每次搭專機都播（設定頁關掉影片時，改回原本的飛行圖）。
+  - 最後一格要接近起始畫面（專機在畫面中間），換到降落圖或結束時才不會跳。
 - **V3 火島火箭升空**：
   - 現有的 `engine_whiteout.webp`（引擎白光）會讓整個畫面變白，影片**不要重現**這種亮度突變。
   - 影片最後，火箭要「稍微偏一點」，呼應原本劇情的「航線好像偏了一點點」。
@@ -179,7 +188,7 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 |---|---|
 | F1、F2、F3（第 100 格 3 支，約 5 MB） | 土島走到第 95 格以後，一支一支依序下載 |
 | V3 | 火島走到第 90 格以後 |
-| V4 | 金島走到第 90 格以後 |
+| V4 | 金島走到第 90 格以後；全通後只要有專機可搭就先下載 |
 
 - 省流量模式（`navigator.connection.saveData`）下不預取，也不播。
 
@@ -250,8 +259,8 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 
 | 角色／場景 | 參考原圖 | 用在 |
 |---|---|---|
-| 機器貓 | `images/mascot.webp` | V4 |
-| 阿翔與專機 | `images/flight/fly.webp`、`images/gold/pilot2.webp` | V4、F3 |
+| 阿翔與專機（通用飛行圖） | `images/earth/trip/pilot_fly.webp` | V4 |
+| 阿翔 | `images/gold/pilot2.webp` | F3 |
 | 火箭 | `images/fire/task/rocket_sky.webp`、`images/earth/finale/finale_rocket.webp` | V3、F1 |
 | 開幕當天的餐廳門口（J-1） | `images/earth/finale/finale_front.webp` | F1 |
 | 火箭落地（J-4） | `images/earth/finale/finale_rocket.webp` | F1、F2 |
@@ -278,7 +287,7 @@ ROBO-CAT: a small chubby robot cat mascot with a creamy white glossy body, point
 
 AXIANG: a cute chibi young pilot boy with a brown leather aviator cap with goggles pushed up, a blue flight jacket and a white scarf.
 
-PLANE: a cute rounded blue-and-white small airplane with gold trim and a golden propeller.
+PLANE: a cute rounded small open-cockpit airplane with a cream-white body, sky-blue wings and nose, a blue tail with a yellow star, gold trim around the cockpit and round windows, a golden propeller and two black wheels.
 
 ROCKET: a cute, rounded, chunky cream-colored cartoon rocket with a big red nose cone, red fins, one round glowing orange porthole and a small grey hatch door.
 
@@ -321,14 +330,14 @@ STYLE: bright, saturated, soft clay-like 3D animation, warm gentle light, childr
 使用方式：把第 4 節對應角色的描述，貼進方括號 `[ ]` 的位置。
 16:9 的影片會放進 4:3 的劇情框，左右各裁掉約 1/8，所以每段都寫了「keep the main action in the center」。
 
-### V4 金 → 木專機飛行（9:16，6 秒）
+### V4 通用專機飛行（9:16，6 秒；用 `pilot_fly.webp` 當起始畫面）
 
 ```text
-Vertical 9:16, 6 seconds, 24fps.
-[AXIANG] [PLANE] [ROBO-CAT] [STYLE]
-Scene: a dreamy sky full of soft pastel pink and white clouds with warm sunlight.
-Action: the PLANE flies smoothly through the clouds; AXIANG pilots it from the front seat and waves cheerfully, his white scarf fluttering; ROBO-CAT sits in the back seat with its ears fluttering in the wind, looking ahead excitedly. Below on the left, a golden island with gears and a small golden castle slowly drifts away; ahead on the right, a lush green forest island with a giant treehouse comes into view.
-Camera: smooth side-tracking shot moving alongside the plane, slowly turning toward the green forest island at the end.
+Vertical 9:16, 6 seconds, 24fps. Animate this image.
+[AXIANG] [PLANE] [STYLE]
+Scene: exactly the uploaded image: a bright pastel blue sky with a soft rainbow, a few small birds far away, and a sea of fluffy cream-white clouds below.
+Action: the PLANE flies smoothly forward over the sea of clouds, gently bobbing up and down; its golden propeller spins; AXIANG smiles and waves cheerfully at the camera, his white scarf fluttering in the wind. Soft clouds drift past from right to left to show the plane is moving forward, and the little birds glide slowly. Only AXIANG is in the plane; no other characters, no islands, no land.
+Camera: a steady tracking shot that keeps the plane in the center of the frame the whole time, with a very gentle sway; the last frame looks almost the same as the first frame.
 Mood: breezy, cheerful, a gentle and happy journey.
 ```
 
@@ -407,7 +416,7 @@ Mood: warm, joyful, a big heartfelt reunion of friends from five islands. No fir
 
 | 影片 | 建議方式 | 上傳哪 3 張（壓縮檔裡的檔名） |
 |---|---|---|
-| V4 專機（9:16） | **圖片**：用原圖當起始畫面（素材模式不支援 9:16） | `ref_02_axiang_plane` |
+| V4 通用專機（9:16） | **圖片**：用通用飛行圖當起始畫面（素材模式不支援 9:16） | `ref_01_pilot_fly` |
 | V3 火島火箭 | 素材 | `ref_01_rocket_fire`、`ref_03_fire_island`、`ref_02_scene_J4_rocket_landed`（火箭外觀） |
 | F1 開幕片 | 素材 | `ref_01_scene_J1_front`、`ref_02_scene_J4_rocket_landed`、`ref_06_igni` |
 | F2 笑成一團 | 素材 | `ref_01_scene_J4_rocket_landed`、`ref_03_igni`、`ref_06_lemo` |
