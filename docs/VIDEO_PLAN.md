@@ -395,6 +395,26 @@ Mood: warm, joyful, a big heartfelt reunion of friends from five islands. No fir
 - 角色的嘴巴不要像在說話：影片沒有聲音，看起來會很怪。
 - 招牌一定要空白；寫了怪字就重做，或讓招牌落在畫面外。
 
+## 5-1. Google Vids 操作重點（2026-12-21 查官方說明）
+
+- 入口：開 `vids.new`（新的空白影片）→ 右側面板點 **Veo**。
+- 三種生成方式：
+  - **文字**：只貼提示詞；
+  - **圖片**：上傳 1 張 JPG／PNG 當起始畫面，讓它動起來；
+  - **素材（Ingredients to video）**：最多上傳 **3 張**參考圖＋提示詞，角色最容易一致。**只支援 16:9**。
+- 長度可選 3～15 秒；比例 16:9 或 9:16。每天最多生成約 10 支。
+- **每支影片用一個獨立的 Vids 專案**：時間軸上只放那一支，下載時才不會混到別的東西。
+
+| 影片 | 建議方式 | 上傳哪 3 張（壓縮檔裡的檔名） |
+|---|---|---|
+| V4 專機（9:16） | **圖片**：用原圖當起始畫面（素材模式不支援 9:16） | `ref_02_axiang_plane` |
+| V3 火島火箭 | 素材 | `ref_01_rocket_fire`、`ref_03_fire_island`、`ref_02_scene_J4_rocket_landed`（火箭外觀） |
+| F1 開幕片 | 素材 | `ref_01_scene_J1_front`、`ref_02_scene_J4_rocket_landed`、`ref_06_igni` |
+| F2 笑成一團 | 素材 | `ref_01_scene_J4_rocket_landed`、`ref_03_igni`、`ref_06_lemo` |
+| F3 聚集片 | 素材 | `ref_01_scene_J6_lake`、`ref_03_lemo`、`ref_14_lolo`；其他角色只靠文字描述，畫錯就用第 5 節的退路 |
+
+- 素材模式如果不能選到 14 秒（F1）或 12 秒（F3），就選最長的；F1 不夠長時照退路拆成 2 支。
+
 ## 6. 交件與實作流程
 
 1. **家長**用 Google Vids 依序生成：V4 → V3 → F1 → F2 → F3。
