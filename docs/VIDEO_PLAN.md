@@ -36,18 +36,34 @@
 
 | # | 代號 | 內容 | 秒數 | 播放時機 | 每人播幾次 |
 |---|---|---|---|---|---|
-| V1 | `five_clear` | 五島全通慶祝 | 8 | 第 100 格開幕演出結束、「五島冒險王」卡片出現前 | 1 次 |
+| V1 | `five_clear` | 五島全通慶祝：五島代表到綠洲餐廳慶祝 | 10 | 第 100 格開幕演出**鏡 8，取代謝幕遊行**（家長 12-21） | 1 次 |
 | V2 | `welcome` | 第一次開啟歡迎片 | 8 | 這台裝置第一次打開 App、進入設定流程前 | 每台 1 次 |
 | V3 | `rocket` | 火箭升空穿雲 | 8 | 火島第 100 格發射，取代 `launch_far` → `rocket_sky` 那幾張，接「火箭會飛到哪裡呢？（待續）」 | 1 次 |
 | V4 | `flight` | 金 → 木專機飛行 | 6 | 金島到木島飛行過場 `flightScene`，第 1 張（`images/flight/fly.webp`）之前 | 1 次 |
 | V5 | `resto_open` | 綠洲餐廳開幕開場鏡頭 | 6 | 第 100 格開幕第 1 鏡（`finale_front.webp`）之前 | 1 次 |
 
 **額度**：每支平均重做 3～4 次，共約 15～20 次，保留約 5 次備用。
-**建議生成順序**：V4 → V3 → V5 → V1 → V2。先做有參考圖、最好控制的，練熟後再做原創度高的。
+**建議生成順序**：V4 → V3 → V5 → V1 → V2。先做有參考圖、最好控制的，練熟後再做難度高的。V1 有 5 個角色同時入鏡，最難，可能要多重做幾次。
 
 ### 各支影片的注意事項
 
-- **V1 五島全通**：整個 App 最大的里程碑。只畫機器貓、城堡、五座島，不畫孩子：孩子會自選角色，畫出來的一定對不上。
+- **V1 五島全通**（家長 12-21 改版）：
+  - 整個 App 最大的里程碑，和綠洲餐廳開幕的結尾結合。
+  - **不放機器貓和城堡**，改放五島代表人物：
+    - 金島：小齒爸爸（齒輪叔叔）
+    - 木島：森林小精靈
+    - 水島：漁夫爺爺
+    - 火島：伊格尼
+    - 土島：尼尼
+  - 不畫孩子：孩子在 App 裡自選角色，畫出來的一定對不上。
+  - 場景用 `finale_lake.webp`：傍晚的湖邊廣場、綠洲餐廳、彩旗燈串。
+  - **取代鏡 8 謝幕遊行**：
+    - 影片播完，只接陸龜奶奶那句「五座島的朋友都到齊了！來，大家一起拍張照吧！」，接著進入鏡 9，讓孩子排大合照。
+    - 原本遊行的 4 組對話（小精靈與小松鼠、漁夫爺爺與小白鯨噴水、洛洛、小齒爸爸）不再演出。
+  - 大合照的角色**不變**：合照照樣有全部角色（`finale.js` 的 `CAST`），影片只演五位代表到場，其他朋友當作一起來了。
+  - **原本遊行的程式要保留，當作備案**：影片關閉、失敗、離線、手機設定減少動態效果時，照樣演原本的謝幕遊行。
+  - 重玩第 100 格（`opt.skip`）本來就會略過遊行，也不播影片；要看影片可到「冒險回憶」。
+  - 招牌一樣要空白（同 V5），最後 1.5 秒鏡頭停住不動。
 - **V2 歡迎片**：每台裝置只播一次。新的孩子不用重播，設定頁可以重看。
 - **V3 火箭**：
   - 現有的 `engine_whiteout.webp`（引擎白光）是畫面整片變白，影片**不要重現**這種亮度突變。
@@ -141,6 +157,7 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 - 測試環境注入 `__cgpNoVideo`（比照 `__cgpNoTheater`），預設略過影片，避免拖慢測試或讓測試不穩定。
 - 另寫 1 個專門的測試：
   - 影片檔案不存在時，1.5 秒內會接回原本的靜態劇情；
+  - V1 不播時，第 100 格照樣演出原本的謝幕遊行；V1 播完後，直接進入鏡 9 排大合照；
   - 「略過」按鈕可以按。
 
 ## 3. 給孩子看的畫面原則（每支都要檢查）
@@ -165,6 +182,12 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 | 火箭 | `images/fire/task/rocket_sky.webp` |
 | 綠洲餐廳 | `images/earth/finale/finale_front.webp` |
 | 五島外觀 | `images/islands/<isl>_v3.webp` |
+| 小齒爸爸（齒輪叔叔，V1） | `images/gold/technician2.webp` |
+| 森林小精靈（V1） | `images/wood/elf.webp` |
+| 漁夫爺爺（V1） | `images/water/npc/fisherman.webp` |
+| 伊格尼（V1） | `images/fire/npc/igni_calm2.webp` |
+| 尼尼（V1） | `images/earth/npc/nini_happy.webp` |
+| 湖邊廣場（V1） | `images/earth/finale/finale_lake.webp` |
 
 ```text
 ROBO-CAT: a small chubby robot cat mascot with a creamy white glossy body, pointed cat ears with blue glowing inner ears and small golden ear pods, a big glossy black face screen showing two glowing cyan-blue happy eyes and little pink cheeks, a glowing golden orb antenna on top of its head, a round glowing cyan light on its chest, navy blue hands and feet, and a golden-brown backpack with a spiral pattern.
@@ -175,6 +198,16 @@ AXIANG: a cute chibi young pilot boy with a brown leather aviator cap with goggl
 
 PLANE: a cute rounded blue-and-white small airplane with gold trim and a golden propeller.
 
+GEARDAD (Gold Island): a friendly young man with messy brown hair and clear work goggles pushed up on his head, a cream long-sleeve shirt under navy denim overalls with little golden gear patches, a tan tool belt, brown work boots, holding a silver wrench.
+
+ELF (Wood Island): a tiny forest fairy child with a big brown acorn-cap hat, brown hair, rosy cheeks, a green leaf dress with a vine belt, translucent glowing wings, holding a small twig wand with a bud on top.
+
+FISHER (Water Island): a cheerful chubby grandpa with a woven straw sun hat, a big fluffy white beard and eyebrows, a round pink nose, a blue-and-white striped sweater, brown pants, black rubber boots, holding a wooden fishing rod.
+
+IGNI (Fire Island): a young inventor boy with spiky flame-shaped orange-red hair, brass goggles on his forehead, a white t-shirt under navy overalls, orange work gloves, a brown tool belt with a wrench and screwdriver, brown boots.
+
+NINI (Earth Island): a small fennec fox with huge pink-lined ears, warm orange-tan fur, brown aviator goggles on its head, a teal scarf, a sand-colored jumpsuit and a big fluffy tail; very energetic and jumpy.
+
 ROCKET: a cute rounded cream-colored cartoon rocket with a red nose cone, red fins and one round glowing orange porthole.
 
 STYLE: bright, saturated, soft clay-like 3D animation, warm gentle daylight, children's picture-book mood. Slow smooth camera movement. No flashing lights, no strobing, no sudden brightness changes, no rapid cuts, no text, no letters, no words.
@@ -184,16 +217,25 @@ STYLE: bright, saturated, soft clay-like 3D animation, warm gentle daylight, chi
 
 使用方式：把第 4 節對應角色的描述，貼進方括號 `[ ]` 的位置。
 
-### V1 五島全通慶祝（9:16，8 秒）
+### V1 五島全通慶祝：五島代表到綠洲餐廳（9:16，10 秒，家長 12-21 改版）
 
 ```text
-Vertical 9:16, 8 seconds, 24fps.
-[ROBO-CAT] [CASTLE] [STYLE]
-Scene: a bright blue sky with fluffy white clouds. In the center floats the CASTLE. Around it, five small floating islands slowly drift in a gentle circle: a golden island with gears and a small golden castle, a lush green forest island with a giant treehouse, a blue ocean island with a lighthouse and waves, a warm volcano island with soft orange lava streams and rounded rocks, and a sandy desert oasis island with palm trees and a small pond.
-Action: ROBO-CAT stands on a soft cloud in the foreground, jumps up happily and waves both arms, its eyes curving into smiles. Soft pastel confetti and a few gentle sparkles float slowly down.
-Camera: starts as a medium shot on ROBO-CAT, then slowly cranes up and pulls back to reveal all five islands circling the castle.
-Mood: proud, joyful, warm grand celebration. No fireworks flashes.
+Vertical 9:16, 10 seconds, 24fps.
+[GEARDAD] [ELF] [FISHER] [IGNI] [NINI] [STYLE]
+Scene: a desert oasis lakeside plaza at a warm golden sunset, pastel pink and orange sky. On the left is a cozy round clay restaurant with a green grassy dome roof dotted with little flowers, round wooden windows and an arched wooden door; warm string lights glow softly along the roof and colorful bunting flags stretch to the palm trees. Sunflower pots, vegetable crates and colorful balloons by the door. On the right is a calm blue oasis lake with cattails and rounded red rocks. The wooden sign board above the door is completely blank and plain, with nothing written on it.
+Action:
+0-2s: NINI stands in the middle of the plaza, bouncing happily and waving toward the edges of the frame, welcoming friends.
+2-5s: ELF flutters in gently from the left, leaving a few soft green leaf sparkles; FISHER rows a small wooden boat to the lake shore on the right, steps out and waves his straw hat.
+5-8s: GEARDAD walks in from the left, waving his wrench cheerfully; IGNI steps out of the restaurant door, smiling and waving.
+8-10s: all five stand together side by side in front of the glowing restaurant, waving at the camera with big smiles, while a few soft pastel paper petals drift down. Hold this final frame steady.
+Camera: a slow, smooth wide shot that gently pushes in toward the group, then stays still for the last 1.5 seconds.
+Mood: warm, joyful, a heartfelt reunion of good friends celebrating the end of a big adventure. No fireworks flashes.
 ```
+
+> 生成小提醒：
+> - 一支影片裡有 5 個角色，AI 最容易把長相畫錯。請同時上傳 5 張角色原圖和 `finale_lake.webp`（如果 Vids 可以上傳）。
+> - 如果角色一直畫錯，可以降低難度：改成「五位已經站在餐廳前，一起轉身向鏡頭揮手」，不演一位一位到場。
+> - 不要讓角色的嘴巴像在說話；影片沒有聲音，看起來會很怪。
 
 ### V2 第一次開啟歡迎片（9:16，8 秒）
 
