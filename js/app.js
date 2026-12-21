@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.21-516';
+  var APP_VERSION = '2026.12.21-517';
   var store;
   try {
     store = new CGP.Store();
@@ -2367,25 +2367,30 @@
       document.body.appendChild(el);
     });
   }
-  /** 重玩演完：⭐3 或 🪙6 二選一（兩個按鈕一樣大，家長 12-15） */
-  function replayReward(child, hold) {
+  /** ⭐3 或 🪙6 二選一的對話框（兩個按鈕一樣大，家長 12-15）；回傳 'star'／'coin' */
+  function rewardPick(who, line, id) {
     return new Promise(function (resolve) {
       var el = document.createElement('div');
-      el.className = 'pilot-talk replay-reward'; el.id = 'replay-reward';
+      el.className = 'pilot-talk replay-reward'; el.id = id || 'replay-reward';
       el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '選一個獎勵');
-      el.innerHTML = '<div class="we-talk pilot-box"><span class="we-who">🔁 重玩完成！</span>' +
-        '<p class="we-line">' + h(child.name) + '，「' + h(hold.name) + '」又完成一次了！選一個獎勵：</p>' +
+      el.innerHTML = '<div class="we-talk pilot-box"><span class="we-who">' + who + '</span>' +
+        '<p class="we-line">' + line + '</p>' +
         '<div class="pilot-acts"><button type="button" class="btn primary" data-reward="star">⭐ 能量星星 ×' + GAME.REPLAY_STARS + '</button><button type="button" class="btn primary" data-reward="coin">🪙 島嶼幣 ×' + GAME.REPLAY_COINS + '</button></div></div>';
       el.addEventListener('click', function (e) {
         var t = e.target.closest('[data-reward]'); if (!t) return;
-        el.remove();
-        try {
-          var r = store.finishReplay(child.id, hold.group, t.getAttribute('data-reward'));
-          toast(r ? (r.kind === 'star' ? '⭐ 重玩獎勵：+' + r.amount + ' 能量星星' : '🪙 重玩獎勵：+' + r.amount + ' 島嶼幣') : '今天這個任務的獎勵已經拿過囉！', 'pos');
-        } catch (err) { toast(err.message, 'neg'); }
-        render(); resolve();
+        el.remove(); resolve(t.getAttribute('data-reward'));
       });
       document.body.appendChild(el);
+    });
+  }
+  /** 重玩演完：⭐3 或 🪙6 二選一 */
+  function replayReward(child, hold) {
+    return rewardPick('🔁 重玩完成！', h(child.name) + '，「' + h(hold.name) + '」又完成一次了！選一個獎勵：').then(function (kind) {
+      try {
+        var r = store.finishReplay(child.id, hold.group, kind);
+        toast(r ? (r.kind === 'star' ? '⭐ 重玩獎勵：+' + r.amount + ' 能量星星' : '🪙 重玩獎勵：+' + r.amount + ' 島嶼幣') : '今天這個任務的獎勵已經拿過囉！', 'pos');
+      } catch (err) { toast(err.message, 'neg'); }
+      render();
     });
   }
   /** 重玩一個任務組的演出（不寫主線進度、不給第一次的物品）；回傳 false＝中途離開（不給獎勵） */
@@ -2559,9 +2564,12 @@
       } else if (sp.type === 'collect') await storyCollect(board, id, sp, world);
       else if (sp.type === 'press') await storyPress(board, id, sp, world);
       else await storyCharge(board, id, sp, world);
-      var first = !replay && store.completeStory(child.id, id);   // 重玩：不改任務紀錄、不給第一次的星星（獎勵另外二選一）
-      techTalk(child, 3400, sp.done + (first ? ' 送你 ⭐' + GAME.STORY_STARS + '！' : ''), guide);
-      if (first) toast('⭐ 完成任務「' + GAME.STORIES[id].name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
+      // 2026-12-21 我的餐廳 3c：五島全通後第一次完成（金島、木島新增的任務）→ ⭐3 或 🪙6 二選一（全通前只給 ⭐3）
+      var kind = !replay && store.storyCoinPick(child.id, id) ? await rewardPick('🎉 任務完成！', h(child.name) + '，「' + h(GAME.STORIES[id].name) + '」完成了！選一個獎勵：', 'story-reward') : 'star';
+      var first = !replay && store.completeStory(child.id, id, kind);   // 重玩：不改任務紀錄、不給第一次的星星（獎勵另外二選一）
+      var gift = kind === 'coin' ? '🪙' + GAME.REPLAY_COINS : '⭐' + GAME.STORY_STARS;
+      techTalk(child, 3400, sp.done + (first ? ' 送你 ' + gift + '！' : ''), guide);
+      if (first) toast(kind === 'coin' ? '🪙 完成任務「' + GAME.STORIES[id].name + '」：+' + GAME.REPLAY_COINS + ' 島嶼幣' : '⭐ 完成任務「' + GAME.STORIES[id].name + '」：+' + GAME.STORY_STARS + ' 能量星星', 'pos');
       await sleep(reduceMotion ? 1500 : 3400);
       guide.classList.add('bye');
       followPawn(true);
@@ -2809,7 +2817,7 @@
       b = store.bizState(childId).biz;
       if (b.at < b.guests.length) {
         await Promise.race([preloadImages(RESTO.assets(), 6000), sleep(6000)]).catch(function () {});
-        var rr = await RESTO.play(child, { biz: { guests: b.guests, at: b.at, menu: b.menu, names: names, onServe: function (i) { store.bizServe(childId, i); } }, exit: true, deco: store.getPlayer(childId).restoDeco.on });
+        var rr = await RESTO.play(child, { biz: { guests: b.guests, at: b.at, menu: b.menu, names: names, onServe: function (i) { store.bizServe(childId, i); }, ev: b.ev && b.ev.ok == null && b.ev.i >= b.at ? b.ev : null, onEvent: function (ok) { store.bizEvent(childId, ok); } }, exit: true, deco: store.getPlayer(childId).restoDeco.on });
         if (!rr || !rr.done) return;
       }
     }

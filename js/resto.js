@@ -795,6 +795,7 @@
         });
       }
       /** 從餐具櫃拿 want（湯匙／餐巾）給 side 的客人；拿錯、給錯人都有提示 */
+      var wareMiss = 0;   // 拿錯餐具的次數（3c 營業小狀況：第一次就做對）
       function giveWare(sd, want) {
         S.want = 'give'; draw();
         trayFn = function () { return '<em class="rs-cab">🗄️ 餐具櫃</em>' + Object.keys(WARE).map(function (k) { return ti(k, WARE[k].src, WARE[k].name); }).join(''); };
@@ -802,8 +803,8 @@
         return task({
           targets: tg('[data-guest]'), pickTip: function (id) { return '好，拿了' + WARE[id].name + '。現在點要給的客人。'; },
           drop: function (id, t) {
-            if (t.getAttribute('data-guest') !== sd) { tip('是' + gname(S.seat[sd]) + '需要喔！', true); shake(t); return false; }
-            if (id !== want) { tip(gname(S.seat[sd]) + '要的不是' + WARE[id].name + '喔！再聽聽看。', true); shake(t); return false; }
+            if (t.getAttribute('data-guest') !== sd) { wareMiss++; tip('是' + gname(S.seat[sd]) + '需要喔！', true); shake(t); return false; }
+            if (id !== want) { wareMiss++; tip(gname(S.seat[sd]) + '要的不是' + WARE[id].name + '喔！再聽聽看。', true); shake(t); return false; }
             S.want = null; trayFn = null; draw(); drawTray(); return true;
           }
         });
@@ -1261,18 +1262,69 @@
           })
           .then(function () { od.st = 6; od.fresh = true; x.out = true; draw(); if (BZ.onServe) BZ.onServe(r.i); });
       }
+      // ---------- 2026-12-21 我的餐廳 3c：客人小狀況（BZ.ev＝{ kind: spill／napkin／forgot, i: 第幾位客人 }；第一次就做對 → 口碑 +1） ----------
+      var bzEvDone = false;
+      function bzEvOf(round) { return BZ.ev && !bzEvDone ? round.filter(function (r) { return r.i === BZ.ev.i && !r.gone; })[0] || null : null; }
+      function bzEvEnd(ok) { bzEvDone = true; el.setAttribute('data-bizev', BZ.ev.kind + ',' + (ok ? 1 : 0)); if (BZ.onEvent) BZ.onEvent(ok); }
+      function bzMid(round) {   // 送完菜、還沒吃：打翻水、要紙巾
+        var r = bzEvOf(round); if (!r || BZ.ev.kind === 'forgot') return null;
+        var sd = r.sd, gid = r.x.g, sauce = r.x.dish === 'soup' ? '湯' : r.x.dish === 'tea' ? '奶茶' : '醬汁';
+        el.setAttribute('data-bizev', BZ.ev.kind);   // 給測試看
+        if (BZ.ev.kind === 'spill') {
+          S.stains = sd === 'L' ? [4, 0] : [0, 4]; draw();
+          step('營業｜水打翻了！');
+          var good = true;
+          return talkSeq([L(gwho(gid), '哎呀！我不小心把水打翻了……'),
+            L(XL('talk'), '要跟' + gname(gid) + '說什麼呢？', { choices: [{ label: '有沒有弄濕？', val: 'care', primary: true }, { label: '怎麼這麼不小心！', val: 'mad' }] })])
+            .then(function (v) {
+              good = v === 'care';
+              return talkSeq((good ? [] : [L(XL('hope'), gname(gid) + '不是故意的。先問問有沒有弄濕，比較貼心喔！')])
+                .concat([L(gwho(gid, true), '我沒有弄濕，謝謝你關心我！'), L(XL('cook'), '拿抹布把桌子擦乾淨吧！')]));
+            })
+            .then(wipeTask)
+            .then(function () { S.stains = null; draw(); bzEvEnd(good); return talkSeq([L(gwho(gid, true), '桌子乾淨了，謝謝你！')]); });
+        }
+        step('營業｜客人要紙巾');
+        var miss0 = wareMiss;
+        return talkSeq([L(gwho(gid), '哎呀，嘴巴沾到' + sauce + '了……有紙巾嗎？'), L(XL('talk'), '去餐具櫃拿餐巾紙給' + gname(gid) + '！')])
+          .then(function () { return giveWare(sd, 'napkin'); })
+          .then(function () { S.napkin[sd] = true; draw(); bzEvEnd(wareMiss === miss0); return talkSeq([L(gwho(gid, true), '擦乾淨了，謝謝你！')]); });
+      }
+      function bzForgot(round) {   // 客人走了：椅子上有紙袋
+        var r = bzEvOf(round); if (!r || BZ.ev.kind !== 'forgot') return null;
+        var sd = r.sd, gid = r.x.g, good = true;
+        S.left = {}; S.left[sd] = gid; S.bag = sd; draw();
+        el.setAttribute('data-bizev', 'forgot');
+        step('營業｜椅子上有東西？');
+        return talkSeq([L(XL('talk'), '咦？' + gname(gid) + '坐的椅子上，有一個超市紙袋……'),
+          L(XL('talk'), '這不是我們餐廳的東西，要怎麼辦呢？', { choices: [{ label: '自己留著', val: 'keep' }, { label: '追出去還給他', val: 'give', primary: true }] })])
+          .then(function (v) {
+            good = v === 'give';
+            return talkSeq((good ? [] : [L(XL('hope'), '這不是我們的東西喔！' + gname(gid) + '發現不見了，一定很著急。')])
+              .concat([L(XL('cook'), '快！拿著紙袋，追到門口還給' + gname(gid) + '！')]));
+          })
+          .then(function () {
+            S.want = 'bag'; draw(); tip('把椅子上的紙袋拖到門口（或點紙袋，再點門口）。');
+            return task({ targets: tg('[data-t=door2]'), pickTip: function () { return '好，現在點門口。'; }, drop: function () { S.bag = null; S.want = null; S.doorG = gid; draw(); return true; } });
+          })
+          .then(function () { return talkSeq([L(gwho(gid, true), '我的紙袋！謝謝你追出來還給我！'), L(XL('smile'), '做得好！撿到東西，要還給主人。')]); })
+          .then(function () { S.doorG = null; S.left = {}; draw(); bzEvEnd(good); });
+      }
       function bzRound(round) {
         S.seat = {}; S.orders = []; S.dish = {}; S.bowls = {}; S.nb = {}; S.sunk = {}; draw();
         return bzSeat(round).then(function () { return bzOrder(round); }).then(function () {
           var eaters = round.filter(function (r) { return !r.gone; });
           if (!eaters.length) return null;
-          return bzServe(round).then(function () { return bzEat(round); })
+          return bzServe(round).then(function () { return bzMid(round); }).then(function () { return bzEat(round); })
             .then(function () { jobSteps(3); step('營業｜結帳'); return eaters.reduce(function (pr, r) { return pr.then(function () { return bzPay(r); }); }, Promise.resolve()); })
             .then(function () {
               return talkSeq(eaters.map(function (r, k) { return L(gwho(r.x.g, true), k ? '下次還要再來！' : '謝謝招待！'); }));
             })
             .then(function () {
               eaters.forEach(function (r) { S.seat[r.sd] = null; }); S.orders = []; draw();
+              return bzForgot(round);
+            })
+            .then(function () {
               if (!eaters.some(function (r) { return r.x.dish === 'soup'; })) { S.bowls = {}; draw(); return null; }
               jobSteps(4); step('營業｜收拾');
               return talkSeq([L(XL('talk'), '把髒碗和湯匙拿回廚房水槽！')]).then(sinkTask).then(function () { S.bowls = {}; S.sunk = {}; S.want = null; draw(); });

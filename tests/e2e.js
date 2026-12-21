@@ -3132,6 +3132,12 @@ async function main() {
         await q.click('#biz [data-lv="soup:0"]'); await q.click('#biz [data-n="soup:-1"]'); await q.click('#biz [data-n="soup:-1"]');
         assert.equal(await q.textContent('[data-testid=bz-n-soup]'), '4');
         if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'biz-plan.png') });
+        assert.match(await q.textContent('#biz [data-testid=biz-rep]'), /第一次就做對，下次營業會多來 1 位客人/, '3c：準備畫面看得到口碑');
+        // 3c：固定今天的小狀況＝要紙巾（第一次先拿錯 → 口碑沒加分）
+        await q.evaluate(() => {
+          const s = window.__cgpStore, o = s.bizStart;
+          s.bizStart = function () { const r = o.apply(this, arguments); if (r.ok) { r.biz.ev = { kind: 'napkin', i: r.biz.guests.findIndex((x) => x.dish) }; this.save(); } s.bizStart = o; return r; };
+        });
         await q.click('#biz [data-a=go]');
         await q.waitForSelector('#resto[data-biz]', { timeout: 15000 });
         const st0 = await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return { b: p.biz, coins: p.coins, fridge: p.fridge }; }, bk);
@@ -3170,6 +3176,13 @@ async function main() {
             continue;
           }
           if (await q.$('#resto [data-t=sink]')) { const id = await q.getAttribute('#resto .rs-cam [data-drag] >> nth=0', 'data-drag').catch(() => null); if (id) { await jgive(id, '[data-t=sink]'); seen.sink = true; continue; } }
+          if (await q.$('#resto [data-drag=napkin]') && await q.$('#resto [data-guest]')) {   // 3c 小狀況：要紙巾
+            if (!wrong.ware) { wrong.ware = true; await jgive('spoon', '[data-guest] >> nth=0'); assert.match(await q.textContent('#resto [data-a=tip]'), /不是湯匙|需要喔/, '拿錯餐具：提示'); continue; }
+            for (const sd of ['L', 'R']) if (await q.$('#resto [data-drag=napkin]') && await q.$(`#resto [data-guest="${sd}"]`)) await jgive('napkin', `[data-guest="${sd}"]`);
+            seen.ev = true; continue;
+          }
+          if (await q.$('#resto [data-drag=rag]')) { await jwipe(); seen.ev = true; continue; }
+          if (await q.$('#resto [data-drag=bag]')) { await jgive('bag', '[data-t=door2]'); seen.ev = true; continue; }
           await q.waitForTimeout(80);
         }
         assert.ok(await q.$('#biz [data-testid=biz-result]'), '營業完到結算（卡在：' + (await q.$('#resto') ? await q.textContent('#resto [data-a=tip]') : '') + '）');
@@ -3179,13 +3192,21 @@ async function main() {
         assert.deepEqual([st1.b.done, st1.b.result.income, st1.coins - st0.coins], [true, inc, inc - Math.min(5, inc)], '收入－水電瓦斯放進島嶼幣');
         const txt = await q.textContent('#biz [data-testid=biz-result]');
         assert.match(txt, new RegExp('收入＋' + inc + ' 元[\\s\\S]*水電＋瓦斯－' + Math.min(5, inc) + ' 元'), '結算畫面');
+        assert.ok(seen.ev, '3c：遇到客人小狀況（要紙巾）');
+        assert.deepEqual([st1.b.ev.kind, st1.b.ev.ok, st1.b.result.rep], ['napkin', false, 0], '拿錯一次 → 不算第一次就做對、口碑沒加分');
+        assert.match(await q.textContent('#biz [data-testid=biz-ev]'), /要紙巾/);
+        assert.match(await q.textContent('#biz [data-testid=biz-rep]'), /還沒有加分/);
+        const sw = st1.b.result.swap;
+        assert.ok(sw && ['milk', 'carrot', 'potato', 'tomato', 'mushroom', 'apple'].includes(sw.id), '做了 7 份、最多 5 位客人：一定有賣不完的 → 跟萊莫換材料');
+        assert.match(await q.textContent('#biz [data-testid=biz-swap]'), new RegExp('萊莫：沒賣完的菜給我吧！我跟你換 .*' + sw.name));
+        assert.ok(await q.evaluate(([cid, id]) => window.__cgpStore.getPlayer(cid).fridge.some((x) => x.id === id), [bk, sw.id]), '換到的材料放進冰箱');
         if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'biz-result.png') });
         await q.click('#biz [data-a=exit2]');
         await q.waitForSelector('.rs-room [data-testid=rs-go-biz]');
         assert.match(await q.textContent('.rs-room [data-testid=rs-go-biz]'), /看今天的結算/, '營業完：只能看結算');
         await q.click('.rs-room [data-a=exit]');
         await q.evaluate((cid) => { window.__cgpRestoOpen = false; window.__cgpBizCookDone = false; const s = window.__cgpStore; s.deleteChild(cid); s.save(); }, bk);
-        console.log('✔ 我的餐廳 3b 營業：餐廳日開店準備（烤肉沒材料提示、材料不夠提示、選價格、份數）、開店扣材料；帶位、聽客人點什麼並記在點餐卡（記錯再聽一次）、從出餐台送菜（送錯提示）、結帳算錢（算錯提示菜單價錢）找錢、收拾湯碗；結算（收入－水電瓦斯 5 元放進島嶼幣）、營業完只能看結算');
+        console.log('✔ 我的餐廳 3b 營業：餐廳日開店準備（烤肉沒材料提示、材料不夠提示、選價格、份數）、開店扣材料；帶位、聽客人點什麼並記在點餐卡（記錯再聽一次）、從出餐台送菜（送錯提示）、結帳算錢（算錯提示菜單價錢）找錢、收拾湯碗；結算（收入－水電瓦斯 5 元放進島嶼幣）、營業完只能看結算；3c 口碑（準備畫面、結算）、客人小狀況要紙巾（拿錯 → 口碑沒加分）、沒賣完的菜跟萊莫換材料放進冰箱');
       }
       // 主線：第 95 格三天做完、停在第 95 格 → 小莉問；下次再說 → 不開始；好 → 打工 → 10 元島嶼幣；同一天不再問
       const jst = () => q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return { pos: p.pos, coins: p.coins, job: p.job, n: p.jobCount.resto }; }, kid);
@@ -6352,7 +6373,7 @@ async function main() {
     if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
     assert.ok(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).story.rail, id));
     // 2026-12-19 第 48 格：大石叔叔（新圖）叫孩子名字 → 分類寶石任務版 2 關（看顏色、看形狀）→ ⭐3，叫孩子去第 53 格；完成後解鎖分類寶石小遊戲
-    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 45); s.save(); }, id);
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.rolls = []; s.setPlayerTile(cid, 45); s.getPlayer(cid).allClear = true; s.save(); }, id);   // 2026-12-21 3c：五島全通後第一次完成 → ⭐3 或 🪙6 二選一
     await q.reload(); await q.waitForSelector('.story-guide[data-story=gemsort] img[src*="gold/miner"]');
     await q.evaluate(() => { window.__cgpGemFast = 3; window.__cgpStore.random = () => 5.5 / 6;
       window.__bub = []; new MutationObserver(() => { const b = document.getElementById('tech-bubble'); if (b && window.__bub[window.__bub.length - 1] !== b.textContent) window.__bub.push(b.textContent); })
@@ -6373,10 +6394,16 @@ async function main() {
     }
     assert.equal(gsNext48, 1, '任務版：看顏色完成後只再玩看形狀');
     await q.click('[data-testid=gs-end]');
-    await q.waitForFunction(() => /分好了！[^｜]*第 53 格[^｜]*⭐3/.test(window.__bub.join('｜')), null, { timeout: 10000 });
+    await q.waitForSelector('#story-reward [data-reward=coin]', { timeout: 10000 });
+    assert.match(await q.textContent('#story-reward'), /小樂，「分類寶石」完成了！選一個獎勵[\s\S]*⭐ 能量星星 ×3[\s\S]*🪙 島嶼幣 ×6/);
+    const coin48 = await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).coins, id);
+    await q.click('#story-reward [data-reward=coin]');
+    await q.waitForFunction(() => /分好了！[^｜]*第 53 格[^｜]*🪙6/.test(window.__bub.join('｜')), null, { timeout: 10000 });
     await q.waitForFunction(() => !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
     if (await q.locator('#confirm[open]').count()) await q.click('#confirm [data-yes]');
     assert.ok(await q.evaluate((cid) => !!window.__cgpStore.getPlayer(cid).story.gemsort, id));
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).coins, id), coin48 + 6, '五島全通後選 🪙6');
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).allClear = false; s.save(); }, id);
     assert.deepEqual(await q.evaluate((cid) => window.__cgpStore.goldGames(cid), id), ['rail', 'gem']);
     // 2026-12-19 金島小遊戲：完成第 30 格後，小遊戲格可能是礦車轉軌道；開始畫面選一般／王者，等一下再玩會留著；王者寶石碎光照過關數結算（⭐1）
     await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames = s.data.adventure.minigames.filter((m) => m.childId !== cid);
@@ -6417,7 +6444,7 @@ async function main() {
     await q.waitForSelector('#pawn'); await q.waitForTimeout(1200);
     assert.equal(await q.locator('#story-reset').count(), 0, '回到起點不再問重置');
     assert.equal(await q.evaluate((cid) => Object.keys(window.__cgpStore.getPlayer(cid).story).length, id), doneN, '任務維持已完成');
-    console.log('✔ 金島劇情：齒輪叔叔導遊提示、第 5 格撿礦石、第 30 格走到就停（叫名字、轉轍器開場、中途離開不算、礦車轉軌道任務版 2 關）、第 48 格大石叔叔分類寶石任務版 2 關、各 ⭐3、不重複；機會卡礦車按上車才前進；回到起點不再問重置');
+    console.log('✔ 金島劇情：齒輪叔叔導遊提示、第 5 格撿礦石、第 30 格走到就停（叫名字、轉轍器開場、中途離開不算、礦車轉軌道任務版 2 關）、第 48 格大石叔叔分類寶石任務版 2 關、各 ⭐3（五島全通後可選 🪙6）、不重複；機會卡礦車按上車才前進；回到起點不再問重置');
     await cs.close();
   }
 

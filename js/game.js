@@ -2696,6 +2696,8 @@
    * batch＝做一鍋（壺）固定用的材料；per＝每一份用的材料；max＝一次最多做幾份。 */
   var BIZ = {
     FEE: 5, BASE: 3, MAX_GUESTS: 5, PRICEY_MAX: 4, LV: ['便宜', '普通', '貴'],
+    // 3c：客人小狀況（沿用餐廳打工的狀況；營業的菜不一定是湯，只用每道菜都會發生的 3 種）、剩菜跟萊莫換的便宜材料
+    EV_RATE: 0.8, EVENTS: ['spill', 'napkin', 'forgot'], SWAP: ['milk', 'carrot', 'potato', 'tomato', 'mushroom', 'apple'],
     GUESTS: ['tortoise', 'marmot', 'armadillo', 'meerkat'],
     TYPES: { thrift: { icon: '🪙', name: '節省型', max: 0 }, normal: { icon: '🙂', name: '一般型', max: 1 }, rich: { icon: '💎', name: '大方型', max: 2 } },
     DISHES: {
@@ -2796,7 +2798,11 @@
       delete x.r;
     });
     guests.forEach(function (x) { delete x.r; });
-    p.biz = { date: this.today(), menu: menu, guests: guests, at: 0, income: 0, bonus: bonus, done: false };
+    // 3c 客人小狀況：另一個種子（不影響客人），80% 有一件，發生在有買菜的客人身上
+    var er = seeded('bizev|' + this.today() + '|' + childId), eaters = [];
+    guests.forEach(function (x, k) { if (x.dish) eaters.push(k); });
+    var ev = er() < BIZ.EV_RATE && eaters.length ? { kind: BIZ.EVENTS[Math.floor(er() * BIZ.EVENTS.length)], i: eaters[Math.floor(er() * eaters.length)] } : null;
+    p.biz = { date: this.today(), menu: menu, guests: guests, at: 0, income: 0, bonus: bonus, ev: ev, done: false };
     this.save();
     return { ok: true, biz: p.biz };
   };
@@ -2814,6 +2820,12 @@
     if (x.dish) { b.income += x.price; x.served = true; }
     b.at++; this.save(); return true;
   };
+  /** 客人小狀況處理完：ok＝第一次就做對（只記第一次） */
+  Store.prototype.bizEvent = function (childId, ok) {
+    var b = this.bizState(childId).biz;
+    if (!b || b.done || !b.ev || b.ev.ok != null) return false;
+    b.ev.ok = !!ok; this.save(); return true;
+  };
   /** 結算：收入－水電瓦斯（不夠就扣到 0）＝放進島嶼幣；做太多賣不完的、沒吃到的客人、萊莫的建議 */
   Store.prototype.bizSettle = function (childId) {
     var p = this.getPlayer(childId), b = this.bizState(childId).biz;
@@ -2827,7 +2839,18 @@
     var nUnsold = Object.keys(unsold).reduce(function (t, d) { return t + unsold[d]; }, 0);
     var tip = pricey ? 'pricey' : soldout ? 'soldout' : nUnsold >= 2 ? 'unsold' : 'good';
     p.coins += profit;
-    var res = { income: b.income, fee: fee, profit: profit, cost: cost, earn: profit - cost, sold: sold, unsold: unsold, guests: b.guests.length,
+    // 3c 口碑：小狀況第一次就做對 → 下次營業客人 +1；做不好 → 沒有加分；今天沒狀況 → 維持
+    if (b.ev && b.ev.ok != null) p.bizRep = b.ev.ok ? 1 : 0;
+    // 3c 賣不完的菜：跟萊莫換 1 樣便宜材料（日期＋孩子決定，放進冰箱）
+    var swap = null;
+    if (nUnsold > 0) {
+      var sid = BIZ.SWAP[Math.floor(seeded('bizswap|' + b.date + '|' + childId)() * BIZ.SWAP.length)], F = FOOD[sid], sn = F.portions, d0 = F.fresh ? 1 : -1;
+      var lot = p.fridge.filter(function (x) { return x.id === sid && x.d === d0; })[0];
+      if (lot) lot.n += sn; else p.fridge.push({ id: sid, n: sn, d: d0 });
+      swap = { id: sid, name: F.name, icon: F.icon, n: sn, unit: F.unit };
+      this._logItem(childId, 'grant', 'food:' + sid, 1, '剩菜換材料', '萊莫');
+    }
+    var res = { rep: p.bizRep, ev: b.ev ? { kind: b.ev.kind, ok: b.ev.ok } : null, swap: swap, income: b.income, fee: fee, profit: profit, cost: cost, earn: profit - cost, sold: sold, unsold: unsold, guests: b.guests.length,
       buyers: b.guests.filter(function (x) { return x.served; }).length, soldout: soldout, pricey: pricey, tip: tip, coins: p.coins,
       vsLast: last ? profit - last.profit : null };
     b.done = true; b.result = res;
@@ -2944,13 +2967,22 @@
     this.save();
     return { path: path, event: event, found: this._found, hold: this.replayHold(childId) };
   };
-  /** @returns {boolean} 這次是第一次完成（有給獎勵） */
-  Store.prototype.completeStory = function (childId, id) {
+  /** 五島全通後第一次完成主線任務：可以選 ⭐3 或 🪙6（2026-12-21 我的餐廳 3c，COIN_ECONOMY_PLAN 第五節；全通前只給 ⭐3） */
+  Store.prototype.storyCoinPick = function (childId, id) {
+    var p = this.getPlayer(childId);
+    return !!(STORIES[id] && p.allClear && !p.story[id]);
+  };
+  /**
+   * kind＝'coin'：五島全通後選島嶼幣（REPLAY_COINS）；其他＝⭐STORY_STARS。
+   * @returns {boolean} 這次是第一次完成（有給獎勵）
+   */
+  Store.prototype.completeStory = function (childId, id, kind) {
     if (!STORIES[id]) throw new Error('沒有這個劇情');
     var p = this.getPlayer(childId);
     if (p.story[id]) return false;
     p.story[id] = this.today();
-    this._ledger(childId, STORY_STARS, '劇情：' + STORIES[id].name);
+    if (kind === 'coin' && p.allClear) { p.coins = (p.coins || 0) + REPLAY_COINS; this._logItem(childId, 'grant', 'coins', REPLAY_COINS, '完成任務', STORIES[id].name); }
+    else this._ledger(childId, STORY_STARS, '劇情：' + STORIES[id].name);
     this.save();
     return true;
   };

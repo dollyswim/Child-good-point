@@ -5855,3 +5855,65 @@ test('我的餐廳 3b：客人類型照加分（裝飾擺滿、口碑、3 道菜
     assert.ok(['pricey', 'soldout'].includes(res.tip));
   } finally { delete globalThis.__cgpRestoOpen; }
 });
+
+test('我的餐廳 3c（2026-12-21）：客人小狀況（80%、日期＋孩子決定）第一次就做對 → 口碑 +1；沒賣完的菜跟萊莫換 1 樣便宜材料', () => {
+  const ctx = makeStore('2026-12-21T10:00:00');
+  const store = ctx.store, a = store.addChild({ name: 'C' });
+  store.recordItem(a.id, store.addItem({ kind: 'bonus', name: '小', points: 50 }).id);
+  const p = store.getPlayer(a.id);
+  globalThis.__cgpRestoOpen = true;
+  try {
+    p.earth.opened = true; store.settleToday(a.id); store.chooseRestoDay(a.id);
+    p.fridge = [{ id: 'carrot', n: 1, d: 0 }, { id: 'potato', n: 1, d: 0 }, { id: 'tomato', n: 1, d: 0 }];
+    const b = store.bizStart(a.id, { soup: { lv: 0, n: 6 } }).biz;
+    const s2 = new Store({ storage: ctx.storage, seed: false, now: () => new Date('2026-12-21T11:00:00') });
+    assert.deepEqual(s2.getPlayer(a.id).biz.ev, b.ev, '小狀況不能重抽');
+    if (b.ev) {
+      assert.ok(G.BIZ.EVENTS.includes(b.ev.kind));
+      assert.ok(b.guests[b.ev.i].dish, '發生在有買菜的客人');
+      assert.equal(store.bizEvent(a.id, true), true);
+      assert.equal(store.bizEvent(a.id, false), false, '只記第一次');
+    } else b.ev = { kind: 'napkin', i: 0, ok: true };
+    b.guests.forEach((x, i) => store.bizServe(a.id, i));
+    const fridge0 = JSON.stringify(p.fridge);
+    const res = store.bizSettle(a.id);
+    assert.deepEqual([res.rep, p.bizRep, res.ev.ok], [1, 1, true], '做對 → 口碑');
+    const sold = b.guests.filter(x => x.dish).length;
+    if (sold < 6) {
+      assert.ok(G.BIZ.SWAP.includes(res.swap.id) && G.FOOD[res.swap.id].p <= 9, '換 1 樣 9 元以內的材料');
+      assert.ok(p.fridge.some(x => x.id === res.swap.id), '放進冰箱');
+      assert.notEqual(JSON.stringify(p.fridge), fridge0);
+    } else assert.equal(res.swap, null);
+  } finally { delete globalThis.__cgpRestoOpen; }
+});
+
+test('我的餐廳 3c：口碑規則（做不好歸 0、沒狀況維持）；新主線任務第一次完成，五島全通後 ⭐3 或 🪙6 二選一', () => {
+  const ctx = makeStore('2026-12-21T10:00:00');
+  const store = ctx.store, a = store.addChild({ name: 'D' });
+  store.recordItem(a.id, store.addItem({ kind: 'bonus', name: '小', points: 50 }).id);
+  const p = store.getPlayer(a.id);
+  globalThis.__cgpRestoOpen = true;
+  try {
+    p.earth.opened = true; store.settleToday(a.id); store.chooseRestoDay(a.id);
+    p.bizRep = 1;
+    p.fridge = [{ id: 'carrot', n: 1, d: 0 }, { id: 'potato', n: 1, d: 0 }, { id: 'tomato', n: 1, d: 0 }];
+    const b = store.bizStart(a.id, { soup: { lv: 0, n: 6 } }).biz;
+    assert.ok(b.bonus >= 1, '口碑算進客人加分');
+    b.ev = { kind: 'spill', i: b.guests.findIndex(x => x.dish) };
+    assert.equal(store.bizEvent(a.id, false), true);
+    b.guests.forEach((x, i) => store.bizServe(a.id, i));
+    assert.equal(store.bizSettle(a.id).rep, 0, '做不好 → 口碑沒有加分');
+    p.bizRep = 1; p.biz.done = false; p.biz.ev = null; delete p.biz.result;
+    assert.equal(store.bizSettle(a.id).rep, 1, '沒狀況 → 維持');
+  } finally { delete globalThis.__cgpRestoOpen; }
+  // 任務獎勵
+  assert.equal(store.storyCoinPick(a.id, 'rail'), false, '五島全通前只給 ⭐3');
+  p.allClear = true;
+  assert.equal(store.storyCoinPick(a.id, 'rail'), true);
+  const coins0 = p.coins, stars0 = store.getStarBalance(a.id);
+  assert.equal(store.completeStory(a.id, 'rail', 'coin'), true);
+  assert.deepEqual([p.coins - coins0, store.getStarBalance(a.id) - stars0], [G.REPLAY_COINS, 0], '選島嶼幣 🪙6');
+  assert.equal(store.storyCoinPick(a.id, 'rail'), false, '做過了就不再選');
+  assert.equal(store.completeStory(a.id, 'gemsort', 'star'), true);
+  assert.equal(store.getStarBalance(a.id) - stars0, G.STORY_STARS, '選星星 ⭐3');
+});

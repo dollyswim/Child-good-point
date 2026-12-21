@@ -1,7 +1,8 @@
 /* 我的餐廳 3b：開店準備＋結算畫面（2026-12-21；docs/earth/MY_RESTAURANT_PLAN.md、COIN_ECONOMY_PLAN.md 第四、六節）
  * 家長 12-21：開店前一次做好。準備畫面：每道菜選「放不放上菜單」、價格（便宜／普通／貴）、做幾份（看冰箱的材料夠做幾份）。
  * 營業（帶位、點餐、送餐、結帳、收拾）在 js/resto.js 的 opt.biz；做菜沿用 kitchen.js（蔬菜湯）、tea.js（珍珠奶茶）。
- * 結算畫面：收入－水電瓦斯＝放進島嶼幣；材料錢（約）、賣不完的、沒吃到的客人；小莉給一句建議（餐廳是小莉說話，萊莫是超市店員）。 */
+ * 結算畫面：收入－水電瓦斯＝放進島嶼幣；材料錢（約）、賣不完的、沒吃到的客人；小莉給一句建議（餐廳是小莉說話，萊莫是超市店員）。
+ * 3c（12-21）：口碑（準備畫面、結算都看得到）、客人小狀況做得好不好、沒賣完的菜萊莫來換 1 樣便宜材料。 */
 (function () {
   'use strict';
   window.CGPBiz = function (A) {
@@ -22,6 +23,7 @@
         '#biz .bz-n{display:flex;align-items:center;gap:8px}#biz .bz-n button{width:38px;height:38px;border-radius:50%;border:0;background:#f6d98f;font:inherit;font-size:1.2rem}#biz .bz-n b{min-width:2em;text-align:center}',
         '#biz .bz-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;padding:10px;border-radius:16px;background:#fff7e6;box-shadow:0 -2px 8px #0001}#biz .bz-bar span{flex:1}',
         '#biz .bz-res{display:grid;gap:6px;padding:12px;border-radius:16px;background:#fff}#biz .bz-row{display:flex;justify-content:space-between;gap:8px}#biz .bz-row.big{font-size:1.25rem;border-top:2px dashed #efe0c4;padding-top:6px}',
+        '#biz .bz-rep{margin:0;padding:6px 12px;border-radius:12px;background:#eef6e4;color:#3d5f2a;font-size:.9rem}',
         '#biz .pos{color:#2f7a2a}#biz .neg{color:#a3361b}'
       ].join('');
       document.head.appendChild(s);
@@ -43,10 +45,13 @@
       var info = store.bizMenuInfo(childId), sel = {}, warn = '';
       info.forEach(function (m) { if (m.ready && m.can > 0) sel[m.id] = { on: true, lv: 1, n: m.can }; });
       el.querySelector('[data-a=coin]').textContent = '🪙 ' + store.getPlayer(childId).coins + ' 元';
+      function repLine() {   // 3c 口碑
+        return '<p class="bz-rep" data-testid="biz-rep">' + (store.getPlayer(childId).bizRep ? '💬 口碑：好評！上次客人的小狀況處理得很好，今天會多來 1 位客人。' : '💬 口碑：客人有小狀況時，第一次就做對，下次營業會多來 1 位客人。') + '</p>';
+      }
       function draw() {
         var on = Object.keys(sel).filter(function (d) { return sel[d].on; }), portions = on.reduce(function (t, d) { return t + sel[d].n; }, 0);
         var say = warn || (on.length ? '今天大概有 3～5 位客人。做太多賣不完會浪費，做太少客人會吃不到喔！' : child.name + '，先選今天要賣的菜！');
-        el.querySelector('[data-a=body]').innerHTML = '<p class="bz-tip' + (warn ? ' warn' : '') + '" data-a="tip">' + face('xiaoli_talk') + '<span>' + h(say) + '</span></p>' +
+        el.querySelector('[data-a=body]').innerHTML = '<p class="bz-tip' + (warn ? ' warn' : '') + '" data-a="tip">' + face('xiaoli_talk') + '<span>' + h(say) + '</span></p>' + repLine() +
           '<div style="display:grid;gap:8px">' + info.map(function (m) {
             var sv = sel[m.id], why = !m.ready ? '做菜遊戲準備中，之後開放' : m.can < 1 ? '材料不夠：' + m.miss.map(foodName).join('、') + '（去萊莫超市採購）' : '冰箱的材料最多做 ' + m.can + ' 份';
             var need = Object.keys(m.need).map(function (id) { return foodName(id) + (m.need[id] > 1 ? '×' + m.need[id] : ''); }).join('＋');
@@ -91,6 +96,7 @@
       unsold: '做太多了，有些菜賣不完。下次少做一點，比較不浪費！',
       good: '今天的價格和份數都剛剛好，做得太好了！'
     };
+    var EVN = { spill: '把水打翻了', napkin: '要紙巾', forgot: '忘了紙袋' };
     /** 結算畫面（按「收下」或「離開」結束） */
     function settle(childId, r, menu) {
       var store = A.store, child = store.getChild(childId), el = shell('📊 今天的結算', '今天的結算');
@@ -110,7 +116,10 @@
         '<div class="bz-row big"><span>🪙 放進島嶼幣</span><b class="pos">＋' + r.profit + ' 元</b></div>' +
         '<div class="bz-row"><span>🛒 買材料大約花了</span><b>' + r.cost + ' 元</b></div>' +
         '<div class="bz-row"><span>📈 今天大約賺了</span><b class="' + (r.earn >= 0 ? 'pos' : 'neg') + '">' + (r.earn >= 0 ? '＋' : '－') + Math.abs(r.earn) + ' 元</b></div>' +
+        (r.ev ? '<div class="bz-row" data-testid="biz-ev"><span>🙋 客人小狀況</span><b class="' + (r.ev.ok ? 'pos' : '') + '">' + EVN[r.ev.kind] + (r.ev.ok ? '・處理得很好！' : r.ev.ok === false ? '・下次會更好' : '') + '</b></div>' : '') +
+        '<div class="bz-row" data-testid="biz-rep"><span>💬 口碑</span><b>' + (r.rep ? '好評！下次營業客人 +1 位' : '還沒有加分') + '</b></div>' +
         '<small>「大約賺了」＝收入－水電瓦斯－材料錢（材料在超市買的時候已經付過了）。</small></div>' +
+        (r.swap ? '<p class="bz-tip" data-testid="biz-swap">' + face('lemo_wave') + '<span>' + h('萊莫：沒賣完的菜給我吧！我跟你換 ' + r.swap.icon + r.swap.name + ' 1 ' + r.swap.unit + '，已經放進冰箱囉！') + '</span></p>' : '') +
         '<div class="bz-bar"><span>明天再來開店吧！</span><button type="button" class="btn primary" data-a="exit2">好！</button></div>';
       return new Promise(function (resolve) {
         el.addEventListener('click', function (e) { if (e.target.closest('[data-a=exit],[data-a=exit2]')) { el.remove(); resolve(); } });
