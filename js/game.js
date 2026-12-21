@@ -472,7 +472,7 @@
     if (!p.restoDay || typeof p.restoDay !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(p.restoDay.date || '')) p.restoDay = null;
     else p.restoDay = { date: p.restoDay.date, stars: Math.max(0, Math.floor(Number(p.restoDay.stars)) || 0), coins: Math.max(0, Math.floor(Number(p.restoDay.coins)) || 0) };
     if (!p.fridgeWaste || typeof p.fridgeWaste !== 'object' || !Array.isArray(p.fridgeWaste.items)) p.fridgeWaste = null;
-    // 2026-12-21 我的餐廳 3b 營業：biz＝今天的營業（菜單、客人、收入）；bizLast＝上次營業的結算（給萊莫比較）；bizRep＝口碑加分（3c）
+    // 2026-12-21 我的餐廳 3b 營業：biz＝今天的營業（菜單、客人、收入）；bizLast＝上次營業的結算（給小莉比較）；bizRep＝口碑加分（3c）
     if (!p.biz || typeof p.biz !== 'object' || !p.biz.date || !Array.isArray(p.biz.guests) || !p.biz.menu) p.biz = null;
     if (!p.bizLast || typeof p.bizLast !== 'object') p.bizLast = null;
     p.bizRep = Math.max(0, Math.min(1, Math.floor(Number(p.bizRep)) || 0));

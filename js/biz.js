@@ -1,7 +1,7 @@
 /* 我的餐廳 3b：開店準備＋結算畫面（2026-12-21；docs/earth/MY_RESTAURANT_PLAN.md、COIN_ECONOMY_PLAN.md 第四、六節）
  * 家長 12-21：開店前一次做好。準備畫面：每道菜選「放不放上菜單」、價格（便宜／普通／貴）、做幾份（看冰箱的材料夠做幾份）。
  * 營業（帶位、點餐、送餐、結帳、收拾）在 js/resto.js 的 opt.biz；做菜沿用 kitchen.js（蔬菜湯）、tea.js（珍珠奶茶）。
- * 結算畫面：收入－水電瓦斯＝放進島嶼幣；材料錢（約）、賣不完的、沒吃到的客人；萊莫給一句建議。 */
+ * 結算畫面：收入－水電瓦斯＝放進島嶼幣；材料錢（約）、賣不完的、沒吃到的客人；小莉給一句建議（餐廳是小莉說話，萊莫是超市店員）。 */
 (function () {
   'use strict';
   window.CGPBiz = function (A) {
@@ -98,7 +98,7 @@
       var rows = function (o) { return Object.keys(o).map(function (d) { return BIZ.DISHES[d].icon + BIZ.DISHES[d].name + ' ' + o[d] + ' 份'; }).join('、') || '沒有'; };
       var sold = {}; Object.keys(r.sold).forEach(function (d) { if (r.sold[d]) sold[d] = r.sold[d]; });
       el.querySelector('[data-a=body]').innerHTML =
-        '<p class="bz-tip">' + face('lemo_wave') + '<span>' + h(child.name + '，今天辛苦了！' + TIP[r.tip]) + (r.vsLast != null ? h(r.vsLast > 0 ? '比上次多賺 ' + r.vsLast + ' 元！' : r.vsLast < 0 ? '比上次少賺 ' + (-r.vsLast) + ' 元，下次加油！' : '和上次賺的一樣多！') : '') + '</span></p>' +
+        '<p class="bz-tip">' + face('xiaoli_smile') + '<span>' + h(child.name + '，今天辛苦了！' + TIP[r.tip]) + (r.vsLast != null ? h(r.vsLast > 0 ? '比上次多賺 ' + r.vsLast + ' 元！' : r.vsLast < 0 ? '比上次少賺 ' + (-r.vsLast) + ' 元，下次加油！' : '和上次賺的一樣多！') : '') + '</span></p>' +
         '<div class="bz-res" data-testid="biz-result">' +
         '<div class="bz-row"><span>🧑‍🤝‍🧑 客人</span><b>' + r.guests + ' 位（買了 ' + r.buyers + ' 位）</b></div>' +
         (r.pricey ? '<div class="bz-row"><span>💸 覺得太貴走了</span><b class="neg">' + r.pricey + ' 位</b></div>' : '') +
