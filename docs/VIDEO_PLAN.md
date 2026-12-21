@@ -1,4 +1,4 @@
-# AI 短影片規劃（Google Vids，4 支）
+# AI 短影片規劃（Google Vids，5 支）
 
 > 2026-12-20 家長提出：評估 App 哪些地方適合改用 AI 生成的短影片，並把效能考慮進去。
 > 2026-12-21 家長改版：
@@ -8,7 +8,12 @@
 >
 > 2026-12-21 家長再改：第 100 格合併成 2 支，劇情更連貫。
 > - **開幕片 F1**：門口開幕 → 火箭降落 → 伊格尼走出來 → 大家在戶外笑成一團（原本的 E1、E2、E3 合併，笑的場景移到戶外）。
-> - **聚集片 F2**：五島居民聚集，每島 2～3 位（原本的 E4）。
+> - **聚集片 F3**：五島居民聚集，每島 2～3 位（原本的 E4）。
+>
+> 2026-12-21 家長第 3 次調整（**目前定案**）：
+> - 看到火箭降落，大家的反應是**驚訝和崇拜**；
+> - 「大家在戶外笑成一團」移到鏡 6（火星套餐）之後，拆成獨立的 **F2 笑成一團片**；
+> - 所以 F1 只演「門口開幕 → 火箭降落 → 伊格尼走出來」。上面兩段只記錄演變過程，以下各節以第 3 次調整為準。
 >
 > 本文件是規劃，**還沒有實作**；程式由工作對話執行。
 
@@ -20,7 +25,7 @@
 - 一定有背景，**做不出透明疊加**；想改任何地方都要重新生成。
 
 **結論**
-- **只把「一次性的劇情過場」做成影片**，共 4 支。
+- **只把「一次性的劇情過場」做成影片**，共 5 支。
 - 常出現的動畫（加點、兌換、擲骰、寶箱、成就劇場）維持現在的 CSS：
   - 它們需要立刻回饋，影片載入會延遲；
   - 它們需要透明背景，影片做不到；
@@ -47,44 +52,44 @@
 | 第一次開啟的歡迎片 | 家長 12-21 拿掉，額度留給第 100 格（列入第二批） |
 | 木島 → 水島、水島 → 火島 | 適合，但名額不夠，**列為第二批** |
 
-## 1. 四支影片總表（依生成順序）
+## 1. 五支影片總表（依生成順序）
 
 | # | 代號 | 內容 | 秒數 | 比例 | 播放時機 |
 |---|---|---|---|---|---|
 | V4 | `flight` | 金 → 木專機飛行 | 6 | 9:16（全螢幕） | 金島到木島飛行過場 `flightScene`，第 1 張（`images/flight/fly.webp`）之前 |
 | V3 | `rocket` | 火島火箭升空穿雲 | 8 | 16:9（劇情框） | 火島第 100 格發射，取代 `launch_far` → `rocket_sky` 那幾張，接「火箭會飛到哪裡呢？（待續）」 |
-| F1 | `fn_open` | 第 100 格開幕片：門口開幕 → 火箭降落 → 伊格尼走出來 → 大家在戶外笑成一團 | 15 | 16:9（劇情框） | 開幕旁白 2 句之後，詳見下表 |
-| F2 | `fn_gather` | 第 100 格聚集片：五島居民聚集到湖邊廣場 | 12 | 16:9（劇情框） | **取代謝幕遊行**，播完接陸龜奶奶那句，再進鏡 9 大合照 |
+| F1 | `fn_open` | 第 100 格開幕片：門口開幕 → 火箭降落 → 伊格尼走出來，大家驚訝又崇拜 | 14 | 16:9（劇情框） | 開幕旁白 2 句之後，詳見下表 |
+| F2 | `fn_laugh` | 第 100 格笑成一團片：大家在戶外笑成一團 | 6 | 16:9（劇情框） | 鏡 6「火星套餐」之後，取代原本室內的鏡 7 |
+| F3 | `fn_gather` | 第 100 格聚集片：五島居民聚集到湖邊廣場 | 12 | 16:9（劇情框） | **取代謝幕遊行**，播完接陸龜奶奶那句，再進鏡 9 大合照 |
 
 - 每個孩子每支只會自動播 1 次，之後可以在「冒險回憶」重看。
-- 代號保留 V3、V4，讓舊的討論對得上。V1、V2、V5、E1～E4 已經合併成 F1、F2，或拿掉。
+- 代號保留 V3、V4，讓舊的討論對得上。V1、V2、V5、E1～E4 已經合併成 F1～F3，或拿掉。
 
 **額度**
-- 4 支，每支平均重做 3～4 次，共約 12～16 次，**還有約 9～13 次備用**。
-- F1、F2 角色多、時間長，最可能要多重做，備用額度先留給它們。
+- 5 支，每支平均重做 3～4 次，共約 15～20 次，**還有約 5～10 次備用**。
+- F1、F3 角色多、時間長，最可能要多重做，備用額度先留給它們。
 - 每支先用 720p 試做；構圖不對就先改提示詞再生成，不要連續重抽。
 
-**生成順序**：V4 → V3 → F1 → F2。先做角色少、有參考圖的，練熟提示詞後再做角色多的。
+**生成順序**：V4 → V3 → F1 → F2 → F3。先做角色少、有參考圖的，練熟提示詞後再做角色多的。
 
-### 第 100 格開幕：每一鏡怎麼演（家長 12-21 第 2 版，已確認）
+### 第 100 格開幕：每一鏡怎麼演（家長 12-21 第 3 版，定案）
 
 | 順序 | 原本 | 改成 |
 |---|---|---|
 | 1 | 鏡 1：J-1＋旁白 2 句 | J-1（程式疊「綠洲餐廳」招牌）＋旁白 2 句「今天是綠洲餐廳正式開幕的日子……」「大家都來了！」 |
-| 2 | 鏡 4：旁白「天上傳來轟——」→ J-1 震動、白光一閃 → J-4 | **F1 開幕片**（15 秒）。原本旁白第 10 句刪掉，因為影片已經演出來；震動和白光一閃也拿掉 |
+| 2 | 鏡 4：旁白「天上傳來轟——」→ J-1 震動、白光一閃 → J-4 | **F1 開幕片**（14 秒）。原本旁白第 10 句刪掉，因為影片已經演出來；白光一閃也拿掉 |
 | 3 | 鏡 5：J-4＋伊格尼 2 句、孩子 1 句 | 不變（J-4 招牌照樣疊字） |
-| 4 | 鏡 6：J-2＋小莉「歡迎光臨！」、伊格尼「火星套餐」 | **移到鏡 2、3 前面**：大家進餐廳坐下 |
-| 5 | 鏡 2、3：J-2＋尼尼、萊莫、小莉、小齒一家的成長台詞 | 不變，順序移到這裡：邊吃開幕大餐邊聊 |
-| 6 | 鏡 7：J-5＋旁白「大家開心地笑了起來」 | 不變（室內的笑，當作大餐的結尾） |
-| 7 | 鏡 8：謝幕遊行、4 組對話 | **F2 聚集片** → J-6＋陸龜奶奶「五座島的朋友都到齊了！來，大家一起拍張照吧！」 |
+| 4 | 鏡 6：J-2＋小莉「歡迎光臨！要不要先吃點東西？」、伊格尼「那我要一份火星套餐！」 | 台詞不變，**背景從 J-2 改成 J-4**，在戶外火箭旁邊說 |
+| 5 | 鏡 7：J-5（室內）＋旁白「大家開心地笑了起來」 | **F2 笑成一團片**（6 秒，戶外）→ 停在影片最後一格＋同一句旁白 |
+| 6 | 鏡 2、3：J-2＋尼尼、萊莫、小莉、小齒一家的成長台詞 | 不變，順序移到這裡：大家進餐廳，邊吃開幕大餐邊聊 |
+| 7 | 鏡 8：謝幕遊行、4 組對話 | **F3 聚集片** → J-6＋陸龜奶奶「五座島的朋友都到齊了！來，大家一起拍張照吧！」 |
 | 8 | 鏡 9 大合照、鏡 10 結束卡片 | 不變 |
 
-- 為什麼把鏡 6 移到鏡 2、3 前面：
-  - 影片演完伊格尼降落後，直接接伊格尼和孩子的對話（鏡 5）最順；
-  - 接著小莉說「歡迎光臨！要不要先吃點東西？」，大家一起進餐廳；
-  - 吃大餐時再聊各自的成長（鏡 2、3）。
-  - 台詞內容一個字都不改，只調整順序。
-- **家長 12-21 確認採用新順序**（鏡 6 移到鏡 2、3 前面）。
+- 故事變成：開幕 → 火箭轟隆降落、大家看呆了 → 伊格尼得意說明 → 小莉請他吃東西，他點火星套餐 → 大家在火箭旁笑成一團 → 進餐廳吃大餐聊成長 → 五島朋友到齊 → 大合照。
+- 台詞內容一個字都不改，只調整順序和鏡 6 的背景。
+- 室內的 J-5（`finale_laugh.webp`）不再出現在開幕演出裡；圖保留，不刪檔。
+- 旁白「大家開心地笑了起來」顯示在 F2 的最後一格上：工作對話從影片擷取最後一格存成 `video/fn_laugh_v1_end.webp`。F2 沒播時，改用 J-4 當背景顯示這句。
+- 家長 12-21 已確認採用新順序。
 
 ### 各支影片的注意事項
 
@@ -94,23 +99,32 @@
   - 影片最後，火箭要「稍微偏一點」，呼應原本劇情的「航線好像偏了一點點」。
   - 伊格尼不入鏡，避免長相對不上。
   - 火箭外觀和 F1 是同一枝（第 4 節的 ROCKET）。
-- **F1 開幕片**（15 秒，3 段）：
-  - 0～5 秒：開幕當天的餐廳門口（照 `finale_front.webp`），4 位土島居民從兩邊走來；尼尼、萊莫、小莉在門口迎接。
-  - 5～10 秒：**火箭降落要有震撼感**（家長 12-21）：
+- **F1 開幕片**（14 秒，3 段）：
+  - 0～4 秒：開幕當天的餐廳門口（照 `finale_front.webp`），4 位土島居民從兩邊走來；尼尼、萊莫、小莉在門口迎接。
+  - 4～10 秒：**火箭降落要有震撼感**（家長 12-21）：
     - 天空出現一道橘紅色的火光尾巴，火箭由遠而近、越來越大，噴著長長的火焰往下衝；
     - 快落地時減速，噴出的氣流把沙子吹成一大圈翻滾的沙浪；棕櫚樹被吹彎、彩旗狂飄、萊莫的毛線帽被吹飛、氣球亂晃；
-    - 居民嚇得抱住彼此、躲到桶子後面、壓住帽子（表情是「哇！」的驚訝，不是害怕）；
     - 觸地那一刻用慢動作，地面輕輕一震，沙塵往四周炸開，再慢慢落下；
     - 火箭穩穩站好，引擎冒出幾縷白煙，沙塵散去（照 `finale_rocket.webp`）。
+  - **大家的反應是驚訝和崇拜**（家長 12-21）：
+    - 抬頭張大嘴巴、眼睛發亮，用手指著天空，不躲、不抱頭；
+    - 風吹過來時壓住帽子、瞇起眼睛，但眼睛一直盯著火箭；
+    - 火箭站穩後，大家發出「哇——」的讚嘆，開始拍手。
+  - 10～14 秒：艙門打開，伊格尼走出來，自信地揮手；大家眼睛閃閃發亮、用力拍手歡呼、往前湊近看火箭，像在看大英雄。最後 1.5 秒停住。
   - 震撼感靠「**規模、氣勢、風、沙塵、慢動作**」，而不是閃光。給孩子看的底線：
     - **不要白光、不要閃爍、亮度不要突然變化**；火焰是暖橘色光，不是刺眼白光；
     - 鏡頭晃動只在觸地那一下，**1 秒以內、幅度小**；
-    - 不要爆炸、不要東西壞掉、不要有人受傷或害怕到哭。
+    - 不要爆炸、不要東西壞掉、不要有人受傷或害怕。
   - 程式加碼（工作對話做）：影片沒有聲音，在火箭觸地那一刻，用 WebAudio 合成一聲低沉的「轟隆——」，手機支援的話再加輕微震動（`navigator.vibrate(200)`）。音效開關關閉時就不發聲。
-  - 10～15 秒：艙門打開，伊格尼走出來揮手；大家圍過去，在戶外一起笑成一團、拍手，最後 1.5 秒停住。
   - **招牌一定要空白**；最後一格的構圖要接近 `finale_rocket.webp`（左邊餐廳、右邊火箭），播完換成 J-4 接鏡 5 才不會跳。
   - 孩子不入鏡：孩子在 App 裡自選角色，畫出來的一定對不上；孩子的台詞照樣在鏡 5 用原本的方式出現。
-- **F2 聚集片**（12 秒）：
+- **F2 笑成一團片**（6 秒）：
+  - 接在鏡 6「那我要一份火星套餐！」之後，場景是戶外：左邊餐廳、右邊火箭（和 J-4 同一個構圖）。
+  - 伊格尼、小莉、尼尼、萊莫和 4 位土島居民圍在一起，聽到「火星套餐」笑成一團：拍手、彎腰大笑、互相搭肩、輕輕晃動。
+  - 6 秒很短，動作要小、不走位；嘴巴只笑，不像在說話。
+  - 最後 1 秒停住，這一格會拿來顯示旁白「大家開心地笑了起來」。
+  - 招牌一樣要空白。
+- **F3 聚集片**（12 秒）：
   - 場景照 `finale_lake.webp`：傍晚的湖邊廣場、綠洲餐廳、彩旗燈串。
   - **五島居民聚集，每島 2～3 位，共 14 位**（家長 12-21）：
 
@@ -130,8 +144,9 @@
   - 招牌一樣要空白。
 - **第 100 格重玩**（`opt.skip`）：本來就會略過對話和遊行，也不播影片；要看影片可以到「冒險回憶」。
 - **F1 失敗時的備案**：照原本的「旁白第 10 句 → J-1 震一下 → 換成 J-4」，保留震動和「轟隆」音效，但**拿掉白光一閃**；鏡 5 以後照常演出。
+- **F2 失敗時的備案**：直接在 J-4 上顯示旁白「大家開心地笑了起來」，接著進鏡 2、3。
 
-## 2. 效能與播放規格（4 支都一樣）
+## 2. 效能與播放規格（5 支都一樣）
 
 ### 2-1 檔案規格
 
@@ -141,7 +156,7 @@
 | 顯示方式 | 16:9 影片放進原本 4:3 的劇情框，`object-fit: cover`，左右各裁掉約 1/8；所以**重要的人和動作要放在畫面中間 3/4** |
 | 重新壓縮 | 用 ffmpeg 壓成 H.264 MP4，16:9 用 1280×720、9:16 用 720×1280，24fps、CRF 約 28、`+faststart` |
 | 音軌 | **去掉**。音效照樣用 WebAudio 合成；靜音也才能自動播放 |
-| 大小上限 | 每支 **2 MB**（F1 15 秒可放寬到 2.5 MB），目標約 1.2～2 MB，4 支合計少於 8 MB |
+| 大小上限 | 每支 **2 MB**（F1 14 秒可放寬到 2.5 MB），目標約 1.2～2 MB，5 支合計少於 9 MB |
 | Poster 圖 | 取第一格畫面存成 webp（約 60～120 KB），在影片開始前先顯示 |
 | 檔名 | `video/<代號>_v1.mp4`、`video/<代號>_v1.webp`（換新影片就升成 `_v2`，同檔名換檔不會立刻生效） |
 
@@ -162,7 +177,7 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 
 | 影片 | 預取時機 |
 |---|---|
-| F1、F2（第 100 格 2 支，約 4 MB） | 土島走到第 95 格以後，一支一支依序下載 |
+| F1、F2、F3（第 100 格 3 支，約 5 MB） | 土島走到第 95 格以後，一支一支依序下載 |
 | V3 | 火島走到第 90 格以後 |
 | V4 | 金島走到第 90 格以後 |
 
@@ -190,7 +205,7 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 ### 2-5 失敗與離線時的備案
 
 - 先顯示 poster 圖。**1.5 秒內**還不能播放（`canplay` 沒觸發），或出錯、離線，就**直接跳過**，進入原本的靜態劇情。不顯示錯誤訊息。
-- 第 100 格的 2 支各自獨立判斷：其中一支失敗，只有那一段改回原本的演法，另一支照播。
+- 第 100 格的 3 支各自獨立判斷：其中一支失敗，只有那一段改回原本的演法，其他照播。
 - 以下情況直接不播影片，走原本的靜態劇情：
   - 系統設定「減少動態效果」（`prefers-reduced-motion: reduce`）；
   - 記憶體太小（`navigator.deviceMemory` 小於 2，支援的瀏覽器才判斷）；
@@ -213,8 +228,9 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 - 測試環境注入 `__cgpNoVideo`（比照 `__cgpNoTheater`），預設略過影片，避免拖慢測試或讓測試不穩定。
 - 另寫 1 個專門的測試：
   - 影片檔案不存在時，1.5 秒內會接回原本的靜態劇情；
-  - F2 不播時，第 100 格照樣演出原本的謝幕遊行；F2 播完後，接陸龜奶奶那一句再進入鏡 9 排大合照；
+  - F3 不播時，第 100 格照樣演出原本的謝幕遊行；F3 播完後，接陸龜奶奶那一句再進入鏡 9 排大合照；
   - F1 不播時，照原本的「旁白第 10 句 → 畫面震一下 → 換成火箭落地圖」，但**拿掉白光一閃**；
+  - F2 不播時，旁白「大家開心地笑了起來」改顯示在 J-4 上；
   - 「略過」按鈕可以按。
 
 ## 3. 給孩子看的畫面原則（每支都要檢查）
@@ -235,27 +251,27 @@ ffmpeg -i video/rocket_v1.mp4 -frames:v 1 -q:v 80 video/rocket_v1.webp
 | 角色／場景 | 參考原圖 | 用在 |
 |---|---|---|
 | 機器貓 | `images/mascot.webp` | V4 |
-| 阿翔與專機 | `images/flight/fly.webp`、`images/gold/pilot2.webp` | V4、F2 |
+| 阿翔與專機 | `images/flight/fly.webp`、`images/gold/pilot2.webp` | V4、F3 |
 | 火箭 | `images/fire/task/rocket_sky.webp`、`images/earth/finale/finale_rocket.webp` | V3、F1 |
 | 開幕當天的餐廳門口（J-1） | `images/earth/finale/finale_front.webp` | F1 |
-| 火箭落地（J-4） | `images/earth/finale/finale_rocket.webp` | F1 |
-| 湖邊廣場（J-6） | `images/earth/finale/finale_lake.webp` | F2 |
-| 尼尼 | `images/earth/npc/nini_happy.webp` | F1、F2 |
-| 萊莫 | `images/water/npc/monster_surprised.webp` | F1、F2 |
-| 小莉 | `images/earth/npc/xiaoli_smile.webp` | F1、F2 |
-| 伊格尼 | `images/fire/npc/igni_calm2.webp` | F1、F2 |
-| 土島 4 位居民 | `finale_front.webp` 裡的樣子 | F1 |
-| 小齒爸爸（齒輪叔叔） | `images/gold/technician2.webp` | F2 |
-| 森林小精靈 | `images/wood/elf.webp` | F2 |
-| 小松鼠 | `images/earth/trip/squirrel_hazel.webp` | F2 |
-| 小兔子 | `images/wood/party/bunny_cut.webp` | F2 |
-| 漁夫爺爺 | `images/water/npc/fisherman.webp` | F2 |
-| 小白鯨 | `images/water/npc/beluga.webp` | F2 |
-| 燈籠魚 | `images/water/npc/anglerfish.webp` | F2 |
-| 洛洛 | `images/fire/npc/lolo_happy.webp` | F2 |
-| 米斯 | `images/fire/npc/mis_happy.webp` | F2 |
+| 火箭落地（J-4） | `images/earth/finale/finale_rocket.webp` | F1、F2 |
+| 湖邊廣場（J-6） | `images/earth/finale/finale_lake.webp` | F3 |
+| 尼尼 | `images/earth/npc/nini_happy.webp` | F1、F2、F3 |
+| 萊莫 | `images/water/npc/monster_surprised.webp` | F1、F2、F3 |
+| 小莉 | `images/earth/npc/xiaoli_smile.webp` | F1、F2、F3 |
+| 伊格尼 | `images/fire/npc/igni_calm2.webp` | F1、F2、F3 |
+| 土島 4 位居民 | `finale_front.webp` 裡的樣子 | F1、F2 |
+| 小齒爸爸（齒輪叔叔） | `images/gold/technician2.webp` | F3 |
+| 森林小精靈 | `images/wood/elf.webp` | F3 |
+| 小松鼠 | `images/earth/trip/squirrel_hazel.webp` | F3 |
+| 小兔子 | `images/wood/party/bunny_cut.webp` | F3 |
+| 漁夫爺爺 | `images/water/npc/fisherman.webp` | F3 |
+| 小白鯨 | `images/water/npc/beluga.webp` | F3 |
+| 燈籠魚 | `images/water/npc/anglerfish.webp` | F3 |
+| 洛洛 | `images/fire/npc/lolo_happy.webp` | F3 |
+| 米斯 | `images/fire/npc/mis_happy.webp` | F3 |
 
-> F1、F2 角色多，Vids 能上傳的參考圖可能有張數限制；優先上傳場景圖，加上最容易畫錯的角色（萊莫、尼尼、伊格尼、洛洛）。
+> F1、F2、F3 角色多，Vids 能上傳的參考圖可能有張數限制；優先上傳場景圖，加上最容易畫錯的角色（萊莫、尼尼、伊格尼、洛洛）。
 
 ```text
 ROBO-CAT: a small chubby robot cat mascot with a creamy white glossy body, pointed cat ears with blue glowing inner ears and small golden ear pods, a big glossy black face screen showing two glowing cyan-blue happy eyes and little pink cheeks, a glowing golden orb antenna on top of its head, a round glowing cyan light on its chest, navy blue hands and feet, and a golden-brown backpack with a spiral pattern.
@@ -327,21 +343,32 @@ Camera: starts low and wide with the volcano at the bottom, then slowly tilts up
 Mood: exciting yet calm, full of wonder with a little mystery.
 ```
 
-### F1 第 100 格開幕片：門口開幕 → 火箭降落 → 大家在戶外笑成一團（16:9，15 秒）
+### F1 第 100 格開幕片：門口開幕 → 火箭降落 → 伊格尼走出來（16:9，14 秒）
 
 ```text
-Horizontal 16:9, 15 seconds, 24fps. Keep the main action in the center of the frame.
+Horizontal 16:9, 14 seconds, 24fps. Keep the main action in the center of the frame.
 [RESTAURANT] [ROCKET] [TOWNSFOLK] [NINI] [LEMO] [XIAOLI] [IGNI] [STYLE]
 Scene: the RESTAURANT on its opening day, on a warm golden morning with a pastel pink sky and a few puffy clouds. The restaurant stands on the left side of the frame; open sand is on the right.
 Action:
-0-5s: the TOWNSFOLK walk slowly toward the restaurant from both sides, waving happily; NINI, LEMO and XIAOLI stand by the front door welcoming them. The bunting flags flutter softly and the balloons sway.
-5-10s: an epic, dramatic rocket landing. Everyone looks up as a long warm orange fire trail streaks across the sky; the ROCKET grows bigger and bigger as it roars down toward the ground, a long bright orange flame blasting from its engine. Near the ground it slows down, and its powerful exhaust blows the sand into a huge rolling ring of swirling sand waves; the palm trees bend in the strong wind, the bunting flags whip wildly, the balloons tug on their strings, and LEMO's knitted beanie flies off his head. The TOWNSFOLK hug each other, duck behind crates and hold on to their hats with amazed "wow!" faces (surprised and excited, not scared). The touchdown happens in dramatic slow motion: the ground gives one small thump and a big ring of sand dust bursts outward and then slowly settles. The rocket stands tall and steady, with a few wisps of white steam rising from its engine as the dust clears.
-10-15s: the rocket's hatch door opens and IGNI steps out, waving with a big proud smile. Everyone gathers around him in front of the restaurant, laughing together, clapping and hugging happily. Hold the final frame steady for the last 1.5 seconds, with the restaurant on the left and the rocket on the right.
-Camera: a calm wide shot of the restaurant front; tilts up to follow the rocket in the sky and back down with it as it lands, with one small, brief camera shake (under one second) at the touchdown, then gently settles on the whole happy group between the restaurant and the rocket.
-Mood: festive opening, then an epic, powerful, jaw-dropping landing, then joyful laughter. Impact comes from scale, wind, sand and slow motion only: the flame is a warm orange glow, never a white flash; no strobing, no sudden brightness changes, no explosions, nothing breaks.
+0-4s: the TOWNSFOLK walk slowly toward the restaurant from both sides, waving happily; NINI, LEMO and XIAOLI stand by the front door welcoming them. The bunting flags flutter softly and the balloons sway.
+4-10s: an epic, dramatic rocket landing. Everyone looks up with mouths wide open and sparkling eyes, pointing at the sky, as a long warm orange fire trail streaks across it; the ROCKET grows bigger and bigger as it roars down toward the ground, a long bright orange flame blasting from its engine. Near the ground it slows down, and its powerful exhaust blows the sand into a huge rolling ring of swirling sand waves; the palm trees bend in the strong wind, the bunting flags whip wildly, the balloons tug on their strings, and LEMO's knitted beanie flies off his head. Everyone holds on to their hats and squints into the wind but keeps staring at the rocket in awe, not hiding and not scared. The touchdown happens in dramatic slow motion: the ground gives one small thump and a big ring of sand dust bursts outward and then slowly settles. The rocket stands tall and steady, with a few wisps of white steam rising from its engine, and everyone gasps "wow!" and starts clapping.
+10-14s: the rocket's hatch door opens and IGNI steps out, waving confidently with a proud smile. Everyone looks at him with shining, admiring eyes, cheering and clapping hard and leaning in to look at the amazing rocket, as if greeting a hero. Hold the final frame steady for the last 1.5 seconds, with the restaurant on the left and the rocket on the right.
+Camera: a calm wide shot of the restaurant front; tilts up to follow the rocket in the sky and back down with it as it lands, with one small, brief camera shake (under one second) at the touchdown, then gently settles on the admiring crowd between the restaurant and the rocket.
+Mood: festive opening, then an epic, powerful, jaw-dropping landing full of wonder and admiration. Impact comes from scale, wind, sand and slow motion only: the flame is a warm orange glow, never a white flash; no strobing, no sudden brightness changes, no explosions, nothing breaks.
 ```
 
-### F2 第 100 格聚集片：五島居民聚集（16:9，12 秒）
+### F2 第 100 格笑成一團片：大家在戶外笑成一團（16:9，6 秒）
+
+```text
+Horizontal 16:9, 6 seconds, 24fps. Keep the main action in the center of the frame.
+[RESTAURANT] [ROCKET] [IGNI] [XIAOLI] [NINI] [LEMO] [TOWNSFOLK] [STYLE]
+Scene: outdoors on a warm golden morning: the RESTAURANT on the left, the landed ROCKET standing on the sand on the right, pastel pink sky.
+Action: IGNI, XIAOLI, NINI, LEMO and the TOWNSFOLK stand together in a loose circle between the restaurant and the rocket and burst into happy laughter together, as if someone just told a funny joke: they clap, bend over laughing, hold their bellies, lean on each other's shoulders and sway gently in place, without walking around. Their mouths only laugh, never look like talking.
+Camera: a still wide shot with a very slow, gentle push-in, then holds completely still for the last second.
+Mood: cozy, joyful, warm laughter among friends.
+```
+
+### F3 第 100 格聚集片：五島居民聚集（16:9，12 秒）
 
 ```text
 Horizontal 16:9, 12 seconds, 24fps. Keep the main action in the center of the frame.
@@ -358,19 +385,19 @@ Mood: warm, joyful, a big heartfelt reunion of friends from five islands. No fir
 
 ### 生成小提醒
 
-- **F1、F2 角色多、時間長**，AI 最容易把長相畫錯。請同時上傳場景原圖和角色原圖（如果 Vids 可以上傳）。
-- **F2 畫錯時的退路**（依序試）：
+- **F1、F2、F3 角色多**，AI 最容易把長相畫錯。請同時上傳場景原圖和角色原圖（如果 Vids 可以上傳）。
+- **F3 畫錯時的退路**（依序試）：
   1. 拿掉小松鼠、小兔子、燈籠魚，剩每島 2 位（11 位）；
   2. 改成「大家已經在餐廳前，一起轉身向鏡頭揮手」，不演進場；
   3. 只留五島代表加萊莫（6 位），也就是上一版的 E4。
-- **F1 畫錯時的退路**：拆成 2 支（開幕＋降落 8 秒、伊格尼走出來＋笑 7 秒），中間不插對話，連著播。
+- **F1 畫錯時的退路**：拆成 2 支（開幕＋降落 9 秒、伊格尼走出來 5 秒），中間不插對話，連著播。
 - 小白鯨、燈籠魚只能在湖裡，不能上岸；噴水要小而溫和，不要整片水花。
 - 角色的嘴巴不要像在說話：影片沒有聲音，看起來會很怪。
 - 招牌一定要空白；寫了怪字就重做，或讓招牌落在畫面外。
 
 ## 6. 交件與實作流程
 
-1. **家長**用 Google Vids 依序生成：V4 → V3 → F1 → F2。
+1. **家長**用 Google Vids 依序生成：V4 → V3 → F1 → F2 → F3。
 2. 每支下載原檔（1080p mp4），交給審查對話檢查：
    - 畫面和角色；
    - 有沒有閃光或亮度突變；
@@ -383,14 +410,14 @@ Mood: warm, joyful, a big heartfelt reunion of friends from five islands. No fir
    1. ffmpeg 壓縮、產生 poster，存成 `video/<代號>_v1.mp4`、`video/<代號>_v1.webp`；
    2. 共用播放器 `js/video.js`：
       - 負責 blob 播放、略過按鈕、1.5 秒等不到就跳過、釋放記憶體、減少動態效果的判斷；
-      - 可以全螢幕播（V4），也可以放進劇情框播（其他 3 支）；
-   3. 依第 1 節接上 4 個時機和預取時機；第 100 格照「每一鏡怎麼演」表修改 `js/finale.js`（含鏡 6 移到鏡 2、3 前面）；
+      - 可以全螢幕播（V4），也可以放進劇情框播（其他 4 支）；
+   3. 依第 1 節接上 5 個時機和預取時機；第 100 格照「每一鏡怎麼演」表修改 `js/finale.js`（鏡 6 改到戶外 J-4、接 F2，再接鏡 2、3）；
    4. 加上 `player.videosSeen`（在 `migrate()` 補預設值）、設定頁的開關、「冒險回憶」重看入口；
    5. `js/video.js` 加入 `SHELL`，影片和 poster **不加**；升 `CACHE` 和 `APP_VERSION`；
    6. 單元測試、E2E 測試（`__cgpNoVideo`）。
 5. 建議分兩次上線：
    1. 先上 V4 一支，確認手機（尤其 iPhone）播放順暢；
-   2. 第 100 格 2 支等都做好再一起上，避免開幕演出一下有影片、一下沒有。
+   2. 第 100 格 3 支等都做好再一起上，避免開幕演出一下有影片、一下沒有。
 
 ## 7. 第二批（名額有剩，或 2027 年再做）
 
