@@ -98,4 +98,8 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 - **12-21 第 2 批（烤肉 5 張）**：`skewer_empty`、`skewer_raw`、`skewer_cooked`、`chicken_cubes`、`broccoli_florets` 通過。
   - 3 根竹籤位置幾乎完全重疊（輪廓重疊 99.5% 以上），去背時 3 張用**同一個裁切框**（原圖 250,470–1735,1560 → 512×376），程式換圖、漸變不會跳。
   - 串的順序照提示詞：雞肉、蘑菇、花椰菜、雞肉、蘑菇、雞肉；烤好的有烤痕和紅色香料。
-- 還差 19 張：烤肉 `mushroom_slices`、蛋糕 9、章魚燒 9。
+- **12-21 第 3 批（壓縮檔 `resto_cook_assets_1_to_3.zip`）**：烤肉 `mushroom_slices`＋蛋糕 9 張全部通過（壓縮檔裡前 8 張是第 1、2 批的 1024 版，沿用 2000 原圖）。
+  - 碗 3 張（`mixing_bowl`、`bowl_eggs`、`bowl_batter`）輪廓完全重疊；烤模 3 張（`cake_pan`、`_batter`、`_baked`）重疊 99.6%。各用**同一個裁切框**（1024 原圖：碗 93,156–931,888 → 512×447；烤模 92,176–932,860 → 512×417）。`mixing_bowl` 因此改用 1024 版重裁（檔名不變，還沒有程式用到）。
+  - `cake_plain` 的盤子和 `dish_hazelnut_cake` 一樣；成品是夾層蛋糕，裝飾完換成品圖即可。
+  - 蘑菇片之間圍住的白底（9634 像素）、隔熱手套掛環的洞也一起去掉。
+- **烤肉 6 張、蛋糕 9 張、共用 3 張到齊**；還差章魚燒 9 張。
