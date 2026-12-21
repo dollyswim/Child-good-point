@@ -1133,7 +1133,17 @@
       function bzSeat(round) {
         jobSteps(0); step('營業｜帶位');
         S.door = round.map(function (r) { return r.x.g; }); S.want = 'seat'; trayFn = null; draw(); drawTray();
-        return talkSeq([L(XL('smile'), round.length > 1 ? '有 2 位客人來了！' : '有客人來了！'), L(gwho(round[0].x.g), round.length > 1 ? '你好！我們兩個人。' : '你好！我一個人。')]).then(function () {
+        // 家長 12-21：今天第一批客人進門時，口碑好 →「聽說這家店服務不錯！」；裝飾擺滿 →「這家店好漂亮呀！」
+        var praise = [];
+        if (round[0].i === 0) {
+          if (BZ.rep) praise.push('聽說這家店服務不錯！');
+          if (BZ.deco) praise.push('哇，這家店好漂亮呀！');
+        }
+        var lines = [L(XL('smile'), round.length > 1 ? '有 2 位客人來了！' : '有客人來了！'), L(gwho(round[0].x.g), round.length > 1 ? '你好！我們兩個人。' : '你好！我一個人。')]
+          .concat(praise.map(function (t, k) { return L(gwho((round[k] || round[0]).x.g, true), t); }))
+          .concat(praise.length ? [L(XL('smile'), '謝謝誇獎！歡迎光臨！')] : []);
+        if (praise.length) el.setAttribute('data-praise', praise.length);   // 給測試看
+        return talkSeq(lines).then(function () {
           tip('帶客人到座位：把門口的客人拖到椅子上（或點客人，再點椅子）。');
           return task({
             targets: tg('[data-seat]'), pickTip: function () { return '好，現在點一張空椅子。'; },

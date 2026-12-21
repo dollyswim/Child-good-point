@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.21-518';
+  var APP_VERSION = '2026.12.21-519';
   var store;
   try {
     store = new CGP.Store();
@@ -2817,7 +2817,7 @@
       b = store.bizState(childId).biz;
       if (b.at < b.guests.length) {
         await Promise.race([preloadImages(RESTO.assets(), 6000), sleep(6000)]).catch(function () {});
-        var rr = await RESTO.play(child, { biz: { guests: b.guests, at: b.at, menu: b.menu, names: names, onServe: function (i) { store.bizServe(childId, i); }, ev: b.ev && b.ev.i >= b.at ? b.ev : null, onEvent: function (ok) { store.bizEvent(childId, ok); } }, exit: true, deco: store.getPlayer(childId).restoDeco.on });
+        var rr = await RESTO.play(child, { biz: { guests: b.guests, at: b.at, menu: b.menu, names: names, onServe: function (i) { store.bizServe(childId, i); }, ev: b.ev && b.ev.i >= b.at ? b.ev : null, rep: !!b.rep, deco: !!b.deco, onEvent: function (ok) { store.bizEvent(childId, ok); } }, exit: true, deco: store.getPlayer(childId).restoDeco.on });
         if (!rr || !rr.done) return;
       }
     }

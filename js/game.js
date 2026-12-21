@@ -2809,7 +2809,7 @@
       delete x.r;
     });
     guests.forEach(function (x) { delete x.r; });
-    p.biz = { date: this.today(), menu: menu, guests: guests, at: 0, income: 0, bonus: bonus, ev: ev, done: false };
+    p.biz = { date: this.today(), menu: menu, guests: guests, at: 0, income: 0, bonus: bonus, rep: !!p.bizRep, deco: !!st.decoFull, ev: ev, done: false };   // rep／deco：客人進門會誇（家長 12-21）
     this.save();
     return { ok: true, biz: p.biz };
   };

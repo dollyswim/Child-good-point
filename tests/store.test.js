@@ -5899,6 +5899,7 @@ test('我的餐廳 3c：口碑規則（做不好歸 0、沒狀況維持）；新
     p.fridge = [{ id: 'carrot', n: 1, d: 0 }, { id: 'potato', n: 1, d: 0 }, { id: 'tomato', n: 1, d: 0 }];
     const b = store.bizStart(a.id, { soup: { lv: 0, n: 6 } }).biz;
     assert.ok(b.bonus >= 1, '口碑算進客人加分');
+    assert.deepEqual([b.rep, b.deco], [true, false], '口碑好 → 客人進門會說「聽說這家店服務不錯」；裝飾沒擺滿不誇漂亮');
     b.ev = { kind: 'spill', i: b.guests.findIndex(x => x.dish) };
     assert.equal(store.bizEvent(a.id, false), true);
     b.guests.forEach((x, i) => store.bizServe(a.id, i));

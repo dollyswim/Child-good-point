@@ -3118,7 +3118,9 @@ async function main() {
           const p = s.getPlayer(c.id); p.earth.opened = true; p.story.resto3 = '2026-12-12'; p.restoDeco.gift = true;
           s.settleToday(c.id); s.chooseRestoDay(c.id);
           p.fridge = [{ id: 'carrot', n: 1, d: 0 }, { id: 'potato', n: 1, d: 0 }, { id: 'tomato', n: 1, d: 0 }, { id: 'milk', n: 6, d: 0 }, { id: 'ice', n: 6, d: 0 }];
-          p.specials.teabag = 1; p.specials.pearl = 1; s.save(); return c.id;
+          p.specials.teabag = 1; p.specials.pearl = 1;
+          p.bizRep = 1; p.restoDeco.own = ['monstera', 'wreath', 'flags']; p.restoDeco.on = { plant: 'monstera', wall: 'wreath', garland: 'flags' };   // 家長 12-21：口碑好、裝飾擺滿 → 第一批客人進門會誇
+          s.save(); return c.id;
         });
         await q.goto(url + '#adventure-' + bk); await q.waitForSelector('.map-cta[data-action=my-resto]');
         await q.click('.map-cta[data-action=my-resto]'); await q.waitForSelector('.rs-room [data-testid=rs-go-biz]');
@@ -3132,7 +3134,7 @@ async function main() {
         await q.click('#biz [data-lv="soup:0"]'); await q.click('#biz [data-n="soup:-1"]'); await q.click('#biz [data-n="soup:-1"]');
         assert.equal(await q.textContent('[data-testid=bz-n-soup]'), '4');
         if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'biz-plan.png') });
-        assert.match(await q.textContent('#biz [data-testid=biz-rep]'), /第一次就做對，下次營業會多來 1 位客人/, '3c：準備畫面看得到口碑');
+        assert.match(await q.textContent('#biz [data-testid=biz-rep]'), /口碑：好評！上次客人的小狀況處理得很好，今天會多來 1 位客人/, '3c：準備畫面看得到口碑（好評）');
         // 3c：固定今天的小狀況＝再多點 1 份（家長 12-21；有剩的那道菜）：點餐卡加 1 份 → 再送 → 結帳算 2 份（先點錯一次 → 口碑沒加分）
         await q.evaluate(() => {
           const s = window.__cgpStore, o = s.bizStart;
@@ -3153,7 +3155,7 @@ async function main() {
         const names = { 土島田園蔬菜湯: 'soup', 黃金珍珠奶茶: 'tea' }, seen = {}, wrong = {};
         const gs = () => q.$$eval('#resto [data-guest]', (a) => a.map((x) => [x.getAttribute('data-guest'), x.getAttribute('aria-label')]));
         for (let n = 0; n < 2000 && !(await q.$('#biz [data-testid=biz-result]')); n++) {
-          if (await q.$('#water-talk [data-talk]')) { const t = await jsay(); if (/太貴了|賣完/.test(t)) seen.left = true; await q.click('#water-talk [data-talk]:last-child').catch(() => {}); await q.waitForTimeout(40); continue; }
+          if (await q.$('#water-talk [data-talk]')) { const t = await jsay(); if (/太貴了|賣完/.test(t)) seen.left = true; if (/聽說這家店服務不錯/.test(t)) seen.praiseRep = true; if (/這家店好漂亮呀/.test(t)) seen.praiseDeco = true; await q.click('#water-talk [data-talk]:last-child').catch(() => {}); await q.waitForTimeout(40); continue; }
           if (!(await q.$('#resto'))) { await q.waitForTimeout(80); continue; }
           if (await q.$('#resto [data-drag^="g:"]')) { const id = await q.getAttribute('#resto [data-drag^="g:"] >> nth=0', 'data-drag'); await jgive(id, '[data-seat] >> nth=0'); seen.seat = true; continue; }
           if (await q.$('#resto [data-testid=order-pad]')) {
@@ -3211,6 +3213,8 @@ async function main() {
         assert.deepEqual([st1.b.done, st1.b.result.income, st1.coins - st0.coins], [true, inc, inc - Math.min(5, inc)], '收入－水電瓦斯放進島嶼幣');
         const txt = await q.textContent('#biz [data-testid=biz-result]');
         assert.match(txt, new RegExp('收入＋' + inc + ' 元[\\s\\S]*水電＋瓦斯－' + Math.min(5, inc) + ' 元'), '結算畫面');
+        assert.ok(seen.praiseRep && seen.praiseDeco, '口碑好：「聽說這家店服務不錯！」；裝飾擺滿：「這家店好漂亮呀！」');
+        assert.deepEqual([st1.b.rep, st1.b.deco], [true, true]);
         assert.ok(seen.ev && seen.bill2, '3c：遇到客人小狀況（再多點 1 份、結帳算 2 份）');
         assert.deepEqual([st1.b.ev.kind, st1.b.ev.ok, st1.b.result.rep], ['more', false, 0], '點錯點餐卡一次 → 不算第一次就做對、口碑沒加分');
         assert.match(await q.textContent('#biz [data-testid=biz-ev]'), /要再多點 1 份/);
@@ -3225,7 +3229,7 @@ async function main() {
         assert.match(await q.textContent('.rs-room [data-testid=rs-go-biz]'), /看今天的結算/, '營業完：只能看結算');
         await q.click('.rs-room [data-a=exit]');
         await q.evaluate((cid) => { window.__cgpRestoOpen = false; window.__cgpBizCookDone = false; const s = window.__cgpStore; s.deleteChild(cid); s.save(); }, bk);
-        console.log('✔ 我的餐廳 3b 營業：餐廳日開店準備（烤肉沒材料提示、材料不夠提示、選價格、份數）、開店扣材料；帶位、聽客人點什麼並記在點餐卡（記錯再聽一次）、從出餐台送菜（送錯提示）、結帳算錢（算錯提示菜單價錢）找錢、收拾湯碗；結算（收入－水電瓦斯 5 元放進島嶼幣）、營業完只能看結算；3c 口碑（準備畫面、結算）、客人小狀況再多點 1 份（點餐卡加 1 份、再送、結帳算 2 份；點錯 → 口碑沒加分）、沒賣完的菜跟萊莫換材料放進冰箱');
+        console.log('✔ 我的餐廳 3b 營業：餐廳日開店準備（烤肉沒材料提示、材料不夠提示、選價格、份數）、開店扣材料；帶位、聽客人點什麼並記在點餐卡（記錯再聽一次）、從出餐台送菜（送錯提示）、結帳算錢（算錯提示菜單價錢）找錢、收拾湯碗；結算（收入－水電瓦斯 5 元放進島嶼幣）、營業完只能看結算；3c 口碑（準備畫面、結算；口碑好、裝飾擺滿第一批客人進門會誇）、客人小狀況再多點 1 份（點餐卡加 1 份、再送、結帳算 2 份；點錯 → 口碑沒加分）、沒賣完的菜跟萊莫換材料放進冰箱');
       }
       // 主線：第 95 格三天做完、停在第 95 格 → 小莉問；下次再說 → 不開始；好 → 打工 → 10 元島嶼幣；同一天不再問
       const jst = () => q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return { pos: p.pos, coins: p.coins, job: p.job, n: p.jobCount.resto }; }, kid);
