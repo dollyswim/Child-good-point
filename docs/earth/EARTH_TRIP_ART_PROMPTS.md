@@ -826,3 +826,5 @@ Horizontal 4:3 (1200x900), full scene, no text, no letters, no numbers, no water
 | J 開幕 | 6 | `finale_front`、`finale_feast`、`gear_kid_checklist`、`finale_rocket`、`finale_laugh`、`finale_lake` | 只有 J-3 | `earth_resto_land`、`resto_bg`、5 張菜、4 位居民、`gear-house/eat`、`land3`、5 位角色站圖 |
 
 建議順序：J-1 → J-2 → J-3 → J-4 → J-5 → J-6（J-4、J-6 要附 J-1，J-5 要附 J-2，所以 J-1、J-2 先生）。
+
+- ✅ 2026-12-21 家長發現 `milk_bottle` 左上角布蓋、瓶身左邊被去背吃掉（米白布和玻璃太接近白色）→ 用原圖重做：門檻改嚴（最小值 ≥246、飽和 ≤8），只去與外框相連的白底＋繩圈中間的白洞，縮成 245×512，**換新檔名 `milk_bottle2.webp`**（舊檔刪除），`js/tea.js` 跟著改。
