@@ -7,6 +7,8 @@
 
 ## 0. 新對話開始先看這裡
 
+### ★ 2026-12-22：家長要把章魚燒「烤盤刷油」加回來：刷子 `oil_brush`＋小油碗 `oil_cup` 提示詞在 `docs/earth/RESTO_COOK_ART_PROMPTS.md` 第五節，圖到了再改 `js/cook.js`（章魚燒變 8 步）。
+
 ### ★ 2026-12-22（版本 2026.12.22-521）：家長：綠洲餐廳試玩（`#resto-test`）加「我的餐廳營業」，不存檔
 - 按鈕：營業完整版（開店準備 → 做菜 → 接待 → 結算，小狀況隨機）、口碑好＋裝飾擺滿聽客人誇獎、5 種小狀況各一個（後面這些跳過做菜）。
 - 做法：`app.js` 的 `bizTest(kind)` 開一個暫存的 `CGP.Store`（`memoryStorage`＋`memorySnapBackend`，不碰孩子的存檔和自動備份），冰箱放滿材料、今天設成餐廳日，跑 `runBiz(childId, T)`（`T`＝{ store, ui, skipCook, force }；正式營業 `T` 不傳，跟原本一樣）。`resto.js` 的 `testMenu(bizTest)` 顯示按鈕。

@@ -81,6 +81,18 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 
 ---
 
+## 五、🐙 章魚燒追加：刷油（家長 12-22，2 張）
+原本規劃的「章魚燒烤盤刷油」因為沒有刷子的圖先省略，改成只有「轉旋鈕燒熱烤盤」。家長 12-22：加回來。
+**玩法**（圖到了再改程式）：燒熱烤盤 → **點油碗把刷子沾油 → 拿刷子在 9 個洞上刷一刷**（刷過的洞由程式畫一層油亮反光）→ 倒麵糊。章魚燒變 8 步。
+參考圖：附 `cook/tk_pan.webp`（同一個烤盤的比例）和 `cook/whisk.webp`（同樣的把手風格）。2 張在同一個對話生，第 2 張附第 1 張，加 `same style and scale as the attached image`。
+
+| 檔名 | 主體（英文） | 中文（用在哪） |
+|---|---|---|
+| `oil_brush` | `one cute small silicone basting brush with soft golden-yellow silicone bristles that look a little glossy with oil, a chunky orange wooden handle like the attached whisk, lying flat diagonally, bristles at the top left` | 刷油的刷子（一定要） |
+| `oil_cup` | `one small round shallow ceramic dipping bowl, cream colored like a mixing bowl, half filled with clear golden cooking oil with a soft shiny highlight, viewed from 45 degrees above so the oil inside is clearly visible` | 小油碗（刷子先在這裡沾油；只給刷子的話，就改成小莉先沾好油） |
+
+**審查重點**：刷毛的金黃色和烤盤的黑色要分得清楚；刷子大小大約是烤盤一個洞的 2～3 倍長；油碗裡的油要看得出是液體（有反光），白色反光不能被去背挖掉。
+
 ## 數量與順序建議
 | 組 | 張數 | 順序 |
 |---|---|---|
