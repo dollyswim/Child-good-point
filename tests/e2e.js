@@ -3161,7 +3161,7 @@ async function main() {
               const mate = (k) => b.guests[k % 2 ? k - 1 : k + 1];   // 同一批的另一位（兩位兩位進來）
               let i = b.guests.findIndex((x, k) => spare(x) && mate(k) && mate(k).dish);   // 同一批另一位也有點餐卡 → 可以先點錯
               if (i < 0) i = b.guests.findIndex((x) => spare(x));
-              if (i < 0) { i = b.guests.findIndex((x) => x.dish); b.menu[b.guests[i].dish].n++; }   // 客人剛好把有買的菜都買光：測試多放 1 份
+              if (i < 0) { i = b.guests.findIndex((x) => x.dish); b.menu[b.guests[i].dish].n++; window.__bizBump = b.guests[i].dish; }   // 客人剛好把有買的菜都買光：測試多放 1 份
               const x = b.guests[i]; x.n = 2; x.paid = x.price * 2 <= 50 ? 50 : 100; b.ev = { kind: 'more', i, extra: true }; this.save();
             }
             s.bizStart = o; return r;
@@ -3170,7 +3170,8 @@ async function main() {
         await q.click('#biz [data-a=go]');
         await q.waitForSelector('#resto[data-biz]', { timeout: 15000 });
         const st0 = await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return { b: p.biz, coins: p.coins, fridge: p.fridge }; }, bk);
-        assert.deepEqual([st0.b.menu.soup.price, st0.b.menu.soup.n, st0.b.menu.tea.price, st0.b.menu.tea.n], [15, 4, 25, 3], '菜單：湯便宜 15 元 4 碗、奶茶普通 25 元 3 杯');
+        const bump = await q.evaluate(() => window.__bizBump || '');   // 測試多放的 1 份（上面）
+        assert.deepEqual([st0.b.menu.soup.price, st0.b.menu.soup.n - (bump === 'soup'), st0.b.menu.tea.price, st0.b.menu.tea.n - (bump === 'tea')], [15, 4, 25, 3], '菜單：湯便宜 15 元 4 碗、奶茶普通 25 元 3 杯');
         assert.deepEqual(st0.fridge, [{ id: 'ice', n: 3, d: 0 }], '開店扣材料：湯一鍋、奶茶 3 杯（牛奶 6、冰塊 3）');
         const names = { 土島田園蔬菜湯: 'soup', 黃金珍珠奶茶: 'tea' }, seen = {}, wrong = {};
         const gs = () => q.$$eval('#resto [data-guest]', (a) => a.map((x) => [x.getAttribute('data-guest'), x.getAttribute('aria-label')]));
