@@ -2,6 +2,7 @@
  * 正面看一棵大樹，樹洞由程式排；蟲從洞裡探出頭，過一下會縮回去。孩子點蟲，啄木鳥飛過去把蟲啄掉。
  *   偶爾探頭的是小鳥寶寶或小松鼠：不能啄，點到只提示（不扣分）。
  *   王者挑戰啄錯（家長 12-19）：啄木鳥休息 2 秒（REST_MS；計時照走、蟲照冒，但點不到），啄木鳥換成抱歉、被點到的小動物換成嚇到的圖。
+ *   任務版、一般挑戰啄錯（家長 12-22）：一樣換成抱歉＋嚇到的圖（約 1 秒），但不用休息。
  *   沒點到的蟲縮回去就算了，之後還會再冒出來（不懲罰）。
  * 模式（家長 12-19，比照金島礦車轉軌道）：
  *   story＝第 20 格任務版（前 2 關、不會失敗）；challenge＝木島小遊戲一般挑戰版（3 關，抓到幾隻就過關、不限時）；
@@ -30,7 +31,7 @@
   function kingStars(n) { if (window.CGPGame && window.CGPGame.woodKingStars) return window.CGPGame.woodKingStars(n);   // 正式規則在 game.js（WOOD_KING）
     n = Math.max(0, Math.floor(Number(n) || 0)); return KING_STARS.filter(function (r) { return n >= r[0]; })[0][1]; }
   var BUGS = ['caterpillar', 'beetle'], FAKES = ['baby_bird', 'squirrel_peek'];
-  var SCARED = { baby_bird: 'baby_bird_scared', squirrel_peek: 'squirrel_scared' };   // 王者挑戰啄錯：嚇到的圖
+  var SCARED = { baby_bird: 'baby_bird_scared', squirrel_peek: 'squirrel_scared' };   // 啄錯：嚇到的圖（三種模式都有，家長 12-22）
   var REST_MS = 2000;   // 王者挑戰啄錯：休息幾毫秒
   var FAKE_NAME = { baby_bird: '小鳥寶寶', squirrel_peek: '小松鼠' };
   var MODES = { story: '任務版', challenge: '一般挑戰版', king: '👑 王者挑戰版' };
@@ -140,15 +141,21 @@
       clearTimeout(birdT); birdT = setTimeout(function () { bird.src = IMG + 'wp_bird_idle.webp'; bird.classList.remove('peck'); }, 320);
     }
     function resting() { return king && Date.now() < restUntil; }
-    function rest(H, kind) {   // 王者挑戰啄錯：休息 2 秒（計時照走、蟲照冒，但點不到）
-      var ms = REST_MS / fast, p = SPOTS[H.k];
-      restUntil = Date.now() + ms;
+    /** 啄錯：被點到的小動物嚇一跳、啄木鳥飛過去說抱歉（ms 毫秒後小動物縮回洞裡；sorryMs＞0 時啄木鳥到時候變回原樣） */
+    function oopsShow(H, kind, ms, sorryMs) {
+      var p = SPOTS[H.k];
       H.kind = null; H.t = 0; H.cool = true; H.el.classList.add('scared');
       H.btn.querySelector('img').src = IMG + 'wp_' + SCARED[kind] + '.webp';
-      later(function () { H.el.classList.remove('scared'); down(H); }, Math.min(ms, 1100 / fast));
+      later(function () { H.el.classList.remove('scared'); down(H); }, ms);
       clearTimeout(birdT);
       bird.classList.remove('peck'); bird.classList.add('sorry');
       bird.style.left = (p[0] - 15) + '%'; bird.style.top = p[1] + '%'; bird.src = IMG + 'wp_bird_sorry.webp';
+      if (sorryMs) birdT = setTimeout(function () { bird.classList.remove('sorry'); bird.src = IMG + 'wp_bird_idle.webp'; }, sorryMs);
+    }
+    function rest(H, kind) {   // 王者挑戰啄錯：休息 2 秒（計時照走、蟲照冒，但點不到）
+      var ms = REST_MS / fast;
+      restUntil = Date.now() + ms;
+      oopsShow(H, kind, Math.min(ms, 1100 / fast), 0);
       el.classList.add('wp-resting');
       say(kind === 'baby_bird' ? '🐣 嚇到小鳥寶寶了！啄木鳥休息一下…' : '🐿️ 嚇到小松鼠了！啄木鳥休息一下…');
       function show() {
@@ -169,8 +176,8 @@
       if (FAKES.indexOf(kind) >= 0) {   // 不能啄：只提示
         oops++; sfx('oops');
         say(kind === 'baby_bird' ? '🐣 那是小鳥寶寶，不是蟲喔！不要啄牠！' : '🐿️ 那是小松鼠，不是蟲喔！不要啄牠！', 1600);
-        H.el.classList.add('shy'); later(function () { H.el.classList.remove('shy'); }, 400);
-        down(H); return;
+        oopsShow(H, kind, 1100 / fast, 1100 / fast);   // 家長 12-22：任務版、一般挑戰也演抱歉＋嚇一跳（不用休息）
+        return;
       }
       H.t = 0; H.kind = null; H.el.classList.add('hit'); flyTo(H); sfx('peck');
       got++; lvGot++; hud();

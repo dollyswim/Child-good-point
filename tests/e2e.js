@@ -1102,11 +1102,20 @@ async function main() {
     // 小精靈站在地圖預留的空地（第 8 格右上的草地）
     const elf = await q.locator('.story-guide[data-story=pinecone]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
     assert.deepEqual(elf, [670, 4905]);
-    assert.equal(await q.locator('.story-guide.wood-elf').count(), 7, '2026-12-19 加第 20 格啄木鳥、第 50 格合唱團、第 59 格樹屋');
-    assert.deepEqual(await q.locator('.story-guide[data-story=treehouse]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]), [300, 2480], '第 59 格樹屋村入口左邊的空草地');
+    assert.equal(await q.locator('.story-guide.wood-elf').count(), 1, '2026-12-22 家長：小精靈全島只有一隻，只站在下一個還沒做的任務（第 8 格）');
     assert.equal(await q.locator('[data-testid=wood-treehouse]').count(), 0, '還沒蓋樹屋：地圖上沒有新樹屋');
-    assert.deepEqual(await q.locator('.story-guide[data-story=chorus]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]), [720, 2976], '第 50 格藤蔓吊橋右邊');
-    assert.deepEqual(await q.locator('.story-guide[data-story=woodpecker]').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]), [792, 4446], '第 20 格右邊大樹下');
+    // 前面的任務做完，小精靈才移到下一個任務（各任務預留的空地）
+    const elfAt = async (done, sid) => {
+      await q.evaluate(([cid, ks]) => { const s = window.__cgpStore, p = s.getPlayer(cid); ks.forEach((k) => { p.story[k] = '2026-12-01'; }); s.save(); }, [id, done]);
+      await q.reload(); await q.waitForSelector('.story-guide[data-story=' + sid + ']');
+      assert.equal(await q.locator('.story-guide.wood-elf').count(), 1, sid + '：只有一隻小精靈');
+      return q.locator('.story-guide[data-story=' + sid + ']').evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
+    };
+    assert.deepEqual(await elfAt(['pinecone'], 'woodpecker'), [792, 4446], '第 20 格右邊大樹下');
+    assert.deepEqual(await elfAt(['woodpecker', 'flowers'], 'chorus'), [720, 2976], '第 50 格藤蔓吊橋右邊');
+    assert.deepEqual(await elfAt(['chorus'], 'treehouse'), [300, 2480], '第 59 格樹屋村入口左邊的空草地；第 65 格的小精靈還沒出現');
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); ['pinecone', 'woodpecker', 'flowers', 'chorus'].forEach((k) => { delete p.story[k]; }); s.save(); }, id);
+    await q.reload(); await q.waitForSelector('.story-guide[data-story=pinecone]');
     if (SHOT_DIR) await q.locator('#map-view').screenshot({ path: path.join(SHOT_DIR, 'wood-map.png') });
     // 第 97 格擲 6 → 第 100 格樹洞口：不放金島的通關畫面，改演樹洞結局
     await q.evaluate((cid) => { const s = window.__cgpStore; const p = s.getPlayer(cid); Object.keys(window.CGPGame.STORIES).forEach((k) => { p.story[k] = true; }); p.storyAsk = null; s.data.adventure.rolls = []; s.setPlayerTile(cid, 97); s.random = () => 0.99; s.save(); }, id);
@@ -4124,7 +4133,12 @@ async function main() {
       if (fake && !oopsSeen) {
         const before = await q.textContent('[data-testid=wp-prog]');
         await q.click(`#woodpecker [data-hole="${fake.hole}"] .wp-pop`, { force: true, timeout: 1500 }).catch(() => {});
-        if (/不是蟲喔/.test(await q.textContent('[data-testid=wp-say]'))) { oopsSeen = true; assert.equal(await q.textContent('[data-testid=wp-prog]'), before, '點到小鳥寶寶／松鼠不算'); }
+        if (/不是蟲喔/.test(await q.textContent('[data-testid=wp-say]'))) {
+          oopsSeen = true; assert.equal(await q.textContent('[data-testid=wp-prog]'), before, '點到小鳥寶寶／松鼠不算');
+          assert.match(await q.getAttribute('#woodpecker .wp-bird', 'src'), /wp_bird_sorry/, '家長 12-22：任務版啄錯也演啄木鳥抱歉');
+          assert.match(await q.getAttribute(`#woodpecker [data-hole="${fake.hole}"] .wp-pop img`, 'src'), /_scared\.webp/, '被點到的小動物嚇一跳');
+          assert.equal(await q.locator('[data-testid=wp-rest]:visible').count(), 0, '任務版不用休息');
+        }
         continue;
       }
       const b = p.find((x) => x.bug);

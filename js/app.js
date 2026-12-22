@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.22-522';
+  var APP_VERSION = '2026.12.22-523';
   var store;
   try {
     store = new CGP.Store();
@@ -1649,7 +1649,11 @@
   /** 還沒完成的劇情：導遊站在劇情地點（頭上有「！」），點他會提示要去哪一格 */
   function storyDecor(board, player, scene) {
     var cfg = ISLAND_STORY[board.id];
-    return storyOpen(board, player).filter(function (id) { return id !== 'meal' && !cfg.spots[id].hide && (!scene || board.tiles[GAME.STORIES[id].tile].regionId === scene.id); }).map(function (id) {   // 齒輪小屋自己畫（houseDecor）
+    var ids = storyOpen(board, player).filter(function (id) { return id !== 'meal' && !cfg.spots[id].hide; });   // 齒輪小屋自己畫（houseDecor）
+    if (board.id === 'wood' && ids.length > 1) {   // 2026-12-22 家長：森林小精靈全島只有一隻，只站在下一個還沒做的任務旁（原本第 59、65 格同時出現在樹屋村）；重玩時站在重玩的那格
+      ids = ids.indexOf(ui.replayStory) >= 0 ? [ui.replayStory] : [ids.reduce(function (m, id) { return GAME.STORIES[id].tile < GAME.STORIES[m].tile ? id : m; })];
+    }
+    return ids.filter(function (id) { return !scene || board.tiles[GAME.STORIES[id].tile].regionId === scene.id; }).map(function (id) {
       var sp = cfg.spots[id], g = storyXY(board, id, sp.guide), gd = sp.npc || cfg.guide;
       var lever = sp.lever ? storyXY(board, id, sp.lever) : null;
       return '<div class="story-guide ' + gd.cls + '" data-tap="guide" data-story="' + id + '" style="left:' + g.x.toFixed(1) + 'px;top:' + g.y.toFixed(1) + 'px;width:' + gd.w + 'px;z-index:' + Math.round(g.y / 6) + '" role="img" aria-label="' + gd.label + '（需要幫忙）">' +
