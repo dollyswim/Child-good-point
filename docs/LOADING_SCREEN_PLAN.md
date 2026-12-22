@@ -1,6 +1,6 @@
 # 載入畫面「準備中…」與 App 開啟畫面規劃
 
-> 家長 2026-12-22 決定｜狀態：**規劃完成，美術待交件，程式還沒做**｜相關：`docs/VIDEO_PLAN.md`（影片預取與備案）
+> 家長 2026-12-22 決定｜狀態：**插圖 12-22 審查通過（`images/loading.webp`），程式還沒做**｜相關：`docs/VIDEO_PLAN.md`（影片預取與備案）
 
 ## 1. 為什麼要做
 - 全部圖片約 35 MB（土島就占 16 MB），影片約 4.5 MB。木島以後的圖都不放 `SHELL`，第一次用到才下載。
@@ -53,9 +53,12 @@ The robot cat stands on tiptoe next to a big round glass jar with a cork lid tie
 
 > 12-22 家長改成集點主題，取代原本「機器貓拉五島紀念品推車」的版本。
 
+- **12-22 交件審查通過**：原檔 `art_inbox/loading/loading_v1.jpg`（2048×2048）。機器貓長相和 `mascot.webp` 一致，星星罐、紅緞帶、軟木塞都有，沒有文字，純白背景。軟木塞是打開、用緞帶掛著飄在旁邊，表示正要放星星進去，保留。
+  - 已裁掉多餘白邊、縮成 512×512 → `images/loading.webp`（32 KB，白底，放白卡片 contain 顯示，不去背）。**還沒加進 `SHELL`**，由工作對話接程式時加。
+
 ## 6. 程式備註（給工作對話）
 - 新的共用函式，例如 `A.loadWait(list, { child, island, maxMs })`：回傳 Promise，下載完成或 10 秒到就 resolve。圖片用 `Image()`，影片用 `CGPVideo` 的預取（先查圖片快取 `cgp-img-v1`）。
-- **美術還沒到之前先用 `images/mascot.webp` 當暫代圖**，程式可以先做；插圖到了只換圖片路徑。
+- 插圖已到：`images/loading.webp`。
 - 自動測試：本機伺服器很快，平常不會出現載入畫面；加一個測試用開關（例如 `window.__cgpSlowLoad` 讓下載假裝變慢），驗證 0.5 秒後出現、完成後消失、10 秒上限。
 - 新檔加入 `SHELL`，升 `CACHE` 和 `APP_VERSION`。
 
@@ -65,7 +68,7 @@ The robot cat stands on tiptoe next to a big round glass jar with a cork lid tie
   - 之後每次開：程式已在快取，通常不到 1 秒；
   - **第一次開或剛更新版本**：要先下載約 2.5 MB 的程式（`index.html` 裡 40 個 `<script>`），在那之前 `#app` 是空的，只看到米色空白，網路慢時會空白好幾秒。
 - **做法**：在 `index.html` 的 `<div id="app">` 裡**直接寫開啟畫面**（HTML＋少量內嵌 CSS，不用等任何 JS）：
-  - 中間白卡片放載入插圖 `images/loading.webp`（插圖到之前先用 `images/mascot.webp`），下面寫「親子集點冒險」，再下面 5 顆星星；
+  - 中間白卡片放載入插圖 `images/loading.webp`，下面寫「親子集點冒險」，再下面 5 顆星星；
   - 還不知道進度，所以 5 顆星星**輪流亮起來循環**（減少動態效果時改成靜止的 5 顆淡金色星星）；
   - 程式第一次畫首頁（`render()`）時會蓋掉 `#app` 的內容，開啟畫面自然消失，不用另外寫關閉；
   - 至少顯示 0.5 秒再換首頁，避免一閃（有快取時一閃就過也可以接受，實作時二選一，家長看了再定）。
