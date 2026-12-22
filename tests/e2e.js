@@ -6839,7 +6839,7 @@ async function main() {
     await q.goto(url + '#child-' + id); await q.goto(url + '#map-' + id);   // 用 hash 換頁，保留假地圖
     await q.waitForSelector('.story-guide.wood-elf[data-story=pinecone] .story-bang');
     assert.match(await q.locator('.plaque h1').innerText(), /木島/);
-    assert.equal(await q.locator('.wood-elf').count(), 7, '七個任務都有小精靈導遊（2026-12-19 加第 20 格啄木鳥、第 50 格合唱團、第 59 格樹屋）');
+    assert.equal(await q.locator('.wood-elf').count(), 1, '2026-12-22 家長：小精靈全島只有一隻，站在下一個任務（第 8 格）');
     assert.equal(await q.locator('.gold-tech').count(), 0, '木島沒有金島技師');
     await q.click('.story-guide[data-story=pinecone]', { force: true });
     await q.waitForSelector('#tech-bubble');
