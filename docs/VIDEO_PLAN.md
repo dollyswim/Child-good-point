@@ -57,10 +57,10 @@
 | # | 代號 | 內容 | 秒數 | 比例 | 播放時機 |
 |---|---|---|---|---|---|
 | V4 | `flight` | **通用專機飛行**：阿翔開著專機飛過雲海（家長 12-21：所有搭專機到其他島的過場共用，機器貓不出現） | 6 | 9:16（全螢幕） | 每次搭專機的飛行過場 `flightScene`，取代「飛行中」那一段圖；起飛圖、降落圖照舊 |
-| V3 | `rocket` | 火島火箭升空穿雲 | 8 | 16:9（劇情框） | 火島第 100 格發射，取代 `launch_far` → `rocket_sky` 那幾張，接「火箭會飛到哪裡呢？（待續）」 |
-| F1 | `fn_open` | 第 100 格開幕片：門口開幕 → 火箭降落 → 伊格尼走出來，大家驚訝又崇拜 | 14 | 16:9（劇情框） | 開幕旁白 2 句之後，詳見下表 |
-| F2 | `fn_laugh` | 第 100 格笑成一團片：大家在戶外笑成一團 | 6 | 16:9（劇情框） | 鏡 6「火星套餐」之後，取代原本室內的鏡 7 |
-| F3 | `fn_gather` | 第 100 格聚集片：五島居民聚集到湖邊廣場 | 12 | 16:9（劇情框） | **取代謝幕遊行**，播完接陸龜奶奶那句，再進鏡 9 大合照 |
+| V3 | `rocket` | 火島火箭發射：倒數 → 點火升空 → 穿進雲裡（12-22 換成家長新做的 4:3 版） | 20 | **4:3**（劇情框，不用裁） | 火島第 100 格：從倒數 10 秒開始播，取代倒數的 11 張鏡頭和升空後的 `launch_far_zoom` → `launch_far` → `rocket_sky`，**分段停**插對話（見 V3 注意事項） |
+| F1 | `fn_open` | 第 100 格開幕片：門口開幕 → 火箭降落 → 伊格尼走出來，大家驚訝又崇拜 | 13.9 | 16:9（劇情框） | 開幕旁白 2 句之後，詳見下表 |
+| F2 | `fn_laugh` | 第 100 格笑成一團片：大家在戶外笑成一團 | 3.2 | 16:9（劇情框） | 鏡 6「火星套餐」之後，取代原本室內的鏡 7 |
+| F3 | `fn_gather` | 第 100 格聚集片：五島居民聚集到湖邊廣場（14 位已聚在一起揮手） | 5 | 16:9（劇情框） | **取代謝幕遊行**，播完接陸龜奶奶那句，再進鏡 9 大合照 |
 
 - 每個孩子每支只會自動播 1 次，之後可以在「冒險回憶」重看。
 - 代號保留 V3、V4，讓舊的討論對得上。V1、V2、V5、E1～E4 已經合併成 F1～F3，或拿掉。
@@ -104,7 +104,31 @@
     - 不是「每人只播 1 次」：每次搭專機都播（設定頁關掉影片時，改回原本的飛行圖）。
   - 家長 12-21 生成時改成「往彩虹方向飛去」：專機轉向、飛向彩虹，最後被柔和的光點包圍，像穿過彩虹門。最後一格和起始畫面不同，剛好當「出發」的結尾，接降落圖或回到地圖都順。
   - **12-21 審查通過**，原檔存 `art_inbox/video/flight.mp4`：1080×1920、30fps、6.08 秒、2.8 MB、有音軌（實作時去掉、轉 720×1280／24fps）。逐格檢查亮度沒有突然變化（相鄰兩格平均亮度最多差 0.5／255），結尾光點柔和、不閃爍。
-- **V3 火島火箭升空**：
+- **V3 火島火箭發射（12-22 換新版，定案）**：
+  - 家長另外做了一支 4:3、20 秒的版本，照火島第 100 格現有的圖做，畫風、發射塔、座艙、灑水都一致，**取代**下面 12-21 那支 16:9 版。舊版改名 `art_inbox/video/rocket_old_16x9.mp4`，只留紀錄。
+  - 原檔 `art_inbox/video/rocket.mp4`：1280×960、30fps、20.0 秒、13.8 MB、有音軌。實作時去掉音軌、轉 960×720／24fps；20 秒較長，大小上限放寬到 3 MB。
+  - 鏡頭（換鏡頭的時間點用逐格亮度找出來的）：
+
+    | 時間 | 畫面 | 對應現在的程式 |
+    |---|---|---|
+    | 0～10 秒 | 欄杆後的觀眾 → 火箭在發射台 → 座艙（伊格尼背影）→ 灑水 → 點火（約 9～10 秒慢慢變亮，不是閃光） | 倒數 10 → 1 的 `SHOT` 鏡頭 |
+    | 約 10 秒 | 升空 | 倒數 0「升空！」 |
+    | 10～15.27 秒 | 火箭離開發射台、越過發射塔 | `launch_far_zoom` |
+    | 15.27～17.27 秒 | 遠景：火箭在天上，地面一片白煙 | `launch_far`（地面揮手） |
+    | 17.27～20 秒 | 藍天裡往右上飛進雲裡 | `rocket_sky` |
+
+  - **分段停（家長 12-22 選定）**：
+    1. 倒數開始時從 0 秒播。原本的大數字、嗶聲、震動、洛洛數數、T－時鐘照舊疊在影片上，只是不再一秒換一張圖。**倒數 2 的 `V.flash()` 拿掉**（影片點火已經會變亮）；`V.shake()`、`rumble`、`buzz` 保留。
+    2. 播到 **15.2 秒**（火箭剛越過發射塔，換鏡頭前）停住，講「LIFTOFF！火箭成功升空！」到「出發——飛向火星！」那 5 句。家長原本說 12.5 秒，但「火箭已經離開發射塔」這句對 15.2 秒的畫面比較合，所以改停在 15.2 秒。
+    3. 接著播 15.27～**17.2 秒**（遠景）停住，講「（地面上，大家用力揮手，咚咚開心地跳起來）」。
+    4. 切到座艙靜態圖 `cockpit.webp`，照原本講座艙那 2 句和導航螢幕偏航的伏筆（這段不用影片）。
+    5. 回到影片，播 17.27～20 秒（飛進雲裡），停在最後一格講「（火箭穿過雲層，越飛越遠……）」，再出現「🚀 火箭會飛到哪裡呢？（待續）」卡片。
+    - **音效全部保留（家長 12-22）**：影片不帶聲音，聲音照樣由程式產生，包括倒數嗶聲 `beep`、引擎低頻轟隆聲 `rumble`（倒數 3、2、1 逐漸變大，升空後 0.7 → 停住講話時 0.3 → 座艙 0.15 → 結束歸 0）、手機震動 `buzz`，時機照現在的程式。倒數 3 剛好對上影片約 7.5 秒的點火畫面。
+    - 每次停住都定在當下那一格，不要黑畫面；第 4 步切回影片時從 17.27 秒開始（新鏡頭），不用接縫。
+    - 重玩略過對話（`skip`）時一口氣播完 20 秒，再出卡片。
+    - 影片關閉、失敗、離線、減少動態效果時，照原本的圖片演出（含倒數 2 的白光，維持現狀）。
+  - 小問題，不修：座艙右邊的位子是空的（可以當成鏡頭就是孩子的眼睛）；開頭欄杆後的觀眾是看不清楚的小人。
+- **V3 舊版（12-21，已被取代）**：
   - 現有的 `engine_whiteout.webp`（引擎白光）會讓整個畫面變白，影片**不要重現**這種亮度突變。
   - 影片最後，火箭要「稍微偏一點」，呼應原本劇情的「航線好像偏了一點點」。
   - 伊格尼不入鏡，避免長相對不上。
@@ -315,7 +339,7 @@ RESTAURANT: a cozy round clay restaurant in a desert oasis, with a green grassy 
 
 GEARDAD (Gold Island): a friendly young man with messy brown hair and clear work goggles pushed up on his head, a cream long-sleeve shirt under navy denim overalls with little golden gear patches, a tan tool belt, brown work boots, holding a silver wrench.
 
-ELF (Wood Island): a tiny forest fairy child with a big brown acorn-cap hat, brown hair, rosy cheeks, a green leaf dress with a vine belt, translucent glowing wings, holding a small twig wand with a bud on top.
+ELF (Wood Island): a small forest fairy child, about the same height as the fennec fox chef, usually flying, with a big brown acorn-cap hat, brown hair, rosy cheeks, a green leaf dress with a vine belt, translucent glowing wings, holding a small twig wand with a bud on top.
 
 BELUGA (Water Island): a small, round, chubby baby beluga whale with soft white-and-pale-blue skin, a big rounded forehead, shiny black eyes, rosy pink cheeks and a gentle smile; it swims in the water.
 
@@ -450,6 +474,24 @@ Mood: warm, joyful, a big heartfelt reunion of friends from five islands. No fir
 | F3 聚集片 | 素材 | `ref_01_scene_J6_lake`、`ref_03_lemo`、`ref_14_lolo`；其他角色只靠文字描述，畫錯就用第 5 節的退路 |
 
 - 素材模式如果不能選到 14 秒（F1）或 12 秒（F3），就選最長的；F1 不夠長時照退路拆成 2 支。
+
+## 5-2. 交件總表（12-22，5 支全部審查通過）
+
+| 代號 | 原檔 | 規格 | 備註 |
+|---|---|---|---|
+| V4 `flight` | `art_inbox/video/flight.mp4` | 1080×1920、30fps、6.08 秒 | 往彩虹方向飛去 |
+| V3 `rocket` | `art_inbox/video/rocket.mp4` | **1280×960（4:3）**、30fps、20 秒 | 12-22 換成新版，分段停；舊的 16:9 版改名 `rocket_old_16x9.mp4` 留紀錄，不用 |
+| F1 `fn_open` | `art_inbox/video/fn_open.mp4` | 1920×1080、30fps、13.93 秒 | 增補第 3 版，已剪掉結尾白畫面 |
+| F2 `fn_laugh` | `art_inbox/video/fn_laugh.mp4`＋`fn_laugh_end.png` | 1920×1080、30fps、3.2 秒 | 剪在笑最開那一格；定格圖轉成 `video/fn_laugh_v1_end.webp` |
+| F3 `fn_gather` | `art_inbox/video/fn_gather.mp4` | 1920×1080、30fps、5.07 秒 | 第 1 版；小精靈的橡實帽被 Vids 畫成包頭（重生版變兩個小精靈，不用），家長同意採用 |
+
+- 原檔都有 Vids 加的音軌，實作壓縮時去掉（App 不播影片聲音）。
+- 起始圖、參考圖在 `art_inbox/video/ref/`，只是紀錄，不進 App。
+- F1、F2、F3 都是 16:9 放進 4:3 劇情框，左右各裁約 1/8；已確認主要角色都在中間 3/4 範圍內。
+- **Vids 心得**：
+  - 結尾常多出約 1 秒的整片白畫面，一定要剪掉；
+  - 「圖片」模式只把圖當參考，第 1 格不會照抄，角色多時，小角色容易被重畫；
+  - 角色多時，先用 Gemini（或 ChatGPT）畫好起始圖，Vids 只做小動作，最穩。
 
 ## 6. 交件與實作流程
 
