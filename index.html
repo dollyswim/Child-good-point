@@ -15,7 +15,23 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="app" class="app" aria-live="polite"></div>
+  <!-- 2026-12-22 App 開啟畫面（docs/LOADING_SCREEN_PLAN.md 第 7 節）：程式還沒下載好前先顯示；第一次 render() 蓋掉 #app 就自然消失 -->
+  <div id="app" class="app" aria-live="polite"><div class="boot" role="status" aria-label="親子集點冒險，準備中" data-testid="boot">
+    <style>
+      .boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:#fff8ef;font-family:system-ui,sans-serif;text-align:center}
+      .boot-card{width:min(62vw,260px);aspect-ratio:1;border-radius:28px;background:#fff;box-shadow:0 8px 24px rgba(120,80,30,.16);display:grid;place-items:center;overflow:hidden}
+      .boot-card img{width:92%;height:92%;object-fit:contain}
+      .boot b{font-size:1.45rem;font-weight:900;color:#8a4b12;letter-spacing:.06em}
+      .boot-stars{display:flex;gap:8px}
+      .boot-stars i{width:26px;height:26px;background:#e6dccb;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:bootStar 1.8s infinite}
+      .boot-stars i:nth-child(2){animation-delay:.25s}.boot-stars i:nth-child(3){animation-delay:.5s}.boot-stars i:nth-child(4){animation-delay:.75s}.boot-stars i:nth-child(5){animation-delay:1s}
+      @keyframes bootStar{0%,100%{background:#e6dccb;transform:scale(1)}25%,45%{background:#ffc83d;transform:scale(1.18)}}
+      @media (prefers-reduced-motion:reduce){.boot-stars i{animation:none;background:#f3d98a}}
+    </style>
+    <div class="boot-card"><img src="images/loading.webp" width="512" height="512" alt=""></div>
+    <b>親子集點冒險</b>
+    <div class="boot-stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </div></div>
 
   <dialog id="modal" class="modal">
     <form id="modal-form" method="dialog" novalidate></form>
@@ -61,6 +77,7 @@
   <script src="js/treehouse.js"></script>
   <script src="js/gemsort.js"></script>
   <script src="js/book.js"></script>
+  <script src="js/loading.js"></script>
   <script src="js/video.js"></script>
   <script src="js/finale.js"></script>
   <script src="js/earth.js"></script>

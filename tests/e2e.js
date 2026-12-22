@@ -1188,6 +1188,87 @@ async function main() {
     console.log('✔ 木島正式地圖與樹洞結局：100 格與背景、小精靈站位、第 100 格對話 → 5 張第一人稱滑梯 → 木島冒險完成、獎勵不重複、第二次可略過；回金島過場可略過');
   }
 
+  // ---------- 載入畫面「準備中」與 App 開啟畫面（2026-12-22；docs/LOADING_SCREEN_PLAN.md） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block' });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    // App 開啟畫面：程式還沒下載好前就看得到（不靠 JS）；第一次畫首頁就消失
+    let release; const gate = new Promise((r) => { release = r; });
+    await q.route('**/js/app.js', async (route) => { await gate; await route.continue(); });
+    const nav = q.goto(url);
+    await q.waitForSelector('[data-testid=boot]');
+    const boot = await q.evaluate(() => { const b = document.querySelector('[data-testid=boot]'), im = b.querySelector('img'), r = b.getBoundingClientRect();
+      return { img: im.getAttribute('src'), fit: getComputedStyle(im).objectFit, card: getComputedStyle(b.querySelector('.boot-card')).backgroundColor, title: b.querySelector('b').textContent, stars: b.querySelectorAll('.boot-stars i').length,
+        anim: getComputedStyle(b.querySelector('.boot-stars i')).animationName, full: r.width >= innerWidth - 1 && r.height >= innerHeight - 1 }; });
+    assert.deepEqual(boot, { img: 'images/loading.webp', fit: 'contain', card: 'rgb(255, 255, 255)', title: '親子集點冒險', stars: 5, anim: 'bootStar', full: true }, '開啟畫面：白卡片插圖（contain）、標題、5 顆輪流亮的星星');
+    if (process.env.SHOT_DIR) await q.screenshot({ path: path.join(process.env.SHOT_DIR, 'boot.png') });
+    release(); await nav;
+    await q.waitForFunction(() => !document.querySelector('[data-testid=boot]'));
+    await q.unroute('**/js/app.js');
+    // 減少動態效果：開啟畫面的星星不動
+    await q.emulateMedia({ reducedMotion: 'reduce' });
+    await q.evaluate(() => { document.getElementById('app').insertAdjacentHTML('afterbegin', '<div class="boot" data-testid="boot2"><div class="boot-stars"><i></i></div></div>'); });
+    assert.equal(await q.evaluate(() => getComputedStyle(document.querySelector('[data-testid=boot2] i')).animationName), 'none', '開啟畫面：減少動態效果時星星靜止');
+    await q.evaluate(() => document.querySelector('[data-testid=boot2]').remove());
+    await q.emulateMedia({ reducedMotion: 'no-preference' });
+
+    // 遊戲裡的「準備中」：CGPLoad.wait 時間軸（__cgpSlowLoad 讓下載假裝變慢）
+    const run = (list, o, slow) => q.evaluate(([list, o, slow]) => new Promise((done) => {
+      window.__cgpSlowLoad = slow; const t0 = Date.now(), log = [];
+      const mo = new MutationObserver(() => { const el = document.getElementById('cgp-loading');
+        const st = el ? el.getAttribute('data-done') + '|' + el.querySelectorAll('.ld-star.on').length + '|' + el.querySelector('.ld-msg').textContent + '|' + (el.classList.contains('out') ? 'out' : '') : 'none';
+        if (!log.length || log[log.length - 1].st !== st) log.push({ t: Date.now() - t0, st }); });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
+      window.CGPLoad.wait(list, o).then(() => { mo.disconnect(); window.__cgpSlowLoad = 0; done({ t: Date.now() - t0, log, left: !!document.getElementById('cgp-loading') }); });
+    }), [list, o, slow]);
+    const imgs = ['images/loading.webp', 'images/mascot.webp', 'images/challenge_scroll.webp', 'images/challenge_medal.webp', 'images/challenge_done.webp'];
+    // 很快：完全不出現
+    let r = await run(imgs, { child: { name: '小快' } }, 0);
+    assert.ok(r.t < 500 && r.log.every((x) => x.st === 'none') && !r.left, '0.5 秒內下載好：不出現 ' + JSON.stringify(r));
+    // 慢 2 秒：0.5 秒後出現、星星一顆一顆亮、完成後淡出消失
+    r = await run(imgs, { child: { name: '小慢' }, island: 'fire' }, 2000);
+    const first = r.log.find((x) => x.st !== 'none');
+    assert.ok(first && first.t >= 450 && first.t < 900, '超過 0.5 秒才出現 ' + JSON.stringify(r.log));
+    assert.ok(r.log.some((x) => x.st.startsWith('1/5|1|小慢，冒險馬上開始！')) && r.log.some((x) => x.st.startsWith('3/5|3|')) && r.log.some((x) => x.st.startsWith('5/5|5|')), '星星照進度一顆一顆亮 ' + JSON.stringify(r.log));
+    assert.ok(r.log.some((x) => x.st.endsWith('|out')) && !r.left && r.t >= 2000 && r.t < 3200, '下載完淡出、消失 ' + JSON.stringify(r));
+    // 出現後至少 0.8 秒：慢 0.7 秒 → 0.5 秒出現，0.7 秒好了，還要撐到 1.3 秒才淡出
+    r = await run(imgs.slice(0, 2), {}, 700);
+    const out = r.log.find((x) => x.st.endsWith('|out')), shown = r.log.find((x) => x.st !== 'none');
+    assert.ok(shown && out && out.t - shown.t >= 780 && shown.st.includes('|冒險馬上開始！|'), '至少顯示 0.8 秒；沒有孩子寫「冒險馬上開始！」 ' + JSON.stringify(r.log));
+    // 影片一支算 3 個檔案
+    r = await run(imgs.slice(0, 1), { child: { name: '小影' }, videos: ['flight'] }, 1500);
+    assert.ok(r.log.some((x) => x.st.startsWith('1/4|1|')) && r.log.some((x) => x.st.startsWith('4/4|5|')), '影片算 3 個檔案 ' + JSON.stringify(r.log));
+    // 下載失敗也算完成
+    r = await run(['images/nope_404.webp', 'images/loading.webp'], {}, 0);
+    assert.ok(!r.left && r.t < 1500, '下載失敗也算完成，不卡住 ' + JSON.stringify(r));
+    // 最多等 10 秒：顯示「網路有點慢，先開始囉！」1 秒後開演
+    r = await run(imgs.slice(0, 2), { child: { name: '小網' } }, 15000);
+    const slowMsg = r.log.find((x) => x.st.includes('網路有點慢，先開始囉！'));
+    assert.ok(slowMsg && slowMsg.t >= 9900 && slowMsg.t < 10600 && r.t >= 11000 && r.t < 12000 && !r.left, '10 秒上限 ' + JSON.stringify(r));
+    // 島嶼底色、白卡片 contain、減少動態效果插圖不晃
+    await q.emulateMedia({ reducedMotion: 'reduce' });
+    const look = await q.evaluate(() => new Promise((done) => { window.__cgpSlowLoad = 1500;
+      window.CGPLoad.wait(['images/loading.webp'], { island: 'water' }); window.__cgpSlowLoad = 0;
+      setTimeout(() => { const el = document.getElementById('cgp-loading'), im = el.querySelector('.ld-card img');
+        done({ bg: getComputedStyle(el).backgroundImage.includes('gradient'), card: getComputedStyle(el.querySelector('.ld-card')).backgroundColor, fit: getComputedStyle(im).objectFit, anim: getComputedStyle(im).animationName, still: el.classList.contains('still') }); }, 800); }));
+    assert.deepEqual(look, { bg: true, card: 'rgb(255, 255, 255)', fit: 'contain', anim: 'none', still: true }, '島嶼底色、白卡片 contain、減少動態效果插圖不晃');
+    if (process.env.SHOT_DIR) await q.screenshot({ path: path.join(process.env.SHOT_DIR, 'loading.png') });
+    await q.waitForFunction(() => !document.getElementById('cgp-loading'));
+    await q.emulateMedia({ reducedMotion: 'no-preference' });
+    // 接在真的流程上：做菜小遊戲試玩先等圖（慢 1.5 秒）→ 載入畫面 → 選單
+    await q.evaluate(() => { window.__cgpSlowLoad = 1500; });
+    await q.goto(url + '#cook-test');
+    await q.waitForSelector('#cgp-loading');
+    assert.equal(await q.locator('#cgp-loading .ld-msg').textContent(), '冒險馬上開始！');
+    await q.waitForSelector('#cgp-loading', { state: 'detached' });
+    await q.waitForSelector('#cook-menu', { timeout: 10000 });
+    assert.equal(await q.locator('#cgp-loading').count(), 0);
+    await q.evaluate(() => { window.__cgpSlowLoad = 0; });
+    await c.close();
+  }
+  console.log('✔ 載入畫面：App 開啟畫面（不靠 JS、白卡片插圖、5 顆星星輪流亮、首頁畫好就消失）、遊戲裡「準備中」0.5 秒後才出現、星星照進度亮（影片算 3 個）、至少 0.8 秒、失敗不卡、10 秒上限、島嶼底色、減少動態效果');
+
   // ---------- AI 短影片 V4 專機飛行（2026-12-22；docs/VIDEO_PLAN.md 第 2 節） ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, video: true });

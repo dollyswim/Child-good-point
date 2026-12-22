@@ -956,7 +956,7 @@
         document.body.appendChild(el); document.body.classList.add('pawn-acting');
         var trip = tripSkipper(el), frames = el.querySelectorAll('.we-frame');
         (async function () {
-          await Promise.race([preloadImages(WATER_TRIP.slice(0, 3), 2500), sleep(2500)]);
+          await A.loadWait(WATER_TRIP.slice(0, 3), { child: child, island: 'water' });
           await trip.wait((A.reduceMotion ? 700 : 1400) * fast);
           for (var i = 1; i < frames.length; i++) {   // 一張接一張往前衝
             frames[i - 1].classList.remove('on'); frames[i - 1].classList.add('out'); frames[i].classList.add('on');

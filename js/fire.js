@@ -1620,7 +1620,9 @@
       var p = store.getPlayer(child.id), me = WHO.me(child), lolo = WHO.lolo, ig = WHO.igni, mis = WHO.mis, otis = WHO.otis;
       var narr = function (text) { return line({ who: '', img: '' }, text); };
       var replay = !!(p.fire && p.fire.launched);
-      await A.preloadImages(BATCH6_LAUNCH.slice(0, 4), 5000);
+      // 2026-12-22 載入畫面：開頭 4 張圖＋發射影片 rocket 一起等
+      var wantRocket = !!(window.CGPVideo && CGPVideo.can() && (child.preview || !store.videoSeen(child.id, 'rocket')));
+      await A.loadWait(BATCH6_LAUNCH.slice(0, 4), { child: child, island: 'fire', videos: wantRocket ? ['rocket'] : [] });
       A.preloadImages(BATCH6_LAUNCH, 15000);
       var V = sceneStage(B6.pad, '第 100 格安全發射'), stand = true, teleTimer = 0;
       V.el.classList.add('fire-launch');

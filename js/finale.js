@@ -442,7 +442,8 @@
     async function play(child, opt) {
       opt = opt || {};
       var talk = A.talkSeq, me = function (t) { return { who: child.name, img: A.kidImg(child), me: true, text: t }; };
-      if (A.preloadImages) await Promise.race([A.preloadImages(assets(), 8000), sleep(8000)]);
+      // 2026-12-22 載入畫面：開頭的圖＋第一支影片 fn_open 一起等（影片原本 1.5 秒的備案保留）
+      if (A.loadWait) await A.loadWait(assets(), { child: child, island: 'earth', videos: canFilm(child, 'fn_open') ? ['fn_open'] : [] });
       var V = stage(child);
       try {
         if (!opt.skip) {

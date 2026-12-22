@@ -5966,3 +5966,18 @@ test('我的餐廳 3c（家長 12-21 加）：小狀況 5 種一樣多；再多�
   assert.equal(Object.keys(kinds).length, 5, '5 種都會抽到：' + JSON.stringify(kinds));
   assert.ok(seenMore.yes > 0 && seenMore.no > 0, JSON.stringify(seenMore));
 });
+
+test('載入畫面（2026-12-22）：App 開啟畫面直接寫在 index.html（不靠 JS）；插圖、loading.js 進 SHELL；共用 CGPLoad', () => {
+  const html = fsT.readFileSync(pathT.join(__dirname, '../index.html'), 'utf8');
+  const sw = fsT.readFileSync(pathT.join(__dirname, '../sw.js'), 'utf8');
+  const app = html.match(/<div id="app"[^>]*>([\s\S]*?)<\/div><\/div>/);
+  assert.ok(app && /class="boot"/.test(app[1]) && /images\/loading\.webp/.test(app[1]) && /親子集點冒險/.test(app[1]), '#app 裡有開啟畫面');
+  assert.equal((app[1].match(/<i><\/i>/g) || []).length, 5, '5 顆星星');
+  assert.ok(/prefers-reduced-motion:reduce/.test(app[1]), '減少動態效果時星星靜止');
+  assert.ok(!/<script/.test(app[1]), '開啟畫面不靠 JS');
+  assert.ok(html.indexOf('js/loading.js') > 0 && html.indexOf('js/loading.js') < html.indexOf('js/app.js'), 'loading.js 在 app.js 前面載入');
+  assert.ok(/'images\/loading\.webp'/.test(sw) && /'js\/loading\.js'/.test(sw), '插圖、loading.js 放進 SHELL');
+  assert.ok(fsT.statSync(pathT.join(__dirname, '../images/loading.webp')).size < 80 * 1024, '插圖 80 KB 以內');
+  const src = fsT.readFileSync(pathT.join(__dirname, '../js/app.js'), 'utf8') + ['earth', 'finale', 'fire', 'water'].map((f) => fsT.readFileSync(pathT.join(__dirname, '../js/' + f + '.js'), 'utf8')).join('\n');
+  assert.equal((src.match(/await\s+(Promise\.race\(\[)?A?\.?preloadImages\(/g) || []).length, 0, '被 await 的 preloadImages 都改成載入畫面');
+});

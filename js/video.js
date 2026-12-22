@@ -48,7 +48,18 @@
     }).catch(net);
   }
 
-  var pre = {}, queue = Promise.resolve();
+  var pre = {}, queue = Promise.resolve(), flying = {};
+  /** 下載一支（影片＋poster）存進圖片快取，回傳 Promise（成功或失敗都會 resolve，不會卡住）；載入畫面算進度用 */
+  function fetchOne(id) {
+    if (!LIST[id]) return Promise.resolve(false);
+    if (!flying[id]) {
+      flying[id] = Promise.all([
+        getRes(LIST[id].src).then(function (r) { return r ? r.blob().then(function () { return true; }) : false; }),
+        fetch(LIST[id].poster, { credentials: 'same-origin' }).catch(function () { return null; })
+      ]).then(function (rs) { if (!rs[0]) delete flying[id]; return rs[0]; }, function () { delete flying[id]; return false; });
+    }
+    return flying[id];
+  }
   /** 背景預取（一支一支依序下載，不搶網路）；已在快取裡的直接跳過 */
   function prefetch(ids) {
     if (!can() || !window.caches) return;
@@ -182,5 +193,5 @@
     });
   }
 
-  window.CGPVideo = { LIST: LIST, can: can, deviceOk: deviceOk, enabled: enabled, setEnabled: setEnabled, prefetch: prefetch, open: open, play: play };
+  window.CGPVideo = { LIST: LIST, can: can, deviceOk: deviceOk, enabled: enabled, setEnabled: setEnabled, prefetch: prefetch, fetchOne: fetchOne, open: open, play: play };
 })();

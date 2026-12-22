@@ -1,6 +1,6 @@
 # 載入畫面「準備中…」與 App 開啟畫面規劃
 
-> 家長 2026-12-22 決定｜狀態：**插圖 12-22 審查通過（`images/loading.webp`），程式還沒做**｜相關：`docs/VIDEO_PLAN.md`（影片預取與備案）
+> 家長 2026-12-22 決定｜狀態：**插圖 12-22 審查通過（`images/loading.webp`）；程式 12-22 已做好（版本 2026.12.22-528）**｜相關：`docs/VIDEO_PLAN.md`（影片預取與備案）
 
 ## 1. 為什麼要做
 - 全部圖片約 35 MB（土島就占 16 MB），影片約 4.5 MB。木島以後的圖都不放 `SHELL`，第一次用到才下載。
@@ -57,6 +57,10 @@ The robot cat stands on tiptoe next to a big round glass jar with a cork lid tie
   - 已裁掉多餘白邊、縮成 512×512 → `images/loading.webp`（32 KB，白底，放白卡片 contain 顯示，不去背）。**還沒加進 `SHELL`**，由工作對話接程式時加。
 
 ## 6. 程式備註（給工作對話）
+- **12-22 已做（版本 528）**：
+  - 新檔 `js/loading.js`：`CGPLoad.wait(list, { child, island, maxMs, videos })`；`app.js` 的 `loadWait`（也放在各島的 `A.loadWait`）。圖片用 `Image()`、`js/vendor` 程式庫用 `fetch`、影片用 `CGPVideo.fetchOne`（一支算 3 個檔案）。
+  - 用到的地方：做菜／料理教室／珍珠奶茶／超市／餐廳（打工、主線、我的餐廳、開店）、土島開場降落、四島之旅第 5 天、第 100 格開幕（加 `fn_open`）、火島發射（加 `rocket`）、專機飛行（加 `flight`）、木島結局溜滑梯、木島 → 金島樹洞、水島場景切換與開場、跨島路線、蓋樹屋（Matter.js）、火山隧道（Three.js）、第一次進一座島或換區的大地圖背景（不擋程式，只蓋住畫面）。
+  - 自動測試：`window.__cgpSlowLoad`＝毫秒（每個檔案假裝慢慢下載好，全部大約花這麼久）；`window.__cgpNoLoadScreen` 照樣等下載但不顯示畫面。
 - 新的共用函式，例如 `A.loadWait(list, { child, island, maxMs })`：回傳 Promise，下載完成或 10 秒到就 resolve。圖片用 `Image()`，影片用 `CGPVideo` 的預取（先查圖片快取 `cgp-img-v1`）。
 - 插圖已到：`images/loading.webp`。
 - 自動測試：本機伺服器很快，平常不會出現載入畫面；加一個測試用開關（例如 `window.__cgpSlowLoad` 讓下載假裝變慢），驗證 0.5 秒後出現、完成後消失、10 秒上限。
@@ -72,5 +76,6 @@ The robot cat stands on tiptoe next to a big round glass jar with a cork lid tie
   - 還不知道進度，所以 5 顆星星**輪流亮起來循環**（減少動態效果時改成靜止的 5 顆淡金色星星）；
   - 程式第一次畫首頁（`render()`）時會蓋掉 `#app` 的內容，開啟畫面自然消失，不用另外寫關閉；
   - 至少顯示 0.5 秒再換首頁，避免一閃（有快取時一閃就過也可以接受，實作時二選一，家長看了再定）。
+  - **12-22 實作選「一閃就過」**：程式下載好就畫首頁，不另外多等（有快取的人不會變慢）；家長看了想改再加。
 - 插圖檔案放進 `SHELL`；`index.html` 改了要升 `CACHE` 和 `APP_VERSION`。
 - **上架 Google Play 時**：PWABuilder 包裝時另外設定啟動畫面底色與圖示（寫在上架教學，不在這批）。

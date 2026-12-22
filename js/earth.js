@@ -85,7 +85,7 @@
       var frames = el.querySelectorAll('.el-f');
       async function wait(ms) { for (var t = 0; t < ms && !skip; t += 100) await sleep(100); }
       try {
-        await Promise.race([A.preloadImages(LAND, 4000), sleep(4000)]);
+        await A.loadWait(LAND, { child: child, island: 'earth' });
         frames[0].classList.add('on'); await wait(2200 * fast);
         frames[0].classList.remove('on'); frames[1].classList.add('on');
         if (!A.reduceMotion && !skip) { el.classList.add('shake'); }
@@ -140,19 +140,19 @@
       }
       if (group === 'market50' || group === 'market55' || group === 'list65' || group === 'market65') {
         if (!A.MARKET) return false;
-        if (A.preloadImages) await Promise.race([A.preloadImages(A.MARKET.assets(), 6000), sleep(6000)]);
+        await A.loadWait(A.MARKET.assets(), { child: child, island: 'earth' });
         r = await A.MARKET.play(child, Object.assign({ part: group === 'market50' ? '50' : group === 'market55' ? '55' : group === 'market65' ? '65b' : '65', replay: true, exit: true }, art));
         return !!(r && r.done);
       }
       if (group === 'cookPrep') {
         if (!A.KITCHEN) return false;
-        if (A.preloadImages) await Promise.race([A.preloadImages(A.KITCHEN.assets(), 6000), sleep(6000)]);
+        await A.loadWait(A.KITCHEN.assets(), { child: child, island: 'earth' });
         r = await A.KITCHEN.play(child, { cook: null, exit: true, until: 0 });
         return !!(r && r.done);
       }
       if (group === 'resto1') {
         if (!A.RESTO) return false;
-        if (A.preloadImages) await Promise.race([A.preloadImages(A.RESTO.assets(), 6000), sleep(6000)]);
+        await A.loadWait(A.RESTO.assets(), { child: child, island: 'earth' });
         r = await A.RESTO.play(child, { day: 1, resto: { done: 0, t: 0 }, to: 3, deco: p.restoDeco.on, exit: true });
         return !!(r && r.done);
       }
@@ -337,7 +337,7 @@
       if (real && store.tripWait(child.id)) { toast('今天的四島之旅已經演過了，下次出發再和小莉做黃金珍珠奶茶！'); return; }
       style();
       var step = real ? store.getPlayer(child.id).earth.tripStep || 0 : from || 0;
-      if (A.preloadImages) await Promise.race([A.preloadImages(A.TEA.assets().concat(A.FIRE.trip5Assets()), 6000), sleep(6000)]);
+      await A.loadWait(A.TEA.assets().concat(A.FIRE.trip5Assets()), { child: child, island: 'earth' });
       if (step === 0 && !(await A.FIRE.tripPart(child, 'teaOpen'))) return false;
       var r = await A.TEA.play(child, { from: step, exit: true, onSave: real ? function (k) { store.setTripStep(child.id, k); } : null });
       if (!r || !r.done) { if (real) toast('做到哪裡都幫你記下來了，下次點第 97 格（或小莉）接著做！'); return false; }
@@ -400,7 +400,7 @@
       }
       var kind;
       try { kind = store.startJob(child.id, 'resto'); } catch (e) { toast(e.message, 'neg'); return; }
-      await Promise.race([A.preloadImages(A.RESTO.jobAssets(), 6000), sleep(6000)]);
+      await A.loadWait(A.RESTO.jobAssets(), { child: child, island: 'earth' });
       var r = await A.RESTO.play(child, { job: kind, seed: store.today() + '|' + child.id, pay: GAME.JOB.PLACES.resto.pay, deco: store.getPlayer(child.id).restoDeco.on, exit: true });
       if (!r || !r.done) { toast('今天停在綠洲餐廳，還可以再來打工！'); return; }
       paid(child);
@@ -414,7 +414,7 @@
       }
       var kind;
       try { kind = store.startJob(child.id, 'market', lobby); } catch (e) { toast(e.message, 'neg'); return; }
-      await Promise.race([A.preloadImages(A.MARKET.assets(), 6000), sleep(6000)]);
+      await A.loadWait(A.MARKET.assets(), { child: child, island: 'earth' });
       var r = await A.MARKET.play(child, { part: 'job', job: kind, seed: store.today() + '|' + child.id, pay: GAME.JOB.PLACES.market.pay, clerkN: store.getPlayer(child.id).earth.clerk.n, exit: true });
       if (!r || !r.done) { toast(lobby ? '今天還可以再來打工！' : '今天停在超市，還可以再來打工！'); return; }
       paid(child);

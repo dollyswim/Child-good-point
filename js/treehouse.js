@@ -96,14 +96,16 @@
     return ['th_bg', 'th_base', 'th_plank_long', 'th_block_short', 'th_log', 'th_roof', 'th_done'].map(function (n) { return IMG + n + '.webp'; });
   }
   var loading = null;
-  function loadMatter() {
+  function loadMatter(o) {
     if (window.Matter) return Promise.resolve(window.Matter);
-    if (!loading) loading = new Promise(function (res, rej) {
+    // 2026-12-22 載入畫面：先下載物理引擎（超過 0.5 秒才顯示「準備中」），再放進 <script>（走快取）
+    var pre = window.CGPLoad ? window.CGPLoad.wait([MATTER_SRC], { child: o && o.name ? { name: o.name } : null, island: 'wood' }) : Promise.resolve();
+    if (!loading) loading = pre.then(function () { return new Promise(function (res, rej) {
       var s = document.createElement('script'); s.src = MATTER_SRC;
       s.onload = function () { res(window.Matter); };
       s.onerror = function () { loading = null; rej(new Error('物理引擎下載失敗，請連上網路再試一次')); };
       document.head.appendChild(s);
-    });
+    }); });
     return loading;
   }
 
@@ -113,7 +115,7 @@
    */
   function play(o) {
     o = o || {};
-    return loadMatter().then(function (M) { return run(M, o); }, function (err) {
+    return loadMatter(o).then(function (M) { return run(M, o); }, function (err) {
       return { done: false, levels: 0, best: 0, drops: 0, scores: [], mode: o.mode, error: err.message };
     });
   }

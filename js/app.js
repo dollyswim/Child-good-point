@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.22-527';
+  var APP_VERSION = '2026.12.22-528';
   var store;
   try {
     store = new CGP.Store();
@@ -324,7 +324,7 @@
     if (r.name === 'tea-test' && !document.getElementById('tea-menu')) EARTH.teaTest().then(function () { location.replace('#home'); render(); });
     if (r.name === 'cook-test' && !cookTesting) {   // 先預載圖再開選單：用旗標避免預載中又開一次
       cookTesting = true;
-      Promise.race([preloadImages(COOK.assets(), 6000), sleep(6000)]).catch(function () {})
+      loadWait(COOK.assets(), { child: currentChild() })
         .then(function () { return COOK.testMenu(currentChild() || { name: '小朋友' }); }).then(function () { cookTesting = false; location.replace('#home'); render(); });
     }
     if (r.name === 'finale-test' && !document.getElementById('finale') && !document.getElementById('clear-screen') && !finaleTesting) { finaleTesting = true; EARTH.finaleTest().then(function () { finaleTesting = false; location.replace('#home'); render(); }); }
@@ -1931,7 +1931,7 @@
     ui.busy = true; document.body.classList.add('pawn-acting'); toastEl.hidden = true;
     var ok = false;
     try {
-      await preloadImages(FIRE.crossAssets(way), 3000);
+      await loadWait(FIRE.crossAssets(way), { child: child });
       if (way === 'climb') {
         ok = await FIRE.crossTrip(child, 'climb', { onTop: function () { try { var got = store.finishClimb(child.id); render(); return got; } catch (err) { toast(err.message, 'neg'); return null; } } });
       } else {
@@ -2729,7 +2729,7 @@
     store: store, h: h, toast: toast, confirmThen: confirmThen, charIdOf: charIdOf, render: render,
     GAME: GAME, STAR_IMG: STAR_IMG, regionOf: regionOf, talkPortrait: talkPortrait, partyPanel: partyPanel, followPawn: followPawn,
     sleep: sleep, hopAlong: hopAlong, announceAchievements: announceAchievements, soundOn: soundOn, islandCard: islandCard, tripSkipper: tripSkipper,
-    preloadImages: preloadImages, fireWelcome: function (c) { return FIRE.fireWelcome(c); },   // 水島結局演完直接去火島（2026-12-02）
+    preloadImages: preloadImages, loadWait: loadWait, fireWelcome: function (c) { return FIRE.fireWelcome(c); },   // 水島結局演完直接去火島（2026-12-02）
     get reduceMotion() { return reduceMotion; }, get BADGE_IMG() { return BADGE_IMG; }, get WOOD_SLIDES() { return WOOD_SLIDES; },
     get audioCtx() { return audioCtx; }, set audioCtx(v) { audioCtx = v; }   // 成就音效和撈魚的「啵」共用同一個音訊
   });
@@ -2739,7 +2739,7 @@
     waterLeave = WATER.waterLeave, openFishMinigame = WATER.openFishMinigame;
   // ---------- 火島劇情在 js/fire.js（2026-11-29 第 1、2 批）----------
   var FIRE = window.CGPFire({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages, partyPanel: partyPanel, announceAchievements: announceAchievements, soundOn: soundOn,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, charIdOf: charIdOf, render: render, preloadImages: preloadImages, loadWait: loadWait, partyPanel: partyPanel, announceAchievements: announceAchievements, soundOn: soundOn,
     islandCard: islandCard,   // 2026-12-04 第 100 格通關卡
     get reduceMotion() { return reduceMotion; }, get BADGE_IMG() { return BADGE_IMG; }
   });
@@ -2757,7 +2757,7 @@
   var cookTesting = false;
   var COOK = window.CGPCook({ toast: toast, h: h, talkSeq: WATER.talkSeq });   // 2026-12-21 我的餐廳開店做菜：烤肉、蛋糕、章魚燒（js/cook.js）
   // 2026-12-15 第 100 格綠洲餐廳正式開幕＋五島謝幕遊行＋大合照（js/finale.js；串接在 earth.js opening）
-  var FINALE = window.CGPFinale({ h: h, talkSeq: WATER.talkSeq, preloadImages: preloadImages, islandCard: islandCard, announceAchievements: announceAchievements, soundOn: soundOn, render: function () { render(); },
+  var FINALE = window.CGPFinale({ h: h, talkSeq: WATER.talkSeq, preloadImages: preloadImages, loadWait: loadWait, islandCard: islandCard, announceAchievements: announceAchievements, soundOn: soundOn, render: function () { render(); },
     pilotCall: function (child) { setTimeout(function () { if (route().name === 'map' && store.pilotOnly(child.id)) earthPilotTalk(child); }, reduceMotion ? 100 : 700); },   // 2026-12-20 通關後阿翔主動來問
     kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; }, get BADGE_IMG() { return BADGE_IMG; }, get reduceMotion() { return reduceMotion; },
     videoSeen: function (cid, id) { return store.videoSeen(cid, id); }, markVideoSeen: function (cid, id) { store.markVideoSeen(cid, id); } });   // 2026-12-22 F1～F3 每支自動播 1 次
@@ -2766,7 +2766,7 @@
   function openMyResto(childId) {
     var c = store.getChild(childId), p = store.getPlayer(childId);
     if (!c || !p.story.resto3) return Promise.resolve();
-    return preloadImages(RESTO.decoAssets().concat(RESTO.assets().slice(0, 7))).catch(function () {}).then(function () {
+    return loadWait(RESTO.decoAssets().concat(RESTO.assets().slice(0, 7)), { child: c, island: 'earth' }).then(function () {
       return RESTO.room(c, {
         deco: p.restoDeco, coins: p.coins, canGift: !p.restoDeco.gift,
         onGift: function (id) { return store.giftDeco(childId, id); },
@@ -2810,13 +2810,13 @@
         var n = b.menu[d].n, r;
         if (window.__cgpBizCookDone || (T && T.skipCook)) r = { done: true };   // 只給自動測試：跳過做菜遊戲（做菜遊戲本身另外測）
         else if (d === 'soup') {
-          await Promise.race([preloadImages(KITCHEN.assets(), 6000), sleep(6000)]).catch(function () {});
+          await loadWait(KITCHEN.assets(), { child: child, island: 'earth' });
           r = await KITCHEN.play(child, { cook: null, exit: true, until: 0, title: '🍲 開店前煮蔬菜湯（' + n + ' 碗）' });
         } else if (d === 'tea') {
-          await Promise.race([preloadImages(TEA.assets(), 6000), sleep(6000)]).catch(function () {});
+          await loadWait(TEA.assets(), { child: child, island: 'earth' });
           r = await TEA.play(child, { from: 0, exit: true, title: '🧋 開店前做珍珠奶茶（' + n + ' 杯）' });
         } else {   // 2026-12-21 烤肉、蛋糕、章魚燒（js/cook.js）
-          await Promise.race([preloadImages(COOK.assets(), 6000), sleep(6000)]).catch(function () {});
+          await loadWait(COOK.assets(), { child: child, island: 'earth' });
           r = await COOK.play(child, { dish: d, n: n, exit: true, title: GAME.BIZ.DISHES[d].icon + ' 開店前做' + names[d] + '（' + n + ' 份）' });
         }
         if (!r || !r.done) return;
@@ -2825,7 +2825,7 @@
       }
       b = SB.bizState(childId).biz;
       if (b.at < b.guests.length) {
-        await Promise.race([preloadImages(RESTO.assets(), 6000), sleep(6000)]).catch(function () {});
+        await loadWait(RESTO.assets(), { child: child, island: 'earth' });
         var rr = await RESTO.play(child, { biz: { guests: b.guests, at: b.at, menu: b.menu, names: names, onServe: function (i) { SB.bizServe(childId, i); }, ev: b.ev && b.ev.i >= b.at ? b.ev : null, rep: !!b.rep, deco: !!b.deco, onEvent: function (ok) { SB.bizEvent(childId, ok); } }, exit: true, deco: SB.getPlayer(childId).restoDeco.on });
         if (!rr || !rr.done) return;
       }
@@ -2862,13 +2862,13 @@
   }
   // ---------- 2026-12-13 土島第 97 格「開幕大餐尋寶書」在 js/book.js ----------
   var BOOK = window.CGPBook({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, FIRE: FIRE, openMinigame: openMinigame,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, loadWait: loadWait, FIRE: FIRE, openMinigame: openMinigame,
     kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; },
     get reduceMotion() { return reduceMotion; }
   });
   // ---------- 土島劇情在 js/earth.js（2026-12-06 第 0 批骨架＋第一、二章）----------
   var EARTH = window.CGPEarth({
-    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, announceAchievements: announceAchievements, FIRE: FIRE, BOOK: BOOK, EBASE: EBASE, ACADEMY: ACADEMY, MARKET: MARKET, KITCHEN: KITCHEN, TEA: TEA, RESTO: RESTO, MYRESTO: openMyResto, FINALE: FINALE,
+    store: store, toast: toast, GAME: GAME, sleep: sleep, talkSeq: WATER.talkSeq, render: render, h: h, preloadImages: preloadImages, loadWait: loadWait, announceAchievements: announceAchievements, FIRE: FIRE, BOOK: BOOK, EBASE: EBASE, ACADEMY: ACADEMY, MARKET: MARKET, KITCHEN: KITCHEN, TEA: TEA, RESTO: RESTO, MYRESTO: openMyResto, FINALE: FINALE,
     kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; },
     get reduceMotion() { return reduceMotion; }
   });
@@ -2876,7 +2876,7 @@
   var LAVA = window.CGPLava({ store: store, h: h, toast: toast, render: render, charIdOf: charIdOf, talkPortrait: talkPortrait, defaultChar: GAME.DEFAULT_CHARACTER, lavaStars: GAME.LAVA_STARS });
   // ---------- 金島第 53 格：齒輪小屋「吃飯好行為大挑戰」在 js/gear-house.js（2026-11-19）----------
   var GEAR = window.CGPGearHouse({
-    store: store, h: h, toast: toast, GAME: GAME, talkPortrait: talkPortrait, charIdOf: charIdOf, preloadImages: preloadImages,
+    store: store, h: h, toast: toast, GAME: GAME, talkPortrait: talkPortrait, charIdOf: charIdOf, preloadImages: preloadImages, loadWait: loadWait,
     get reduceMotion() { return reduceMotion; }
   });
   /**
@@ -2971,12 +2971,26 @@
     ui.cam.cx = parseFloat(pawn.style.left); ui.cam.cy = parseFloat(pawn.style.top) - 30;
     applyCam(animate);
   }
+  /** 2026-12-22 載入畫面：第一次進一座島（或換到新區域）時，目前這區的大地圖背景還沒下載好 → 超過 0.5 秒顯示「準備中」，好了就消失（不擋程式） */
+  var mapBgSeen = {};
+  function mapBgWait(child, world) {
+    try {
+      var board = store.getBoard(child.id), p = store.getPlayer(child.id), r = regionOf(board, board.tiles[Math.min(p.pos, board.tiles.length - 1)] || board.tiles[0]);
+      var img = r && world.querySelector('.map-bg[data-region="' + r.id + '"]');
+      if (!img || img.complete || !r.background) return;
+      var src = r.background.webp;
+      if (mapBgSeen[src]) return;
+      mapBgSeen[src] = true;
+      loadWait([src], { child: child });
+    } catch (e) { /* 載入畫面只是提示，出錯也不影響地圖 */ }
+  }
   function setupMap(child) {
     var view = document.getElementById('map-view'), world = document.getElementById('map-world');
     if (!view || !world) return;
     var b = camBounds(view, +world.dataset.w, +world.dataset.h);
     if (!ui.cam || ui.cam.childId !== child.id) ui.cam = { childId: child.id, z: b.def, cx: 0, cy: 0, manual: false };
     if (ui.cam.manual) applyCam(false); else followPawn(false);
+    mapBgWait(child, world);
     // 撿東西任務進行中地圖被重畫（例如切到別頁再回來）：把還沒撿的東西放回地圖，任務可以接著完成
     if (pickJob) pickJob.els.forEach(function (b) { if (!b.classList.contains('got') && !world.contains(b)) world.appendChild(b); });
     var pts = {}, last = null;
@@ -3170,7 +3184,7 @@
   async function switchScene(child, n) {
     var board = store.getBoard(child.id), sc = regionOf(board, board.tiles[n]), wd = document.getElementById('map-world');
     if (wd) { wd.classList.add('scene-out'); await sleep(reduceMotion ? 0 : 220); }
-    await preloadImages([sc.background.webp], 3000);
+    await loadWait([sc.background.webp], { child: child });
     ui.pawnHold = { childId: child.id, n: n }; ui.sceneView = null;
     render();
     var nw = document.getElementById('map-world');
@@ -3800,7 +3814,7 @@
       document.body.appendChild(el);
       document.body.classList.add('pawn-acting');
       toastEl.hidden = true;
-      var ready = preloadImages([art.start, art.fly, art.land].filter(Boolean), 3000);
+      var ready = loadWait([art.start, art.fly, art.land].filter(Boolean), { child: child, island: fl.island, videos: window.CGPVideo && CGPVideo.can() ? ['flight'] : [] });
       (async function () {
         await ready;
         render();   // 背後的地圖先換成新島嶼
@@ -3884,7 +3898,7 @@
       toastEl.hidden = true;
       var trip = tripSkipper(el), frames = el.querySelectorAll('.we-frame');
       (async function () {
-        await preloadImages([WOOD_SLIDES[3], WOOD_SLIDES[4]], 2500);
+        await loadWait([WOOD_SLIDES[3], WOOD_SLIDES[4]], { child: child, island: 'wood' });
         render();   // 背後的地圖先換成金島
         for (var i = 0; i < frames.length; i++) {
           if (i) frames[i - 1].classList.add('out');
@@ -3915,6 +3929,13 @@
     ['me', '真的嗎？那我們進去冒險吧！'],
     ['me', '哇啊啊！原來是溜滑梯！']
   ];
+  /** 2026-12-22 載入畫面（js/loading.js；docs/LOADING_SCREEN_PLAN.md）：要「等下載完才開始」的地方用這個；超過 0.5 秒才出現「準備中」，最多 10 秒。
+   * o：{ child, island, maxMs, videos: ['fn_open'] }。背景預先下載仍用 preloadImages。 */
+  function loadWait(list, o) {
+    if (window.CGPLoad) return CGPLoad.wait(list, o).catch(function () {});
+    return preloadImages(list || [], (o && o.maxMs) || 10000);
+  }
+  if (window.CGPLoad) CGPLoad.setIslandOf(function (c) { try { return c && c.id && store.getChild(c.id) ? store.getPlayer(c.id).island : ''; } catch (e) { return ''; } });
   function preloadImages(list, ms) {
     return Promise.race([Promise.all(list.map(function (u) {
       return new Promise(function (res) { var im = new Image(); im.onload = im.onerror = function () { res(); }; im.src = u; });
@@ -3948,7 +3969,7 @@
     return new Promise(function (resolve) {
       var fast = window.__cgpFastEnding ? 0.08 : 1;   // 自動測試：縮短時間
       var still = reduceMotion, FRAME = (still ? 900 : 1700) * fast, repeat = ev.clear.count > 1;
-      var ready = preloadImages(WOOD_SLIDES.concat(['images/wood/region04.webp', 'images/wood/elf.webp']));
+      var ready = loadWait(WOOD_SLIDES.concat(['images/wood/region04.webp', 'images/wood/elf.webp']), { child: child, island: 'wood' });
       var el = document.createElement('div');
       el.className = 'wood-end' + (still ? ' still' : ''); el.id = 'wood-ending';
       el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '木島結局');

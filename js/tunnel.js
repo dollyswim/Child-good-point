@@ -387,7 +387,9 @@
   var THREE = null, loading = null;
   function loadThree() {
     if (THREE) return Promise.resolve(THREE);
-    if (!loading) loading = import(new URL('js/vendor/three-0.160.1.module.min.js', document.baseURI).href).then(function (m) { THREE = m; return m; });
+    // 2026-12-22 載入畫面：先下載 3D 程式庫（超過 0.5 秒才顯示「準備中」），再 import（走快取）
+    var src = 'js/vendor/three-0.160.1.module.min.js', pre = root.CGPLoad ? root.CGPLoad.wait([src], { island: 'fire' }) : Promise.resolve();
+    if (!loading) loading = pre.then(function () { return import(new URL(src, document.baseURI).href); }).then(function (m) { THREE = m; return m; }, function (e) { loading = null; throw e; });
     return loading;
   }
   // 美術貼圖（2026-12-03 方案 B）：檔案到了就把檔名填進來（images/fire/tunnel/），沒填就用程式畫的貼圖
