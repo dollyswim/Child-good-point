@@ -518,6 +518,7 @@ Mood: warm, joyful, a big heartfelt reunion of friends from five islands. No fir
 5. 建議分兩次上線：
    1. 先上 V4 一支，確認手機（尤其 iPhone）播放順暢；
    2. 第 100 格 3 支等都做好再一起上，避免開幕演出一下有影片、一下沒有。
+   - **12-22 實機結果**：V4 已上線（版本 525）。家長用 Android 手機在「🎬 冒險回憶」播放正常。家裡和親友沒有 iPhone，**iPhone 不測**：iPhone 不能播時會在 1.5 秒內自動改演原本的圖，不影響遊戲。家長同意直接做第 2 次上線（V3、F1～F3）。
 
 ## 7. 第二批（名額有剩，或 2027 年再做）
 
