@@ -1,4 +1,4 @@
-# 載入畫面「準備中…」規劃
+# 載入畫面「準備中…」與 App 開啟畫面規劃
 
 > 家長 2026-12-22 決定｜狀態：**規劃完成，美術待交件，程式還沒做**｜相關：`docs/VIDEO_PLAN.md`（影片預取與備案）
 
@@ -9,6 +9,8 @@
 ## 2. 家長決定（12-22）
 - **等太久才顯示**：先在背景下載；**超過約 0.5 秒**還沒好，才跳出「準備中」畫面。網路快的人完全看不到，不會變慢。
 - **專用美術插圖＋程式畫的載入條**（插圖提示詞在第 5 節）。
+- **插圖以「集點」為主題**：機器貓把星星放進大玻璃罐（App 的流程是做好事加分 → 點數換成能量星星 → 去冒險）。
+- **App 開啟和遊戲裡的「準備中」共用同一張插圖**（App 開啟畫面見第 7 節）。
 
 ## 3. 哪些地方要用
 原則：**會「等下載完才開始」的地方**都改用載入畫面；背景偷偷預先下載的地方不用。
@@ -25,7 +27,7 @@
 
 ## 4. 畫面與行為
 - **畫面**：全螢幕柔和底色（照所在的島換顏色）、中間白色圓角卡片放插圖（contain、不裁切）、下面一條圓角載入條、一句話：「`{child.name}`，冒險馬上開始！」（沒有孩子時寫「冒險馬上開始！」）。台詞用孩子的名字，不寫「冒險者」。
-- **載入條**：照「已下載完幾個檔案 ÷ 全部檔案」前進；影片一支算 3 個檔案的份量。不顯示百分比數字，孩子看條子就好。
+- **載入條＝5 顆星星**：照「已下載完幾個檔案 ÷ 全部檔案」一顆一顆亮起來（灰 → 金色），影片一支算 3 個檔案的份量。不顯示百分比數字，跟插圖的「存星星」呼應。
 - **時間**：
   - 0.5 秒內都下載好：不出現；
   - 出現後**至少顯示 0.8 秒**，避免一閃就不見；
@@ -44,13 +46,28 @@
 ```text
 Cute chibi 3D game illustration for a children's mobile game loading screen, soft clay-toy style, rounded chunky shapes, glossy highlights, soft studio lighting, warm pastel colors with gold accents, clean silhouette readable at small size, centered, no text, no letters, no numbers, plain white background.
 The mascot (use the reference image): a small chubby robot cat with a creamy white glossy body, pointed cat ears with blue glowing inner ears and small golden ear pods, a big glossy black face screen showing two glowing cyan-blue happy eyes and little pink cheeks, a glowing golden orb antenna on top of its head, a round glowing cyan light on its chest, navy blue hands and feet, and a golden-brown backpack with a spiral pattern.
-The robot cat happily pulls a small wooden wagon by a rope, walking toward the viewer at a slight 3/4 angle, waving with its free paw. The wagon is piled high with little souvenirs from five islands: a shiny golden gear, a green leaf with an acorn, a pastel seashell, a small cream-and-red toy rocket, a little potted cactus, and a rolled-up treasure map. A few tiny sparkles and two small stars float around. Cheerful "getting everything ready for the adventure" mood. The whole scene fits inside the frame with generous white space around it. Square 1024x1024.
+The robot cat stands on tiptoe next to a big round glass jar with a cork lid tied with a red ribbon, happily dropping one glowing golden star into the jar with both paws. The jar is almost full of shiny golden stars of different sizes that glow softly from inside. A few small golden stars float in the air around the robot cat, flying toward the jar. Happy, proud "saving up my stars" mood. The robot cat and the jar are about the same height. The whole scene fits inside the frame with generous white space around it. Square 1024x1024.
 ```
 
-**中文意思**：可愛的 Q 版 3D 黏土風插圖，純白背景、不要文字。機器貓（照參考圖）用繩子開心地拉著一台小木頭推車，朝鏡頭走來，另一隻手揮手。推車上堆滿五座島的小紀念品：金色齒輪（金島）、綠葉和橡實（木島）、粉彩貝殼（水島）、白紅色玩具火箭（火島）、小盆仙人掌（土島），還有一捲藏寶圖。旁邊有幾個小亮光和兩顆小星星，感覺是「正在幫你把冒險準備好」。整個畫面都在框內，四周多留白。
+**中文意思**：可愛的 Q 版 3D 黏土風插圖，純白背景、不要文字。機器貓（照參考圖）踮著腳站在一個大圓玻璃罐旁邊，雙手開心地把一顆發光的金色星星放進罐子裡。罐子用軟木塞蓋著、綁紅色緞帶，裡面快裝滿大大小小、微微發光的金色星星。機器貓身邊有幾顆小星星往罐子飛過去，感覺是「我又存了一顆星星」的開心和得意。機器貓和罐子差不多高，整個畫面都在框內，四周多留白。
+
+> 12-22 家長改成集點主題，取代原本「機器貓拉五島紀念品推車」的版本。
 
 ## 6. 程式備註（給工作對話）
 - 新的共用函式，例如 `A.loadWait(list, { child, island, maxMs })`：回傳 Promise，下載完成或 10 秒到就 resolve。圖片用 `Image()`，影片用 `CGPVideo` 的預取（先查圖片快取 `cgp-img-v1`）。
 - **美術還沒到之前先用 `images/mascot.webp` 當暫代圖**，程式可以先做；插圖到了只換圖片路徑。
 - 自動測試：本機伺服器很快，平常不會出現載入畫面；加一個測試用開關（例如 `window.__cgpSlowLoad` 讓下載假裝變慢），驗證 0.5 秒後出現、完成後消失、10 秒上限。
 - 新檔加入 `SHELL`，升 `CACHE` 和 `APP_VERSION`。
+
+## 7. App 開啟畫面（家長 12-22）
+- **現況**：
+  - 從主畫面圖示開：Android 會先顯示系統啟動畫面（`manifest.webmanifest` 的米色底 `#fff8ef`＋圖示＋「親子集點」），本來就有；
+  - 之後每次開：程式已在快取，通常不到 1 秒；
+  - **第一次開或剛更新版本**：要先下載約 2.5 MB 的程式（`index.html` 裡 40 個 `<script>`），在那之前 `#app` 是空的，只看到米色空白，網路慢時會空白好幾秒。
+- **做法**：在 `index.html` 的 `<div id="app">` 裡**直接寫開啟畫面**（HTML＋少量內嵌 CSS，不用等任何 JS）：
+  - 中間白卡片放載入插圖 `images/loading.webp`（插圖到之前先用 `images/mascot.webp`），下面寫「親子集點冒險」，再下面 5 顆星星；
+  - 還不知道進度，所以 5 顆星星**輪流亮起來循環**（減少動態效果時改成靜止的 5 顆淡金色星星）；
+  - 程式第一次畫首頁（`render()`）時會蓋掉 `#app` 的內容，開啟畫面自然消失，不用另外寫關閉；
+  - 至少顯示 0.5 秒再換首頁，避免一閃（有快取時一閃就過也可以接受，實作時二選一，家長看了再定）。
+- 插圖檔案放進 `SHELL`；`index.html` 改了要升 `CACHE` 和 `APP_VERSION`。
+- **上架 Google Play 時**：PWABuilder 包裝時另外設定啟動畫面底色與圖示（寫在上架教學，不在這批）。
