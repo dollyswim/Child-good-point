@@ -58,9 +58,9 @@
 |---|---|---|---|---|---|
 | V4 | `flight` | **通用專機飛行**：阿翔開著專機飛過雲海（家長 12-21：所有搭專機到其他島的過場共用，機器貓不出現） | 6 | 9:16（全螢幕） | 每次搭專機的飛行過場 `flightScene`，取代「飛行中」那一段圖；起飛圖、降落圖照舊 |
 | V3 | `rocket` | 火島火箭升空穿雲 | 8 | 16:9（劇情框） | 火島第 100 格發射，取代 `launch_far` → `rocket_sky` 那幾張，接「火箭會飛到哪裡呢？（待續）」 |
-| F1 | `fn_open` | 第 100 格開幕片：門口開幕 → 火箭降落 → 伊格尼走出來，大家驚訝又崇拜 | 14 | 16:9（劇情框） | 開幕旁白 2 句之後，詳見下表 |
-| F2 | `fn_laugh` | 第 100 格笑成一團片：大家在戶外笑成一團 | 6 | 16:9（劇情框） | 鏡 6「火星套餐」之後，取代原本室內的鏡 7 |
-| F3 | `fn_gather` | 第 100 格聚集片：五島居民聚集到湖邊廣場 | 12 | 16:9（劇情框） | **取代謝幕遊行**，播完接陸龜奶奶那句，再進鏡 9 大合照 |
+| F1 | `fn_open` | 第 100 格開幕片：門口開幕 → 火箭降落 → 伊格尼走出來，大家驚訝又崇拜 | 13.9 | 16:9（劇情框） | 開幕旁白 2 句之後，詳見下表 |
+| F2 | `fn_laugh` | 第 100 格笑成一團片：大家在戶外笑成一團 | 3.2 | 16:9（劇情框） | 鏡 6「火星套餐」之後，取代原本室內的鏡 7 |
+| F3 | `fn_gather` | 第 100 格聚集片：五島居民聚集到湖邊廣場（14 位已聚在一起揮手） | 5 | 16:9（劇情框） | **取代謝幕遊行**，播完接陸龜奶奶那句，再進鏡 9 大合照 |
 
 - 每個孩子每支只會自動播 1 次，之後可以在「冒險回憶」重看。
 - 代號保留 V3、V4，讓舊的討論對得上。V1、V2、V5、E1～E4 已經合併成 F1～F3，或拿掉。
@@ -315,7 +315,7 @@ RESTAURANT: a cozy round clay restaurant in a desert oasis, with a green grassy 
 
 GEARDAD (Gold Island): a friendly young man with messy brown hair and clear work goggles pushed up on his head, a cream long-sleeve shirt under navy denim overalls with little golden gear patches, a tan tool belt, brown work boots, holding a silver wrench.
 
-ELF (Wood Island): a tiny forest fairy child with a big brown acorn-cap hat, brown hair, rosy cheeks, a green leaf dress with a vine belt, translucent glowing wings, holding a small twig wand with a bud on top.
+ELF (Wood Island): a small forest fairy child, about the same height as the fennec fox chef, usually flying, with a big brown acorn-cap hat, brown hair, rosy cheeks, a green leaf dress with a vine belt, translucent glowing wings, holding a small twig wand with a bud on top.
 
 BELUGA (Water Island): a small, round, chubby baby beluga whale with soft white-and-pale-blue skin, a big rounded forehead, shiny black eyes, rosy pink cheeks and a gentle smile; it swims in the water.
 
@@ -450,6 +450,24 @@ Mood: warm, joyful, a big heartfelt reunion of friends from five islands. No fir
 | F3 聚集片 | 素材 | `ref_01_scene_J6_lake`、`ref_03_lemo`、`ref_14_lolo`；其他角色只靠文字描述，畫錯就用第 5 節的退路 |
 
 - 素材模式如果不能選到 14 秒（F1）或 12 秒（F3），就選最長的；F1 不夠長時照退路拆成 2 支。
+
+## 5-2. 交件總表（12-22，5 支全部審查通過）
+
+| 代號 | 原檔 | 規格 | 備註 |
+|---|---|---|---|
+| V4 `flight` | `art_inbox/video/flight.mp4` | 1080×1920、30fps、6.08 秒 | 往彩虹方向飛去 |
+| V3 `rocket` | `art_inbox/video/rocket.mp4` | 1920×1080、7.52 秒 | 結尾火箭往右傾，保留 |
+| F1 `fn_open` | `art_inbox/video/fn_open.mp4` | 1920×1080、30fps、13.93 秒 | 增補第 3 版，已剪掉結尾白畫面 |
+| F2 `fn_laugh` | `art_inbox/video/fn_laugh.mp4`＋`fn_laugh_end.png` | 1920×1080、30fps、3.2 秒 | 剪在笑最開那一格；定格圖轉成 `video/fn_laugh_v1_end.webp` |
+| F3 `fn_gather` | `art_inbox/video/fn_gather.mp4` | 1920×1080、30fps、5.07 秒 | 第 1 版；小精靈的橡實帽被 Vids 畫成包頭（重生版變兩個小精靈，不用），家長同意採用 |
+
+- 原檔都有 Vids 加的音軌，實作壓縮時去掉（App 不播影片聲音）。
+- 起始圖、參考圖在 `art_inbox/video/ref/`，只是紀錄，不進 App。
+- F1、F2、F3 都是 16:9 放進 4:3 劇情框，左右各裁約 1/8；已確認主要角色都在中間 3/4 範圍內。
+- **Vids 心得**：
+  - 結尾常多出約 1 秒的整片白畫面，一定要剪掉；
+  - 「圖片」模式只把圖當參考，第 1 格不會照抄，角色多時，小角色容易被重畫；
+  - 角色多時，先用 Gemini（或 ChatGPT）畫好起始圖，Vids 只做小動作，最穩。
 
 ## 6. 交件與實作流程
 
