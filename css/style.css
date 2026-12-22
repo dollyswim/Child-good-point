@@ -3856,3 +3856,8 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .memo-list { display: grid; gap: 8px; }
 .memo-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 2px solid #f1e0bd; border-radius: 14px; background: #fffaf0; font: inherit; font-weight: 800; color: #5a3a1a; text-align: left; cursor: pointer; }
 .memo-btn img { width: 64px; height: 48px; object-fit: cover; border-radius: 8px; background: #e6eef5; }
+/* V3 火箭：倒數前先藏著載入，倒數開始才出現；座艙那段再藏起來 */
+.fire-launch .cgv.f6-film { opacity: 0; pointer-events: none; transition: opacity .3s; }
+.fire-launch .cgv.f6-film.on { opacity: 1; pointer-events: auto; }
+.cgv-contain { background-color: #000; background-size: contain; }
+.cgv-contain > video { object-fit: contain; }

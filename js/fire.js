@@ -1673,7 +1673,19 @@
         await talk([line(ig('calm', true), '準備好了嗎？讓我們一起開始倒數！')]);
         await V.bg(B6.console, 500);
         await launchButton(V);
+        // 2026-12-22 AI 短影片 V3（docs/VIDEO_PLAN.md V3 定案表）：從倒數 10 秒開始播，分段停在 15.2、17.2 秒和最後一格。
+        // 每個孩子自動播 1 次（家長試玩每次都播）；底下的圖照樣每一步都換好，影片不能播、按略過就直接看到原本的圖。
+        var rv = window.CGPVideo && CGPVideo.can() && (child.preview || !store.videoSeen(child.id, 'rocket'))
+          ? CGPVideo.open('rocket', { host: scene, cls: 'f6-film', onSkip: function () { setTimeout(function () { rv.close(); }, 0); } }) : null;   // 先藏著載入，倒數開始才出現
+        var film = function () { return !!rv && !rv.skipped() && !!rv.el.parentNode; };
         await talk([radio('自動發射程序啟動！最後十秒——大家一起數！')]);
+        if (rv && !(await rv.ready)) rv = null;
+        var seg = null;
+        if (rv) {
+          if (!child.preview) store.markVideoSeen(child.id, 'rocket');
+          rv.el.classList.add('on');
+          seg = rv.playTo(skip ? null : 15.2);   // 重玩略過對話：一口氣播完 20 秒
+        }
         // C-1｜最後 10 秒（每秒一個鏡頭）
         var SHOT = [B6.liftoff, B6.low, B6.white, B6.ignite, B6.cockpit, B6.cockpit, B6.water, B6.water, B6.wide, B6.wide, B6.console];
         V.el.classList.add('counting');
@@ -1691,7 +1703,7 @@
           if (n === 3) rumble(0.5, 0.6); else if (n === 2) rumble(0.8, 0.6); else if (n === 1) rumble(1, 0.5);
           if (n === 4 || n === 1 || n === 0) V.shake();
           buzz(n === 0 ? [300, 80, 500] : n <= 3 ? [90 + (3 - n) * 40] : [35]);   // 2026-12-06 家長：發射過程手機震動
-          if (n === 2 && !A.reduceMotion) V.flash();
+          if (n === 2 && !A.reduceMotion && !film()) V.flash();   // 影片點火會慢慢變亮，不再白光一閃
           await tick(1000);
         }
         big.hidden = true; V.say(''); scene.classList.remove('push');
@@ -1704,13 +1716,16 @@
           tele.textContent = '高度 ' + alt.toFixed(1) + ' 公里・速度 ' + spd + ' 公里/時';
         }, 250);
         rumble(0.7, 2);
-        await V.bg(B6.farZoom, 600);   // 2026-12-06 家長：升空用放大版（截掉前景平台，強調火箭升空）
+        if (film()) { V.bg(B6.farZoom); await seg; }   // 影片：播到 15.2 秒（火箭剛越過發射塔）停住
+        else await V.bg(B6.farZoom, 600);   // 2026-12-06 家長：升空用放大版（截掉前景平台，強調火箭升空）
         if (!skip) {
           await talk([radio('LIFTOFF！火箭成功升空！'), radio('火箭已經離開發射塔！'), line(ig('calm', true), '震動好大……沒問題，一切正常！'), radio('通過最用力的那一段，火箭很穩！'),
             line(ig('calm', true), '出發——飛向火星！')]);
           rumble(0.3, 2);
-          await V.bg(B6.far, 600);   // 2026-12-06 家長：揮手時火箭已經在天上（原本 pad_wide 火箭還在地上）
+          if (film()) { V.bg(B6.far); rv.seek(15.27); await rv.playTo(17.2); }   // 影片：遠景，地面一片白煙
+          else await V.bg(B6.far, 600);   // 2026-12-06 家長：揮手時火箭已經在天上（原本 pad_wide 火箭還在地上）
           await talk([narr('（地面上，大家用力揮手，咚咚開心地跳起來）')]);
+          if (film()) rv.el.classList.remove('on');   // 座艙這段用靜態圖
           await V.bg(B6.cockpit, 600);
           await talk([line(ig('calm', true), '有夢想很好，可是照顧別人也一樣重要。'), line(me, '冷靜下來、大家一起合作，就做得到！')]);
           V.play.innerHTML = '<div class="f6-nav" data-testid="f6-nav"><b>導航螢幕</b><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M20 100 Q100 20 180 30" class="f6-route"></path>' +
@@ -1718,15 +1733,18 @@
           await talk([narr('（座艙的導航螢幕上，火箭的小箭頭好像偏了一點點）'), line(ig('calm', true), '咦？航線好像有一點點偏……應該沒關係吧？')]);
           V.play.innerHTML = '';
           rumble(0.15, 2);
-          await V.bg(B6.sky, 900);
+          if (film()) { V.bg(B6.sky); rv.seek(17.27); rv.el.classList.add('on'); await rv.playTo(null); }   // 影片：飛進雲裡，停在最後一格
+          else await V.bg(B6.sky, 900);
           await talk([narr('（火箭穿過雲層，越飛越遠……）')]);
-        } else { await tick(1500); rumble(0.15, 1.5); await V.bg(B6.sky, 900); await tick(1500); }
+        } else if (film()) { rumble(0.15, 1.5); V.bg(B6.sky); await seg; }
+        else { await tick(1500); rumble(0.15, 1.5); await V.bg(B6.sky, 900); await tick(1500); }
+        if (rv) rv.close();
         rumble(0, 1.5);
         clearInterval(teleTimer); teleTimer = 0;
         V.right(null); V.left(null);
         await stageCard(V, '<h2>🚀 火箭會飛到哪裡呢？</h2><p class="muted small">（待續）</p>', '繼續', 'f6-tbc');
         ev = child.preview ? { clear: { first: !replay, next: '金島', island: 'fire' } } : store.finishFireLaunch(child.id);
-      } finally { clearInterval(teleTimer); rumble(0, 0.3); V.close(); }
+      } finally { clearInterval(teleTimer); rumble(0, 0.3); if (rv) rv.close(); V.close(); }
       if (child.replay) return;   // 逐格重玩：演到火箭升空；通關由走到第 100 格的一般流程處理
       await fireClearCard(child, ev);
     }

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.22-525';
+  var APP_VERSION = '2026.12.22-526';
   var store;
   try {
     store = new CGP.Store();
@@ -2759,7 +2759,8 @@
   // 2026-12-15 第 100 格綠洲餐廳正式開幕＋五島謝幕遊行＋大合照（js/finale.js；串接在 earth.js opening）
   var FINALE = window.CGPFinale({ h: h, talkSeq: WATER.talkSeq, preloadImages: preloadImages, islandCard: islandCard, announceAchievements: announceAchievements, soundOn: soundOn, render: function () { render(); },
     pilotCall: function (child) { setTimeout(function () { if (route().name === 'map' && store.pilotOnly(child.id)) earthPilotTalk(child); }, reduceMotion ? 100 : 700); },   // 2026-12-20 通關後阿翔主動來問
-    kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; }, get BADGE_IMG() { return BADGE_IMG; }, get reduceMotion() { return reduceMotion; } });
+    kidImg: function (c) { return 'images/characters/v2/' + charIdOf(c) + '.webp'; }, get BADGE_IMG() { return BADGE_IMG; }, get reduceMotion() { return reduceMotion; },
+    videoSeen: function (cid, id) { return store.videoSeen(cid, id); }, markVideoSeen: function (cid, id) { store.markVideoSeen(cid, id); } });   // 2026-12-22 F1～F3 每支自動播 1 次
   var RESTO = window.CGPResto({ RESTO: GAME.RESTO, DECO: GAME.DECO, KITCHEN: KITCHEN, toast: toast, h: h, talkSeq: WATER.talkSeq });
   /** 2026-12-12「我的餐廳」（家長）：看餐廳、換裝飾、用島嶼幣買裝飾；第 95 格試營運成功送的 1 樣也在這裡領 */
   function openMyResto(childId) {
@@ -3543,12 +3544,12 @@
    * 2026-12-22「🎬 冒險回憶」：重看已經解鎖的 AI 短影片（docs/VIDEO_PLAN.md 2-6）。
    * 播過的、或舊存檔已經演過那段劇情的才列出來；重看不影響任何存檔。VIDEO_LIVE＝已經上線的影片（分批上線）。
    */
-  var VIDEO_LIVE = ['flight'];
+  var VIDEO_LIVE = ['flight', 'rocket', 'fn_open', 'fn_laugh', 'fn_gather'];
   function videoUnlocked(child, id) {
     var p = store.getPlayer(child.id);
     if (p.videosSeen && p.videosSeen[id]) return true;
     if (id === 'flight') return p.island !== 'gold' || Object.keys(p.islands || {}).some(function (k) { return k !== 'gold'; });
-    if (id === 'rocket') return !!(p.islandClears || {}).fire;
+    if (id === 'rocket') return !!((p.islandClears || {}).fire || (p.fire && p.fire.launched));
     return !!((p.islandClears || {}).earth || p.allClear);   // 第 100 格開幕 3 支
   }
   function memoryPanel(child) {
@@ -3840,6 +3841,7 @@
   /**
    * 2026-12-22 AI 短影片預取（docs/VIDEO_PLAN.md 2-2）：在不打擾孩子的時候先在背景下載，存進圖片快取。
    * V4 專機：金島走到第 90 格以後、金島走完過或其他島通關過（之後在金島可以搭專機）、或五島全通（第 100 格只搭阿翔專機）。
+   * V3 火箭：火島第 90 格以後（還沒看過）；F1～F3：土島第 95 格以後（還沒看過），一支一支依序下載。
    */
   function videoPrefetch(childId) {
     if (!window.CGPVideo || !CGPVideo.can()) return;
@@ -3847,6 +3849,8 @@
       if (route().name !== 'map' || route().arg !== childId) return;
       var p = store.getPlayer(childId), clr = p.islandClears || {}, want = [];
       if ((p.island === 'gold' && (p.pos >= 90 || p.laps > 0 || Object.keys(clr).length)) || p.allClear) want.push('flight');
+      if (p.island === 'fire' && p.pos >= 90 && !store.videoSeen(childId, 'rocket')) want.push('rocket');
+      if (p.island === 'earth' && p.pos >= 95) ['fn_open', 'fn_laugh', 'fn_gather'].forEach(function (id) { if (!store.videoSeen(childId, id)) want.push(id); });
       if (want.length) CGPVideo.prefetch(want);
     }, 4000);
   }

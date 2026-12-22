@@ -4,6 +4,11 @@
  *   → 鏡 6 點火星套餐（J-2）→ 鏡 7 大家笑成一團（J-5）→ 鏡 8 謝幕遊行（J-6，五島角色一組一組出現）→ 鏡 9 大合照「喀擦」→ 鏡 10 結束卡片
  * 家長 12-15：阿翔不說話；其他島角色不交代怎麼來、直接出現；海中生物在湖裡探頭（程式加水面蓋住下半身）。
  * 大合照每次由程式排（不存圖檔）；結束卡片放同一張合照的縮小版。
+ * 2026-12-22 AI 短影片（docs/VIDEO_PLAN.md「第 100 格開幕：每一鏡怎麼演」第 3 版）：實際順序改成
+ *   鏡 1 → F1 開幕片（火箭降落；不能播就照原本「轟——」＋震動，拿掉白光）→ 鏡 5 伊格尼（J-4）→ 鏡 6 火星套餐（改在戶外 J-4）
+ *   → F2 笑成一團片＋旁白停在最後一格（不能播就在 J-4 上講）→ 鏡 2、3 進餐廳吃大餐（J-2）
+ *   → F3 聚集片 → J-6＋陸龜奶奶那句（不能播就照原本的謝幕遊行）→ 鏡 9 大合照 → 鏡 10。
+ *   每個孩子每支自動播 1 次（之後走靜態演出，到「冒險回憶」重看）；家長試玩每次都播；重玩略過對話（opt.skip）不播。
  * app.js 呼叫 CGPFinale(A) 時把共用工具傳進來。 */
 (function () {
   'use strict';
@@ -11,7 +16,8 @@
   window.CGPFinale = function (A) {
     var h = A.h;
     var F = 'images/earth/finale/';
-    var BG = { front: F + 'finale_front.webp', feast: F + 'finale_feast.webp', rocket: F + 'finale_rocket.webp', laugh: F + 'finale_laugh.webp', lake: F + 'finale_lake.webp' };
+    var BG = { front: F + 'finale_front.webp', feast: F + 'finale_feast.webp', rocket: F + 'finale_rocket.webp', laugh: F + 'finale_laugh.webp', lake: F + 'finale_lake.webp',
+      laughEnd: 'video/fn_laugh_v1_end.webp' };   // F2 最後一格（已裁成 4:3，和影片 cover 一樣），旁白顯示在上面
     var SIGN_NAME = '綠洲餐廳';
     /** 空白招牌在各張背景的位置（%）：[中心 x, 中心 y, 寬] */
     var SIGN = { front: [49.3, 33.6, 9.6], rocket: [37.2, 32.6, 9.6], lake: [30.1, 28.1, 5.4] };
@@ -78,13 +84,26 @@
     ];
 
     function assets() {
-      var o = [BG.front, BG.feast, BG.rocket, BG.laugh, BG.lake];
+      var o = [BG.front, BG.feast, BG.rocket, BG.lake];   // J-5 室內笑成一團不再出現在開幕演出（12-21 第 3 版）
       Object.keys(IMG).forEach(function (k) { o.push(IMG[k]); });
       return o;
     }
     function fast() { return window.__cgpFastEnding ? 0.08 : 1; }
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, Math.max(0, ms * fast())); }); }
     function rm() { return !!A.reduceMotion; }
+    /** 2026-12-22 AI 短影片：這個孩子這支要不要自動播（每支 1 次；家長試玩每次都播） */
+    function canFilm(child, id) { return !!window.CGPVideo && window.CGPVideo.can() && (child.preview || !(A.videoSeen && A.videoSeen(child.id, id))); }
+    /** 在 4:3 劇情框裡播一支（cover）：能播就播完（或略過），停在最後一格回傳控制器（呼叫的人換好背景再 close）；不能播回傳 null */
+    async function film(V, child, id, cue) {
+      if (!canFilm(child, id)) return null;
+      var c = window.CGPVideo.open(id, { host: V.el.querySelector('.fn-clip') });
+      if (!(await c.ready)) return null;
+      if (!child.preview && A.markVideoSeen) A.markVideoSeen(child.id, id);
+      V.el.setAttribute('data-video', id);
+      if (cue) cue(c);
+      await c.playTo(null);
+      return c;
+    }
 
     var styled = false;
     function style() {
@@ -432,9 +451,40 @@
           await sleep(500);
           V.sign(true);
           await talk([narr('（今天是綠洲餐廳正式開幕的日子！門口掛上了彩旗和小燈泡）'), narr('（陸龜奶奶、犰狳阿姨、土撥鼠爸爸、狐獴小弟……大家都來了！）')]);
+          // F1 開幕片：門口開幕 → 火箭降落 → 伊格尼走出來（原本鏡 4 的旁白第 10 句由影片演出）
+          V.clear();
+          var f1 = await film(V, child, 'fn_open', function (c) { c.at(8.2, boom); });   // 8.2 秒火箭觸地：合成「轟隆」＋輕微震動
+          if (f1) { await V.bg('rocket'); V.sign(); f1.close(); await sleep(300); }
+          else {   // 備案：J-1 震動 → J-4（12-21 拿掉白光一閃）
+            V.sign();
+            await sleep(300);
+            V.shake();
+            await talk([narr('（天上傳來「轟——」的聲音，一枝火箭穩穩降落在餐廳旁邊）')]);
+            V.shake(); V.dust(); boom();
+            await sleep(350);
+            V.clear(); await V.bg('rocket'); V.sign();
+            await sleep(900);
+          }
+          // 鏡 5：伊格尼
+          var L = function (src, hh, x) { V.stand('l', src, hh, x); }, R = function (src, hh, x) { V.stand('r', src, hh, x); };
+          L(IMG.igni, stH('igni'), 22);
+          await talk([line('伊格尼', IMG.igni, '各位！我的火箭導航系統終於改良完成啦！這次準確降落在……土島餐廳門口！完全照計畫！')]);
+          R(A.kidImg(child), stH('me'), 52);
+          await talk([me('伊格尼，你說到做到，真的來了！')]);
+          // 鏡 6：點火星套餐（12-21 第 3 版：改在戶外火箭旁邊說）
+          V.clear(); V.sign();
+          L(IMG.igni, stH('igni'), 18); R(IMG.xiaoli, stH('xiaoli'), 84);
+          await talk([line('小莉', IMG.xiaoliTalk, '歡迎光臨！要不要先吃點東西？'), line('伊格尼', IMG.igni, '那我要一份火星套餐！')]);
+          // F2 笑成一團片（戶外）→ 停在最後一格講旁白；不能播就在 J-4 上講
+          V.clear();
+          var endPic = A.preloadImages && canFilm(child, 'fn_laugh') ? A.preloadImages([BG.laughEnd], 3000) : null;
+          var f2 = await film(V, child, 'fn_laugh');
+          if (f2) { if (endPic) await endPic; await V.bg('laughEnd'); f2.close(); }
+          else V.sign();
+          await talk([narr('（大家開心地笑了起來）')]);
+          // 鏡 2、3：大家進餐廳，邊吃開幕大餐邊聊
           // 鏡 2：開幕大餐
           V.clear(); await V.bg('feast', 700);
-          var L = function (src, hh, x) { V.stand('l', src, hh, x); }, R = function (src, hh, x) { V.stand('r', src, hh, x); };
           R(IMG.xiaoli, stH('xiaoli'), 84);
           await talk([
             line('尼尼', IMG.nini, '以前我總是擔心自己沒辦法學會開飛機，現在我知道，只要願意一直練習，就會慢慢進步！', { onShow: function () { L(IMG.nini, stH('nini'), 17); } }),
@@ -448,32 +498,21 @@
             line('小齒媽媽', IMG.mom, '小齒最近進步好多，早上已經會自己檢查書包了！'),
             line('小齒', IMG.kidList, '我現在也是會照顧自己的冒險家了！')
           ]);
-          // 鏡 4：火箭降落
-          V.clear(); await V.bg('front', 600); V.sign();
-          await sleep(300);
-          V.shake();
-          await talk([narr('（天上傳來「轟——」的聲音，一枝火箭穩穩降落在餐廳旁邊）')]);
-          V.shake(); V.dust(); V.flash();
-          await sleep(350);
-          V.clear(); await V.bg('rocket'); V.sign();
-          await sleep(900);
-          // 鏡 5：伊格尼
-          L(IMG.igni, stH('igni'), 22);
-          await talk([line('伊格尼', IMG.igni, '各位！我的火箭導航系統終於改良完成啦！這次準確降落在……土島餐廳門口！完全照計畫！')]);
-          R(A.kidImg(child), stH('me'), 52);
-          await talk([me('伊格尼，你說到做到，真的來了！')]);
-          // 鏡 6：點火星套餐
-          V.clear(); await V.bg('feast', 600);
-          L(IMG.igni, stH('igni'), 18); R(IMG.xiaoli, stH('xiaoli'), 84);
-          await talk([line('小莉', IMG.xiaoliTalk, '歡迎光臨！要不要先吃點東西？'), line('伊格尼', IMG.igni, '那我要一份火星套餐！')]);
-          // 鏡 7：大家笑成一團
-          V.clear(); await V.bg('laugh', 700);
-          await talk([narr('（大家開心地笑了起來）')]);
         }
-        // 鏡 8：謝幕遊行（湖邊派對廣場）：土島的大家、伊格尼、小齒和媽媽、孩子已經在；其他島一組一組出現（不交代怎麼來）
-        V.clear(); await V.bg('lake', opt.skip ? 0 : 800); V.sign();
+        // 鏡 8：F3 聚集片（五島居民聚到湖邊廣場）→ J-6 大家都在；不能播就照原本的謝幕遊行
+        V.clear();
+        var f3 = opt.skip ? null : await film(V, child, 'fn_gather');
+        await V.bg('lake', opt.skip || f3 ? 0 : 800); V.sign();
         var saved = fromSave(opt.saved), lay;
-        if (!opt.skip) {
+        if (f3) {
+          var wrapAll = photo(V.layer, child, defaultLayout(9));
+          f3.close();
+          await sleep(400);
+          await talk([line('陸龜奶奶', IMG.tortoise, '五座島的朋友都到齊了！來，大家一起拍張照吧！')]);
+          await talk([narr('（' + child.name + '，請你當攝影師！把大家一個一個拖到廣場上排好，排好按「📸 拍照」）')]);
+          wrapAll.classList.add('bye'); await sleep(500); wrapAll.remove();
+        } else if (!opt.skip) {
+          // 謝幕遊行（湖邊派對廣場）：土島的大家、伊格尼、小齒和媽媽、孩子已經在；其他島一組一組出現（不交代怎麼來）
           var wrap = photo(V.layer, child, defaultLayout(0));
           var enterG = function (g) {
             CAST.forEach(function (c, k) {
@@ -513,6 +552,25 @@
       } finally { V.close(); }
     }
     function today() { var d = new Date(); return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(); }
+    /** 2026-12-22 F1 火箭觸地（影片 8.2 秒）／備案的「轟——」：低沉的「轟隆」＋手機輕微震動（音效關掉就不出聲；減少動態效果不震） */
+    function boom() {
+      try { if (!rm() && navigator.vibrate) navigator.vibrate(200); } catch (e) { /* 不支援就算了 */ }
+      try {
+        if (A.soundOn && !A.soundOn()) return;
+        var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+        var c = shutter.c || (shutter.c = new C()), now = c.currentTime;
+        if (c.state === 'suspended' && c.resume) c.resume();
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(72, now); o.frequency.exponentialRampToValueAtTime(30, now + 1.3);
+        g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.55, now + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+        o.connect(g); g.connect(c.destination); o.start(now); o.stop(now + 1.6);
+        var len = Math.floor(c.sampleRate * 1.2), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+        var n = c.createBufferSource(), lp = c.createBiquadFilter(), g2 = c.createGain();
+        lp.type = 'lowpass'; lp.frequency.value = 180; g2.gain.value = 0.5;
+        n.buffer = buf; n.connect(lp); lp.connect(g2); g2.connect(c.destination); n.start(now);
+      } catch (e) { /* 音效失敗不影響畫面 */ }
+    }
     /** 「喀擦」：很短的雜訊（音效關掉或失敗就不出聲） */
     function shutter() {
       try {

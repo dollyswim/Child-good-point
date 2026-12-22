@@ -1290,6 +1290,94 @@ async function main() {
   }
   console.log('✔ AI 短影片 V4 專機：blob 播放（靜音、playsinline、cover）、1 秒後可略過、略過算看過並釋放 blob、冒險回憶重看不改存檔、檔案不見改回飛行圖、整段略過一起收掉、自然播完接降落圖、設定開關與減少動態效果不播');
 
+  // ---------- AI 短影片：第 100 格開幕 F1～F3（2026-12-22；docs/VIDEO_PLAN.md「每一鏡怎麼演」第 3 版） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, video: true });
+    await c.addInitScript(() => {
+      window.__cgpFastEnding = true;
+      // 影片 4 倍速；記下每一句台詞當下的背景、影片
+      window.__fnLog = []; window.__fnFlash = 0;
+      const rec = () => {
+        document.querySelectorAll('.cgv video').forEach((v) => { v.playbackRate = 4; });
+        const f = document.getElementById('finale'), t = document.querySelector('#water-talk .we-line');
+        if (f && f.querySelector('.fn-flash.on') && !document.querySelector('[data-testid=fn-tray]') && !f.classList.contains('framed')) window.__fnFlash++;
+        const vid = document.querySelector('#finale .cgv');
+        const row = (t ? t.textContent : '') + '｜' + (f ? f.getAttribute('data-bg') : '') + '｜' + (vid ? vid.getAttribute('data-video') : '');
+        if (window.__fnLog[window.__fnLog.length - 1] !== row) window.__fnLog.push(row);
+      };
+      new MutationObserver(rec).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-bg', 'data-video', 'class'] });
+    });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const before = await q.evaluate(() => localStorage.getItem(window.CGP.STORAGE_KEY) || '');
+    const runFinale = async () => {
+      await q.goto(url + '#finale-test');
+      await q.waitForSelector('#water-talk', { timeout: 10000 });
+      await q.evaluate(() => { window.__fnLog = []; window.__fnFlash = 0; });
+      await q.click('#water-talk [data-talk="0"]');   // 從頭看
+      const shots = {};
+      for (let k = 0; k < 600 && !(await q.$('[data-testid=fn-tray]')); k++) {
+        if (SHOT_DIR && !runFinale.shot) {   // 截圖（第一輪，有影片）：F1 播到一半、F2 定格配旁白、F3
+          const st = await q.evaluate(() => { const v = document.querySelector('#finale .cgv video'), t = document.querySelector('#water-talk .we-line'); return { v: v ? v.closest('.cgv').getAttribute('data-video') + '@' + v.currentTime : '', t: t ? t.textContent : '' }; });
+          if (!shots.f1 && /^fn_open@([3-9]|1)/.test(st.v)) { shots.f1 = 1; await q.screenshot({ path: path.join(SHOT_DIR, 'video-f1.png') }); }
+          if (!shots.f2 && /大家開心/.test(st.t)) { shots.f2 = 1; await q.screenshot({ path: path.join(SHOT_DIR, 'video-f2-end.png') }); }
+          if (!shots.f3 && /^fn_gather@[2-9]/.test(st.v)) { shots.f3 = 1; await q.screenshot({ path: path.join(SHOT_DIR, 'video-f3.png') }); }
+        }
+        if (await q.$('#water-talk [data-talk]')) await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {});
+        await q.waitForTimeout(100);
+      }
+      await q.waitForSelector('[data-testid=fn-tray]', { timeout: 10000 });
+      runFinale.shot = true;
+      const log = await q.evaluate(() => window.__fnLog.slice());
+      log.flash = await q.evaluate(() => window.__fnFlash);   // 拍照前有沒有白光
+      await q.click('[data-testid=fn-auto]');
+      await q.click('[data-testid=fn-shoot]');
+      for (let k = 0; k < 80 && !(await q.$('[data-testid=earth-end-card]')); k++) { if (await q.$('#water-talk')) await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(150); }
+      await q.click('[data-testid=earth-end-card] [data-earth-ok]');
+      await q.waitForSelector('#clear-screen', { state: 'detached', timeout: 10000 });
+      return log;
+    };
+    const at = (log, re) => log.findIndex((r) => re.test(r.split('｜')[0]));
+    const row = (log, re) => log[at(log, re)] || '';
+    // 1）三支都能播
+    let log = await runFinale();
+    const vids = log.map((r) => r.split('｜')[2]).filter((v, i, a) => v && v !== a[i - 1]);
+    assert.deepEqual(vids, ['fn_open', 'fn_laugh', 'fn_gather'], '依序播 F1、F2、F3：' + vids.join(','));
+    assert.equal(at(log, /天上傳來「轟——」/), -1, 'F1 播了：旁白第 10 句刪掉');
+    assert.ok(at(log, /伊格尼，你說到做到/) > log.findIndex((r) => /fn_open$/.test(r)), '鏡 5 在 F1 之後');
+    assert.match(row(log, /那我要一份火星套餐/), /｜rocket｜$/, '鏡 6 改在戶外 J-4');
+    assert.match(row(log, /大家開心地笑了起來/), /｜laughEnd｜$/, '旁白停在 F2 最後一格');
+    assert.ok(at(log, /以前我總是擔心|忘東忘西/) > at(log, /大家開心地笑了起來/), '鏡 2、3 移到 F2 之後');
+    assert.ok(at(log, /小齒最近進步好多/) < log.findIndex((r) => /fn_gather$/.test(r)), 'F3 在鏡 3 之後');
+    assert.match(row(log, /五座島的朋友都到齊了/), /｜lake｜$/, 'F3 播完接陸龜奶奶（J-6）');
+    assert.equal(at(log, /森林的朋友們都來幫你慶祝了/), -1, 'F3 取代謝幕遊行');
+    assert.equal(at(log, /finale_laugh|｜laugh｜/), -1, '室內 J-5 不再出現');
+    assert.equal(await q.evaluate(() => localStorage.getItem(window.CGP.STORAGE_KEY) || ''), before, '家長試玩不寫存檔（也不記看過）');
+    // 2）影片都壞掉：1.5 秒內改回原本的演法（F1 備案沒有白光、F2 備案在 J-4 上講、F3 備案照演遊行）
+    await q.route('**/video/fn_*.mp4', (r) => r.fulfill({ status: 404, body: '' }));
+    await q.evaluate(() => caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))));
+    log = await runFinale();
+    assert.ok(at(log, /天上傳來「轟——」/) >= 0, 'F1 不能播：照原本的旁白＋震動');
+    assert.equal(log.flash, 0, 'F1 備案拿掉白光一閃');
+    assert.match(row(log, /那我要一份火星套餐/), /｜rocket｜$/);
+    assert.match(row(log, /大家開心地笑了起來/), /｜rocket｜$/, 'F2 不能播：旁白顯示在 J-4 上');
+    assert.ok(at(log, /森林的朋友們都來幫你慶祝了/) > at(log, /小齒最近進步好多/), 'F3 不能播：照演謝幕遊行');
+    assert.match(row(log, /五座島的朋友都到齊了/), /｜lake｜$/);
+    await q.unroute('**/video/fn_*.mp4');
+    // 3）真正的孩子：看過就記下來，第二次走靜態演出；冒險回憶列出 3 支
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小旅' }); const p = s.getPlayer(a.id); p.island = 'earth'; s.save(); return a.id; });
+    await q.evaluate((cid) => { ['fn_open', 'fn_laugh', 'fn_gather'].forEach((id) => window.__cgpStore.markVideoSeen(cid, id)); }, kid);
+    await q.goto(url + '#child-' + kid); await q.waitForSelector('[data-testid=memories]');
+    assert.deepEqual(await q.$$eval('[data-testid=memories] [data-video-id]', (b) => b.map((x) => x.getAttribute('data-video-id'))), ['flight', 'fn_open', 'fn_laugh', 'fn_gather'], '看過的影片列在冒險回憶（在土島＝搭過專機）');
+    await q.click('[data-video-id=fn_laugh]');
+    await q.waitForSelector('.cgv-full.cgv-contain video', { timeout: 3000 });
+    assert.equal(await q.evaluate(() => getComputedStyle(document.querySelector('.cgv-full video')).objectFit), 'contain', '橫的影片重看時完整顯示');
+    await q.waitForFunction(() => !document.querySelector('.cgv'), null, { timeout: 8000 });
+    await c.close();
+  }
+  console.log('✔ AI 短影片第 100 格：F1 → 鏡 5 → 鏡 6（戶外 J-4）→ F2 定格＋旁白 → 鏡 2、3 → F3 → 陸龜奶奶（J-6）；影片壞掉改回原本演法（F1 沒有白光、F2 在 J-4、F3 照演遊行）；試玩不存檔；冒險回憶列出看過的、橫的影片完整顯示');
+
   // ---------- 2026-11-28 家長回報：木島結局溜完滑梯直接到水島（不再回木島第 100 格、不再播第二次滑梯） ----------
   {
     const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, water: true });
@@ -5135,6 +5223,17 @@ async function main() {
     // 第 100 格
     await q.evaluate((cid) => { const s = window.__cgpStore; s.setPlayerTile(cid, 100); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    // 2026-12-22 AI 短影片 V3：這一段改成真的播火箭影片（4 倍速），記下每句台詞當下影片停在幾秒
+    await q.evaluate(() => {
+      delete window.__cgpNoVideo; window.__v3 = [];
+      new MutationObserver(() => {
+        const v = document.querySelector('#fire-s5 .cgv video'), t = document.querySelector('#water-talk .we-line');
+        if (v) v.playbackRate = 4;
+        const row = (t ? t.textContent : '') + '｜' + (v ? (v.closest('.cgv').classList.contains('on') ? 'on' : 'off') + '@' + v.currentTime.toFixed(2) + (v.paused ? 'p' : '') : '');
+        const last = window.__v3[window.__v3.length - 1];
+        if (!last || last.split('｜')[0] !== row.split('｜')[0]) window.__v3.push(row);
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
     const chest0 = await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.giftMysteryChest || 0, kid);
     await q.click('.dice-btn.d12');
     await talkUntil('[data-testid=f6-shard-card]'); await shot('shard');
@@ -5174,6 +5273,17 @@ async function main() {
     assert.match(await q.locator('#f6-clock').innerText(), /^T＋/);
     await talkUntil('[data-testid=f6-tbc]'); await shot('tbc');
     assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'rocket_sky');
+    {   // V3 分段停：LIFTOFF 那 5 句停在 15.2 秒、揮手停在 17.2 秒、座艙藏起影片、雲裡播到最後一格；待續卡片時影片已收掉
+      const v3 = await q.evaluate(() => window.__v3.slice()), t = (re) => (v3.find((r) => re.test(r.split('｜')[0])) || '').split('｜')[1] || '';
+      const sec = (x) => Number((x.match(/@([\d.]+)/) || [])[1]);
+      assert.match(t(/LIFTOFF！火箭成功升空/), /^on@/, 'LIFTOFF 時影片在播：' + t(/LIFTOFF/));
+      assert.ok(Math.abs(sec(t(/出發——飛向火星/)) - 15.2) < 0.35, '停在 15.2 秒：' + t(/出發——飛向火星/));
+      assert.ok(Math.abs(sec(t(/大家用力揮手/)) - 17.2) < 0.35, '停在 17.2 秒：' + t(/大家用力揮手/));
+      assert.match(t(/有夢想很好/), /^off@/, '座艙那段用靜態圖');
+      assert.ok(sec(t(/火箭穿過雲層/)) > 19.5, '雲裡播到最後一格：' + t(/火箭穿過雲層/));
+      assert.equal(await q.locator('#fire-s5 .cgv').count(), 0, '待續卡片時影片已收掉');
+      assert.equal(await q.evaluate((cid) => window.__cgpStore.videoSeen(cid, 'rocket'), kid), true, '看過火箭影片');
+    }
     await q.click('#fs5-card-ok');
     await q.waitForSelector('[data-testid=fire-end-card]'); await shot('clear');
     assert.deepEqual(await q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return [!!p.story.launch, p.fire.launched, (p.islandClears || {}).fire, p.bag.stoneShard]; }, kid), [true, true, 1, 1]);
@@ -5181,7 +5291,7 @@ async function main() {
     assert.match(await q.locator('[data-testid=fire-end-card]').innerText(), /下次出發會前往「金島」/);
     await q.click('[data-fire-ok]');
     await q.waitForFunction(() => !document.getElementById('clear-screen') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
-    console.log('✔ 火島第 6 批：第 90 格深呼吸 3 次、7 回合選人（選錯提示）、感測器配對、白煙散掉 ⭐3；第 100 格石門碎片、GO／NO GO 5 組、保護蓋＋長按（放開提示）、倒數升空、導航螢幕、待續、通關寶箱');
+    console.log('✔ 火島第 6 批：第 90 格深呼吸 3 次、7 回合選人（選錯提示）、感測器配對、白煙散掉 ⭐3；第 100 格石門碎片、GO／NO GO 5 組、保護蓋＋長按（放開提示）、倒數升空（AI 短影片 V3 分段停）、導航螢幕、待續、通關寶箱');
     await c.close();
   }
 

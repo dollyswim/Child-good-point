@@ -75,18 +75,19 @@
    * 回傳控制器：
    *   ready：Promise<boolean>，1.5 秒內可以播＝true；不能播＝false（元素已經收掉，呼叫的人改演靜態劇情）
    *   playTo(t)：從目前位置播到第 t 秒（沒給就播到結束）後停在那一格；按略過會立刻結束。回傳 Promise<'end'|'skip'>
-   *   seek(t)、skipped()、close()
+   *   seek(t)、at(t, fn)、skipped()、close()
    * o.skip === false：不出現略過按鈕（例如分段停的中間）；o.onSkip：按略過時通知
    */
   function open(id, o) {
     o = o || {};
     var it = LIST[id], url = null, closed = false, isSkipped = false, wake = null, fin = null;
     var box = document.createElement('div');
-    box.className = 'cgv' + (o.host ? '' : ' cgv-full') + (o.cls ? ' ' + o.cls : '');
+    box.className = 'cgv' + (o.host ? '' : ' cgv-full' + (it.ratio === '9:16' ? '' : ' cgv-contain')) + (o.cls ? ' ' + o.cls : '');   // 冒險回憶重看橫的影片：完整顯示不裁切
     box.setAttribute('data-video', id);
     box.style.backgroundImage = 'url(' + it.poster + ')';
     box.innerHTML = '<video muted playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>';
-    var v = box.firstChild;
+    var v = box.firstChild, cues = [];
+    v.addEventListener('timeupdate', function () { cues.forEach(function (c) { if (!c.done && v.currentTime >= c.t) { c.done = true; try { c.fn(); } catch (e) { /* */ } } }); });
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('poster', it.poster);
     (o.host || document.body).appendChild(box);
     var skipBtn = null, skipTimer = null;
@@ -98,7 +99,8 @@
       try { v.pause(); } catch (er) { /* */ }
       if (wake) { var w = wake; wake = null; w('skip'); }
     }
-    if (o.skip !== false) {
+    function armSkip() {   // 開始播放 1 秒後才出略過鈕（分段播的影片：第一次播才開始算）
+      if (o.skip === false || skipTimer || closed) return;
       skipTimer = setTimeout(function () {
         if (closed) return;
         skipBtn = document.createElement('button');
@@ -138,11 +140,21 @@
       return new Promise(function (resolve) {
         if (closed || isSkipped) { resolve('skip'); return; }
         wake = resolve;
-        var finish = function (how) { v.removeEventListener('timeupdate', tick); v.removeEventListener('ended', end); if (wake === resolve) { wake = null; resolve(how); } };
+        var raf = 0;
+        var finish = function (how) { cancelAnimationFrame(raf); v.removeEventListener('ended', end); if (wake === resolve) { wake = null; resolve(how); } };
         var end = function () { finish('end'); };
-        var tick = function () { if (t != null && v.currentTime >= t - 0.03) { try { v.pause(); } catch (e) { /* */ } finish('end'); } };
-        v.addEventListener('timeupdate', tick);
+        // 分段停：每一個畫面都檢查（timeupdate 約 0.25 秒才一次，會停過頭、看到下一個鏡頭）；停過頭就退回第 t 秒那一格
+        var tick = function () {
+          if (closed || wake !== resolve) return;
+          if (v.currentTime >= t - 0.02) {
+            try { v.pause(); if (v.currentTime > t + 0.03) v.currentTime = t; } catch (e) { /* */ }
+            finish('end'); return;
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        if (t != null) raf = requestAnimationFrame(tick);
         v.addEventListener('ended', end);
+        armSkip();
         var p = v.play();
         if (p && p.catch) p.catch(function () { finish('skip'); });   // iPhone 省電模式等擋住自動播放：當成略過
         // 保險：影片卡住時最多等 長度＋3 秒
@@ -153,6 +165,8 @@
     return {
       el: box, video: v, ready: ready, playTo: playTo, close: close,
       seek: function (t) { try { v.currentTime = t; } catch (e) { /* */ } },
+      /** 播到第 t 秒時做一件事（不暫停；例如 F1 火箭觸地的「轟隆」） */
+      at: function (t, fn) { cues.push({ t: t, fn: fn }); },
       skipped: function () { return isSkipped; }
     };
   }
