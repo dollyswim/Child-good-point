@@ -47,3 +47,4 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
   - 生雞肉夠寬（512×377），3 條虛線畫得上去；顏色比 `chicken_cubes` 稍淡一點，可以接受。
   - `knife_veg`、`board_veg` 生的時候要附這次的 `knife_meat`、`board_meat`。
   - `chicken_tray_open`：同一個淺藍盒子、同角度、保鮮膜掀開，但裡面是**帶骨雞腿**（提示詞寫去骨雞腿肉），跟超市圖一致、跟 `chicken_raw` 不一致。**家長 12-22：照用**，已存 `images/earth/cook/`；做程式時，雞肉移到生肉砧板上換成去骨的 `chicken_raw`，並用說明告訴孩子（例如小莉：「把雞腿移到砧板上，骨頭先去掉，只留雞肉！」）。
+- **12-22 第 2 批**：`knife_veg`、`board_veg` 通過，**6 張到齊**。和肉刀、生肉砧板輪廓重疊 99.6%（同一個裁切框），換圖不跳。菜刀綠把手兩顆金色鉚釘；蔬菜砧板淺綠、角落葉子圖案。

@@ -121,3 +121,4 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
   - `tk_raw`／`tk_half`／`tk_done` 輪廓重疊 99.5% 以上，用同一個裁切框（1024 原圖 202,203–822,823 → 256×256）。
   - `batter_jug` 把手的洞一起去掉；`octo_bits` 底下有一圈淡灰影子，改用「與外框相連、min≥170、sat≤20」才去乾淨（白色切面在章魚塊裡面，沒被吃到）。12-21 家長重給純白底、沒有影子的 `octo_bits`（2000 原圖），照一般條件（min≥246、sat≤8、與外框相連）去背，已換上。
   - `tk_boat` 和 `dish_takoyaki` 的船盤同色同形。
+- **12-22 第 5 批（刷油 2 張）**：`oil_brush`、`oil_cup` 通過（2000 原圖去背，寬 512）。刷子黃色矽膠刷毛、有油亮反光、木頭把手；油碗奶油色、金黃色油有反光，去背沒有挖到油面。
