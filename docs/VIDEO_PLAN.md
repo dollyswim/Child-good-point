@@ -412,6 +412,11 @@ Camera: a slow, smooth wide shot that gently pulls back a little to fit everyone
 Mood: warm, joyful, a big heartfelt reunion of friends from five islands. No fireworks flashes.
 ```
 
+> **F3 做法改版（家長 12-22）**：照 F2 成功的做法，不演進場，改成「Gemini 先畫 14 位聚在一起的起始圖 → Vids 圖片模式只做小動作（揮手、小白鯨小噴水、小精靈翅膀拍動、花瓣飄落），約 5 秒」。
+> - 14 位加場景共 16 張參考圖太多，Gemini 分兩次畫：第 1 次放場景與左半邊 8 位（土島 3、金島 2、木島 3），第 2 次在同一張圖上加右半邊 6 位（火島 3、水島 3）。
+> - 所有角色都要待在畫面中間 3/4 的寬度裡，播放時左右各會裁掉約 1/8。
+> - 上面的 12 秒進場提示詞留著當紀錄，不再使用。
+
 ### 生成小提醒
 
 - **F1、F2、F3 角色多**，AI 最容易把長相畫錯。請同時上傳場景原圖和角色原圖（如果 Vids 可以上傳）。
