@@ -3141,7 +3141,8 @@ async function main() {
           s.bizStart = function () {
             const r = o.apply(this, arguments);
             if (r.ok) {
-              const b = r.biz, spare = (x) => x && x.dish && b.menu[x.dish].n > b.guests.filter((y) => y.dish === x.dish).length;
+              const b = r.biz; b.guests.forEach((y) => { delete y.n; });   // 開店時如果剛好抽到「再多點 1 份」，先拿掉，只留這裡指定的
+              const spare = (x) => x && x.dish && b.menu[x.dish].n > b.guests.filter((y) => y.dish === x.dish).length;
               const mate = (k) => b.guests[k % 2 ? k - 1 : k + 1];   // 同一批的另一位（兩位兩位進來）
               let i = b.guests.findIndex((x, k) => spare(x) && mate(k) && mate(k).dish);   // 同一批另一位也有點餐卡 → 可以先點錯
               if (i < 0) i = b.guests.findIndex((x) => spare(x));
@@ -3234,6 +3235,64 @@ async function main() {
         await q.click('.rs-room [data-a=exit]');
         await q.evaluate((cid) => { window.__cgpRestoOpen = false; window.__cgpBizCookDone = false; const s = window.__cgpStore; s.deleteChild(cid); s.save(); }, bk);
         console.log('✔ 我的餐廳 3b 營業：餐廳日開店準備（烤肉沒材料提示、材料不夠提示、選價格、份數）、開店扣材料；帶位、聽客人點什麼並記在點餐卡（記錯再聽一次）、從出餐台送菜（送錯提示）、結帳算錢（算錯提示菜單價錢）找錢、收拾湯碗；結算（收入－水電瓦斯 5 元放進島嶼幣）、營業完只能看結算；3c 口碑（準備畫面、結算；口碑好、裝飾擺滿第一批客人進門會誇）、客人小狀況再多點 1 份（點餐卡加 1 份、再送、結帳算 2 份；點錯 → 口碑沒加分）、沒賣完的菜跟萊莫換材料放進冰箱');
+      }
+      // ---------- 2026-12-22 綠洲餐廳試玩「我的餐廳營業」：指定小狀況（問廁所、再多點 1 份）、口碑好＋裝飾擺滿聽誇獎；用暫存資料，不動孩子的存檔 ----------
+      {
+        const before = await q.evaluate(() => JSON.stringify(window.__cgpStore.data));
+        const DISH_N = await q.evaluate(() => Object.fromEntries(Object.entries(window.CGPGame.BIZ.DISHES).map(([k, v]) => [k, v.name])));
+        const playBiz = async (kind) => {
+          await q.goto(url + '#home'); await q.goto(url + '#resto-test'); await q.waitForSelector('[data-testid=rs-biz-' + kind + ']');
+          await q.click('[data-testid=rs-biz-' + kind + ']'); await q.waitForSelector('#biz [data-a=go]');
+          await q.click('#biz [data-a=go]'); await q.waitForSelector('#resto[data-biz]', { timeout: 15000 });
+          const seen = { talk: [] };
+          for (let n = 0; n < 2500 && !(await q.$('#biz [data-testid=biz-result]')); n++) {
+            if (await q.$('#water-talk [data-talk]')) {
+              seen.talk.push(await jsay());
+              const good = await q.$('#water-talk [data-talk]:has-text("在後面"), #water-talk [data-talk]:has-text("對不起"), #water-talk [data-talk]:has-text("有沒有弄濕"), #water-talk [data-talk]:has-text("追出去")');
+              await (good ? good.click() : q.click('#water-talk [data-talk]:last-child')).catch(() => {}); await q.waitForTimeout(40); continue;
+            }
+            if (!(await q.$('#resto'))) { await q.waitForTimeout(80); continue; }
+            if (await q.$('#resto [data-drag^="g:"]')) { const id = await q.getAttribute('#resto [data-drag^="g:"] >> nth=0', 'data-drag'); await jgive(id, '[data-seat] >> nth=0'); continue; }
+            if (await q.$('#resto [data-testid=order-pad]')) { await q.click(`#resto [data-pad="${await q.getAttribute('#resto', 'data-ask')}"]`); continue; }
+            if (await q.$('#resto [data-bub]')) { await q.click('#resto [data-bub] >> nth=0', { force: true }); continue; }
+            if (await q.$('#resto .rs-ord.want')) {
+              const g = await q.evaluate(() => [...document.querySelectorAll('#resto [data-ord]')].map((x) => x.getAttribute('data-ord')));
+              for (const sd of g) if (await q.$('#resto .rs-ord.want')) await q.click(`#resto [data-ord="${sd}"]`);
+              continue;
+            }
+            if (await q.$('#resto [data-testid=bill]')) { seen.bill2 = seen.bill2 || /吃了 2 份/.test(await q.textContent('#resto [data-testid=bill]')); await q.click(`#resto [data-testid=bill] [data-sum="${(await q.getAttribute('#resto', 'data-bill')).split(',')[0]}"]`); continue; }
+            if (await q.$('#resto [data-testid=change]')) { let c = +(await q.getAttribute('#resto', 'data-bill')).split(',')[1]; for (const v of [10, 5, 1]) while (c >= v) { await q.click(`#resto [data-testid=change] [data-coin="${v}"]`); c -= v; } await q.click('#resto [data-testid=change] [data-a=chgok]'); continue; }
+            if (await q.$('#resto [data-drag^="dish:"]') && await q.$('#resto [data-guest]')) {   // 送菜：看點餐卡（菜名 → 代號）
+              const ords = await q.$$eval('#resto [data-ord]', (a) => a.map((x) => [x.getAttribute('data-ord'), x.textContent]));
+              const gs = await q.$$eval('#resto [data-guest]', (a) => a.map((x) => x.getAttribute('data-guest')));
+              const tgt = gs.find((g) => ords.find((o) => o[0] === g && /待送餐/.test(o[1])));
+              if (!tgt) { await q.waitForTimeout(80); continue; }
+              const dn = ords.find((o) => o[0] === tgt)[1].match(/：(.+?)( ×\d)?待送餐/)[1];
+              const d = Object.keys(DISH_N).find((k) => DISH_N[k] === dn);
+              await jgive('dish:' + d, `[data-guest="${tgt}"]`); continue;
+            }
+            if (await q.$('#resto [data-t=sink]')) { const id = await q.getAttribute('#resto .rs-cam [data-drag] >> nth=0', 'data-drag').catch(() => null); if (id) { await jgive(id, '[data-t=sink]'); continue; } }
+            if (await q.$('#resto [data-drag=napkin]') && await q.$('#resto [data-guest]')) { for (const sd of ['L', 'R']) if (await q.$('#resto [data-drag=napkin]') && await q.$(`#resto [data-guest="${sd}"]`)) await jgive('napkin', `[data-guest="${sd}"]`); continue; }
+            if (await q.$('#resto [data-drag=rag]')) { await jwipe(); continue; }
+            if (await q.$('#resto [data-drag=bag]')) { await jgive('bag', '[data-t=door2]'); continue; }
+            await q.waitForTimeout(80);
+          }
+          assert.ok(await q.$('#biz [data-testid=biz-result]'), '營業試玩 ' + kind + ' 到結算');
+          seen.result = await q.textContent('#biz [data-testid=biz-result]');
+          await q.click('#biz [data-a=exit2]'); await q.waitForSelector('#resto-menu:not([hidden])');
+          return seen;
+        };
+        const t1 = await playBiz('toilet');
+        assert.ok(t1.talk.some((t) => /請問廁所在哪裡/.test(t)), '試玩：客人問廁所');
+        assert.match(t1.result, /問廁所在哪裡・處理得很好/);
+        const t2 = await playBiz('more');
+        assert.ok(t2.talk.some((t) => /我要再多點 1 份/.test(t)), '試玩：客人要再多點 1 份');
+        assert.ok(t2.bill2, '冰箱放滿、菜有剩：結帳算 2 份');
+        const t3 = await playBiz('praise');
+        assert.ok(t3.talk.some((t) => /聽說這家店服務不錯/.test(t)) && t3.talk.some((t) => /這家店好漂亮呀/.test(t)), '試玩：口碑好、裝飾擺滿，客人進門誇獎');
+        await q.click('#resto-menu [data-go=exit]');
+        assert.equal(await q.evaluate(() => JSON.stringify(window.__cgpStore.data)), before, '營業試玩不動孩子的存檔');
+        console.log('✔ 綠洲餐廳試玩「我的餐廳營業」：指定小狀況（問廁所、再多點 1 份結帳算 2 份）、口碑好＋裝飾擺滿聽客人誇獎；暫存資料不動存檔');
       }
       // 主線：第 95 格三天做完、停在第 95 格 → 小莉問；下次再說 → 不開始；好 → 打工 → 10 元島嶼幣；同一天不再問
       const jst = () => q.evaluate((cid) => { const p = window.__cgpStore.getPlayer(cid); return { pos: p.pos, coins: p.coins, job: p.job, n: p.jobCount.resto }; }, kid);

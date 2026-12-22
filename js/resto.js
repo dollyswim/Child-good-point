@@ -1680,7 +1680,9 @@
     }
 
     // ---------------- 試玩選單 #resto-test（不寫存檔） ----------------
-    function testMenu() {
+    var BIZ_EVN = [['spill', '🥤 小狀況：客人把水打翻了'], ['napkin', '🧻 小狀況：客人要紙巾'], ['forgot', '🛍️ 小狀況：客人忘了紙袋'], ['toilet', '🚻 小狀況：客人問廁所在哪裡'], ['more', '🍽️ 小狀況：客人要再多點 1 份']];
+    /** bizTest(kind)：app.js 給的「我的餐廳營業」試玩（不存檔；kind 見 app.js bizTest） */
+    function testMenu(bizTest) {
       style();
       return new Promise(function (resolve) {
         var el = document.createElement('div');
@@ -1693,6 +1695,10 @@
           ITEMS.map(function (r, i) { return i === 0 || i === 4 ? '' : '<button type="button" class="btn" data-go="' + (i < 4 ? 1 : 2) + ',' + i + '">' + r.icon + ' 從第 ' + (i + 1) + ' 項「' + r.name + '」開始</button>'; }).join('') +
           '<button type="button" class="btn" data-go="3,7,0,2">🍲 從試營運「送餐」開始</button>' +
           '<button type="button" class="btn" data-go="room">🪴 我的餐廳（試玩：有 400 元島幣）</button>' +
+          (bizTest ? '<p style="margin:12px 0 0">🍳 我的餐廳營業（餐廳日開放後；冰箱放滿材料，不會存檔）：</p>' +
+            '<button type="button" class="btn" data-go="biz," data-testid="rs-biz-full">🍳 營業完整版（開店準備 → 做菜 → 接待客人 → 結算；小狀況隨機）</button>' +
+            '<button type="button" class="btn" data-go="biz,praise" data-testid="rs-biz-praise">💬 口碑好＋裝飾擺滿：聽客人誇獎（跳過做菜）</button>' +
+            BIZ_EVN.map(function (x) { return '<button type="button" class="btn" data-go="biz,' + x[0] + '" data-testid="rs-biz-' + x[0] + '">' + x[1] + '（跳過做菜）</button>'; }).join('') : '') +
           '<p style="margin:12px 0 0">🎮 土島小遊戲（第 95 格試營運完成後，小遊戲格會輪到）：</p>' +
           '<button type="button" class="btn" data-go="lunch,challenge" data-testid="rs-lunch-challenge">🍽️ 小莉的忙碌午餐・一般挑戰</button>' +
           '<button type="button" class="btn" data-go="lunch,king" data-testid="rs-lunch-king">👑 小莉的忙碌午餐・王者挑戰</button>' +
@@ -1704,6 +1710,7 @@
           var b = e.target.closest('[data-go]'); if (!b) return;
           var g = b.getAttribute('data-go');
           if (g === 'exit') { el.remove(); resolve(); return; }
+          if (g.indexOf('biz,') === 0) { el.hidden = true; try { await bizTest(g.split(',')[1]); } catch (err) { toast(err.message, 'neg'); } el.hidden = false; return; }
           var a = g.split(',').map(Number);
           el.hidden = true;
           if (g.indexOf('job,') === 0) { var jp = g.split(','); await play(null, { job: jp[1], event: jp[2] || null, seed: 'test|' + Date.now(), pay: 10, test: true, exit: true }); el.hidden = false; return; }

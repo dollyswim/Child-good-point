@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.21-520';
+  var APP_VERSION = '2026.12.22-521';
   var store;
   try {
     store = new CGP.Store();
@@ -327,7 +327,7 @@
         .then(function () { return COOK.testMenu(currentChild() || { name: '小朋友' }); }).then(function () { cookTesting = false; location.replace('#home'); render(); });
     }
     if (r.name === 'finale-test' && !document.getElementById('finale') && !document.getElementById('clear-screen') && !finaleTesting) { finaleTesting = true; EARTH.finaleTest().then(function () { finaleTesting = false; location.replace('#home'); render(); }); }
-    if (r.name === 'resto-test' && !document.getElementById('resto-menu')) RESTO.testMenu().then(function () { location.replace('#home'); render(); });
+    if (r.name === 'resto-test' && !document.getElementById('resto-menu')) RESTO.testMenu(bizTest).then(function () { location.replace('#home'); render(); });
     if (r.name === 'climb-test' && !document.getElementById('climb') && !climbTesting && window.CGPClimb) {
       climbTesting = true;
       window.CGPClimb.play({ kidImg: 'images/characters/v2/' + GAME.CHARACTERS[0].id + '.webp', name: '小朋友', reduceMotion: reduceMotion, sound: soundOn(),
@@ -2783,23 +2783,26 @@
     if (!st.today) return null;
     return !st.biz ? '🍳 開店營業' : st.biz.done ? '📊 看今天的結算' : '▶️ 繼續營業';
   }
-  async function runBiz(childId) {
-    var child = store.getChild(childId), st = store.bizState(childId);
+  /** T＝試玩（bizTest）：{ store: 暫存的 Store, ui: 對應的 BIZUI, skipCook, force(b) 開店後改今天的小狀況 } */
+  async function runBiz(childId, T) {
+    var SB = T ? T.store : store, ui = T ? T.ui : BIZUI;
+    var child = SB.getChild(childId), st = SB.bizState(childId);
     if (!st.today) return;
     if (!st.biz) {
-      var plan = await BIZUI.plan(childId);
+      var plan = await ui.plan(childId);
       if (!plan) return;
-      var r0 = store.bizStart(childId, plan);
+      var r0 = SB.bizStart(childId, plan);
+      if (r0.ok && T && T.force) { T.force(r0.biz); SB.save(); }
       if (!r0.ok) { toast(r0.why === 'stock' ? '材料不夠做這麼多份喔！' : r0.why === 'done' ? '今天已經營業過了' : '先選今天要賣的菜！', 'neg'); return; }
     }
-    var b = store.bizState(childId).biz, names = {};
+    var b = SB.bizState(childId).biz, names = {};
     Object.keys(b.menu).forEach(function (d) { names[d] = GAME.BIZ.DISHES[d].name; });
     if (!b.done) {
       // 開店前一次做好（家長 12-21）：每道菜玩一次做菜遊戲；中途離開，下次從這道菜重做（材料已經扣了）
       for (var d of Object.keys(b.menu)) {
         if (b.menu[d].cooked) continue;
         var n = b.menu[d].n, r;
-        if (window.__cgpBizCookDone) r = { done: true };   // 只給自動測試：跳過做菜遊戲（做菜遊戲本身另外測）
+        if (window.__cgpBizCookDone || (T && T.skipCook)) r = { done: true };   // 只給自動測試：跳過做菜遊戲（做菜遊戲本身另外測）
         else if (d === 'soup') {
           await Promise.race([preloadImages(KITCHEN.assets(), 6000), sleep(6000)]).catch(function () {});
           r = await KITCHEN.play(child, { cook: null, exit: true, until: 0, title: '🍲 開店前煮蔬菜湯（' + n + ' 碗）' });
@@ -2811,19 +2814,45 @@
           r = await COOK.play(child, { dish: d, n: n, exit: true, title: GAME.BIZ.DISHES[d].icon + ' 開店前做' + names[d] + '（' + n + ' 份）' });
         }
         if (!r || !r.done) return;
-        store.bizCooked(childId, d);
+        SB.bizCooked(childId, d);
         toast('✅ ' + names[d] + ' ' + n + ' 份做好了，放到出餐台！', 'pos');
       }
-      b = store.bizState(childId).biz;
+      b = SB.bizState(childId).biz;
       if (b.at < b.guests.length) {
         await Promise.race([preloadImages(RESTO.assets(), 6000), sleep(6000)]).catch(function () {});
-        var rr = await RESTO.play(child, { biz: { guests: b.guests, at: b.at, menu: b.menu, names: names, onServe: function (i) { store.bizServe(childId, i); }, ev: b.ev && b.ev.i >= b.at ? b.ev : null, rep: !!b.rep, deco: !!b.deco, onEvent: function (ok) { store.bizEvent(childId, ok); } }, exit: true, deco: store.getPlayer(childId).restoDeco.on });
+        var rr = await RESTO.play(child, { biz: { guests: b.guests, at: b.at, menu: b.menu, names: names, onServe: function (i) { SB.bizServe(childId, i); }, ev: b.ev && b.ev.i >= b.at ? b.ev : null, rep: !!b.rep, deco: !!b.deco, onEvent: function (ok) { SB.bizEvent(childId, ok); } }, exit: true, deco: SB.getPlayer(childId).restoDeco.on });
         if (!rr || !rr.done) return;
       }
     }
-    var res = store.bizSettle(childId);
-    if (res) await BIZUI.settle(childId, res);
-    render();
+    var res = SB.bizSettle(childId);
+    if (res) await ui.settle(childId, res);
+    if (!T) render();
+  }
+  /**
+   * 2026-12-22 家長：綠洲餐廳試玩加「我的餐廳營業」（不存檔）。kind＝'' 完整版（要玩做菜）、'praise' 口碑好＋裝飾擺滿、
+   * 其他＝指定小狀況（spill／napkin／forgot／toilet／more）；後兩種跳過做菜。用暫存的 Store，不碰孩子的存檔。
+   */
+  async function bizTest(kind) {
+    var S = new CGP.Store({ storage: CGP.memoryStorage(), seed: false, snapBackend: CGP.memorySnapBackend() });
+    var me = currentChild(), c = S.addChild({ name: me ? me.name : '小朋友' }), p = S.getPlayer(c.id);
+    p.tutorial = 'done'; p.earth.opened = true; p.story.resto3 = S.today();
+    p.restoDay = { date: S.today(), stars: 0, coins: 0 };
+    p.fridge = ['carrot', 'potato', 'tomato'].map(function (id) { return { id: id, n: 1, d: 0 }; })
+      .concat([{ id: 'milk', n: 12, d: 0 }, { id: 'ice', n: 6, d: 0 }, { id: 'chicken', n: 12, d: 0 }, { id: 'broccoli', n: 6, d: 0 }, { id: 'mushroom', n: 6, d: 0 }, { id: 'egg', n: 12, d: 0 }, { id: 'flour', n: 12, d: -1 }]);
+    ['spice', 'octo', 'nut', 'teabag', 'pearl'].forEach(function (id) { p.specials[id] = 6; });
+    if (kind === 'praise') { p.bizRep = 1; p.restoDeco.own = ['monstera', 'wreath', 'flags']; p.restoDeco.on = { plant: 'monstera', wall: 'wreath', garland: 'flags' }; }
+    S.save();
+    var ui = window.CGPBiz({ store: S, BIZ: GAME.BIZ, FOOD: GAME.FOOD, h: h });
+    var force = GAME.BIZ.EVENTS.indexOf(kind) >= 0 ? function (b) {
+      var spare = function (x) { return x && x.dish && b.menu[x.dish].n > b.guests.filter(function (y) { return y.dish === x.dish; }).reduce(function (t, y) { return t + (y.n || 1); }, 0); };
+      var i = b.guests.findIndex(function (x) { return x.dish; });
+      b.guests.forEach(function (x) { delete x.n; });
+      if (kind === 'more') { var k = b.guests.findIndex(spare); if (k >= 0) i = k; }
+      b.ev = { kind: kind, i: i };
+      if (kind === 'more') { b.ev.extra = spare(b.guests[i]); if (b.ev.extra) { var x = b.guests[i]; x.n = 2; x.paid = x.price * 2 <= 50 ? 50 : 100; } }
+    } : null;
+    await runBiz(c.id, { store: S, ui: ui, skipCook: !!kind, force: force });
+    toast('🍽️ 營業試玩結束（不會存檔）', 'pos');
   }
   // ---------- 2026-12-13 土島第 97 格「開幕大餐尋寶書」在 js/book.js ----------
   var BOOK = window.CGPBook({
