@@ -1270,6 +1270,20 @@ test('寶物商店：舊存檔背包自動補上新道具欄位', () => {
   assert.deepEqual([bag.d6, bag.d12, bag.skates, bag.shield, bag.magicDice, bag.luckyMedal, bag.wings, bag.door], [2, 1, 1, 0, 0, 0, 0, 0]);
 });
 
+test('AI 短影片：舊存檔補 videosSeen {}，只留合法代號；markVideoSeen 存起來、重新載入還在', () => {
+  const d = migrate({ children: [{ id: 'c', name: 'B' }, { id: 'k', name: 'K' }], adventure: { players: { c: { pos: 3 }, k: { pos: 1, videosSeen: { flight: true, rocket: 0, 'BAD KEY': true, fn_open: 'y' } } } } });
+  assert.deepEqual(d.adventure.players.c.videosSeen, {});
+  assert.deepEqual(d.adventure.players.k.videosSeen, { flight: true, fn_open: true });
+  const { store, storage } = p3Store();
+  const a = store.getChildren()[0];
+  assert.equal(store.videoSeen(a.id, 'flight'), false);
+  store.markVideoSeen(a.id, 'flight');
+  assert.equal(store.videoSeen(a.id, 'flight'), true);
+  const again = new Store({ storage, seed: false });
+  assert.equal(again.videoSeen(a.id, 'flight'), true, '重新載入還在');
+  assert.equal(again.videoSeen(a.id, 'rocket'), false);
+});
+
 // ---------- 寶物商店 Phase 3：家長密碼、寶箱庫存、神諭祝福 ----------
 test('家長密碼：4 位數、只存雜湊、解鎖與上鎖、已有密碼時需解鎖才能更換、忘記密碼可重設', () => {
   const { store, storage } = tsStore();

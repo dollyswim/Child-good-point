@@ -544,6 +544,11 @@
             fridgeWaste: p.fridgeWaste && typeof p.fridgeWaste === 'object' ? JSON.parse(JSON.stringify(p.fridgeWaste)) : undefined,
             tools: Array.isArray(p.tools) ? p.tools.filter(function (t) { return typeof t === 'string'; }) : undefined,   // 2026-12-20 小小職人買的工具（內容由 game.js 的 getPlayer 再整理）
             restoDeco: p.restoDeco && typeof p.restoDeco === 'object' ? JSON.parse(JSON.stringify(p.restoDeco)) : undefined,
+            videosSeen: (function () {   // 2026-12-22 AI 短影片：看過哪幾支（docs/VIDEO_PLAN.md 2-7；冒險回憶用），舊存檔補 {}
+              var v = p.videosSeen && typeof p.videosSeen === 'object' ? p.videosSeen : {}, o = {};
+              Object.keys(v).forEach(function (k) { if (/^[a-z_]{1,16}$/.test(k) && v[k]) o[k] = true; });
+              return o;
+            })(),
             maxReached: Math.max(toInt(p.maxReached, 0), toInt(p.pos, 0)),   // 曾經到過最遠的格子（成就用）
             starterGift: !!p.starterGift,
             starterBuy: !!p.starterBuy,   // 新手任務「去商店買 1 顆 6 面骰」已完成（送過 1 顆）

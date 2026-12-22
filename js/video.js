@@ -1,0 +1,171 @@
+/* 親子集點 — AI 短影片共用播放器（2026-12-22；規格：docs/VIDEO_PLAN.md 第 2 節）
+ * 5 支一次性劇情過場（Google Vids 生成，已去音軌、壓成 H.264）：
+ *   flight（V4 通用專機飛行，9:16 全螢幕）、rocket（V3 火島火箭，4:3）、fn_open／fn_laugh／fn_gather（第 100 格 F1～F3，16:9 放進 4:3 劇情框 cover）。
+ * 播放方式（iPhone 相容）：fetch 整個 mp4（先找圖片快取 cgp-img-v1）→ blob → URL.createObjectURL 播放；muted＋playsinline＋autoplay，不加 controls、loop。
+ * 1 秒後出現「略過 ▶」，點畫面任何地方也能略過；1.5 秒內還不能播（或出錯、離線、iPhone 省電模式擋自動播放）就放棄，呼叫的人改演原本的靜態劇情。
+ * 不播的情況：設定頁關掉「播放劇情動畫」（存在這台裝置）、系統「減少動態效果」、deviceMemory < 2、省流量模式、自動測試 __cgpNoVideo。
+ * 放完依序釋放：pause → removeAttribute('src') → load() → 移除元素 → revokeObjectURL。
+ * 影片和 poster 不放 SHELL：預取（prefetch）時存進圖片快取，之後離線也能播。
+ */
+(function () {
+  'use strict';
+  var IMG_CACHE = 'cgp-img-v1', KEY = 'cgp-video';
+  var LIST = {
+    flight: { name: '阿翔專機飛行', icon: '✈️', ratio: '9:16' },
+    rocket: { name: '火島火箭發射', icon: '🚀', ratio: '4:3' },
+    fn_open: { name: '綠洲餐廳開幕：火箭降落', icon: '🎉', ratio: '16:9' },
+    fn_laugh: { name: '大家笑成一團', icon: '😆', ratio: '16:9' },
+    fn_gather: { name: '五島的朋友到齊了', icon: '🏝️', ratio: '16:9' }
+  };
+  Object.keys(LIST).forEach(function (id) { LIST[id].src = 'video/' + id + '_v1.mp4'; LIST[id].poster = 'video/' + id + '_v1.webp'; });
+  var WAIT = 1500, SKIP_AT = 1000;
+
+  function enabled() { try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; } }
+  function setEnabled(on) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) { /* 無法儲存時本次有效 */ } }
+  /** 這台裝置適不適合播（不看設定開關）：減少動態效果、記憶體小、省流量都不播 */
+  function deviceOk() {
+    if (window.__cgpNoVideo) return false;
+    if (window.__cgpForceVideo) return true;   // 自動測試：強制走影片流程
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+      if (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 2) return false;
+      if (navigator.connection && navigator.connection.saveData) return false;
+    } catch (e) { /* 判斷失敗就當可以播 */ }
+    return typeof document.createElement('video').canPlayType === 'function';
+  }
+  /** 劇情自動播放前問這個：設定開著、裝置也適合 */
+  function can() { return enabled() && deviceOk(); }
+
+  /** 先找圖片快取，沒有再上網抓（回傳 Response 或 null） */
+  function getRes(src) {
+    var net = function () { return fetch(src, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r : null; }); };
+    if (!window.caches) return net();
+    return caches.open(IMG_CACHE).then(function (c) {
+      return c.match(src, { ignoreSearch: true }).then(function (hit) {
+        if (hit) return hit;
+        return net().then(function (r) { if (r) { try { c.put(src, r.clone()); } catch (e) { /* 存不進去也照播 */ } } return r; });
+      });
+    }).catch(net);
+  }
+
+  var pre = {}, queue = Promise.resolve();
+  /** 背景預取（一支一支依序下載，不搶網路）；已在快取裡的直接跳過 */
+  function prefetch(ids) {
+    if (!can() || !window.caches) return;
+    [].concat(ids).forEach(function (id) {
+      if (!LIST[id] || pre[id]) return;
+      pre[id] = true;
+      queue = queue.then(function () {
+        return caches.open(IMG_CACHE).then(function (c) {
+          return c.match(LIST[id].src, { ignoreSearch: true }).then(function (hit) {
+            if (hit) return;
+            return Promise.all([fetch(LIST[id].src, { credentials: 'same-origin' }), fetch(LIST[id].poster, { credentials: 'same-origin' })]).then(function (rs) {
+              if (rs[1].ok) c.put(LIST[id].poster, rs[1]).catch(function () { /* */ });
+              if (rs[0].ok) return c.put(LIST[id].src, rs[0]);
+              pre[id] = false;
+            });
+          });
+        }).catch(function () { pre[id] = false; });   // 離線等：下次再試
+      });
+    });
+  }
+
+  /**
+   * 打開一支影片。host：放進哪個元素（劇情框、飛行畫面）；沒給就蓋滿整個畫面。
+   * 回傳控制器：
+   *   ready：Promise<boolean>，1.5 秒內可以播＝true；不能播＝false（元素已經收掉，呼叫的人改演靜態劇情）
+   *   playTo(t)：從目前位置播到第 t 秒（沒給就播到結束）後停在那一格；按略過會立刻結束。回傳 Promise<'end'|'skip'>
+   *   seek(t)、skipped()、close()
+   * o.skip === false：不出現略過按鈕（例如分段停的中間）；o.onSkip：按略過時通知
+   */
+  function open(id, o) {
+    o = o || {};
+    var it = LIST[id], url = null, closed = false, isSkipped = false, wake = null;
+    var box = document.createElement('div');
+    box.className = 'cgv' + (o.host ? '' : ' cgv-full') + (o.cls ? ' ' + o.cls : '');
+    box.setAttribute('data-video', id);
+    box.style.backgroundImage = 'url(' + it.poster + ')';
+    box.innerHTML = '<video muted playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>';
+    var v = box.firstChild;
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('poster', it.poster);
+    (o.host || document.body).appendChild(box);
+    var skipBtn = null, skipTimer = null;
+    function doSkip(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      if (closed || isSkipped) return;
+      isSkipped = true;
+      if (o.onSkip) o.onSkip();
+      try { v.pause(); } catch (er) { /* */ }
+      if (wake) { var w = wake; wake = null; w('skip'); }
+    }
+    if (o.skip !== false) {
+      skipTimer = setTimeout(function () {
+        if (closed) return;
+        skipBtn = document.createElement('button');
+        skipBtn.type = 'button'; skipBtn.className = 'cgv-skip'; skipBtn.setAttribute('data-video-skip', '');
+        skipBtn.textContent = '略過 ▶';
+        skipBtn.addEventListener('click', doSkip);
+        box.appendChild(skipBtn);
+        box.addEventListener('click', doSkip);
+      }, SKIP_AT);
+    }
+    function close() {
+      if (closed) return; closed = true;
+      clearTimeout(skipTimer);
+      if (wake) { var w = wake; wake = null; w('skip'); }
+      try { v.pause(); } catch (e) { /* */ }
+      v.removeAttribute('src');
+      try { v.load(); } catch (e) { /* */ }
+      if (box.parentNode) box.parentNode.removeChild(box);
+      if (url) { URL.revokeObjectURL(url); url = null; }
+    }
+    var ready = new Promise(function (resolve) {
+      var done = false;
+      function fin(ok) { if (done) return; done = true; clearTimeout(t); if (!ok) close(); resolve(ok); }
+      var t = setTimeout(function () { fin(false); }, o.wait || WAIT);
+      getRes(it.src).then(function (r) { return r ? r.blob() : null; }).then(function (b) {
+        if (done || closed || !b || !b.size) { if (!done) fin(false); return; }
+        url = URL.createObjectURL(b);
+        v.addEventListener('error', function () { fin(false); });
+        v.addEventListener('canplay', function () { fin(true); }, { once: true });
+        v.addEventListener('loadeddata', function () { fin(true); }, { once: true });
+        v.src = url;
+        try { v.load(); } catch (e) { /* */ }
+      }).catch(function () { fin(false); });
+    });
+    function playTo(t) {
+      return new Promise(function (resolve) {
+        if (closed || isSkipped) { resolve('skip'); return; }
+        wake = resolve;
+        var finish = function (how) { v.removeEventListener('timeupdate', tick); v.removeEventListener('ended', end); if (wake === resolve) { wake = null; resolve(how); } };
+        var end = function () { finish('end'); };
+        var tick = function () { if (t != null && v.currentTime >= t - 0.03) { try { v.pause(); } catch (e) { /* */ } finish('end'); } };
+        v.addEventListener('timeupdate', tick);
+        v.addEventListener('ended', end);
+        var p = v.play();
+        if (p && p.catch) p.catch(function () { finish('skip'); });   // iPhone 省電模式等擋住自動播放：當成略過
+        // 保險：影片卡住時最多等 長度＋3 秒
+        var left = ((t != null ? t : (v.duration || 30)) - (v.currentTime || 0)) * 1000 + 3000;
+        setTimeout(function () { finish('end'); }, Math.max(1000, left));
+      });
+    }
+    return {
+      el: box, video: v, ready: ready, playTo: playTo, close: close,
+      seek: function (t) { try { v.currentTime = t; } catch (e) { /* */ } },
+      skipped: function () { return isSkipped; }
+    };
+  }
+
+  /** 一口氣播完一支：能播就播到結束（或略過）回傳 true；不能播回傳 false（呼叫的人改演靜態劇情）。o.keep：播完先不收（呼叫的人自己 close） */
+  function play(id, o) {
+    o = o || {};
+    if (!LIST[id] || (!o.force && !can())) return Promise.resolve(false);
+    var c = open(id, o);
+    return c.ready.then(function (ok) {
+      if (!ok) return false;
+      return c.playTo(null).then(function () { if (o.keep) o.keep(c); else c.close(); return true; });
+    });
+  }
+
+  window.CGPVideo = { LIST: LIST, can: can, deviceOk: deviceOk, enabled: enabled, setEnabled: setEnabled, prefetch: prefetch, open: open, play: play };
+})();

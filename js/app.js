@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.22-524';
+  var APP_VERSION = '2026.12.22-525';
   var store;
   try {
     store = new CGP.Store();
@@ -276,6 +276,7 @@
     if (sr && (r.name !== 'map' || !store.storyResetOffer(r.arg))) { sr.remove(); document.body.classList.remove('pawn-acting'); }
     if (r.name === 'map') {
       setupMap(store.getChild(r.arg));
+      videoPrefetch(r.arg);
       pawnIdle();
       if (!ui.busy) { var mc = store.getChild(r.arg); setTimeout(function () {
         if (ui.busy || route().name !== 'map' || route().arg !== mc.id) return;
@@ -799,7 +800,7 @@
       'autocomplete="off" enterkeyhint="search" value="' + h(ui.query) + '">' +
       '<div id="score-list">' + renderScoreList(id) + '</div></section>' +
       habitsPanel(child) +
-      achievementDetails(child) +
+      achievementDetails(child) + memoryPanel(child) +
       '<section class="panel"><h2>🕘 最近紀錄</h2>' + recHtml +
       (allCount > 8 ? '<button class="btn link" data-action="toggle-history">' +
         (ui.showAllRecords ? '只顯示最近幾筆' : '顯示全部 ' + allCount + ' 筆') + '</button>' : '') +
@@ -3538,6 +3539,28 @@
       '<summary><span class="ach-sum"><h2>🏆 全部成就 <small>已解鎖 ' + done.length + ' / ' + list.length + '</small></h2>' + peek + '</span></summary>' +
       (done.length || (store.getHabitBadges && store.getHabitBadges(child.id).length) ? achievementPanel(child) : '') + '</details>';
   }
+  /**
+   * 2026-12-22「🎬 冒險回憶」：重看已經解鎖的 AI 短影片（docs/VIDEO_PLAN.md 2-6）。
+   * 播過的、或舊存檔已經演過那段劇情的才列出來；重看不影響任何存檔。VIDEO_LIVE＝已經上線的影片（分批上線）。
+   */
+  var VIDEO_LIVE = ['flight'];
+  function videoUnlocked(child, id) {
+    var p = store.getPlayer(child.id);
+    if (p.videosSeen && p.videosSeen[id]) return true;
+    if (id === 'flight') return p.island !== 'gold' || Object.keys(p.islands || {}).some(function (k) { return k !== 'gold'; });
+    if (id === 'rocket') return !!(p.islandClears || {}).fire;
+    return !!((p.islandClears || {}).earth || p.allClear);   // 第 100 格開幕 3 支
+  }
+  function memoryPanel(child) {
+    if (!window.CGPVideo) return '';
+    var list = VIDEO_LIVE.filter(function (id) { return videoUnlocked(child, id); });
+    if (!list.length) return '';
+    return '<section class="panel" data-testid="memories"><h2>🎬 冒險回憶</h2><div class="memo-list">' + list.map(function (id) {
+      var it = CGPVideo.LIST[id];
+      return '<button type="button" class="memo-btn" data-action="memory-play" data-video-id="' + id + '"><img src="' + it.poster + '" alt="" aria-hidden="true">' + it.icon + ' ' + h(it.name) + ' ▶</button>';
+    }).join('') + '</div></section>';
+  }
+
   /** 撤銷／刪除會收回成就時先提醒；沒有影響就直接執行 */
   function achNames(list) { return list.map(function (a) { return a.icon + ' ' + a.name; }).join('、'); }
   function confirmAchLoss(loss, message, okLabel, fn) {
@@ -3787,20 +3810,45 @@
           el.querySelector('.fl-msg').textContent = '✈️ 起飛，前往' + fl.name + '！';
         }
         // 2026-11-16 家長調整：第一、二段都是飛行圖，鏡頭從左邊的金島慢慢移到右邊的木島；第三段才換成降落圖
+        // 2026-12-22 AI 短影片 V4：飛行中這段改播阿翔專機影片（每次搭都播；不能播就照原本的飛行圖）
+        var vid = !trip.skipped() && window.CGPVideo && CGPVideo.can() ? CGPVideo.open('flight', { host: el, skip: !repeat }) : null;
+        if (vid && repeat) el.querySelector('[data-trip-skip]').addEventListener('click', function () { vid.close(); });
+        if (vid && !(await vid.ready)) vid = null;
         el.classList.add('go');
-        await trip.wait((still ? 900 : 2600) * fast);
-        el.querySelector('.fl-msg').textContent = '☁️ 飛過雲海，' + fl.name + '就在前面…';
-        await trip.wait((still ? 900 : 2600) * fast);
+        if (vid) {
+          store.markVideoSeen(child.id, 'flight');
+          setTimeout(function () { var m = el.querySelector('.fl-msg'); if (m && !el.classList.contains('near')) m.textContent = '☁️ 飛過雲海，' + fl.name + '就在前面…'; }, 3000);
+          await vid.playTo(null);
+        } else {
+          await trip.wait((still ? 900 : 2600) * fast);
+          el.querySelector('.fl-msg').textContent = '☁️ 飛過雲海，' + fl.name + '就在前面…';
+          await trip.wait((still ? 900 : 2600) * fast);
+        }
         el.querySelector('.fl-msg').textContent = ({ wood: '🌳', earth: '🍳', water: '🌊', fire: '🌋', gold: '⚙️' }[fl.island] || '🛬') + ' 到' + fl.name + '了，準備降落！';
         el.classList.add('near');
+        if (vid && art.land) { await trip.wait(800); vid.close(); vid = null; }   // 降落圖在影片後面淡入完再收掉影片，畫面才不會跳
         await trip.wait((still ? 700 : 1500) * fast);
         trip.done(); el.classList.add('go', 'near', 'land');
         el.insertAdjacentHTML('beforeend', '<div class="fl-card" data-testid="flight-arrive"><h2>🛬 抵達' + h(fl.name) + '，降落！</h2>' +
           '<p>' + h(child.name) + (fl.way === 'home' ? ' 回到土島第 0 格的前進基地了。<br>再走一次土島吧！' : ' 來到' + h(fl.name) + '的起點了。<br>新的冒險開始囉！') + '</p>' +
           '<button type="button" class="btn primary block" data-fl-ok>開始' + h(fl.name) + '冒險！</button></div>');
-        el.querySelector('[data-fl-ok]').onclick = function () { el.remove(); document.body.classList.remove('pawn-acting'); render(); resolve(); };
+        el.querySelector('[data-fl-ok]').onclick = function () { if (vid) vid.close(); el.remove(); document.body.classList.remove('pawn-acting'); render(); resolve(); };
       })();
     });
+  }
+
+  /**
+   * 2026-12-22 AI 短影片預取（docs/VIDEO_PLAN.md 2-2）：在不打擾孩子的時候先在背景下載，存進圖片快取。
+   * V4 專機：金島走到第 90 格以後、金島走完過或其他島通關過（之後在金島可以搭專機）、或五島全通（第 100 格只搭阿翔專機）。
+   */
+  function videoPrefetch(childId) {
+    if (!window.CGPVideo || !CGPVideo.can()) return;
+    setTimeout(function () {
+      if (route().name !== 'map' || route().arg !== childId) return;
+      var p = store.getPlayer(childId), clr = p.islandClears || {}, want = [];
+      if ((p.island === 'gold' && (p.pos >= 90 || p.laps > 0 || Object.keys(clr).length)) || p.allClear) want.push('flight');
+      if (want.length) CGPVideo.prefetch(want);
+    }, 4000);
   }
 
   /** 換島過場的「略過」：按下後目前與後面的等待都立刻結束（直接跳到抵達卡片） */
@@ -3809,7 +3857,8 @@
     if (btn) btn.addEventListener('click', function () { skipped = true; btn.remove(); el.classList.add('skipped'); if (wake) { var w = wake; wake = null; w(); } });
     return {
       wait: function (ms) { return skipped ? Promise.resolve() : new Promise(function (r) { wake = r; setTimeout(function () { if (wake === r) { wake = null; r(); } }, ms); }); },
-      done: function () { if (btn && btn.parentNode) btn.remove(); }
+      done: function () { if (btn && btn.parentNode) btn.remove(); },
+      skipped: function () { return skipped; }
     };
   }
   /**
@@ -5383,9 +5432,18 @@
           '<button type="button" class="btn small" data-action="limit-step" data-key="' + r[0] + '" data-d="1" aria-label="增加"' + (v >= max ? ' disabled' : '') + '>＋</button></span></li>';
       }).join('') + '</ul>' +
       '<p class="muted small">每天 0～' + max + ' 次，全部孩子共用；改完當天就生效，已經用掉的次數照算。「再來 3 次」的額外次數另外計算。</p>' +
-      '<button class="btn block" data-action="limits-reset">↩️ 全部恢復預設</button></section>' + settingsTunnel();
+      '<button class="btn block" data-action="limits-reset">↩️ 全部恢復預設</button></section>' + settingsTunnel() + settingsVideo();
   }
   /** 火山隧道快車：家長先解鎖（2026-12-03；第 5 批劇情上線後，孩子在第 80 格第 2 天搭過也會自動解鎖） */
+  /** 2026-12-22 AI 短影片開關（存在這台裝置；docs/VIDEO_PLAN.md 2-5） */
+  function settingsVideo() {
+    if (!window.CGPVideo) return '';
+    var on = CGPVideo.enabled(), dev = CGPVideo.deviceOk();
+    return '<section class="panel" data-testid="video-setting"><h2>🎬 播放劇情動畫</h2>' +
+      '<p class="muted small">搭阿翔專機等劇情過場會播一小段動畫（沒有聲音，第一次會先下載）。關掉就改回原本的圖片演出。只影響這台裝置。</p>' +
+      '<button class="btn block' + (on ? '' : ' primary') + '" data-action="video-toggle" data-on="' + (on ? '0' : '1') + '">' + (on ? '⏸️ 關閉劇情動畫' : '▶️ 打開劇情動畫') + '</button>' +
+      '<p class="muted small">目前：' + (on ? '打開' : '關閉') + (on && !dev ? '（這台裝置設定了減少動態效果或省流量，所以不會自動播）' : '') + '</p></section>';
+  }
   function settingsTunnel() {
     if (!GAME.fireOn) return '';
     var on = !!(store.data.settings && store.data.settings.tunnelUnlock);
@@ -5924,6 +5982,7 @@
           });
           break;
         }
+        case 'video-toggle': CGPVideo.setEnabled(el.getAttribute('data-on') === '1'); toast(el.getAttribute('data-on') === '1' ? '🎬 劇情動畫已打開' : '已關閉劇情動畫'); render(); break;
         case 'tunnel-unlock': store.setTunnelUnlock(el.getAttribute('data-on') === '1'); toast(el.getAttribute('data-on') === '1' ? '🚙 火山隧道快車已解鎖' : '已關閉火山隧道快車'); render(); break;
         case 'limit-step': {
           var lk = el.getAttribute('data-key'), lv = store.getLimits()[lk] + Number(el.getAttribute('data-d'));
@@ -6132,6 +6191,7 @@
         case 'my-resto': openMyResto(childId).then(function () { render(); }); break;
         case 'little-pro': openLittlePro(childId).then(function () { render(); }); break;
         case 'open-achievements': ui.achOpen = id; ui.achScroll = true; go('#child-' + id); break;
+        case 'memory-play': el.disabled = true; CGPVideo.play(el.getAttribute('data-video-id'), { force: true }).then(function (ok) { el.disabled = false; if (!ok) toast('影片現在不能播放，請連上網路後再試一次'); }); break;
         case 'ach-info': {
           var ach = store.getAchievements(childId).concat(store.getHabitBadges ? store.getHabitBadges(childId) : []).find(function (a) { return a.id === id; });
           openTheater({ child: store.getChild(childId), list: [ach], view: true });   // 2026-11-09：比照得到成就的視窗，徽章放大

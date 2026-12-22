@@ -247,10 +247,11 @@ async function main() {
   // 其他流程測試：成就改用文字提示（不跳星光成就劇場，避免擋住後續點擊）；劇場另有專門測試（theater: true）
   const _newContext = browser.newContext.bind(browser);
   browser.newContext = async (opts = {}) => {
-    const { theater, story, goldGame, earthGame, onboard, wood, water, fire, replay, ...rest } = opts;
+    const { theater, story, goldGame, earthGame, onboard, wood, water, fire, replay, video, ...rest } = opts;
     const c = await _newContext(rest);
     if (!theater) await c.addInitScript(() => { window.__cgpNoTheater = true; });
     if (!story) await c.addInitScript(() => { window.__cgpNoStory = true; });
+    if (!video) await c.addInitScript(() => { window.__cgpNoVideo = true; });   // 2026-12-22 AI 短影片：其他流程走原本的靜態演出；影片另有專門測試（video: true）
     if (!replay) await c.addInitScript(() => { window.__cgpNoReplay = true; });   // 2026-12-15 逐格重玩：舊流程經過已完成任務格自動跳過；重玩另有專門測試（replay: true）   // 金島劇情另有專門測試（story: true）
     if (!wood) await c.addInitScript(() => { window.__cgpWoodClosed = true; });   // 舊流程以「只有金島」為前提；木島另有專門測試（wood: true）
     if (!water) await c.addInitScript(() => { window.__cgpWaterClosed = true; });   // 2026-11-19 水島正式開放；舊流程以「木島通關回金島」為前提，水島另有專門測試（water: true）
@@ -1186,6 +1187,108 @@ async function main() {
     await c.close();
     console.log('✔ 木島正式地圖與樹洞結局：100 格與背景、小精靈站位、第 100 格對話 → 5 張第一人稱滑梯 → 木島冒險完成、獎勵不重複、第二次可略過；回金島過場可略過');
   }
+
+  // ---------- AI 短影片 V4 專機飛行（2026-12-22；docs/VIDEO_PLAN.md 第 2 節） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', story: true, wood: true, video: true });
+    await c.addInitScript(() => { window.__cgpFastEnding = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    assert.ok(await q.evaluate(() => !!window.CGPVideo && window.CGPVideo.can()), '測試瀏覽器可以播影片');
+    const kid = await q.evaluate(() => { const s = window.__cgpStore; const a = s.addChild({ name: '小樂' }); const it = s.addItem({ kind: 'bonus', name: '大', points: 100 }); s.recordItem(a.id, it.id); s.settleToday(a.id);
+      const p = s.getPlayer(a.id); Object.keys(window.CGPGame.STORIES).forEach((k) => { p.story[k] = true; }); p.bag.d6 = 2; s.setPlayerTile(a.id, 97); p.maxReached = 97; s.random = () => 0.99; s.save(); return a.id; });
+    // 還沒飛過：冒險回憶不出現
+    await q.goto(url + '#child-' + kid); await q.waitForSelector('.score-btn');
+    assert.equal(await q.locator('[data-testid=memories]').count(), 0, '還沒飛過：沒有冒險回憶');
+    // 第一次飛：播影片（不能略過整段飛行，但影片 1 秒後有「略過 ▶」）
+    await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.click('.dice-btn.d6');
+    await q.waitForSelector('#clear-screen', { timeout: 15000 });
+    await q.click('#clear-screen [data-clear-ok]');
+    await q.waitForSelector('#pilot-talk', { timeout: 5000 });
+    await q.click('[data-pilot=next]'); await q.click('[data-pilot=go]');
+    await q.waitForSelector('#flight .cgv video', { timeout: 5000 });
+    await q.waitForFunction(() => { const v = document.querySelector('#flight .cgv video'); return v && v.src.startsWith('blob:') && v.currentTime > 0.3 && !v.paused; }, null, { timeout: 4000 });
+    assert.deepEqual(await q.evaluate(() => { const v = document.querySelector('#flight .cgv video'); return [v.muted, v.playsInline, v.hasAttribute('controls'), v.loop, v.videoWidth, v.videoHeight, getComputedStyle(v).objectFit]; }), [true, true, false, false, 720, 1280, 'cover'], '靜音、playsinline、沒有控制列、不循環、720×1280、cover');
+    assert.equal(await q.locator('#flight [data-trip-skip]').count(), 0, '第一次飛行不能略過整段');
+    assert.ok(await q.locator('#flight .fl-msg').isVisible(), '「起飛，前往木島」文字疊在影片上');
+    if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'video-flight.png') });
+    await q.waitForSelector('#flight [data-video-skip]', { timeout: 2000 });
+    const blobUrl = await q.evaluate(() => document.querySelector('#flight .cgv video').src);
+    await q.click('#flight [data-video-skip]');
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 6000 });
+    assert.equal(await q.locator('.cgv').count(), 0, '略過後影片收掉');
+    assert.equal(await q.evaluate(async (u) => { try { await fetch(u); return 'alive'; } catch (e) { return 'revoked'; } }, blobUrl), 'revoked', 'blob 網址已釋放');
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.videoSeen(cid, 'flight'), kid), true, '略過也算看過');
+    await q.click('[data-fl-ok]');
+    // 冒險回憶：重看（全螢幕），可以略過，不影響存檔
+    await q.goto(url + '#child-' + kid); await q.waitForSelector('[data-testid=memories]');
+    const before = await q.evaluate(() => localStorage.getItem(window.CGP.STORAGE_KEY) || '');
+    await q.click('[data-action=memory-play][data-video-id=flight]');
+    await q.waitForSelector('.cgv-full video', { timeout: 3000 });
+    await q.waitForSelector('.cgv-full [data-video-skip]', { timeout: 3000 });
+    await q.click('.cgv-full [data-video-skip]');
+    await q.waitForFunction(() => !document.querySelector('.cgv'));
+    assert.equal(await q.evaluate(() => localStorage.getItem(window.CGP.STORAGE_KEY) || ''), before, '重看不改存檔');
+    // 第二次飛：影片檔不見（離線、檔案壞掉）→ 1.5 秒內改回原本的飛行圖，照樣抵達
+    await q.route('**/video/flight_v1.mp4', (r) => r.fulfill({ status: 404, body: '' }));
+    await q.evaluate(() => caches.delete('cgp-img-v1'));
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.islands.wood = { laps: 0, maxReached: 30 }; p.island = 'gold'; s.setPlayerTile(cid, 100); s.save(); }, kid);
+    await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.waitForTimeout(800);
+    if (!(await q.locator('#pilot-talk').count())) await q.locator('#pilot').click({ force: true });
+    await q.waitForSelector('#pilot-talk');
+    await q.click('[data-pilot=next]'); await q.click('[data-pilot=go]');
+    await q.waitForSelector('#flight', { timeout: 3000 });
+    const t0 = Date.now();
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 5000 });
+    assert.ok(Date.now() - t0 < 4500, '影片不能播：很快改回靜態飛行圖');
+    assert.equal(await q.locator('.cgv').count(), 0);
+    await q.click('[data-fl-ok]');
+    await q.unroute('**/video/flight_v1.mp4');
+    // 去過的島再飛：影片播放時按「略過 ›」整段跳過（影片一起收掉）
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'gold'; s.setPlayerTile(cid, 100); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.waitForTimeout(800);
+    if (!(await q.locator('#pilot-talk').count())) await q.locator('#pilot').click({ force: true });
+    await q.waitForSelector('#pilot-talk');
+    await q.click('[data-pilot=next]'); await q.click('[data-pilot=go]');
+    await q.waitForSelector('#flight .cgv video', { timeout: 5000 });
+    await q.waitForTimeout(1200);
+    assert.equal(await q.locator('#flight [data-video-skip]').count(), 0, '有整段略過時，不另外出影片略過鈕');
+    await q.click('#flight [data-trip-skip]');
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 3000 });
+    assert.equal(await q.locator('.cgv').count(), 0);
+    await q.click('[data-fl-ok]');
+    // 不按略過、自然播完：降落圖淡入後收掉影片，接抵達卡片
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'gold'; s.setPlayerTile(cid, 100); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    await q.waitForTimeout(800);
+    if (!(await q.locator('#pilot-talk').count())) await q.locator('#pilot').click({ force: true });
+    await q.waitForSelector('#pilot-talk');
+    await q.click('[data-pilot=next]'); await q.click('[data-pilot=go]');
+    await q.waitForSelector('#flight .cgv video', { timeout: 5000 });
+    await q.waitForFunction(() => /飛過雲海/.test(document.querySelector('#flight .fl-msg').textContent), null, { timeout: 6000 });
+    await q.waitForFunction(() => document.querySelector('#flight.near'), null, { timeout: 8000 });
+    assert.equal(await q.locator('#flight .cgv').count(), 1, '降落圖淡入時影片還在最上面（停在最後一格）');
+    await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 4000 });
+    assert.equal(await q.locator('.cgv').count(), 0, '抵達時影片已收掉');
+    await q.click('[data-fl-ok]');
+    // 設定頁關掉「播放劇情動畫」：不播
+    await q.goto(url + '#rules-limits'); await passPin(q);
+    await q.waitForSelector('[data-testid=video-setting]');
+    await q.click('[data-action=video-toggle]');
+    assert.match(await q.locator('[data-testid=video-setting]').innerText(), /目前：關閉/);
+    assert.equal(await q.evaluate(() => window.CGPVideo.can()), false);
+    await q.click('[data-action=video-toggle]');
+    assert.equal(await q.evaluate(() => window.CGPVideo.can()), true);
+    // 減少動態效果：不播
+    await q.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await q.evaluate(() => window.CGPVideo.can()), false, '減少動態效果時不播');
+    await c.close();
+  }
+  console.log('✔ AI 短影片 V4 專機：blob 播放（靜音、playsinline、cover）、1 秒後可略過、略過算看過並釋放 blob、冒險回憶重看不改存檔、檔案不見改回飛行圖、整段略過一起收掉、自然播完接降落圖、設定開關與減少動態效果不播');
 
   // ---------- 2026-11-28 家長回報：木島結局溜完滑梯直接到水島（不再回木島第 100 格、不再播第二次滑梯） ----------
   {

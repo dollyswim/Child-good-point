@@ -1,11 +1,23 @@
 # 親子集點冒險 App：交接文件
 
-> 最後更新：2026-12-22｜App 版本 `2026.12.22-524`｜Service Worker 快取 `cgp-shell-v534`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
+> 最後更新：2026-12-22｜App 版本 `2026.12.22-525`｜Service Worker 快取 `cgp-shell-v535`｜`main` 最新：**火島 2026-12-06 正式開放**（`FIRE_OPEN = true`，第 0～100 格、通關）；**土島第 0 批（預覽，`EARTH_OPEN = false`）**：4 張正式地圖、事件格、沙塵暴、火箭降落、第 0 格前進基地＋第二章、S1～S4 沿路短句；**第 1 批**：第 20／30／40 格飛行學院、第 45 格遇見萊莫；**第 2 批**：第 50、55 格萊莫的超市接上主線（⭐3＋萊莫的小板板；試玩 `#market-test`）；**第 3 批**：第 65 格萊莫的購物清單（⭐3＋小板板（二）拼字卡，進度可接續）；**第 4 批**：第 78 格小莉的料理教室（蔬菜湯 7 步，切菜照真實做法：去葉、去蒂、削皮，⭐3，做到第幾步會記住；試玩 `#kitchen-test`）（家長原稿 `docs/earth/EARTH_PLAN_V0.2.md`、分鏡 `docs/earth/EARTH_STORYBOARD_DRAFT.md`）
 > 給接手的開發者（或下一個 Claude session）。**新對話請先讀第 0、1 節**，再依需要查後面各節與 `PROJECT_SPEC.md`。
 
 ---
 
 ## 0. 新對話開始先看這裡
+
+### ★ 2026-12-22（版本 2026.12.22-525）：AI 短影片第一次上線：V4 阿翔專機飛行（`docs/VIDEO_PLAN.md`）
+- 家長 12-22：照 `docs/VIDEO_PLAN.md` 實作 5 支 AI 短影片，**分兩次上線**；這次先上 V4，請家長用 iPhone 確認播放順暢，再上 V3 火箭和第 100 格 F1～F3。
+- **檔案**：5 支都已用 ffmpeg 轉好放在 `video/`（H.264、無音軌、24fps、CRF 28、`+faststart`）：`flight_v1.mp4` 720×1280 0.52 MB、`rocket_v1.mp4` 960×720（4:3 新版）20 秒 1.94 MB、`fn_open_v1.mp4` 1.29 MB、`fn_laugh_v1.mp4` 0.25 MB、`fn_gather_v1.mp4` 0.42 MB；各有第一格 poster `*_v1.webp`，另有 `fn_laugh_v1_end.webp`（F2 定格）。**影片和 poster 不在 `SHELL`**；`sw.js` 的 `isImage` 加上 `.mp4`，放進圖片快取 `cgp-img-v1`。
+- **`js/video.js`（`CGPVideo`，在 SHELL）**：`open(id, { host, skip })` 回傳控制器（`ready`、`playTo(t)`、`seek`、`close`），`play(id)` 一口氣播完。先找圖片快取、沒有再 fetch → blob → `createObjectURL`；`muted`＋`playsinline`、不加 `controls`／`loop`；1 秒後出「略過 ▶」（點畫面也能略過）；1.5 秒內不能播（或出錯、iPhone 省電模式擋自動播放）就收掉、回傳 false 讓呼叫的人演原本的圖。收掉時 pause → removeAttribute src → load → 移除元素 → revokeObjectURL。不播：設定關閉（`localStorage` `cgp-video`，這台裝置）、減少動態效果、`deviceMemory < 2`、省流量、`__cgpNoVideo`。`prefetch(ids)` 一支一支背景下載進快取。`playTo(t)` 會停在第 t 秒，之後 V3 分段停會用到。
+- **V4 接在 `flightScene` 飛行中那段**：起飛圖（金島小機場）、降落圖照舊，中間兩段飛行圖改播影片（每次搭都播，不是只播 1 次）；「起飛，前往○○島！」文字照樣疊上，3 秒後換「飛過雲海」。去過的島本來就有「略過 ›」：按下連影片一起收掉，這時不另外出影片的略過鈕。自然播完：降落圖在影片後面淡入 0.8 秒再收影片，畫面不跳；沒有降落圖的路線（阿翔專機）影片停在最後一格直到按「開始冒險」。
+- **預取**：地圖畫面 4 秒後，金島第 90 格以後、金島走完過或其他島通關過、或五島全通時，背景下載 `flight`。
+- **存檔**：`player.videosSeen`（`store.js` 白名單＋舊存檔補 `{}`，`game.js` 的 `videoSeen`／`markVideoSeen`）。
+- **🎬 冒險回憶**：小孩頁「全部成就」下面，列出解鎖的影片（看過的，或舊存檔已經飛過專機的），點了全螢幕重看，不改存檔。`app.js` 的 `VIDEO_LIVE` 目前只有 `flight`，第二次上線再加。
+- **設定頁「冒險上限」分頁**加「🎬 播放劇情動畫」開關。
+- **還沒做（第二次上線）**：V3 火島火箭分段停（`docs/VIDEO_PLAN.md` V3 定案表）、第 100 格 F1～F3 改 `finale.js` 鏡序、F1～F3 在土島第 95 格以後預取、V3 在火島第 90 格以後預取。
+- 測試：E2E 預設 `__cgpNoVideo`（`browser.newContext({ video: true })` 才播）；新增「AI 短影片 V4 專機」專門測試（測試用的 Chromium 可以播 H.264，真的播影片）。
 
 ### ★ 2026-12-22（版本 2026.12.22-524）：家長：所有料理切的過程都比照蔬菜湯
 - 章魚燒 ① 切章魚：原本拿菜刀點 4 下，改成紅色肉刀＋生肉砧板（章魚是生的海鮮），沿章魚腳上的白色虛線往下劃 4 刀；拿菜刀、只點虛線都只給提示。

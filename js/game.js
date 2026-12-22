@@ -1618,6 +1618,9 @@
   Store.prototype.saveLavaEasy = function (childId, result) { return this.saveLavaStage(childId, 'easy', result); };   // 相容舊呼叫
   /** 洛洛示範看過了沒（2026-11-23：每個孩子第一次自動播放） */
   Store.prototype.lavaDemoSeen = function (childId) { return !!this.getPlayer(childId).lavaDemo; };
+  /** 2026-12-22 AI 短影片看過了（播完或略過都算；docs/VIDEO_PLAN.md 2-6、2-7） */
+  Store.prototype.videoSeen = function (childId, id) { var v = this.getPlayer(childId).videosSeen; return !!(v && v[id]); };
+  Store.prototype.markVideoSeen = function (childId, id) { var p = this.getPlayer(childId); if (!p.videosSeen) p.videosSeen = {}; if (!p.videosSeen[id]) { p.videosSeen[id] = true; this.save(); } };
   Store.prototype.markLavaDemo = function (childId) { var p = this.getPlayer(childId); if (!p.lavaDemo) { p.lavaDemo = this.today(); this.save(); } };
   /**
    * 熔岩跳跳路結算（只結算一次）：outcome＝easyRescue／easyClear（過關後選擇結束）／hardRescue／hardClear（過關後選擇結束）／kingRescue／kingClear。
