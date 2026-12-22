@@ -3146,6 +3146,7 @@ async function main() {
               const mate = (k) => b.guests[k % 2 ? k - 1 : k + 1];   // 同一批的另一位（兩位兩位進來）
               let i = b.guests.findIndex((x, k) => spare(x) && mate(k) && mate(k).dish);   // 同一批另一位也有點餐卡 → 可以先點錯
               if (i < 0) i = b.guests.findIndex((x) => spare(x));
+              if (i < 0) { i = b.guests.findIndex((x) => x.dish); b.menu[b.guests[i].dish].n++; }   // 客人剛好把有買的菜都買光：測試多放 1 份
               const x = b.guests[i]; x.n = 2; x.paid = x.price * 2 <= 50 ? 50 : 100; b.ev = { kind: 'more', i, extra: true }; this.save();
             }
             s.bizStart = o; return r;

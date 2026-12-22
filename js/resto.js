@@ -971,7 +971,7 @@
             tray.onclick = function (e) {
               var b = e.target.closest('[data-sum]'); if (!b) return;
               if (+b.getAttribute('data-sum') !== total) { tip(n === 1 ? '一碗就是 ' + SOUP_P + ' 元喔！' : n === 2 ? '兩碗：20 元＋20 元，是多少？' : '三碗：20＋20＋20，是多少？', true); shake(b); return; }
-              tray.onclick = null; resolve();
+              tray.onclick = null; trayFn = null; drawTray(); resolve();   // 2026-12-22 剛好不用找錢時也收起結帳面板
             };
           });
         }).then(function () {
@@ -1240,7 +1240,7 @@
             tray.onclick = function (e) {
               var b = e.target.closest('[data-sum]'); if (!b) return;
               if (+b.getAttribute('data-sum') !== total) { tip(nn > 1 ? '「' + bzName(x.dish) + '」一份 ' + x.price + ' 元，' + gname(x.g) + '吃了 ' + nn + ' 份，' + x.price + '＋' + x.price + '＝' + total + ' 元喔！' : '今天的菜單上，「' + bzName(x.dish) + '」一份 ' + total + ' 元喔！', true); shake(b); return; }
-              tray.onclick = null; resolve();
+              tray.onclick = null; trayFn = null; drawTray(); resolve();   // 2026-12-22 剛好不用找錢時，結帳面板要收起來（原本留到收拾）
             };
           });
         }).then(function () { return talkSeq([L(gwho(x.g), total + ' 元，好的！給你 ' + paid + ' 元。')]); })
