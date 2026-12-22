@@ -6,7 +6,8 @@
  * 場景沿用料理教室的特寫（備料檯 zoom_prep、瓦斯爐＋烤箱 zoom_stove）；新圖在 images/earth/cook/（不放 SHELL）。
  * app.js 呼叫 CGPCook(A) 時把共用工具傳進來（A：toast、h、talkSeq）。
  * 2026-12-22 家長：烤肉切材料改版（盒裝雞肉點一下打開、移到生肉砧板並去骨；紅色肉刀＋生肉砧板、綠色菜刀＋蔬菜砧板；拿刀沿白色虛線往下劃，雞肉 3 刀、蘑菇 2 刀、花椰菜 2 刀；docs/earth/BBQ_CUT_ART_PROMPTS.md）；
- *   章魚燒加「刷油」（燒熱烤盤後，刷子沾油碗的油，刷 9 個洞；RESTO_COOK_ART_PROMPTS.md 第五節）。 */
+ *   章魚燒加「刷油」（燒熱烤盤後，刷子沾油碗的油，刷 9 個洞；RESTO_COOK_ART_PROMPTS.md 第五節）。
+ *   家長 12-22：所有料理切的過程都比照蔬菜湯 → 章魚燒切章魚也改成紅色肉刀＋生肉砧板、沿虛線往下劃 4 刀。 */
 (function () {
   'use strict';
 
@@ -19,7 +20,7 @@
 
     /** 道具（托盤上的東西） */
     var ITEM = {
-      knife: { name: '菜刀', src: K + 'knife.webp' }, knifeM: { name: '肉刀', src: C + 'knife_meat.webp' }, knifeV: { name: '菜刀', src: C + 'knife_veg.webp' }, brush: { name: '刷子', src: C + 'oil_brush.webp' }, chicken: { name: '雞肉', src: M + 'item_chicken.webp' }, broccoli: { name: '花椰菜', src: M + 'item_broccoli.webp' },
+      knifeM: { name: '肉刀', src: C + 'knife_meat.webp' }, knifeV: { name: '菜刀', src: C + 'knife_veg.webp' }, brush: { name: '刷子', src: C + 'oil_brush.webp' }, chicken: { name: '雞肉', src: M + 'item_chicken.webp' }, broccoli: { name: '花椰菜', src: M + 'item_broccoli.webp' },
       mushroom: { name: '蘑菇', src: M + 'item_mushroom.webp' }, spice: { name: '火山香料', src: C + 'spice_jar.webp' }, tongs: { name: '夾子', src: T + 'tongs.webp' },
       egg: { name: '雞蛋', src: M + 'item_egg.webp' }, milk: { name: '牛奶', src: T + 'milk_bottle2.webp' }, flour: { name: '麵粉', src: M + 'item_flour.webp' },
       whisk: { name: '打蛋器', src: C + 'whisk.webp' }, bowl: { name: '麵糊碗', src: C + 'bowl_batter.webp' }, pan: { name: '烤模', src: C + 'cake_pan_batter.webp' },
@@ -567,19 +568,24 @@
       // ================= 🐙 深海章魚燒 =================
       async function tako() {
         scene('prep');
-        obj.board = { src: K + 'cutting_board.webp', p: [33, 61, 46] };
-        obj.octo = { src: C + 'octo_tentacle.webp', p: [33, 58, 30] };
-        await talkSeq([L(XL('cook'), name + '，今天要做深海章魚燒！一份 6 顆。'), L(XL('talk'), '先把章魚腳切成小塊！')]);
-        // ① 切章魚
-        var chops = 0;
-        tray = ['knife']; tg.board = { p: [33, 60, 40, 20], label: '砧板上的章魚腳' };
-        hint('拿菜刀，在章魚腳上切 4 下！');
-        await until(function (it, t) {
-          if (t !== 'board') return;
-          if (it !== 'knife') return '要拿菜刀切喔！';
-          chops++; obj.octo.cls = 'hop'; tip('咚！（' + chops + '／4）');
-          if (chops < 4) return;
-          obj.octo = null; obj.bits = { src: C + 'octo_bits.webp', p: [80, 60, 22], cls: 'new' };
+        // 2026-12-22 家長：所有料理的切法都比照蔬菜湯（拿刀沿白色虛線往下劃）；章魚是生的海鮮，用紅色肉刀＋生肉砧板
+        var OP = [42, 60, 34], OX = [0.22, 0.4, 0.58, 0.76], ocut = [];
+        obj.board = { src: C + 'board_meat.webp', p: [42, 62, 48] };
+        obj.octo = { src: C + 'octo_tentacle.webp', p: OP, segs: [] };
+        await talkSeq([L(XL('cook'), name + '，今天要做深海章魚燒！一份 6 顆。'), L(XL('talk'), '章魚是生的海鮮，跟生肉一樣，要用紅色的肉刀、在紅色砧板上切！')]);
+        // ① 切章魚：拿肉刀沿白色虛線往下劃 4 刀
+        function olines() { Object.keys(tg).forEach(function (k) { delete tg[k]; }); OX.forEach(function (x, i) { if (ocut.indexOf(x) < 0) tg['oc' + i] = { p: [OP[0] + (x - 0.5) * OP[2], OP[1], 7, OP[2] * 357 / 512 * 0.8 * 1.15], label: '章魚腳的第 ' + (i + 1) + ' 刀虛線', cut: true }; }); }
+        tray = ['knifeM', 'knifeV']; olines();
+        hint('拿紅色的肉刀，沿章魚腳上的白色虛線往下劃，切 4 刀！');
+        await until(function (it, t, how) {
+          var m = /^oc(\d)$/.exec(t || ''); if (!m) return;
+          if (!it || !/^knife/.test(it)) return '先從下面拿刀子！';
+          if (it !== 'knifeM') return '章魚是生的海鮮，要用紅色的肉刀喔！';
+          if (how !== 'swipe') return '拿著刀，沿白色虛線往下劃一刀！';
+          ocut.push(OX[+m[1]]); obj.octo.segs = ocut.slice(); obj.octo.cls = 'hop'; olines();
+          tip('切！（' + ocut.length + '／4）');
+          if (ocut.length < 4) return;
+          obj.octo = null; obj.bits = { src: C + 'octo_bits.webp', p: [82, 60, 22], cls: 'new' };
           return true;
         });
         await stepDone();
@@ -717,7 +723,7 @@
     }
 
     function assets() {
-      var o = [K + 'zoom_prep.webp', K + 'zoom_stove.webp', K + 'cutting_board.webp', NPC + 'xiaoli_cook.webp', NPC + 'xiaoli_talk.webp', NPC + 'xiaoli_smile.webp'];
+      var o = [K + 'zoom_prep.webp', K + 'zoom_stove.webp', NPC + 'xiaoli_cook.webp', NPC + 'xiaoli_talk.webp', NPC + 'xiaoli_smile.webp'];
       Object.keys(ITEM).forEach(function (k) { o.push(ITEM[k].src); });
       ['chicken_cubes', 'mushroom_slices', 'broccoli_florets', 'skewer_empty', 'skewer_raw', 'skewer_cooked', 'mixing_bowl', 'bowl_eggs', 'egg_shells', 'cake_pan', 'cake_pan_baked', 'cake_plain',
         'octo_tentacle', 'oil_cup', 'board_meat', 'board_veg', 'chicken_tray_open', 'chicken_raw', 'tk_pan', 'tk_raw', 'tk_half', 'tk_done', 'tk_boat'].forEach(function (f) { o.push(C + f + '.webp'); });

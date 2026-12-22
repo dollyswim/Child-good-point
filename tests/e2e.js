@@ -3551,6 +3551,14 @@ async function main() {
         for (let k = 0; k < 20 && !(await q.$('#water-talk')); k++) await q.waitForTimeout(60);
         assert.match(await q.textContent('#water-talk'), /骨頭先去掉/, '雞肉移到砧板並去骨');
       }
+      if (dish === 'tako') {   // 2026-12-22 家長：切章魚也比照蔬菜湯：紅色肉刀沿虛線往下劃；拿菜刀、只點虛線都只給提示
+        for (let k = 0; k < 20 && (await q.$('#water-talk')); k++) { await q.click('#water-talk [data-talk]', { force: true }); await q.waitForTimeout(60); }
+        await q.waitForSelector('#cook [data-t=oc0]', { timeout: 5000 });
+        await q.click('#cook [data-ti=knifeV]'); await q.click('#cook [data-t=oc0]', { force: true });
+        assert.match(await q.textContent('#cook [data-a=tip]'), /紅色的肉刀/, '切章魚拿菜刀：提示用紅色肉刀');
+        await q.click('#cook [data-ti=knifeM]'); await q.click('#cook [data-t=oc0]', { force: true });
+        assert.match(await q.textContent('#cook [data-a=tip]'), /沿白色虛線往下劃/, '只點虛線：提示沿虛線劃');
+      }
       if (dish === 'cake') {
         for (let k = 0; k < 20 && (await q.$('#water-talk')); k++) { await q.click('#water-talk [data-talk]', { force: true }); await q.waitForTimeout(60); }
         await q.waitForSelector('#cook [data-t=bowl]', { timeout: 5000 });
