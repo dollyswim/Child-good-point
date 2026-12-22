@@ -3,7 +3,7 @@
 > 家長 2026-12-21 要求｜改 `js/cook.js` 烤肉第 ① 步「切材料」｜交件放 `art_inbox/earth/cook/`，我審查後存 `images/earth/cook/`（不放 SHELL）。**圖到了再一起改程式**（家長選）。
 
 ## 家長 12-21 定案的玩法
-1. **雞肉拆封**：超市的盒裝雞肉（`market/item_chicken`，保鮮膜包著）**點一下就打開**，換成拆封的盒子，雞肉自動移到**生肉砧板**上。
+1. **雞肉拆封**：超市的盒裝雞肉（`market/item_chicken`，保鮮膜包著）**點一下就打開**，換成拆封的盒子，雞肉自動移到**生肉砧板**上，並且**去骨**（盒裡是帶骨雞腿，砧板上換成去骨的 `chicken_raw`，說明要講「移到砧板上並去骨」；家長 12-22）。
 2. **刀和砧板都分開**：紅色＝生肉（肉刀＋生肉砧板）、綠色＝蔬菜（菜刀＋蔬菜砧板）。放錯砧板、拿錯刀都只給提示（「生肉要用紅色的肉刀喔！」），不會失敗。
 3. **切法比照蔬菜湯**（`js/kitchen.js`）：拿刀，沿食材上的白色虛線往下滑；虛線由程式畫。雞肉 3 刀、蘑菇 2 刀、花椰菜 2 刀，切完換成切好的圖（沿用 `chicken_cubes`、`mushroom_slices`、`broccoli_florets`）。
 4. 蘑菇、花椰菜放蔬菜砧板，沿用超市的 `item_mushroom`、`item_broccoli`，不用新圖。
@@ -46,4 +46,4 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
   - 肉刀和 `kitchen/knife` 同形狀，紅把手兩顆金色鉚釘；生肉砧板和 `kitchen/cutting_board` 同形狀同角度，角落有雞腿圖案。
   - 生雞肉夠寬（512×377），3 條虛線畫得上去；顏色比 `chicken_cubes` 稍淡一點，可以接受。
   - `knife_veg`、`board_veg` 生的時候要附這次的 `knife_meat`、`board_meat`。
-  - `chicken_tray_open`：同一個淺藍盒子、同角度、保鮮膜掀開，但裡面是**帶骨雞腿**（提示詞寫去骨雞腿肉），跟超市圖一致、跟 `chicken_raw` 不一致，等家長決定。
+  - `chicken_tray_open`：同一個淺藍盒子、同角度、保鮮膜掀開，但裡面是**帶骨雞腿**（提示詞寫去骨雞腿肉），跟超市圖一致、跟 `chicken_raw` 不一致。**家長 12-22：照用**，已存 `images/earth/cook/`；做程式時，雞肉移到生肉砧板上換成去骨的 `chicken_raw`，並用說明告訴孩子（例如小莉：「把雞腿移到砧板上，骨頭先去掉，只留雞肉！」）。
