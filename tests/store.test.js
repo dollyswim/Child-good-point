@@ -5755,7 +5755,9 @@ test('我的餐廳 3a（2026-12-20）：餐廳日星星 1 換 2 元、最多 20 
   store.recordItem(a.id, store.addItem({ kind: 'bonus', name: '小', points: 20 }).id);   // 4 星
   const p = store.getPlayer(a.id);
   assert.deepEqual([p.fridge, p.restoDay, p.fridgeWaste], [[], null, null], '舊存檔補預設值');
-  assert.equal(store.restoDayInfo(a.id).can, false, '營業還沒開放（RESTO_DAY_OPEN）');
+  globalThis.__cgpRestoClosed = true;
+  assert.equal(store.restoDayInfo(a.id).can, false, '自動測試設成還沒開放（__cgpRestoClosed）');
+  delete globalThis.__cgpRestoClosed;
   globalThis.__cgpRestoOpen = true;
   try {
     assert.equal(store.restoDayInfo(a.id).can, false, '第 100 格正式開幕後才能選');

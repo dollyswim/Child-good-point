@@ -3163,11 +3163,13 @@ async function main() {
           p.fridge = [{ id: 'milk', n: 1, d: 3 }]; s.save(); return c.id;
         });
         await q.goto(url + '#adventure-' + rk); await q.waitForSelector('[data-action=enter-adventure]');
+        await q.evaluate(() => { window.__cgpRestoClosed = true; });   // 2026-12-22 已開放：自動測試設成還沒開放
         await q.click('[data-action=enter-adventure]'); await q.waitForSelector('.go-box');
         assert.equal(await q.locator('.go-box .go-day').count(), 0, '營業還沒開放：不能選餐廳日');
         await q.click('.go-box [data-no]');
-        await q.evaluate(() => { window.__cgpRestoOpen = true; });
+        await q.evaluate(() => { delete window.__cgpRestoClosed; });
         await q.click('[data-action=enter-adventure]'); await q.waitForSelector('.go-box .go-day');
+        assert.equal(await q.locator('.go-box .go-day input[value=adv]').isChecked(), true, '預設還是去冒險');
         assert.match(await q.textContent(`.go-box [data-day-for="${rk}"]`), /去冒險[\s\S]*開餐廳[\s\S]*星星換 🪙20 元（你有 0 元）/, '冒險日／餐廳日二選一，換多少錢');
         await q.click(`.go-box [data-day-for="${rk}"] [data-testid=pick-resto]`);
         await q.click('.go-box [data-yes]');

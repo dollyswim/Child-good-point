@@ -2533,10 +2533,11 @@
    * 家長 12-20：進入今日冒險時選 🎲 冒險日 或 🍽️ 餐廳日（第 100 格正式開幕後才能選；當天不能改）。
    * 餐廳日：星星 1 顆換 2 元島嶼幣，整天最多 20 元（用掉 10 星），多的照常是能量星星；不擲骰、不走步數、不打工。
    * 冰箱：超市買的材料照份數存；生鮮保存 3 個「開餐廳日」（冒險日不算），乾貨不會壞。
-   * RESTO_DAY_OPEN：營業（3b）做好才打開；之前只有自動測試（window.__cgpRestoOpen）能選餐廳日、採購。 */
-  var RESTO_DAY_OPEN = false;
+   * RESTO_DAY_OPEN：營業（3b）做好才打開；之前只有自動測試（window.__cgpRestoOpen）能選餐廳日、採購。
+   * 2026-12-22 家長：開放餐廳日（RESTO_DAY_OPEN = true）。自動測試要「還沒開放」時設 __cgpRestoClosed。 */
+  var RESTO_DAY_OPEN = true;
   var RESTO_DAY = { STAR_COIN: 2, MAX_COINS: 20, KEEP: 3, SPECIAL_KEEP: 6 };
-  function restoOn() { return RESTO_DAY_OPEN || (typeof window !== 'undefined' && !!window.__cgpRestoOpen) || (typeof globalThis !== 'undefined' && !!globalThis.__cgpRestoOpen); }
+  function restoOn() { if ((typeof window !== 'undefined' && window.__cgpRestoClosed) || (typeof globalThis !== 'undefined' && globalThis.__cgpRestoClosed)) return false; return RESTO_DAY_OPEN || (typeof window !== 'undefined' && !!window.__cgpRestoOpen) || (typeof globalThis !== 'undefined' && !!globalThis.__cgpRestoOpen); }
   /**
    * 超市食材（價格＝js/market.js 的 ITEMS ×3 後的價格；portions＝買一樣有幾份；fresh＝生鮮會壞）。
    * 特產（spice、octo、nut、teabag、pearl）存在 p.specials（每種最多 SPECIAL_MAX 份），不進冰箱；
