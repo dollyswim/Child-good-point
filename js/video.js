@@ -80,7 +80,7 @@
    */
   function open(id, o) {
     o = o || {};
-    var it = LIST[id], url = null, closed = false, isSkipped = false, wake = null;
+    var it = LIST[id], url = null, closed = false, isSkipped = false, wake = null, fin = null;
     var box = document.createElement('div');
     box.className = 'cgv' + (o.host ? '' : ' cgv-full') + (o.cls ? ' ' + o.cls : '');
     box.setAttribute('data-video', id);
@@ -118,10 +118,11 @@
       try { v.load(); } catch (e) { /* */ }
       if (box.parentNode) box.parentNode.removeChild(box);
       if (url) { URL.revokeObjectURL(url); url = null; }
+      if (fin) fin(false);   // 還在等能不能播就被收掉（例如按了整段略過）：立刻回答不能播
     }
     var ready = new Promise(function (resolve) {
       var done = false;
-      function fin(ok) { if (done) return; done = true; clearTimeout(t); if (!ok) close(); resolve(ok); }
+      fin = function (ok) { if (done) return; done = true; clearTimeout(t); if (!ok) close(); resolve(ok); };
       var t = setTimeout(function () { fin(false); }, o.wait || WAIT);
       getRes(it.src).then(function (r) { return r ? r.blob() : null; }).then(function (b) {
         if (done || closed || !b || !b.size) { if (!done) fin(false); return; }
