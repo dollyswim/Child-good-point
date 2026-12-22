@@ -417,6 +417,7 @@ Mood: warm, joyful, a big heartfelt reunion of friends from five islands. No fir
 > - 所有角色都要待在畫面中間 3/4 的寬度裡，播放時左右各會裁掉約 1/8。
 > - 上面的 12 秒進場提示詞留著當紀錄，不再使用。
 > - **起始圖定稿（12-22）**：Gemini 兩次畫出 14 位，但角色太靠左右兩邊，Gemini 拉遠失敗，改用 ChatGPT 拉遠成功，14 位長相、人數都沒變。拉得太遠、下方空沙地太多，所以再裁掉外圍、放大成 1920×1080，存 `art_inbox/video/ref/f3_start.jpg`。14 位全部在中間 3/4 寬度內。
+>   - 之後 Gemini 也拉遠成功（2000×1125，原生解析度，不用放大，角色大小和 ChatGPT 裁切版差不多），**改用 Gemini 版**，覆蓋同一個檔名。
 
 ### 生成小提醒
 
