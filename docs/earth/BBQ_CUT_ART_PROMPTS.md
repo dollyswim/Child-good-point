@@ -40,3 +40,10 @@ Cute 3D game asset, soft clay-toy style, rounded chunky shapes, gentle glossy hi
 
 ## 備註
 - 超市圖 `item_chicken` 是帶骨的雞腿，拆封後改成去骨雞腿肉（串燒用去骨的才切得成丁）。如果想要前後一致，可以再生一張 `item_chicken2`（同一個盒子，保鮮膜包著兩塊去骨雞腿肉），超市、冰箱、採購一起換。
+
+## 審查紀錄
+- **12-22 第 1 批（4 張）**：`knife_meat`、`board_meat`、`chicken_raw` 通過，已存 `images/earth/cook/`（1024 原圖去背，寬 512）。
+  - 肉刀和 `kitchen/knife` 同形狀，紅把手兩顆金色鉚釘；生肉砧板和 `kitchen/cutting_board` 同形狀同角度，角落有雞腿圖案。
+  - 生雞肉夠寬（512×377），3 條虛線畫得上去；顏色比 `chicken_cubes` 稍淡一點，可以接受。
+  - `knife_veg`、`board_veg` 生的時候要附這次的 `knife_meat`、`board_meat`。
+  - `chicken_tray_open`：同一個淺藍盒子、同角度、保鮮膜掀開，但裡面是**帶骨雞腿**（提示詞寫去骨雞腿肉），跟超市圖一致、跟 `chicken_raw` 不一致，等家長決定。
