@@ -4,7 +4,9 @@
  * 玩法和料理教室、珍珠奶茶一樣：點東西再點位置，或直接拖過去；做錯只給提示，不扣分、不重來、不會失敗。
  * 每一步做完自動打勾（下方食譜隨時看得到）；太久沒翻面只會冒煙提醒。
  * 場景沿用料理教室的特寫（備料檯 zoom_prep、瓦斯爐＋烤箱 zoom_stove）；新圖在 images/earth/cook/（不放 SHELL）。
- * app.js 呼叫 CGPCook(A) 時把共用工具傳進來（A：toast、h、talkSeq）。 */
+ * app.js 呼叫 CGPCook(A) 時把共用工具傳進來（A：toast、h、talkSeq）。
+ * 2026-12-22 家長：烤肉切材料改版（盒裝雞肉點一下打開、移到生肉砧板並去骨；紅色肉刀＋生肉砧板、綠色菜刀＋蔬菜砧板；拿刀沿白色虛線往下劃，雞肉 3 刀、蘑菇 2 刀、花椰菜 2 刀；docs/earth/BBQ_CUT_ART_PROMPTS.md）；
+ *   章魚燒加「刷油」（燒熱烤盤後，刷子沾油碗的油，刷 9 個洞；RESTO_COOK_ART_PROMPTS.md 第五節）。 */
 (function () {
   'use strict';
 
@@ -17,7 +19,7 @@
 
     /** 道具（托盤上的東西） */
     var ITEM = {
-      knife: { name: '菜刀', src: K + 'knife.webp' }, chicken: { name: '雞肉', src: M + 'item_chicken.webp' }, broccoli: { name: '花椰菜', src: M + 'item_broccoli.webp' },
+      knife: { name: '菜刀', src: K + 'knife.webp' }, knifeM: { name: '肉刀', src: C + 'knife_meat.webp' }, knifeV: { name: '菜刀', src: C + 'knife_veg.webp' }, brush: { name: '刷子', src: C + 'oil_brush.webp' }, chicken: { name: '雞肉', src: M + 'item_chicken.webp' }, broccoli: { name: '花椰菜', src: M + 'item_broccoli.webp' },
       mushroom: { name: '蘑菇', src: M + 'item_mushroom.webp' }, spice: { name: '火山香料', src: C + 'spice_jar.webp' }, tongs: { name: '夾子', src: T + 'tongs.webp' },
       egg: { name: '雞蛋', src: M + 'item_egg.webp' }, milk: { name: '牛奶', src: T + 'milk_bottle2.webp' }, flour: { name: '麵粉', src: M + 'item_flour.webp' },
       whisk: { name: '打蛋器', src: C + 'whisk.webp' }, bowl: { name: '麵糊碗', src: C + 'bowl_batter.webp' }, pan: { name: '烤模', src: C + 'cake_pan_batter.webp' },
@@ -30,7 +32,7 @@
       cake: { name: '森林榛果蛋糕', icon: '🌰', unit: '片', dish: R + 'dish_hazelnut_cake.webp',
         steps: [{ icon: '🥚', name: '打蛋' }, { icon: '🥛', name: '加牛奶麵粉', short: '加料' }, { icon: '🌀', name: '攪拌' }, { icon: '🫗', name: '倒進烤模', short: '倒模' }, { icon: '♨️', name: '烤蛋糕', short: '烤' }, { icon: '🍽️', name: '倒到盤子', short: '倒盤' }, { icon: '🍰', name: '裝飾' }] },
       tako: { name: '深海章魚燒', icon: '🐙', unit: '份', dish: R + 'dish_takoyaki.webp',
-        steps: [{ icon: '🔪', name: '切章魚' }, { icon: '🥣', name: '調麵糊' }, { icon: '🔥', name: '燒熱烤盤', short: '燒熱' }, { icon: '🫗', name: '倒麵糊' }, { icon: '🐙', name: '放章魚' }, { icon: '🔄', name: '翻面' }, { icon: '🛶', name: '裝盤' }] }
+        steps: [{ icon: '🔪', name: '切章魚' }, { icon: '🥣', name: '調麵糊' }, { icon: '🔥', name: '燒熱烤盤', short: '燒熱' }, { icon: '🖌️', name: '刷油' }, { icon: '🫗', name: '倒麵糊' }, { icon: '🐙', name: '放章魚' }, { icon: '🔄', name: '翻面' }, { icon: '🛶', name: '裝盤' }] }
     };
     /** 章魚燒烤盤 9 個洞在 tk_pan.webp（512×368）上的中心（%）；洞的直徑約圖寬 18% */
     var HOLE_X = [15.8, 36.3, 57.1], HOLE_Y = [12.8, 41.3, 69.7], HOLE_D = 18;
@@ -52,11 +54,16 @@
       '#cook .ck-t.can{border-color:#fff;background:#ffffff30}',
       '#cook .ck-t.want{border-color:#ffd23f;animation:ckWant 1s ease-in-out infinite alternate}',
       '#cook .ck-t.round{border-radius:50%}',
+      // 2026-12-22 烤肉切材料：白色虛線（拿刀沿虛線往下劃；比照料理教室 kitchen.js）
+      '#cook .ck-t.cut,#cook .ck-t.cut.can,#cook .ck-t.cut.want{border-color:transparent;background:none;box-shadow:none;animation:none;border-radius:0}',
+      '#cook .ck-t.cut::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:calc(var(--u) * .9) dashed #fff;transform:translateX(-50%);filter:drop-shadow(0 0 2px #0008);animation:ckBlink .6s ease-in-out infinite alternate}',
+      '#cook .ck-o>img.ck-seg{position:absolute;left:0;top:0;transition:transform .25s}',
+      '#cook .ck-oil{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 34% 30%,#fffc 0,#ffe7a0cc 18%,#e8a93a88 45%,#e8a93a00 72%);pointer-events:none}',
       '#cook .ck-bar{position:absolute;z-index:7;left:18%;right:18%;top:8%;height:calc(var(--u) * 6);border-radius:99px;background:#fff8ec;box-shadow:0 2px 6px #0005;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u) * 3.6)}',
       '#cook .ck-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffb347,#ff7a1a);transition:width .2s linear}',
       '#cook .ck-bar.mix i{background:linear-gradient(90deg,#fff0b0,#f3c94a)}',
       '#cook .ck-bar span{position:relative}',
-      '#cook .ck-seq{position:absolute;z-index:6;left:8%;right:8%;top:18%;display:flex;justify-content:center;gap:calc(var(--u) * 1.4)}',
+      '#cook .ck-seq{position:absolute;z-index:6;left:8%;right:8%;top:5%;display:flex;justify-content:center;gap:calc(var(--u) * 1.4)}',
       '#cook .ck-seq b{width:calc(var(--u) * 10);height:calc(var(--u) * 10);border-radius:50%;background:#fff8ec88;border:2px dashed #fff;display:grid;place-items:center;font-size:calc(var(--u) * 5.4)}',
       '#cook .ck-seq b.on{background:#fff8ec;border-style:solid}#cook .ck-seq b.next{border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f88}',
       '#cook .ck-glow{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ff7a1a88 0,#ff4a1044 45%,#ff4a1000 70%);filter:blur(4px);animation:ckGlow .6s ease-in-out infinite alternate;pointer-events:none}',
@@ -105,11 +112,12 @@
       '@keyframes ckHop{0%{transform:translate(-50%,-50%)}40%{transform:translate(-50%,-62%) rotate(-6deg)}100%{transform:translate(-50%,-50%)}}',
       '@keyframes ckWant{from{box-shadow:0 0 0 2px #ffd23f88}to{box-shadow:0 0 0 5px #ffd23f,0 0 16px 6px #ffe46baa}}',
       '@keyframes ckGlow{from{opacity:.6}to{opacity:1}}',
+      '@keyframes ckBlink{from{opacity:.45}to{opacity:1}}',
       '@keyframes ckSteam{0%{transform:translate(-50%,0) scale(.5);opacity:0}30%{opacity:.85}100%{transform:translate(-50%,-240%) scale(1.5);opacity:0}}',
       '@keyframes ckTipIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
       '@keyframes ckFade{from{opacity:0}to{opacity:1}}',
       '@keyframes ckCard{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}',
-      '@media (prefers-reduced-motion:reduce){#cook .ck-t.want,#cook .ck-glow,#cook .ck-smoke,#cook .ck-oven{animation:none}}'
+      '@media (prefers-reduced-motion:reduce){#cook .ck-t.cut::before,#cook .ck-t.want,#cook .ck-glow,#cook .ck-smoke,#cook .ck-oven{animation:none}}'
     ].join('\n');
     function style() { if (document.getElementById('cook-css')) return; var s = document.createElement('style'); s.id = 'cook-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -166,7 +174,7 @@
         Object.keys(obj).forEach(function (k) {
           var b = obj[k]; if (!b) return;
           o += '<div class="ck-o' + (b.cls ? ' ' + b.cls : '') + '" data-o="' + k + '" style="' + at(b.p) + (b.z ? ';z-index:' + b.z : '') + '">' +
-            '<img src="' + h(b.src) + '" alt="" draggable="false">' + (b.over ? '<img class="ck-over" src="' + h(b.over) + '" alt="" style="opacity:' + (b.mix || 0).toFixed(2) + '" draggable="false">' : '') +
+            (b.segs ? segImg(b) : '<img src="' + h(b.src) + '" alt="" draggable="false">') + (b.over ? '<img class="ck-over" src="' + h(b.over) + '" alt="" style="opacity:' + (b.mix || 0).toFixed(2) + '" draggable="false">' : '') +
             (b.inner || '') + (b.badge ? '<span class="ck-n">' + h(b.badge) + '</span>' : '') + '</div>';
           b.cls = (b.cls || '').replace(/\b(new|hop)\b/g, '').trim();
         });
@@ -174,7 +182,7 @@
         if (bar) o += '<div class="ck-bar' + (bar.mix ? ' mix' : '') + '" data-a="bar" data-p="' + bar.v.toFixed(2) + '"><i style="width:' + Math.min(100, bar.v * 100).toFixed(1) + '%"></i><span>' + h(bar.label) + '</span></div>';
         Object.keys(tg).forEach(function (k) {
           var t = tg[k]; if (!t) return;
-          o += '<button type="button" class="ck-t' + (t.round ? ' round' : '') + (t.want ? ' want' : picked ? ' can' : '') + '" data-t="' + k + '"' + (t.stir ? ' data-stir="1"' : '') + ' style="left:' + t.p[0] + '%;top:' + t.p[1] + '%;width:' + t.p[2] + '%;height:' + t.p[3] + '%" aria-label="' + h(t.label) + '"></button>';
+          o += '<button type="button" class="ck-t' + (t.round ? ' round' : '') + (t.cut ? ' cut' : '') + (t.want ? ' want' : picked ? ' can' : '') + '" data-t="' + k + '"' + (t.stir ? ' data-stir="1"' : '') + (t.cut ? ' data-cut="1"' : '') + ' style="left:' + t.p[0] + '%;top:' + t.p[1] + '%;width:' + t.p[2] + '%;height:' + t.p[3] + '%" aria-label="' + h(t.label) + '"></button>';
         });
         stage.innerHTML = o;
         trayEl.innerHTML = tray.map(function (id) {
@@ -183,11 +191,17 @@
         }).join('');
         $('[data-a=bench]').classList.toggle('has', tray.length > 0);
       }
-      /** 等孩子做完一件事：fn(道具, 位置) 回傳 true＝這件事做完、字串＝提示、其他＝繼續 */
+      /** 切開的食材：b.segs＝已經切的位置（0～1，圖寬的比例），每一段往兩邊分開一點 */
+      function segImg(b) {
+        var e = [0].concat(b.segs.slice().sort(function (p, q) { return p - q; }), [1]), n = e.length - 1, o = '<img src="' + h(b.src) + '" alt="" draggable="false" style="visibility:hidden">';
+        for (var i = 0; i < n; i++) o += '<img class="ck-seg" src="' + h(b.src) + '" alt="" draggable="false" style="clip-path:polygon(' + (e[i] * 100).toFixed(1) + '% 0,' + (e[i + 1] * 100).toFixed(1) + '% 0,' + (e[i + 1] * 100).toFixed(1) + '% 100%,' + (e[i] * 100).toFixed(1) + '% 100%);transform:translateX(' + ((i - (n - 1) / 2) * 5).toFixed(1) + '%)">';
+        return o;
+      }
+      /** 等孩子做完一件事：fn(道具, 位置, 怎麼做) 回傳 true＝這件事做完、字串＝提示、其他＝繼續；怎麼做：'swipe'＝拿刀沿虛線劃過去、'brush'＝拿刷子刷過去 */
       function until(fn) {
         return new Promise(function (res) {
-          onAct = function (it, t) {
-            var r = fn(it, t);
+          onAct = function (it, t, how) {
+            var r = fn(it, t, how);
             if (r === true) { onAct = null; draw(); res(); return; }
             if (typeof r === 'string') tip(r, true);
             draw();
@@ -195,7 +209,7 @@
           draw();
         });
       }
-      function act(it, t) { if (onAct && !closed) onAct(it, t); }
+      function act(it, t, how) { if (onAct && !closed) onAct(it, t, how); }
       /** 進度條（等待）：sec 秒；onTick(v) 每一格呼叫 */
       function wait(sec, label, onTick, mix) {
         return new Promise(function (res) {
@@ -222,6 +236,7 @@
       });
       stage.addEventListener('click', function (e) {
         var b = e.target.closest('[data-t]'); if (!b) return;
+        if (picked === 'brush') return;   // 刷子在 pointerdown 就刷了
         act(picked, b.getAttribute('data-t'));
       });
       var drag = null, dragMoved = false;
@@ -232,6 +247,15 @@
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
       function onMove(e) {
+        if (cutRun) {   // 拿刀沿虛線往下（或往上）劃過虛線長度的一半，就算切一刀
+          if (Math.abs(e.clientY - cutRun.y) > cutRun.h * 0.5) { var ct = cutRun.t; cutRun = null; act(picked, ct, 'swipe'); }
+          return;
+        }
+        if (brushing) {   // 拿著刷子，手指滑過哪個洞就刷哪個洞
+          var u = document.elementFromPoint(e.clientX, e.clientY), hb = u && u.closest && u.closest('#cook [data-t]');
+          if (hb && hb.getAttribute('data-t') !== brushing.last) { brushing.last = hb.getAttribute('data-t'); act(picked, brushing.last, 'brush'); }
+          return;
+        }
         if (stir && onStir) {
           var r = stage.getBoundingClientRect(), dx = e.clientX - stir.x, dy = e.clientY - stir.y;
           stir.x = e.clientX; stir.y = e.clientY;
@@ -247,7 +271,7 @@
         if (drag.f) { drag.f.style.left = e.clientX + 'px'; drag.f.style.top = e.clientY + 'px'; }
       }
       function onUp(e) {
-        stir = null;
+        stir = null; cutRun = null; brushing = null;
         if (!drag) return;
         var d = drag; drag = null;
         if (d.f) {
@@ -258,9 +282,12 @@
         }
       }
       // 攪拌：拿著打蛋器在碗上畫圈（手指在碗上移動的距離）
-      var stir = null;
+      var stir = null, cutRun = null, brushing = null;
       stage.addEventListener('pointerdown', function (e) {
         var b = e.target.closest('[data-t]');
+        var tt = b && tg[b.getAttribute('data-t')];
+        if (tt && tt.cut && picked && /^knife/.test(picked)) { cutRun = { t: b.getAttribute('data-t'), y: e.clientY, h: b.getBoundingClientRect().height }; return; }
+        if (picked === 'brush' && onAct) { brushing = { last: tt ? b.getAttribute('data-t') : null }; if (tt) act('brush', brushing.last, 'brush'); return; }
         if (onStir && b && tg[b.getAttribute('data-t')] && tg[b.getAttribute('data-t')].stir) {
           if (picked !== 'whisk') { tip('先拿打蛋器！', true); return; }
           stir = { x: e.clientX, y: e.clientY };
@@ -290,34 +317,67 @@
       // ================= 🔥 火燒石板烤肉 =================
       async function bbq() {
         scene('prep');
-        var PILE = { chicken: [72, 54, 20], mushroom: [90, 54, 17], broccoli: [81, 64, 19] }, CUT = { chicken: 'chicken_cubes', mushroom: 'mushroom_slices', broccoli: 'broccoli_florets' };
+        // 2026-12-22 家長：切好的材料放在架子上（串竹籤時點這裡）；左邊紅色生肉砧板、右邊綠色蔬菜砧板
+        var PILE = { chicken: [30, 29, 17], mushroom: [50, 29, 15], broccoli: [70, 29, 16] }, CUT = { chicken: 'chicken_cubes', mushroom: 'mushroom_slices', broccoli: 'broccoli_florets' };
         var EMO = { chicken: '🍗', mushroom: '🍄', broccoli: '🥦' };
-        obj.board = { src: K + 'cutting_board.webp', p: [33, 61, 46] };
-        await talkSeq([L(XL('cook'), name + '，今天要做火燒石板烤肉！先把雞肉、花椰菜、蘑菇切好。'), L(XL('talk'), '把材料放到砧板上，再拿菜刀切 3 下！')]);
-        // ① 切材料
-        var left = ['chicken', 'broccoli', 'mushroom'], onB = null, chops = 0;
-        tray = ['knife'].concat(left); tg.board = { p: [33, 61, 40, 22], label: '砧板' };
-        hint('把要切的材料放到砧板上，再拿菜刀切。');
-        await until(function (it, t) {
-          if (t !== 'board') return;
-          if (!it) return '先從下面拿東西喔！';
-          if (it !== 'knife') {
-            if (onB) return '砧板上還有' + ITEM[onB].name + '，先切完它！';
-            onB = it; chops = 0; obj.on = { src: ITEM[it].src, p: [33, 58, 24], cls: 'new' }; tray = tray.filter(function (x) { return x !== it; }); picked = null;
-            hint('拿菜刀，在' + ITEM[it].name + '上切 3 下！'); return;
+        var BD = { m: [27, 62, 40], v: [73, 62, 40] }, ON = { m: [27, 60, 27], v: [73, 60, 23] };
+        var LINES = { chicken: [0.3, 0.5, 0.7], mushroom: [0.38, 0.62], broccoli: [0.38, 0.62] }, RAT = { chicken: 377 / 512, mushroom: 1, broccoli: 1 };
+        obj.boardM = { src: C + 'board_meat.webp', p: BD.m }; obj.boardV = { src: C + 'board_veg.webp', p: BD.v };
+        obj.box = { src: M + 'item_chicken.webp', p: [27, 29, 22] };
+        await talkSeq([L(XL('cook'), name + '，今天要做火燒石板烤肉！先把雞肉、花椰菜、蘑菇切好。'),
+          L(XL('talk'), '生肉和蔬菜要分開切：紅色的肉刀切生肉，放紅色砧板；綠色的菜刀切蔬菜，放綠色砧板！')]);
+        // ① 切材料：點盒子打開雞肉 → 移到生肉砧板並去骨；蔬菜放蔬菜砧板；拿對的刀沿虛線往下劃
+        var left = ['chicken', 'broccoli', 'mushroom'], on = { m: null, v: null }, cuts = { m: [], v: [] };
+        tray = ['knifeM', 'knifeV', 'broccoli', 'mushroom'];
+        tg.box = { p: [27, 29, 20, 14], label: '盒裝雞肉', want: true }; tg.boardM = { p: [27, 62, 36, 22], label: '紅色的生肉砧板' }; tg.boardV = { p: [73, 62, 36, 22], label: '綠色的蔬菜砧板' };
+        function lines(sd) {
+          Object.keys(tg).forEach(function (k) { if (k.indexOf(sd + 'c') === 0) delete tg[k]; });
+          var bk = sd === 'm' ? 'boardM' : 'boardV', id = on[sd];
+          if (id) delete tg[bk]; else tg[bk] = { p: [BD[sd][0], 62, 36, 22], label: sd === 'm' ? '紅色的生肉砧板' : '綠色的蔬菜砧板' };   // 砧板上有東西時只留虛線，不顯示砧板的框
+          if (!id) return;
+          var p = ON[sd], hh = p[2] * RAT[id] * 0.8;
+          LINES[id].forEach(function (x, i) { if (cuts[sd].indexOf(x) < 0) tg[sd + 'c' + i] = { p: [p[0] + (x - 0.5) * p[2], p[1], 7, hh * 1.15], label: ITEM[id].name + '的第 ' + (i + 1) + ' 刀虛線', cut: true }; });
+        }
+        hint('點盒裝雞肉打開；蔬菜放到綠色砧板。拿對的刀，沿白色虛線往下劃！');
+        await until(function (it, t, how) {
+          if (t === 'box') {
+            if (!obj.box) return;
+            obj.box = { src: C + 'chicken_tray_open.webp', p: [27, 29, 22], cls: 'hop' }; delete tg.box; picked = null; draw();
+            talkSeq([L(XL('talk'), '把雞腿移到紅色的生肉砧板上，骨頭先去掉，只留雞肉！')]).then(function () {
+              obj.box = null; on.m = 'chicken'; cuts.m = []; obj.onM = { src: C + 'chicken_raw.webp', p: ON.m, cls: 'new', segs: [] }; lines('m');
+              hint('拿紅色的肉刀，沿雞肉上的白色虛線往下劃，切 3 刀！'); draw();
+            });
+            return;
           }
-          if (!onB) return '先把要切的材料放到砧板上！';
-          chops++; obj.on.cls = 'hop'; tip('咚！（' + chops + '／3）');
-          if (chops < 3) return;
-          obj.on = null; obj[onB] = { src: C + CUT[onB] + '.webp', p: PILE[onB], cls: 'new' };
-          left = left.filter(function (x) { return x !== onB; }); onB = null;
-          if (left.length) { hint('切好了！再放下一樣材料到砧板上。'); return; }
-          return true;
+          var sd = /^([mv])c(\d)$/.exec(t || '');
+          if (sd) {
+            var b = sd[1], id = on[b], x = LINES[id][+sd[2]];
+            var need = b === 'm' ? 'knifeM' : 'knifeV';
+            if (!it || !/^knife/.test(it)) return '先從下面拿刀子！';
+            if (it !== need) return b === 'm' ? '生肉要用紅色的肉刀喔！' : '蔬菜要用綠色的菜刀喔！';
+            if (how !== 'swipe') return '拿著刀，沿白色虛線往下劃一刀！';
+            cuts[b].push(x); var o = obj[b === 'm' ? 'onM' : 'onV']; o.segs = cuts[b].slice(); o.cls = 'hop'; lines(b);
+            var nn = cuts[b].length, all = LINES[id].length;
+            if (nn < all) { tip('切！（' + nn + '／' + all + '）'); return; }
+            obj[b === 'm' ? 'onM' : 'onV'] = null; obj[id] = { src: C + CUT[id] + '.webp', p: PILE[id], cls: 'new' }; on[b] = null; lines(b);
+            left = left.filter(function (q) { return q !== id; });
+            if (!left.length) return true;
+            tip(ITEM[id].name + '切好了！'); hint(obj.box ? '點盒裝雞肉打開！' : on.m || on.v ? '把另一樣也切完！' : '再把下一樣材料放到綠色砧板上！');
+            return;
+          }
+          if (t !== 'boardM' && t !== 'boardV') return;
+          if (!it) return '先從下面拿東西喔！';
+          if (/^knife/.test(it)) return (t === 'boardM' ? (on.m ? '' : obj.box ? '先點盒裝雞肉打開！' : '') : (on.v ? '' : '先把蔬菜放到綠色砧板上！')) || '沿食材上的白色虛線往下劃！';
+          if (t === 'boardM') return '蔬菜要放綠色的蔬菜砧板喔！';
+          if (on.v) return '砧板上還有' + ITEM[on.v].name + '，先切完它！';
+          on.v = it; cuts.v = []; obj.onV = { src: ITEM[it].src, p: ON.v, cls: 'new', segs: [] }; tray = tray.filter(function (q) { return q !== it; }); picked = null; lines('v');
+          hint('拿綠色的菜刀，沿' + ITEM[it].name + '上的白色虛線往下劃，切 2 刀！');
         });
+        obj.boardM = obj.boardV = null;
         await stepDone();
         // ② 串竹籤（照順序：雞肉、蘑菇、花椰菜、雞肉、蘑菇、雞肉）
         var ORDER = ['chicken', 'mushroom', 'broccoli', 'chicken', 'mushroom', 'chicken'], k = 0;
-        obj.skewer = { src: C + 'skewer_empty.webp', p: [33, 59, 46], cls: 'new', over: C + 'skewer_raw.webp', mix: 0 };
+        obj.skewer = { src: C + 'skewer_empty.webp', p: [50, 62, 50], cls: 'new', over: C + 'skewer_raw.webp', mix: 0 };
         ['chicken', 'mushroom', 'broccoli'].forEach(function (id) { tg[id] = { p: [PILE[id][0], PILE[id][1], PILE[id][2], 10], label: ITEM[id].name }; });
         function seq() { extra = '<div class="ck-seq" data-a="seq">' + ORDER.map(function (id, i) { return '<b class="' + (i < k ? 'on' : i === k ? 'next' : '') + '">' + (i < k ? EMO[id] : i === k ? '❔' : '') + '</b>'; }).join('') + '</div>'; }
         seq();
@@ -334,7 +394,7 @@
         await stepDone();
         // ③ 撒香料
         var shakes = 0, flakes = '';
-        tray = ['spice']; tg.skewer = { p: [33, 59, 40, 20], label: '烤串' };
+        tray = ['spice']; tg.skewer = { p: [50, 62, 44, 20], label: '烤串' };
         hint('拿火山香料，在烤串上撒 3 下！');
         await until(function (it, t) {
           if (t !== 'skewer') return;
@@ -554,7 +614,7 @@
         // ③ 燒熱烤盤
         scene('stove');
         var PAN = [50, 55, 60], panH = PAN[2] * 368 / 512 * 0.8;   // 特寫 1080×1350：高度% ＝ 寬度% × 0.8
-        obj = { pan: { src: C + 'tk_pan.webp', p: PAN, cls: 'new' }, boat: { src: C + 'tk_boat.webp', p: [87, 62, 24] } };
+        obj = { pan: { src: C + 'tk_pan.webp', p: PAN, cls: 'new' }, boat: { src: C + 'tk_boat.webp', p: [87, 62, 24] }, cup: { src: C + 'oil_cup.webp', p: [14, 60, 20] } };
         tg.knob = { p: [37, 68, 8, 6], label: '爐子的旋鈕', want: true, round: true };
         hint('轉開爐子的旋鈕，把烤盤燒熱！');
         await until(function (it, t) { return t === 'knob' ? true : null; });
@@ -577,7 +637,28 @@
         }
         var ready = holes.map(function () { return false; });
         function holeTargets(want) { tg = {}; holes.forEach(function (q, i) { tg['h' + i] = { p: [q[0], q[1], hd, hd * 0.8], label: '第 ' + (i + 1) + ' 個洞', round: true, want: want && want(i) }; }); }
-        // ④ 倒麵糊
+        // ④ 刷油（2026-12-22 家長）：刷子先在油碗沾油（一次刷 5 個洞），再刷 9 個洞；手指滑過去或一個一個點都可以
+        var oiled = holes.map(function () { return false; }), ink = 0;
+        function oilHtml() { return holes.map(function (q, i) { return oiled[i] ? '<i class="ck-oil" data-oil="' + i + '" style="left:' + q[0] + '%;top:' + q[1] + '%;width:' + (hd * 0.95).toFixed(2) + '%;height:' + (hd * 0.95 * 0.8).toFixed(2) + '%"></i>' : ''; }).join(''); }
+        tray = ['brush']; holeTargets(); tg.cup = { p: [14, 60, 18, 13], label: '油碗', want: true };
+        hint('拿刷子，先在油碗沾油，再把 9 個洞都刷一刷！');
+        await until(function (it, t) {
+          if (t === 'cup') {
+            if (it !== 'brush') return '先拿刷子，再沾油！';
+            ink = 5; obj.cup.cls = 'hop'; tg.cup.want = false; tip('沾好油了！在洞上刷一刷！'); return;
+          }
+          if (!/^h\d$/.test(t)) return;
+          if (it !== 'brush') return '要拿刷子刷油喔！';
+          var i = +t.slice(1); if (oiled[i]) return;
+          if (!ink) { tg.cup.want = true; return '刷子沒有油了，再到油碗沾一下！'; }
+          ink--; oiled[i] = true; tg[t].want = false; extra = glow + oilHtml();
+          var c = oiled.filter(Boolean).length; tip('刷好 ' + c + '／9');
+          if (c >= 9) return true;
+          if (!ink) { tg.cup.want = true; hint('刷子沒有油了，再到油碗沾一下！'); }
+        });
+        glow += oilHtml(); extra = glow; obj.cup = null; tip('烤盤刷好油了，章魚燒才不會黏住！');
+        await stepDone();
+        // ⑤ 倒麵糊
         tray = ['jug']; holeTargets();
         hint('拿麵糊壺，每個洞都倒麵糊（9 個）！');
         await until(function (it, t) {
@@ -589,7 +670,7 @@
           return c >= 9 ? true : null;
         });
         await stepDone();
-        // ⑤ 放章魚
+        // ⑥ 放章魚
         tray = ['octo']; holeTargets();
         hint('拿章魚塊，每個洞放 1 塊！');
         await until(function (it, t) {
@@ -601,7 +682,7 @@
           return c >= 9 ? true : null;
         });
         await stepDone();
-        // ⑥ 翻面：底部變金黃（發光）才能翻；翻兩次變圓球
+        // ⑦ 翻面：底部變金黃（發光）才能翻；翻兩次變圓球
         tray = ['picks'];
         for (var round = 0; round < 2; round++) {
           ready = holes.map(function () { return false; }); balls(); tg = {};
@@ -619,7 +700,7 @@
           });
         }
         await stepDone();
-        // ⑦ 裝盤
+        // ⑧ 裝盤
         tray = ['picks']; tg.boat = { p: [87, 62, 22, 14], label: '船盤', want: true };
         hint('烤好了！用竹籤把章魚燒夾進船盤！');
         await until(function (it, t) { if (t !== 'boat') return; if (it !== 'picks') return '要用竹籤夾喔！'; return true; });
@@ -639,7 +720,7 @@
       var o = [K + 'zoom_prep.webp', K + 'zoom_stove.webp', K + 'cutting_board.webp', NPC + 'xiaoli_cook.webp', NPC + 'xiaoli_talk.webp', NPC + 'xiaoli_smile.webp'];
       Object.keys(ITEM).forEach(function (k) { o.push(ITEM[k].src); });
       ['chicken_cubes', 'mushroom_slices', 'broccoli_florets', 'skewer_empty', 'skewer_raw', 'skewer_cooked', 'mixing_bowl', 'bowl_eggs', 'egg_shells', 'cake_pan', 'cake_pan_baked', 'cake_plain',
-        'octo_tentacle', 'tk_pan', 'tk_raw', 'tk_half', 'tk_done', 'tk_boat'].forEach(function (f) { o.push(C + f + '.webp'); });
+        'octo_tentacle', 'oil_cup', 'board_meat', 'board_veg', 'chicken_tray_open', 'chicken_raw', 'tk_pan', 'tk_raw', 'tk_half', 'tk_done', 'tk_boat'].forEach(function (f) { o.push(C + f + '.webp'); });
       o.push(T + 'slab_flat.webp');
       Object.keys(DISH).forEach(function (k) { o.push(DISH[k].dish); });
       return o.filter(function (v, i, a) { return a.indexOf(v) === i; });

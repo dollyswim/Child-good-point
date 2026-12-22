@@ -115,7 +115,7 @@ async function cookSolve(q) {
     if (await q.$('#water-talk')) { await q.click('#water-talk [data-talk]', { force: true, timeout: 2000 }).catch(() => {}); await q.waitForTimeout(60); continue; }
     if (await q.$('[data-testid=cook-done]')) { await q.click('[data-testid=cook-done] [data-a=ok]'); return it; }
     if (!(await q.$('#cook'))) return it;
-    const tgs = await q.$$eval('#cook [data-t]', a => a.map(x => ({ id: x.getAttribute('data-t'), want: x.classList.contains('want'), stir: !!x.getAttribute('data-stir') })));
+    const tgs = await q.$$eval('#cook [data-t]', a => a.map(x => ({ id: x.getAttribute('data-t'), want: x.classList.contains('want'), stir: !!x.getAttribute('data-stir'), cut: !!x.getAttribute('data-cut') })));
     const items = await q.$$eval('#cook [data-ti]', a => a.map(x => ({ id: x.getAttribute('data-ti'), pick: x.classList.contains('pick') })));
     if (!tgs.length) { await q.waitForTimeout(150); continue; }
     const st = tgs.find(t => t.stir);
@@ -127,6 +127,21 @@ async function cookSolve(q) {
       await q.mouse.up(); continue;
     }
     const sig = () => q.evaluate(() => { const c = document.getElementById('cook'); return c ? c.querySelector('[data-a=stage]').innerHTML.replace(/ class="ck-t[^"]*"/g, '') + '|' + c.getAttribute('data-step') : 'gone'; });
+    // 2026-12-22 烤肉切材料：拿刀沿白色虛線往下劃（肉刀、菜刀都試）
+    const ct = tgs.find(t => t.cut);
+    if (ct) {
+      let cutOk = false;
+      for (const kn of items.filter(x => /^knife/.test(x.id)).map(x => x.id)) {
+        const cur = await q.$$eval('#cook [data-ti].pick', a => a.map(x => x.getAttribute('data-ti')));
+        if (cur[0] !== kn) await q.click('#cook [data-ti=' + kn + ']');
+        const s0 = await sig(), bb = await q.locator('#cook [data-t="' + ct.id + '"]').boundingBox(); if (!bb) break;
+        await q.mouse.move(bb.x + bb.width / 2, bb.y + 2); await q.mouse.down();
+        for (let k = 1; k <= 8; k++) await q.mouse.move(bb.x + bb.width / 2, bb.y + 2 + (bb.height - 4) * k / 8);
+        await q.mouse.up(); await q.waitForTimeout(40);
+        if ((await sig()) !== s0) { cutOk = true; break; }
+      }
+      if (cutOk) continue;
+    }
     const order = tgs.slice().sort((a, b) => b.want - a.want);
     let moved = false;
     outer: for (const item of [null].concat(items.map(x => x.id))) {
@@ -3510,7 +3525,22 @@ async function main() {
       assert.equal(await q.locator('#cook-menu [data-dish]').count(), 4, '試玩：烤肉、蛋糕、章魚燒、返回');
       await q.click('[data-testid=cook-try-' + dish + ']');
       await q.waitForSelector('#cook[data-dish=' + dish + ']', { timeout: 10000 });
-      assert.equal(await q.locator('#cook .ck-ck').count(), dish === 'bbq' ? 6 : 7, dish + '：食譜步驟數');
+      assert.equal(await q.locator('#cook .ck-ck').count(), { bbq: 6, cake: 7, tako: 8 }[dish], dish + '：食譜步驟數');
+      if (dish === 'bbq') {   // 2026-12-22 切材料改版：蔬菜放到生肉砧板、點虛線沒劃、拿錯刀都只給提示
+        for (let k = 0; k < 20 && (await q.$('#water-talk')); k++) { await q.click('#water-talk [data-talk]', { force: true }); await q.waitForTimeout(60); }
+        await q.waitForSelector('#cook [data-t=boardM]', { timeout: 5000 });
+        assert.equal(await q.locator('#cook [data-ti=knifeM]').count() + await q.locator('#cook [data-ti=knifeV]').count(), 2, '肉刀、菜刀分開');
+        await q.click('#cook [data-ti=broccoli]'); await q.click('#cook [data-t=boardM]');
+        assert.match(await q.textContent('#cook [data-a=tip]'), /綠色的蔬菜砧板/, '蔬菜放到生肉砧板：提示放綠色砧板');
+        await q.click('#cook [data-t=boardV]');
+        await q.click('#cook [data-ti=knifeM]'); await q.click('#cook [data-t=vc0]', { force: true });
+        assert.match(await q.textContent('#cook [data-a=tip]'), /綠色的菜刀/, '用肉刀切蔬菜：提示用綠色菜刀');
+        await q.click('#cook [data-ti=knifeV]'); await q.click('#cook [data-t=vc0]', { force: true });
+        assert.match(await q.textContent('#cook [data-a=tip]'), /沿白色虛線往下劃/, '只點虛線：提示沿虛線劃');
+        await q.click('#cook [data-t=box]');
+        for (let k = 0; k < 20 && !(await q.$('#water-talk')); k++) await q.waitForTimeout(60);
+        assert.match(await q.textContent('#water-talk'), /骨頭先去掉/, '雞肉移到砧板並去骨');
+      }
       if (dish === 'cake') {
         for (let k = 0; k < 20 && (await q.$('#water-talk')); k++) { await q.click('#water-talk [data-talk]', { force: true }); await q.waitForTimeout(60); }
         await q.waitForSelector('#cook [data-t=bowl]', { timeout: 5000 });
