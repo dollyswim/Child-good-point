@@ -1200,7 +1200,7 @@ async function main() {
       const p = s.getPlayer(a.id); Object.keys(window.CGPGame.STORIES).forEach((k) => { p.story[k] = true; }); p.bag.d6 = 2; s.setPlayerTile(a.id, 97); p.maxReached = 97; s.random = () => 0.99; s.save(); return a.id; });
     // 還沒飛過：冒險回憶不出現
     await q.goto(url + '#child-' + kid); await q.waitForSelector('.score-btn');
-    assert.equal(await q.locator('[data-testid=memories]').count(), 0, '還沒飛過：沒有冒險回憶');
+    assert.equal(await q.locator('[data-video-id=flight]').count(), 0, '還沒飛過：冒險回憶沒有專機（這個孩子所有任務都設成完成＝五島全通，第 100 格 3 支會在）');
     // 第一次飛：播影片（不能略過整段飛行，但影片 1 秒後有「略過 ▶」）
     await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
     await q.click('.dice-btn.d6');
