@@ -1,0 +1,58 @@
+# 聖誕節特別活動：聖誕老公公在地圖上送禮物
+
+> 家長 2026-12-23 決定｜狀態：**規劃完成，美術 1 張待交件，程式還沒做**｜目標：12-24 上線
+
+## 1. 家長決定
+- **活動期間：12-24 到 1-1**（看手機的日期 `store.today()`，含頭尾共 9 天）。期間外完全不出現，也不留任何畫面。
+- **玩法**：聖誕老公公**從地圖最後一格出發，往回走**，跟孩子面對面走過來。孩子**經過或停在**他那一格，就算碰到。
+- **禮物**：每個孩子**每天 1 次**，抽一個小禮物；**12-25 聖誕節當天改送神祕寶箱**當大禮。
+- 美術：今天畫 1 張聖誕老公公，透明背景放在地圖上。
+
+## 2. 移動規則
+- **起點**：每天第一次進地圖時，聖誕老公公出現在孩子**目前這張地圖的最後一格**；有分場景、分區域的地圖（例如水島的場景、長地圖的區域），用**孩子現在看得到的範圍**的最後一格，確保畫面上看得到他。
+  - 如果最後一格就在孩子身後或同一格（例如已經走到終點），改站在**孩子旁邊**，點他就能拿禮物。
+- **每次孩子前進之後**，聖誕老公公往回（朝孩子的方向）隨機走 1～3 格，有走路的小動畫，面向孩子。
+- **碰到的判定**（每次移動後檢查）：
+  - 孩子停在他那一格；或
+  - 孩子這次移動**經過**他那一格；或
+  - 兩人**擦身而過**（移動前孩子在他前面、移動後在他後面）。
+  - 所有前進方式都算：6 面骰、12 面骰、溜冰鞋、翅膀、魔法鞋、無人機、傳送門跳過去也算。後退（命運卡）不算碰到，但聖誕老公公照樣走。
+- **保證拿得到**：今天最後 1 次骰子擲完、前進道具也用完時還沒碰到，聖誕老公公就**搭雪橇飛到孩子身邊**（一個飛過來的小動畫），點他拿禮物。所以每天一定拿得到，只是早拿晚拿。
+- **不打斷劇情**：碰到時先讓原本的格子事件（寶箱、機會、命運、小遊戲、劇情任務）照常跑完，再跳禮物視窗。
+- **不出現的狀況**：今日冒險還沒出發；劇情暫停（今天的劇情冒險完成）、第 97 格尋寶書、第 100 格只搭專機、任務格擋住前進時，他改**站在孩子旁邊**，點他就給禮物（這些狀況孩子沒辦法走，不能讓孩子拿不到）。
+- 聖誕老公公**不影響**任何格子事件，也不擋路，孩子停在他那格時格子事件照常。
+- 碰到並拿完禮物後，他揮手說再見、淡出，今天不再出現；隔天再從最後一格出發。
+
+## 3. 禮物
+| 日期 | 禮物 |
+|---|---|
+| 12-24、12-26～1-1 | 從這 4 種抽 1 個（機率平均）：⭐ 能量星星 1～3 顆、🎲 6 面骰 ×1、🛼 溜冰鞋 ×1、📦 一般寶箱 ×1 |
+| **12-25 聖誕節** | 🎁 **神祕寶箱 ×1**（跟神諭祝福一樣，免黃金鑰匙，`giftMysteryChest`） |
+
+- 星星直接加，星星帳記「聖誕老公公的禮物」；道具放背包；寶箱放寶箱庫存。
+- **不算**寶物商店的每週件數，也不受「同款持有 2 件」限制（那只限商店購買）。
+- 不改每日 3 骰、小遊戲 1 次、道具價格和每日道具次數等既有規則。
+- 禮物視窗：聖誕老公公的圖＋一句台詞＋禮物圖示，按「謝謝聖誕老公公！」收下。
+  - 平常：「呵呵呵！`{child.name}`，聖誕快樂！這是送你的禮物！」
+  - 12-25：「呵呵呵！`{child.name}`，聖誕快樂！今天是聖誕節，送你一個特別的神祕寶箱！」
+  - 雪橇飛過來時：「呵呵呵！`{child.name}`，我搭雪橇趕來了！聖誕快樂！」
+
+## 4. 美術（1 張）
+- 規格：正方形 1024×1024、純白背景、不要文字；全身、四分之三側面朝左邊走（程式需要面向右邊時用 CSS 左右翻轉）。
+- 交件放 `art_inbox/xmas/`。審查後**只去除和外框相連的白底**（跟地圖上其他角色一樣用透明背景；鬍子、手套、白毛邊這些白色在角色裡面，不會被去掉），縮成約 400 px 高 → `images/xmas/santa.webp`。
+
+```text
+Cute chibi 3D game character illustration for a children's mobile board game, soft clay-toy style, rounded chunky shapes, glossy highlights, soft studio lighting, warm cheerful colors, clean silhouette readable at small size, single character, full body, centered, generous white space around, no text, no letters, no numbers, plain white background, square 1024x1024.
+A jolly chubby Santa Claus walking toward the left in a three-quarter side view: red suit and hat with fluffy white trim, a big fluffy white beard, rosy cheeks, round little glasses, black belt with a gold buckle, black boots. He carries a big brown gift sack over his shoulder with a few colorful wrapped presents peeking out of the top, and waves hello with his other hand, smiling warmly with a "ho ho ho" happy expression. Friendly and gentle, not scary. Small soft shadow under his feet.
+```
+
+中文：Q 版 3D 黏土風、純白背景、不要文字；胖胖的聖誕老公公全身、四分之三側面朝左走；紅衣紅帽配白色毛邊、大白鬍子、紅臉頰、小圓眼鏡、金扣黑腰帶、黑靴子；肩上扛著棕色大禮物袋，袋口露出幾個彩色禮物；另一手揮手打招呼，笑呵呵的，親切不嚇人；腳下有淡淡的影子。
+
+## 5. 程式備註（給工作對話）
+- 新檔案建議 `js/xmas.js`（`CGPXmas`），日期判斷集中一個函式 `xmasActive(date)`、`xmasBigDay(date)`（12-25），方便測試，明年改日期也只改一處。
+- 存檔：`player.xmas = { date: 'YYYY-MM-DD', pos: 格子, got: true/false }`，`migrate()` 補 `null`。只存當天，隔天重來。
+- 地圖上用現有 `water-npc` 類的地圖角色樣式擺，`z-index` 在孩子棋子下面一點，不擋住點格子。
+- 圖片在金島就會用到，放進 `SHELL`（約 50 KB 以內）。活動結束後明年可以沿用。
+- 測試開關：`#xmas-test`（或 `window.__cgpXmasDate = '2026-12-25'`）假裝今天是活動日，方便家長和 E2E 試；E2E 的既有測試要能關掉聖誕老公公（日期不在活動期間就不會出現，測試預設日期要避開 12-24～1-1，或加 `window.__cgpNoXmas`）。
+- 單元測試：活動日期判斷（12-23 否、12-24 是、1-1 是、1-2 否）；碰到判定（停在同格、經過、擦身而過、後退不算）；每天只送 1 次；12-25 送神祕寶箱；最後 1 次後雪橇保證送達。
+- 升 `CACHE` 和 `APP_VERSION`。
