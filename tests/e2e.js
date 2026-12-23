@@ -5426,16 +5426,20 @@ async function main() {
     assert.ok(log.includes('奧提斯：想念火島的時候，就握著石門碎片吧。'));
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.stoneShard, kid), 1, '收下古老石門碎片');
     await q.click('#fs5-card-ok');
+    // 2026-12-23 家長：發射許可、倒數、升空影片的台詞自己帶過（沒有「好」按鈕），孩子只點 GO、按發射鈕
+    const said = () => q.evaluate(() => window.__v3.map((r) => r.split('｜')[0]).filter(Boolean));
     await talkUntil('[data-testid=f6-go-0]:not([disabled])'); await shot('go');
     assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'mission_control');
-    assert.equal(log[log.length - 1], '洛洛（無線電）：天氣組？');
+    assert.deepEqual((await said()).slice(-2), ['這裡是控制中心！開始發射許可確認！', '天氣組？'], '洛洛點名自己帶過');
     for (let i = 0; i < 5; i++) {
-      await talkUntil('[data-testid=f6-go-' + i + ']:not([disabled])');
+      await q.waitForSelector('[data-testid=f6-go-' + i + ']:not([disabled])');
+      assert.equal(await q.locator('#water-talk [data-talk]').count(), 0, '點名、喊 GO 都不用按「好」');
       await q.locator('[data-testid=f6-go-' + i + ']').dispatchEvent('click');
     }
-    await talkUntil('[data-testid=f6-lid]'); await shot('console');
-    assert.ok(log.includes('伊格尼：火箭一切正常——GO！'));
-    assert.ok(log.includes('洛洛（無線電）：全部 GO！發射許可：通過！'));
+    await q.waitForSelector('[data-testid=f6-lid]'); await shot('console');
+    assert.ok((await said()).includes('火箭一切正常——GO！'));
+    assert.ok((await said()).includes('全部 GO！發射許可：通過！'));
+    assert.ok((await said()).includes('準備好了嗎？讓我們一起開始倒數！'));
     await q.locator('[data-testid=f6-lid]').dispatchEvent('click');
     await q.waitForSelector('[data-testid=f6-fire]:not([hidden])');
     const fb = await q.locator('[data-testid=f6-fire]').boundingBox();
@@ -5447,17 +5451,20 @@ async function main() {
     if (SHOT_DIR) {   // 2026-12-06 家長要看發射連續截圖：倒數每秒一張、升空後每句一張
       await talkUntil('#fire-s5.counting');
       for (let n = 10; n >= 0; n--) { await q.waitForSelector('#fire-s5[data-count="' + n + '"]', { timeout: 5000 }); await q.waitForTimeout(450); await shot('launch-' + String(10 - n).padStart(2, '0')); }
-      for (let i = 0; i < 8 && !(await q.locator('[data-testid=f6-nav]').count()); i++) {
-        await q.waitForSelector('#water-talk [data-talk]', { timeout: 8000 }); await q.waitForTimeout(800); await shot('launch-talk-' + i); await say(1);
-        await q.waitForTimeout(100);
+      for (let i = 0, last = ''; i < 8 && !(await q.locator('[data-testid=f6-nav]').count()); i++) {   // 台詞自己帶過：每換一句截一張
+        await q.waitForFunction((last) => { const el = document.querySelector('#water-talk .we-line'); return el && el.textContent !== last; }, last, { timeout: 15000 });
+        last = await q.locator('#water-talk .we-line').innerText(); await q.waitForTimeout(300); await shot('launch-talk-' + i);
       }
       await q.evaluate(() => { window.__cgpLaunchFast = true; });
     }
-    await talkUntil('[data-testid=f6-nav]'); await shot('nav');
-    assert.ok(log.includes('洛洛（無線電）：自動發射程序啟動！最後十秒——大家一起數！'));
-    assert.ok(log.includes('洛洛（無線電）：LIFTOFF！火箭成功升空！'));
+    if (SHOT_DIR) { await q.evaluate(() => { window.__cgpLaunchFast = false; }); await q.waitForSelector('[data-testid=f6-nav]', { timeout: 30000 }); await shot('nav'); await q.evaluate(() => { window.__cgpLaunchFast = true; }); }
+    await q.waitForSelector('[data-testid=f6-tbc]', { timeout: 30000 });
+    assert.ok((await said()).includes('咦？航線好像有一點點偏……應該沒關係吧？'), '導航螢幕那段也自己帶過');
+    assert.ok((await said()).includes('自動發射程序啟動！最後十秒——大家一起數！'));
+    assert.ok((await said()).includes('LIFTOFF！火箭成功升空！'));
+    assert.equal(log.filter((x) => /LIFTOFF|有夢想很好|穿過雲層/.test(x)).length, 0, '升空後的台詞都不用按「好」');
     assert.match(await q.locator('#f6-clock').innerText(), /^T＋/);
-    await talkUntil('[data-testid=f6-tbc]'); await shot('tbc');
+    await q.waitForSelector('[data-testid=f6-tbc]', { timeout: 30000 }); await shot('tbc');
     assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'rocket_sky');
     {   // V3 分段停：LIFTOFF 那 5 句停在 15.2 秒、揮手停在 17.2 秒、座艙藏起影片、雲裡播到最後一格；待續卡片時影片已收掉
       const v3 = await q.evaluate(() => window.__v3.slice()), t = (re) => (v3.find((r) => re.test(r.split('｜')[0])) || '').split('｜')[1] || '';

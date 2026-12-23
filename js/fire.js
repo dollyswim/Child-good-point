@@ -1557,14 +1557,14 @@
         }).join('') + '</div>';
         var box = V.play.querySelector('.f6-go');
         for (var i = 0; i < G.length; i++) {
-          await talk([radio(G[i].name + '？')]);
+          await talk([autoLine(radio(G[i].name + '？'))]);
           var b = box.querySelector('[data-go="' + i + '"]');
           b.disabled = false; b.classList.add('ask');
           V.say('👆 點閃閃的「' + G[i].name + '」！');
           await new Promise(function (r) { b.onclick = function () { b.onclick = null; r(); }; });
           b.disabled = true; b.classList.remove('ask'); b.classList.add('on'); b.querySelector('span').textContent = 'GO';
           V.say(''); beep(2);
-          await talk([G[i].L]);
+          await talk([autoLine(G[i].L)]);
         }
         box.insertAdjacentHTML('beforeend', '<p class="f6-go-big" data-testid="f6-go-big">發射許可：GO！</p>');
         beep(3, 1560);
@@ -1572,6 +1572,8 @@
         V.play.innerHTML = '';
       })();
     }
+    /** 2026-12-23 家長：發射這段不用一直按「好」——台詞自己帶過（照字數停一下），孩子只要點 GO、按發射鈕 */
+    function autoLine(L) { return Object.assign({}, L, { passive: true, auto: launchFast() ? 60 : Math.min(4200, 1100 + 160 * String(L.text || '').length) }); }
     /** 洛洛的無線電台詞（前後各一聲嗶） */
     function radio(text) { return line({ who: '洛洛（無線電）', img: FIRE_NPC.loloHappy, radio: true }, text); }
     /** 啟動發射程序：點透明保護蓋 → 長按發射鈕 2 秒（伊格尼也伸手按下）；放開會停住 */
@@ -1640,6 +1642,7 @@
           } });
         })).then(function (v) { if (arr.some(function (L) { return L.radio; })) beep(2); return v; });
       }
+      function talkAuto(arr) { return talk(arr.map(autoLine)); }   // 2026-12-23 家長：發射許可、倒數、升空影片這幾段的台詞自己帶過
       var skip = false, ev = null;
       try {
         skip = replay && await askSkip('要再看一次發射前的對話嗎？（檢查和發射照玩）');
@@ -1668,11 +1671,11 @@
         V.el.querySelector('#f6-hud').hidden = false; V.right(null); V.left(null);
         await V.bg(B6.control, skip ? 0 : 600);
         stand = false;
-        await talk([radio('這裡是控制中心！開始發射許可確認！')]);
+        await talkAuto([radio('這裡是控制中心！開始發射許可確認！')]);
         await goNoGo(V, talk);
-        await talk([radio('全部 GO！發射許可：通過！')]);
+        await talkAuto([radio('全部 GO！發射許可：通過！')]);
         await V.bg(B6.cockpit, 500);   // 2026-12-06 家長：座艙圖上不再站伊格尼（他坐在座位上）
-        await talk([line(ig('calm', true), '準備好了嗎？讓我們一起開始倒數！')]);
+        await talkAuto([line(ig('calm', true), '準備好了嗎？讓我們一起開始倒數！')]);
         await V.bg(B6.console, 500);
         await launchButton(V);
         // 2026-12-22 AI 短影片 V3（docs/VIDEO_PLAN.md V3 定案表）：從倒數 10 秒開始播，分段停在 15.2、17.2 秒和最後一格。
@@ -1680,7 +1683,7 @@
         var rv = window.CGPVideo && CGPVideo.can() && (child.preview || !store.videoSeen(child.id, 'rocket'))
           ? CGPVideo.open('rocket', { host: scene, cls: 'f6-film', onSkip: function () { setTimeout(function () { rv.close(); }, 0); } }) : null;   // 先藏著載入，倒數開始才出現
         var film = function () { return !!rv && !rv.skipped() && !!rv.el.parentNode; };
-        await talk([radio('自動發射程序啟動！最後十秒——大家一起數！')]);
+        await talkAuto([radio('自動發射程序啟動！最後十秒——大家一起數！')]);
         if (rv && !(await rv.ready)) rv = null;
         var seg = null;
         if (rv) {
@@ -1721,23 +1724,23 @@
         if (film()) { V.bg(B6.farZoom); await seg; }   // 影片：播到 15.2 秒（火箭剛越過發射塔）停住
         else await V.bg(B6.farZoom, 600);   // 2026-12-06 家長：升空用放大版（截掉前景平台，強調火箭升空）
         if (!skip) {
-          await talk([radio('LIFTOFF！火箭成功升空！'), radio('火箭已經離開發射塔！'), line(ig('calm', true), '震動好大……沒問題，一切正常！'), radio('通過最用力的那一段，火箭很穩！'),
+          await talkAuto([radio('LIFTOFF！火箭成功升空！'), radio('火箭已經離開發射塔！'), line(ig('calm', true), '震動好大……沒問題，一切正常！'), radio('通過最用力的那一段，火箭很穩！'),
             line(ig('calm', true), '出發——飛向火星！')]);
           rumble(0.3, 2);
           if (film()) { V.bg(B6.far); rv.seek(15.27); await rv.playTo(17.2); }   // 影片：遠景，地面一片白煙
           else await V.bg(B6.far, 600);   // 2026-12-06 家長：揮手時火箭已經在天上（原本 pad_wide 火箭還在地上）
-          await talk([narr('（地面上，大家用力揮手，咚咚開心地跳起來）')]);
+          await talkAuto([narr('（地面上，大家用力揮手，咚咚開心地跳起來）')]);
           if (film()) rv.el.classList.remove('on');   // 座艙這段用靜態圖
           await V.bg(B6.cockpit, 600);
-          await talk([line(ig('calm', true), '有夢想很好，可是照顧別人也一樣重要。'), line(me, '冷靜下來、大家一起合作，就做得到！')]);
+          await talkAuto([line(ig('calm', true), '有夢想很好，可是照顧別人也一樣重要。'), line(me, '冷靜下來、大家一起合作，就做得到！')]);
           V.play.innerHTML = '<div class="f6-nav" data-testid="f6-nav"><b>導航螢幕</b><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M20 100 Q100 20 180 30" class="f6-route"></path>' +
             '<g class="f6-arrow" transform="translate(112 52) rotate(-38)"><path d="M-10 -6 L10 0 L-10 6 Z"></path></g></svg></div>';
-          await talk([narr('（座艙的導航螢幕上，火箭的小箭頭好像偏了一點點）'), line(ig('calm', true), '咦？航線好像有一點點偏……應該沒關係吧？')]);
+          await talkAuto([narr('（座艙的導航螢幕上，火箭的小箭頭好像偏了一點點）'), line(ig('calm', true), '咦？航線好像有一點點偏……應該沒關係吧？')]);
           V.play.innerHTML = '';
           rumble(0.15, 2);
           if (film()) { V.bg(B6.sky); rv.seek(17.27); rv.el.classList.add('on'); await rv.playTo(null); }   // 影片：飛進雲裡，停在最後一格
           else await V.bg(B6.sky, 900);
-          await talk([narr('（火箭穿過雲層，越飛越遠……）')]);
+          await talkAuto([narr('（火箭穿過雲層，越飛越遠……）')]);
         } else if (film()) { rumble(0.15, 1.5); V.bg(B6.sky); await seg; }
         else { await tick(1500); rumble(0.15, 1.5); await V.bg(B6.sky, 900); await tick(1500); }
         if (rv) rv.close();
