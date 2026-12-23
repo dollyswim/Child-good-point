@@ -3401,10 +3401,10 @@
   async function playMove(childId, kind, arg) {
     var xb = ui.busy ? null : XMAS.before(childId);
     ui.lastMove = null;
-    await playMoveRun(childId, kind, arg);
+    try { await playMoveRun(childId, kind, arg); }
+    catch (e) { if (xb) XMAS.after({ id: childId }, null, null); throw e; }
     var mv = ui.lastMove; ui.lastMove = null;
-    var xc = xb && mv && store.getChild(childId);
-    if (xc) await XMAS.after(xc, xb, mv);
+    if (xb) await XMAS.after(store.getChild(childId) || { id: childId }, xb, mv);   // 沒有真的移動也要呼叫（清掉「移動中」）
   }
   async function playMoveRun(childId, kind, arg) {
     if (ui.busy) return;

@@ -1,8 +1,9 @@
 /* 親子集點 — 聖誕節特別活動（2026-12-23 家長；規格：docs/XMAS_EVENT_PLAN.md）
- * 12-24～1-1：聖誕老公公每天從孩子看得到的地圖範圍最後一格出發，孩子每前進一次他往回走 1～3 格；
- * 停在同格、經過、擦身而過都算碰到（後退不算）。碰到時等格子事件跑完再跳神秘禮物盒視窗，每個孩子每天 1 次。
- * 骰子和前進道具都用完還沒碰到：搭雪橇飛到孩子旁邊；劇情暫停、尋寶書、只搭專機、任務格擋路：直接站在孩子旁邊，點他拿禮物。
- * 存檔邏輯在 js/game.js（xmasState／xmasAfterMove／xmasSleigh／xmasGive），這裡只管地圖上的樣子和視窗。
+ * 12-24～1-1（家長 12-23 改版）：聖誕老公公出現在孩子前方 10～14 格（不超過目前區域或場景的最後一格），孩子每前進一次他往回走 1～3 格；
+ * 停在同格、經過、擦身而過都算碰到（後退不算）。碰到時等格子事件跑完再跳神秘禮物盒視窗。沒碰到就留在原地，隔天接著走。
+ * 碰到後隔天休息不出現（12-25 例外），再下一天重新出現。12-25 當天骰子和前進道具都用完還沒碰到：他走到孩子身邊送禮。
+ * 劇情暫停、尋寶書、只搭專機、任務格擋路、已經在區域最後一格：直接站在孩子旁邊，點他拿禮物。
+ * 存檔邏輯在 js/game.js（xmasState／xmasAfterMove／xmasWalkToKid／xmasGive），這裡只管地圖上的樣子和視窗。
  * 測試：#xmas-test（假裝今天是活動日，可選 12-25 測神祕寶箱）、window.__cgpXmasDate；E2E 預設 window.__cgpNoXmas 關掉。
  */
 (function () {
@@ -24,14 +25,6 @@
       return { name: it.name || kind, img: it.img || '' };
     }
     function on() { return !!(store.xmasOn && store.xmasOn()); }
-    /** 孩子看得到的範圍最後一格：分場景的地圖＝角色所在場景的最後一格；長地圖＝已開放區域的最後一格 */
-    function lastVisible(board, player) {
-      var end = board.tiles.length - 1;
-      if (board.scenes) return Math.min(end, A.regionOf(board, board.tiles[Math.min(player.pos, end)]).to);
-      var last = 0;
-      board.regions.forEach(function (r) { if (r.available !== false) last = Math.max(last, r.to); });
-      return Math.min(end, last || end);
-    }
     /** 孩子沒辦法走的狀況：聖誕老公公直接站在孩子旁邊 */
     function blocked(child) {
       var id = child.id;
@@ -39,9 +32,9 @@
     }
     function state(child) {
       if (!on() || !store.canPlayToday(child.id)) return null;
-      var p = store.getPlayer(child.id), board = store.getBoard(child.id);
-      return store.xmasState(child.id, { island: p.island, last: lastVisible(board, p), pos: p.pos });
+      return store.xmasState(child.id, { hold: !!moving[child.id] });
     }
+    var moving = {};
     /** 站在格子旁邊的位置（beside＝在孩子旁邊；靠右邊界就站左邊） */
     function spot(board, n, beside, W) {
       var t = board.tiles[Math.max(0, Math.min(board.tiles.length - 1, n))];
@@ -52,8 +45,8 @@
     /** 地圖上的聖誕老公公（renderMap 呼叫；scene：水島、火島只畫目前場景） */
     function decor(child, board, player, scene, shownN) {
       var st = state(child);
-      if (!st || st.got) return '';
-      var beside = st.beside || (blocked(child) ? 'blocked' : '') || (st.met ? 'met' : '');
+      if (!st) return '';
+      var beside = st.beside || (blocked(child) ? 'blocked' : '');
       var n = beside ? (shownN != null ? shownN : player.pos) : st.pos;
       if (n == null || !board.tiles[n]) return '';
       if (scene && board.tiles[n].regionId !== scene.id) return '';
@@ -67,6 +60,7 @@
     /** 移動前記下位置（playMove 開頭） */
     function before(childId) {
       var p = store.getPlayer(childId);
+      moving[childId] = true;
       return { island: p.island, pos: p.pos };
     }
     /**
@@ -74,6 +68,7 @@
      * mv＝{ res, kind }：這次移動的結果（沒有真的移動就是 null）
      */
     async function after(child, b, mv) {
+      moving[child.id] = false;
       if (!on() || !b || !mv || !mv.res) return;
       var res = mv.res, ev = res.event || {}, p = store.getPlayer(child.id);
       if (p.island !== b.island || res.travel || res.lap) { check(child); return; }   // 換了地圖：明天的位置照新地圖算（下次畫地圖時）
@@ -82,7 +77,7 @@
       var far = Math.max.apply(null, [b.pos].concat(fwd.filter(function (n) { return n >= b.pos; })));
       var forward = !back && far > b.pos;
       if (!forward && kindForward(mv.kind) && p.pos > b.pos) { forward = true; far = Math.max(far, p.pos); }   // 傳送門、潛水艇：沒有路徑也算往前
-      var r = store.xmasAfterMove(child.id, { island: p.island, from: b.pos, to: p.pos, far: far, forward: forward });
+      var r = store.xmasAfterMove(child.id, { from: b.pos, to: p.pos, far: far, forward: forward });
       if (!r) { check(child); return; }
       await walk(child, r);
       check(child);
@@ -112,37 +107,29 @@
     }
     var checking = {};
     /**
-     * 地圖畫好、移動完都會呼叫：碰到了 → 等不忙再跳禮物視窗；沒辦法再前進 → 搭雪橇飛到孩子旁邊。
+     * 地圖畫好、移動完都會呼叫：碰到了 → 等不忙再跳禮物視窗；12-25 沒辦法再前進 → 走到孩子身邊送禮。
      */
     function check(child, tries) {
       tries = tries || 0;
       var r = A.route();
       if (!on() || r.name !== 'map' || r.arg !== child.id) return;
       var st = state(child);
-      if (!st || st.got) return;
+      if (!st) return;
       if (busy()) {
         if (tries < 900 && !checking[child.id]) { checking[child.id] = true; setTimeout(function () { checking[child.id] = false; check(child, tries + 1); }, 700); }
         return;
       }
-      if (st.met) { popup(child, false); return; }
+      if (st.gift) { popup(child, false); return; }
       if (st.beside || blocked(child)) return;   // 站在旁邊：等孩子點他
+      if (store.xmasDate().slice(5) !== '12-25') return;   // 平常沒碰到就是沒碰到，隔天接著走
       var canMove = [].slice.call(A.app.querySelectorAll('.dice-btn, .item-btn, [data-action=roll].btn.primary')).some(function (b) {
         return !b.disabled && A.MOVE_ACTIONS.indexOf(b.getAttribute('data-action')) >= 0;
       });
       if (canMove || !A.app.querySelector('.map-hint')) return;
-      if (store.xmasSleigh(child.id)) sleigh(child);
+      var w = store.xmasWalkToKid(child.id);   // 12-25 聖誕節保證：走到孩子身邊送禮
+      if (w) walk(child, { pos: w.pos, hit: true, steps: Math.max(1, Math.min(6, (w.from || w.pos) - w.pos)) }).then(function () { walked[child.id] = true; check(child); });
     }
-    /** 搭雪橇飛到孩子旁邊 */
-    function sleigh(child) {
-      var el = document.getElementById('xmas-santa'), pw = document.getElementById('pawn');
-      A.render();   // 重畫：聖誕老公公換到孩子旁邊
-      var nu = document.getElementById('xmas-santa');
-      if (!nu) return;
-      nu.classList.add('sleigh-in');
-      if (!A.reduceMotion) nu.insertAdjacentHTML('beforeend', '<i class="xmas-sled" aria-hidden="true">🛷</i>');
-      say(nu, '呵呵呵！' + h(child.name) + '，我搭雪橇趕來了！聖誕快樂！點我拿禮物！', 4200);
-      void el; void pw;
-    }
+    var walked = {};
     function say(el, html, ms) {
       var old = document.querySelector('.xmas-say'); if (old) old.remove();
       var b = document.createElement('div');
@@ -154,17 +141,17 @@
     /** 點地圖上的聖誕老公公 */
     function tap(child, el) {
       var st = state(child);
-      if (!st || st.got) return;
-      var beside = st.beside || st.met || blocked(child);
-      if (beside) { popup(child, st.beside === 'sleigh'); return; }
+      if (!st) return;
+      if (st.gift || st.beside || blocked(child)) { popup(child, false); return; }
       say(el || document.getElementById('xmas-santa'), '呵呵呵！我在第 ' + st.pos + ' 格，走過來碰到我，就送你神秘禮物！', 3000);
     }
 
     /** 神秘禮物盒視窗：點盒子打開才看到內容 */
-    function popup(child, bySleigh) {
+    function popup(child) {
       if (document.getElementById('xmas-gift')) return;
-      var d = store.xmasDate(), big = A.GAME.xmasBigDay(d);
-      var line = bySleigh ? '呵呵呵！' + h(child.name) + '，我搭雪橇趕來了！聖誕快樂！這是送你的神秘禮物，打開看看！'
+      var d = store.xmasDate(), big = A.GAME.xmasBigDay(d), byWalk = walked[child.id];
+      walked[child.id] = false;
+      var line = byWalk ? '呵呵呵！' + h(child.name) + '，我走過來找你了！聖誕快樂！今天是聖誕節，禮物盒裡有特別的驚喜喔！'
         : big ? '呵呵呵！' + h(child.name) + '，聖誕快樂！今天是聖誕節，禮物盒裡有特別的驚喜喔！'
         : '呵呵呵！' + h(child.name) + '，聖誕快樂！這是送你的神秘禮物，打開看看！';
       var el = document.createElement('div');
@@ -191,7 +178,7 @@
       ok.onclick = function () {
         el.remove();
         var s = document.getElementById('xmas-santa');
-        if (s) { s.classList.add('bye'); say(s, '聖誕快樂！明天見～', 1200); }
+        if (s) { s.classList.add('bye'); say(s, '我回北極裝禮物囉！聖誕快樂！', 1800); }
         setTimeout(function () { A.render(); }, A.reduceMotion ? 50 : 1100);
       };
     }
@@ -199,13 +186,13 @@
     /** #xmas-test：選日期（只在這個分頁有效）；選「今天的聖誕老公公重來」清掉所有孩子今天的狀態 */
     function testPage() {
       var cur = window.__cgpXmasDate || '';
-      var y = new Date().getFullYear(), days = [[y + '-12-24', '12-24 平安夜（7 種抽 1）'], [y + '-12-25', '12-25 聖誕節（神祕寶箱）'], [y + '-12-31', '12-31（7 種抽 1）'], [(y + 1) + '-01-01', '1-1（7 種抽 1）']];
+      var y = new Date().getFullYear(), days = [[y + '-12-24', '12-24 平安夜（7 種抽 1）'], [y + '-12-25', '12-25 聖誕節（神祕寶箱，用完骰子他會走過來）'], [y + '-12-26', '12-26（神祕寶箱）'], [y + '-12-31', '12-31（7 種抽 1）'], [(y + 1) + '-01-01', '1-1（7 種抽 1）']];
       return '<main class="page"><section class="panel xmas-test" data-testid="xmas-test"><h2>🎄 聖誕活動試玩</h2>' +
         '<p class="muted small">假裝今天是活動日（只在這個分頁有效，關掉 App 就恢復）。禮物會真的放進孩子的背包。</p>' +
         '<p>目前：<b data-testid="xmas-test-date">' + (cur ? h(cur) : '照手機日期（' + h(store.today()) + '）') + '</b></p>' +
         '<div class="wp-grid">' + days.map(function (x) { return '<button type="button" class="btn small" data-xmas-date="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
         '<button type="button" class="btn small" data-xmas-date="">取消試玩（照手機日期）</button>' +
-        '<button type="button" class="btn small" data-xmas-reset>今天的聖誕老公公重來（所有孩子）</button></div>' +
+        '<button type="button" class="btn small" data-xmas-reset>聖誕老公公重來（清掉所有孩子的位置和休息日）</button></div>' +
         '<p><a class="btn primary block" href="#home">回首頁，進孩子的地圖試試看</a></p></section></main>';
     }
     function testClick(e) {
@@ -213,7 +200,7 @@
       if (!b) return false;
       if (b.hasAttribute('data-xmas-reset')) {
         store.data.children.forEach(function (c) { var p = store.getPlayer(c.id); if (p) p.xmas = null; });
-        store.save(); A.toast('🎅 今天的聖誕老公公重新出發了', 'pos'); return true;
+        store.save(); A.toast('🎅 聖誕老公公重新出發了', 'pos'); return true;
       }
       var d = b.getAttribute('data-xmas-date');
       try { if (d) sessionStorage.setItem(TEST_KEY, d); else sessionStorage.removeItem(TEST_KEY); } catch (er) { /* */ }

@@ -1,6 +1,6 @@
 # 聖誕節特別活動：聖誕老公公在地圖上送禮物
 
-> 家長 2026-12-23 決定｜狀態：**版本 2026.12.23-533 已做好（`js/xmas.js`），12-24 上線**｜試玩 `#xmas-test`
+> 家長 2026-12-23 決定｜狀態：**版本 2026.12.23-533 已做好（`js/xmas.js`，照第 2 節改版規則），12-24 上線**｜試玩 `#xmas-test`
 
 ## 1. 家長決定
 - **活動期間：12-24 到 1-1**（看手機的日期 `store.today()`，含頭尾共 9 天）。期間外完全不出現，也不留任何畫面。
@@ -82,13 +82,15 @@ A jolly chubby Santa Claus walking toward the left in a three-quarter side view:
 - 單元測試：活動日期判斷（12-23 否、12-24 是、1-1 是、1-2 否）；碰到判定（停在同格、經過、擦身而過、後退不算）；每天最多 1 次；碰到隔天休息、12-24 碰到後 12-25 照常出現；沒碰到位置隔天保留；起點在前方 10～14 格且不超過區域或場景終點；12-24／12-31／1-1 從 7 種抽、12-25～12-30 送神祕寶箱；只有 12-25 最後 1 次後走到孩子身邊。
 - 升 `CACHE` 和 `APP_VERSION`。
 
-## 6. 實作（版本 2026.12.23-533）
-- **存檔邏輯 `js/game.js`**：`xmasActive(date)`、`xmasBigDay(date)`、`XMAS_GIFTS`、`xmasHit(s, from, far, forward)`（純函式）；`store.xmasDate()`（`__cgpXmasDate` 優先）、`xmasOn()`（`__cgpNoXmas` 關掉）、`xmasState(childId, { island, last, pos })`、`xmasAfterMove(childId, { island, from, to, far, forward })`、`xmasSleigh(childId)`、`xmasGive(childId)`。
-- **存檔欄位**：`player.xmas = { date, island, pos, beside: ''|'end'|'sleigh', met, got }`（`store.js` 清理；沒有就是 `null`）。`met`＝碰到了還沒打開禮物（關掉 App 再開，進地圖會再跳）。
-- **往回走**：沒碰到就走 1～3 格；走到孩子那格或走過頭＝擦身而過也算碰到；後退的那一次只走到孩子前一格（不算碰到）。
-- **地圖 `js/xmas.js`**：`renderMap` 畫在格子旁邊（`z-index` 1990，在格子上、棋子下）；面向孩子（圖朝左，孩子在右邊就翻轉）。站在旁邊的狀況：`end`（最後一格在身後或同一格）、`sleigh`（雪橇飛來）、碰到了（`met`）、沒辦法走（劇情暫停 `fireRestToday`、尋寶書 `bookPage`、只搭專機 `pilotOnly`／`flightReady`、任務格 `waterTaskHere`、重玩詢問 `replayHold`）。今日冒險還沒出發不出現。
-- **移動**：`playMove` 先記下位置，`playMoveRun`（原本的流程）記下 `ui.lastMove`，演完再 `XMAS.after`：路徑（含礦車 `extraPath`）往前最遠的格子算經過；傳送門、潛水艇沒有路徑也算往前；換島、新的一輪照新地圖重算。
-- **禮物視窗**：等畫面不忙（事件視窗、劇情對話、點點晚安、通關畫面都關了）才跳；點禮物盒打開（搖一搖、亮光）才看到內容；減少動態效果直接顯示。點點的晚安提醒會等聖誕老公公說完、送完再跳。
-- **說話泡泡**固定在畫面下方（不跟地圖縮放）：點遠處的他「我在第 N 格，走過來碰到我，就送你神秘禮物！」、雪橇飛來「我搭雪橇趕來了！」。
-- **試玩 `#xmas-test`**（設定頁土島試玩列表也有連結）：選 12-24／12-25／12-31／1-1 假裝今天是那天（存在這個分頁的 sessionStorage，關掉 App 恢復）、取消、「今天的聖誕老公公重來（所有孩子）」。禮物會真的放進背包。地圖上方顯示「🎄 聖誕試玩：假裝今天是 12-25」。
-- **測試**：單元測試「聖誕節特別活動」；E2E「聖誕節特別活動」（`xmas: true`，時鐘固定 12-24），其他 E2E 預設 `window.__cgpNoXmas`。
+## 6. 實作（版本 2026.12.23-533，照第 2 節改版規則）
+- **存檔邏輯 `js/game.js`**：純函式 `xmasActive(date)`、`xmasBigDay(date)`、`XMAS_GIFTS`、`xmasHit(s, from, far, forward)`、`XMAS_RULES.resting(st, date)`（碰到後隔天休息，12-25 不休息）；`store.xmasDate()`（`__cgpXmasDate` 優先）、`xmasOn()`（`__cgpNoXmas` 關掉）、`xmasState(childId)`、`xmasAfterMove(childId, { from, to, far, forward })`、`xmasWalkToKid(childId)`（只有 12-25）、`xmasGive(childId)`。
+- **存檔欄位**：`player.xmas = { pos, island, metDate, count, gift }`（`store.js` 清理，沒有就是 `null`）。`pos` 跨天保留，`null`＝還沒放或剛送完；`metDate`＝最後碰到的日期；`count`＝碰到次數；`gift`＝碰到了、禮物盒還沒打開（關掉 App 再開，進地圖會再跳）。
+- **放的位置**：還沒放、換島、換區域（水島、火島是換場景）、孩子跑到他後面 → 孩子前方 10～14 格，不超過孩子目前區域的最後一格；孩子已經在區域最後一格 → 站在孩子旁邊。孩子正在移動時不重新放（不然走過他的那一步會被當成「跑到他後面」）。
+- **往回走**：沒碰到就走 1～3 格；走到孩子那格或走過頭＝擦身而過也算碰到；後退的那一次只走到孩子前一格（不算碰到）。今天沒碰到就留在原地。
+- **地圖 `js/xmas.js`**：`renderMap` 畫在格子旁邊（`z-index` 1990，在格子上、棋子下）；面向孩子。站在旁邊的狀況：區域最後一格（`end`）、碰到了（`met`）、沒辦法走（劇情暫停 `fireRestToday`、尋寶書 `bookPage`、只搭專機 `pilotOnly`／`flightReady`、任務格 `waterTaskHere`、重玩詢問 `replayHold`）。今日冒險還沒出發、休息日不出現。
+- **移動**：`playMove` 先記下位置，`playMoveRun`（原本的流程）記下 `ui.lastMove`，演完再 `XMAS.after`：路徑（含礦車 `extraPath`）往前最遠的格子算經過；傳送門、潛水艇沒有路徑也算往前。
+- **12-25 保證**：骰子用完、前進道具也用完還沒碰到 → 走路動畫走到孩子身邊，跳禮物盒（台詞「我走過來找你了！」）。
+- **禮物視窗**：等畫面不忙（事件視窗、劇情對話、成就、點點晚安、通關畫面都關了）才跳；點禮物盒打開（搖一搖、亮光）才看到內容；減少動態效果直接顯示。收下後他說「我回北極裝禮物囉！」揮手淡出。點點的晚安提醒會等聖誕老公公送完再跳。
+- **說話泡泡**固定在畫面下方（不跟地圖縮放）：點遠處的他「我在第 N 格，走過來碰到我，就送你神秘禮物！」。
+- **試玩 `#xmas-test`**（設定頁土島試玩列表也有連結）：選 12-24／12-25／12-26／12-31／1-1 假裝今天是那天（存在這個分頁的 sessionStorage，關掉 App 恢復）、取消、「聖誕老公公重來（清掉所有孩子的位置和休息日）」。禮物會真的放進背包。地圖上方顯示「🎄 聖誕試玩：假裝今天是 12-25」。
+- **測試**：單元測試「聖誕節特別活動（2026-12-23 家長改版）」；E2E「聖誕節特別活動」（`xmas: true`，時鐘固定 12-24），其他 E2E 預設 `window.__cgpNoXmas`。

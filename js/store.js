@@ -554,9 +554,9 @@
               Object.keys(v).forEach(function (k) { if (/^[a-z_]{1,16}$/.test(k) && v[k]) o[k] = true; });
               return o;
             })(),
-            xmas: p.xmas && typeof p.xmas === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(p.xmas.date) ? {   // 2026-12-23 聖誕活動：今天的聖誕老公公（只存當天，隔天重來；docs/XMAS_EVENT_PLAN.md）
-              date: p.xmas.date, island: String(p.xmas.island || ''), pos: p.xmas.pos == null ? null : Math.max(0, toInt(p.xmas.pos, 0)),
-              beside: ['end', 'sleigh'].indexOf(p.xmas.beside) >= 0 ? p.xmas.beside : '', met: !!p.xmas.met, got: !!p.xmas.got } : null,
+            xmas: p.xmas && typeof p.xmas === 'object' && ('metDate' in p.xmas || 'count' in p.xmas) ? {   // 2026-12-23 聖誕活動（家長改版）：位置跨天保留；metDate＝最後碰到的日期（隔天休息）；gift＝碰到了、禮物盒還沒打開（docs/XMAS_EVENT_PLAN.md）
+              pos: p.xmas.pos == null ? null : Math.max(0, toInt(p.xmas.pos, 0)), island: String(p.xmas.island || ''),
+              metDate: /^\d{4}-\d{2}-\d{2}$/.test(p.xmas.metDate) ? p.xmas.metDate : '', count: Math.max(0, toInt(p.xmas.count, 0)), gift: !!p.xmas.gift } : null,
             ddNight: typeof p.ddNight === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.ddNight) ? p.ddNight : '',   // 2026-12-23 點點：骰子和前進道具都用完的晚安提醒，今天跳過的日期（docs/MASCOT_DIANDIAN_PLAN.md 1-D）
             maxReached: Math.max(toInt(p.maxReached, 0), toInt(p.pos, 0)),   // 曾經到過最遠的格子（成就用）
             starterGift: !!p.starterGift,

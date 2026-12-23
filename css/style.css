@@ -3927,10 +3927,6 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 @keyframes xmasWalkFlip { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-14%) rotate(4deg); } }
 .xmas-santa .xmas-tap { position: absolute; right: -10px; top: -8px; font-style: normal; font-size: 18px; animation: xmasBob 1s ease-in-out infinite; }
 @keyframes xmasBob { 50% { transform: translateY(-5px) scale(1.12); } }
-.xmas-santa.sleigh-in { animation: xmasSleigh 1.4s ease-out; }
-@keyframes xmasSleigh { 0% { transform: translate(-50%, -92%) translate(-240px, -260px) scale(.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(-50%, -92%); } }
-.xmas-santa .xmas-sled { position: absolute; left: -26px; bottom: -6px; font-style: normal; font-size: 26px; animation: xmasSledOut 1.4s ease-out 1.2s forwards; }
-@keyframes xmasSledOut { to { opacity: 0; transform: translateX(-30px); } }
 .xmas-santa.bye { animation: xmasBye 1s ease-in forwards; pointer-events: none; }
 @keyframes xmasBye { 0% { opacity: 1; } 60% { opacity: 1; transform: translate(-50%, -92%) translateY(-6px); } 100% { opacity: 0; transform: translate(-50%, -92%) translateY(-22px); } }
 .xmas-say { position: fixed; left: 50%; bottom: calc(120px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 130; display: flex; align-items: center; gap: 8px; width: min(420px, calc(100% - 24px)); padding: 8px 12px; border-radius: 18px; background: #fff; color: #7a2418; font-size: 16px; font-weight: 700; line-height: 1.4; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); border: 3px solid #d9433a; pointer-events: none; animation: ddUp .3s ease-out; }
@@ -3958,6 +3954,6 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
   .xmas-santa img, .xmas-santa .xmas-tap, .xg-gift img { animation: none; }
   .xmas-santa.flip img { transform: scaleX(-1); }
   .xmas-santa.walking { transition: none; }
-  .xmas-santa.sleigh-in, .xmas-santa.bye, .xg-got, .xmas-gift { animation: none; }
+  .xmas-santa.bye, .xg-got, .xmas-gift { animation: none; }
 }
 .map-world .xmas-santa { z-index: 1990; }   /* 在格子、地圖角色上面，孩子的棋子（2000）下面 */

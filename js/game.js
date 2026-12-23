@@ -1637,6 +1637,7 @@
    * 停在同格、經過（from < s ≤ far）都算；後退不算。
    */
   function xmasHit(s, from, far, forward) { return !!forward && s != null && from < s && far >= s; }
+  var XMAS_RULES = {};
   /** 今天算哪一天：測試開關 __cgpXmasDate（#xmas-test）優先，否則手機日期 */
   Store.prototype.xmasDate = function () {
     var g = typeof globalThis !== 'undefined' ? globalThis : {};
@@ -1646,62 +1647,85 @@
     var g = typeof globalThis !== 'undefined' ? globalThis : {};
     return !g.__cgpNoXmas && xmasActive(this.xmasDate());
   };
+  function xmasYesterday(d) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() - 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+  /** 碰到後休息隔天（12-25 聖誕節照常出現）；今天已經碰到也不再出現 */
+  function xmasResting(st, d) { return !!st && !st.gift && !!st.metDate && (st.metDate === d || (st.metDate === xmasYesterday(d) && d.slice(5) !== '12-25')); }
+  XMAS_RULES.yesterday = xmasYesterday; XMAS_RULES.resting = xmasResting;
   /**
-   * 今天的聖誕老公公（活動期間外回傳 null）。o＝{ island, last, pos }：這張地圖孩子看得到的最後一格、孩子現在的格子。
-   * 每天第一次（或換了地圖還沒拿到禮物）從最後一格出發；最後一格在孩子身後或同一格 → 站在孩子旁邊（beside）。
+   * 2026-12-23 家長改版：今天的聖誕老公公（活動期間外、休息日回傳 null）。
+   * 存檔 player.xmas = { pos, island, metDate, count, gift }（gift＝碰到了、禮物盒還沒打開）。
+   * 還沒放、換島、換區域（場景）、跑到孩子後面 → 重新放在孩子前方 10～14 格（不超過孩子目前區域的最後一格）；
+   * 孩子已經在區域最後一格 → 站在孩子旁邊（beside: 'end'）。位置跨天保留。
+   * o.hold：孩子正在移動、還沒判斷碰到 → 先不重新放（不然走過他的那一步會被當成「跑到他後面」）。
+   * 回傳 { pos, island, metDate, count, gift, beside }
    */
   Store.prototype.xmasState = function (childId, o) {
     if (!this.xmasOn()) return null;
-    var p = this.getPlayer(childId), d = this.xmasDate(), st = p.xmas;
-    o = o || {};
-    if (!st || st.date !== d) st = p.xmas = { date: d, island: o.island || p.island, pos: null, beside: '', met: false, got: false };
-    if (!st.got && !st.met && o.last != null && (st.island !== (o.island || p.island) || (st.pos == null && !st.beside))) {
-      st.island = o.island || p.island; st.beside = '';
-      st.pos = o.last > (o.pos != null ? o.pos : p.pos) ? o.last : null;
-      if (st.pos == null) st.beside = 'end';
-      this.save();
+    var p = this.getPlayer(childId), d = this.xmasDate(), st = p.xmas, board = this.getBoard(childId);
+    if (xmasResting(st, d)) return null;
+    if (!st) st = p.xmas = { pos: null, island: p.island, metDate: '', count: 0, gift: false };
+    var end = board.tiles.length - 1, me = Math.min(p.pos, end), reg = board.tiles[me].regionId;
+    var regEnd = (board.regions.filter(function (r) { return r.id === reg; })[0] || { to: end }).to;
+    var beside = '';
+    if (st.gift) beside = 'met';
+    else if (o && o.hold && st.pos != null) { /* 孩子正在移動（還沒判斷碰到）：先不重新放 */ }
+    else {
+      var stale = st.pos == null || st.island !== p.island || !board.tiles[st.pos] || board.tiles[st.pos].regionId !== reg || st.pos <= me;
+      if (stale) {
+        st.island = p.island;
+        st.pos = me >= regEnd ? null : Math.min(regEnd, me + 10 + Math.min(4, Math.floor(this.random() * 5)));
+        this.save();
+      }
+      if (st.pos == null) beside = 'end';
     }
-    return st;
+    return { pos: st.pos, island: st.island, metDate: st.metDate, count: st.count, gift: st.gift, beside: beside };
   };
   /**
    * 孩子移動完：先看有沒有碰到，沒碰到聖誕老公公往回走 1～3 格（走到孩子那格或走過頭＝擦身而過，也算碰到；後退的那一次只走到孩子前一格）。
-   * m＝{ island, from, to, far, forward }；回傳 { hit, from, pos, steps }（沒有活動、已經碰到過、換了地圖回傳 null）
+   * 碰到 → metDate＝今天、gift＝true（等格子事件跑完再跳禮物盒）。m＝{ from, to, far, forward }；回傳 { hit, from, pos, steps }
    */
   Store.prototype.xmasAfterMove = function (childId, m) {
-    var st = this.xmasOn() ? this.getPlayer(childId).xmas : null;
-    if (!st || st.date !== this.xmasDate() || st.got || st.met || st.beside || st.pos == null || st.island !== m.island) return null;
+    if (!this.xmasOn()) return null;
+    var p = this.getPlayer(childId), st = p.xmas, d = this.xmasDate();
+    if (!st || st.gift || st.pos == null || st.island !== p.island || xmasResting(st, d)) return null;
     var was = st.pos, res = { hit: false, from: was, pos: was, steps: 0 };
     if (xmasHit(was, m.from, m.far != null ? m.far : m.to, m.forward)) { res.hit = true; res.pos = m.to; }
     else if (was > m.to) {
       var k = 1 + Math.min(2, Math.floor(this.random() * 3)), np = was - k;
       if (np <= m.to) { if (m.forward) { res.hit = true; np = m.to; } else np = Math.min(was, m.to + 1); }
       res.pos = np; res.steps = was - np;
-    } else if (m.forward) { res.hit = true; res.pos = m.to; }   // 保險：孩子已經在他前面（例如瞬間移動）也算碰到
+    }
     st.pos = res.pos;
-    if (res.hit) st.met = true;
+    if (res.hit) { st.gift = true; st.metDate = d; }
     this.save();
     return res;
   };
-  /** 搭雪橇飛到孩子旁邊（骰子和前進道具都用完還沒碰到） */
-  Store.prototype.xmasSleigh = function (childId) {
-    var st = this.xmasOn() ? this.getPlayer(childId).xmas : null;
-    if (!st || st.date !== this.xmasDate() || st.got || st.met || st.beside === 'sleigh') return false;
-    st.beside = 'sleigh'; this.save();
-    return true;
+  /** 12-25 聖誕節保證：當天骰子和前進道具都用完還沒碰到 → 聖誕老公公走到孩子身邊送禮（回傳 { from, pos }，不是 12-25 回傳 null） */
+  Store.prototype.xmasWalkToKid = function (childId) {
+    var d = this.xmasDate();
+    if (!this.xmasOn() || d.slice(5) !== '12-25') return null;
+    var p = this.getPlayer(childId), st = p.xmas;
+    if (!st || st.gift || xmasResting(st, d)) return null;
+    var from = st.pos;
+    st.pos = p.pos; st.island = p.island; st.gift = true; st.metDate = d;
+    this.save();
+    return { from: from, pos: p.pos };
   };
   /**
-   * 收下神秘禮物盒（每個孩子每天 1 次）：12-25～12-30 神祕寶箱，其他天 7 種平均抽 1。
-   * 不算寶物商店件數、不受同款持有上限（直接放進背包）。回傳 { kind, qty, big }
+   * 收下神秘禮物盒：12-25～12-30 神祕寶箱，其他天 7 種平均抽 1。碰到了（gift）或孩子沒辦法走、站在旁邊時才能收。
+   * 收完 count＋1、位置清掉（隔天休息，再下一天重新放）。不算寶物商店件數、不受同款持有上限。回傳 { kind, qty, big }
    */
   Store.prototype.xmasGive = function (childId) {
     if (!this.xmasOn()) throw new Error('聖誕活動還沒開始');
     var p = this.getPlayer(childId), d = this.xmasDate();
-    if (!p.xmas || p.xmas.date !== d) this.xmasState(childId, {});
-    if (p.xmas.got) throw new Error('今天已經收過聖誕老公公的禮物了');
+    if (!p.xmas) this.xmasState(childId);
+    if (!p.xmas || xmasResting(p.xmas, d)) throw new Error('今天已經收過聖誕老公公的禮物了');
     var g = xmasBigDay(d) ? { kind: 'giftMysteryChest', qty: 1 } : XMAS_GIFTS[Math.min(XMAS_GIFTS.length - 1, Math.floor(this.random() * XMAS_GIFTS.length))];
     if (g.kind === 'stars') this._ledger(childId, g.qty, '聖誕老公公的禮物');
     else { p.bag[g.kind] = (p.bag[g.kind] || 0) + g.qty; this._logItem(childId, 'grant', g.kind, g.qty, '聖誕老公公的禮物', '神秘禮物盒'); }
-    p.xmas.got = true; p.xmas.met = true;
+    var st = p.xmas;
+    if (!st.gift) st.metDate = d;   // 站在旁邊直接點他拿：今天也算碰到
+    st.gift = false; st.count = (st.count || 0) + 1; st.pos = null;
     this.save();
     return { kind: g.kind, qty: g.qty, big: g.kind === 'giftMysteryChest' };
   };
@@ -3941,7 +3965,7 @@
     return this.getBonusQuota(childId);
   };
 
-  var api = { xmasActive: xmasActive, xmasBigDay: xmasBigDay, XMAS_GIFTS: XMAS_GIFTS, xmasHit: xmasHit, BIZ: BIZ, FOOD: FOOD, RESTO_DAY: RESTO_DAY, restoOn: restoOn, CLIMB_STARS: CLIMB_STARS, REPLAY: REPLAY, REPLAY_STARS: REPLAY_STARS, REPLAY_COINS: REPLAY_COINS, SPECIALS: SPECIALS, SPECIAL_GIVE: SPECIAL_GIVE, SPECIAL_MAX: SPECIAL_MAX, FIVE_TITLE: FIVE_TITLE, PILOT_ISLANDS: PILOT_ISLANDS, PILOT_OVERTIME: PILOT_OVERTIME, EARTH_BEST: EARTH_BEST, BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, EARTH_GAMES: EARTH_GAMES, quickKingStars: quickKingStars, GOLD_GAME_STARS: GOLD_GAME_STARS, GOLD_GAMES: GOLD_GAMES, goldGameStars: goldGameStars, WOOD_GAMES: WOOD_GAMES, WOOD_KING: WOOD_KING, woodKingStars: woodKingStars, treehouseTier: treehouseTier, treehouseStars: treehouseStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
+  var api = { XMAS_RULES: XMAS_RULES, xmasActive: xmasActive, xmasBigDay: xmasBigDay, XMAS_GIFTS: XMAS_GIFTS, xmasHit: xmasHit, BIZ: BIZ, FOOD: FOOD, RESTO_DAY: RESTO_DAY, restoOn: restoOn, CLIMB_STARS: CLIMB_STARS, REPLAY: REPLAY, REPLAY_STARS: REPLAY_STARS, REPLAY_COINS: REPLAY_COINS, SPECIALS: SPECIALS, SPECIAL_GIVE: SPECIAL_GIVE, SPECIAL_MAX: SPECIAL_MAX, FIVE_TITLE: FIVE_TITLE, PILOT_ISLANDS: PILOT_ISLANDS, PILOT_OVERTIME: PILOT_OVERTIME, EARTH_BEST: EARTH_BEST, BOOK: BOOK, TRIP: TRIP, JOB: JOB, BOARD_ART: BOARD_ART, COOK: COOK, RESTO: RESTO, DECO: DECO, COIN_RATE: COIN_RATE, SHOP_LIST: SHOPLIST, CARD_TEXT: CARD_TEXT, LEAF_GAME: LEAF_GAME, LEAF_MAX_FOUND: LEAF_MAX_FOUND, leafStars: leafStars, minigameOf: minigameOf, STORIES: STORIES, storiesOf: storiesOf, FLIGHT_STARS: FLIGHT_STARS, flightStars: flightStars, EARTH_GAMES: EARTH_GAMES, quickKingStars: quickKingStars, GOLD_GAME_STARS: GOLD_GAME_STARS, GOLD_GAMES: GOLD_GAMES, goldGameStars: goldGameStars, WOOD_GAMES: WOOD_GAMES, WOOD_KING: WOOD_KING, woodKingStars: woodKingStars, treehouseTier: treehouseTier, treehouseStars: treehouseStars, LAVA_STARS: LAVA_STARS, LAVA_ACH: LAVA_ACH, MEAL_RULES: MEAL_RULES, MEAL_GAME: MEAL_GAME, pickMealRounds: pickMealRounds, STORY_STARS: STORY_STARS, ISLAND_ORDER: ISLAND_ORDER, registerBoard: registerBoard, buildWood: buildWood, WOOD_OPEN: WOOD_OPEN, buildWater: buildWater, WATER_OPEN: WATER_OPEN, WATER_TRIAL: waterTrial, waterOn: waterOn, WATER_TYPES: WATER_TYPES, FIRE_TYPES: FIRE_TYPES, FIRE_OPEN: FIRE_OPEN, fireOn: fireOn, FIRE_TRIAL: fireTrial, buildFire: buildFire, EARTH_OPEN: EARTH_OPEN, earthOn: earthOn, EARTH_TRIAL: earthTrial, EARTH_TYPES: EARTH_TYPES, buildEarth: buildEarth, HAZARD_BACK: HAZARD_BACK, SHARK_PASS: SHARK_PASS, SHARK_SHIELD_STARS: SHARK_SHIELD_STARS, SHARK_PAY_STARS: SHARK_PAY_STARS, FISH_GAME: FISH_GAME, fishStars: fishStars, nextIsland: nextIsland, ACHIEVEMENTS: ACHIEVEMENTS, GOLD_CLEAR_STARS: GOLD_CLEAR_STARS, buildGold: buildGold, WORLD: WORLD, OPEN_REGIONS: OPEN_REGIONS, REGION02_TILES: REGION02.tiles, REGION03_TILES: REGION03.tiles, REGION04_TILES: REGION04.tiles, MAGNET_RANGE: MAGNET_RANGE, MOVE_DAILY_LIMIT: MOVE_DAILY_LIMIT, DOOR_DAILY_LIMIT: DOOR_DAILY_LIMIT, OVERFLOW_CHEST_DAILY: OVERFLOW_CHEST_DAILY, MILESTONE_KEY: MILESTONE_KEY, MILESTONE_CHEST: MILESTONE_CHEST, BLESSINGS: BLESSINGS, BLESSING_MAX_QTY: BLESSING_MAX_QTY, LUCKY_STAR: LUCKY_STAR, MYSTERY_POOL: MYSTERY_POOL, BELUGA_FEED: BELUGA_FEED, EXTRA_GAMES: EXTRA_GAMES, TREASURES: TREASURES, TREASURE_WEEKLY_LIMIT: TREASURE_WEEKLY_LIMIT, TREASURE_HOLD_LIMIT: TREASURE_HOLD_LIMIT, MINIGAME_MAX_STARS: MINIGAME_MAX_STARS, MINIGAME_RATE: MINIGAME_RATE, minigameStars: minigameStars, MINIGAME_SECONDS: MINIGAME_SECONDS, DAILY_MINIGAME_LIMIT: DAILY_MINIGAME_LIMIT, REGIONS: REGIONS, SHOP: SHOP, FATE_CARDS: FATE_CARDS, CHARACTERS: CHARACTERS, DEFAULT_CHARACTER: DEFAULT_CHARACTER, BOARDS: BOARDS, DAILY_DICE_LIMIT: DAILY_DICE_LIMIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CGPGame = api;
 })(typeof self !== 'undefined' ? self : this);
