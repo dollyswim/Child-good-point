@@ -1415,6 +1415,23 @@ async function main() {
     await q.click('.cgv-full [data-video-skip]');
     await q.waitForFunction(() => !document.querySelector('.cgv'));
     assert.equal(await q.evaluate(() => localStorage.getItem(window.CGP.STORAGE_KEY) || ''), before, '重看不改存檔');
+    {   // 2026-12-23 家長回報「不能播」：影片還沒存進快取、網路慢（下載超過 1.5 秒）→ 先出「準備中」等下載好再播，不跳「不能播放」
+      await q.evaluate(() => caches.delete('cgp-img-v1'));
+      await q.route('**/video/rocket_v2.mp4', async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); });
+      await q.evaluate((cid) => { const s = window.__cgpStore; s.markVideoSeen(cid, 'rocket'); s.save(); }, kid);
+      await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn'); await q.goto(url + '#child-' + kid); await q.waitForSelector('[data-testid=memories]');
+      {
+        await q.click('[data-action=memory-play][data-video-id=rocket]');
+        await q.waitForSelector('[data-testid=loading]', { timeout: 3000 });
+        await q.waitForSelector('.cgv-full video', { timeout: 15000 });
+        await q.waitForFunction(() => { const v = document.querySelector('.cgv-full video'); return v && v.currentTime > 0.2; }, null, { timeout: 8000 });
+        assert.equal(await q.locator('.toast', { hasText: '不能播放' }).count(), 0, '慢網路也能播');
+        await q.waitForSelector('.cgv-full [data-video-skip]', { timeout: 3000 });
+        await q.click('.cgv-full [data-video-skip]');
+        await q.waitForFunction(() => !document.querySelector('.cgv'));
+      }
+      await q.unroute('**/video/rocket_v2.mp4');
+    }
     // 第二次飛：影片檔不見（離線、檔案壞掉）→ 1.5 秒內改回原本的飛行圖，照樣抵達
     await q.route('**/video/flight_v1.mp4', (r) => r.fulfill({ status: 404, body: '' }));
     await q.evaluate(() => caches.delete('cgp-img-v1'));
