@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.23-530';
+  var APP_VERSION = '2026.12.23-531';
   var store;
   try {
     store = new CGP.Store();
@@ -6318,7 +6318,7 @@
         case 'my-resto': openMyResto(childId).then(function () { render(); }); break;
         case 'little-pro': openLittlePro(childId).then(function () { render(); }); break;
         case 'open-achievements': ui.achOpen = id; ui.achScroll = true; go('#child-' + id); break;
-        case 'memory-play': el.disabled = true; CGPVideo.play(el.getAttribute('data-video-id'), { force: true }).then(function (ok) { el.disabled = false; if (!ok) toast('影片現在不能播放，請連上網路後再試一次'); }); break;
+        case 'memory-play': el.disabled = true; CGPVideo.play(el.getAttribute('data-video-id'), { force: true, sound: soundOn() }).then(function (ok) { el.disabled = false; if (!ok) toast('影片現在不能播放，請連上網路後再試一次'); }); break;
         case 'ach-info': {
           var ach = store.getAchievements(childId).concat(store.getHabitBadges ? store.getHabitBadges(childId) : []).find(function (a) { return a.id === id; });
           openTheater({ child: store.getChild(childId), list: [ach], view: true });   // 2026-11-09：比照得到成就的視窗，徽章放大

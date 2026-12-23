@@ -5466,14 +5466,17 @@ async function main() {
     assert.match(await q.locator('#f6-clock').innerText(), /^T＋/);
     await q.waitForSelector('[data-testid=f6-tbc]', { timeout: 30000 }); await shot('tbc');
     assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'rocket_sky');
-    {   // V3 分段停：LIFTOFF 那 5 句停在 15.2 秒、揮手停在 17.2 秒、座艙藏起影片、雲裡播到最後一格；待續卡片時影片已收掉
+    {   // 2026-12-23 家長：V3 不停住、一口氣播完，升空後 5 句照影片時間當字幕換句；座艙藏起影片；待續卡片時影片已收掉
       const v3 = await q.evaluate(() => window.__v3.slice()), t = (re) => (v3.find((r) => re.test(r.split('｜')[0])) || '').split('｜')[1] || '';
       const sec = (x) => Number((x.match(/@([\d.]+)/) || [])[1]);
-      assert.match(t(/LIFTOFF！火箭成功升空/), /^on@/, 'LIFTOFF 時影片在播：' + t(/LIFTOFF/));
-      assert.ok(Math.abs(sec(t(/出發——飛向火星/)) - 15.2) < 0.35, '停在 15.2 秒：' + t(/出發——飛向火星/));
-      assert.ok(Math.abs(sec(t(/大家用力揮手/)) - 17.2) < 0.35, '停在 17.2 秒：' + t(/大家用力揮手/));
-      assert.match(t(/有夢想很好/), /^off@/, '座艙那段用靜態圖');
-      assert.ok(sec(t(/火箭穿過雲層/)) > 19.5, '雲裡播到最後一格：' + t(/火箭穿過雲層/));
+      const near = (re, want) => assert.ok(/^on@[\d.]+$/.test(t(re)) && Math.abs(sec(t(re)) - want) < 0.7, '第 ' + want + ' 秒換字幕、影片沒停：' + t(re));
+      near(/LIFTOFF！火箭成功升空/, 11); near(/火箭已經離開發射塔/, 13); near(/出發——飛向火星/, 15); near(/大家用力揮手/, 16.8); near(/火箭穿過雲層/, 18.6);
+      assert.ok(!v3.some((r) => /震動好大|通過最用力/.test(r)), '拿掉 2 句');
+      const onT = v3.filter((r) => /｜on@/.test(r)).map((r) => sec(r.split('｜')[1]));
+      assert.ok(onT.every((x, i) => !i || x >= onT[i - 1] - 0.05), '影片沒有倒退、跳段：' + onT.join(','));
+      assert.match(t(/有夢想很好/), /^off@/, '座艙那段用靜態圖（影片播完才演）');
+      assert.ok(v3.findIndex((r) => /火箭穿過雲層/.test(r)) < v3.findIndex((r) => /有夢想很好/.test(r)), '雲層字幕在座艙之前');
+      assert.equal(await q.evaluate(() => window.CGPVideo.LIST.rocket.src), 'video/rocket_v2.mp4', '有聲版');
       assert.equal(await q.locator('#fire-s5 .cgv').count(), 0, '待續卡片時影片已收掉');
       assert.equal(await q.evaluate((cid) => window.__cgpStore.videoSeen(cid, 'rocket'), kid), true, '看過火箭影片');
     }
@@ -5484,7 +5487,7 @@ async function main() {
     assert.match(await q.locator('[data-testid=fire-end-card]').innerText(), /下次出發會前往「金島」/);
     await q.click('[data-fire-ok]');
     await q.waitForFunction(() => !document.getElementById('clear-screen') && !document.body.classList.contains('pawn-acting'), null, { timeout: 10000 });
-    console.log('✔ 火島第 6 批：第 90 格深呼吸 3 次、7 回合選人（選錯提示）、感測器配對、白煙散掉 ⭐3；第 100 格石門碎片、GO／NO GO 5 組、保護蓋＋長按（放開提示）、倒數升空（AI 短影片 V3 分段停）、導航螢幕、待續、通關寶箱');
+    console.log('✔ 火島第 6 批：第 90 格深呼吸 3 次、7 回合選人（選錯提示）、感測器配對、白煙散掉 ⭐3；第 100 格石門碎片、GO／NO GO 5 組、保護蓋＋長按（放開提示）、倒數升空（AI 短影片 V3 有聲、不停住、字幕帶過）、導航螢幕、待續、通關寶箱');
     await c.close();
   }
 
