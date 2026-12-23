@@ -247,11 +247,12 @@ async function main() {
   // 其他流程測試：成就改用文字提示（不跳星光成就劇場，避免擋住後續點擊）；劇場另有專門測試（theater: true）
   const _newContext = browser.newContext.bind(browser);
   browser.newContext = async (opts = {}) => {
-    const { theater, story, goldGame, earthGame, onboard, wood, water, fire, replay, video, diandian, ...rest } = opts;
+    const { theater, story, goldGame, earthGame, onboard, wood, water, fire, replay, video, diandian, xmas, ...rest } = opts;
     const c = await _newContext(rest);
     if (!theater) await c.addInitScript(() => { window.__cgpNoTheater = true; });
     if (!story) await c.addInitScript(() => { window.__cgpNoStory = true; });
     if (!video) await c.addInitScript(() => { window.__cgpNoVideo = true; });
+    if (!xmas) await c.addInitScript(() => { window.__cgpNoXmas = true; });   // 2026-12-23 聖誕活動（12-24～1-1）：其他流程不出現聖誕老公公；另有專門測試（xmas: true）
     if (!diandian) await c.addInitScript(() => { window.__cgpNoDiandian = true; });   // 2026-12-23 點點：其他流程不跳點點的說明、存星星、晚安；點點另有專門測試（diandian: true）   // 2026-12-22 AI 短影片：其他流程走原本的靜態演出；影片另有專門測試（video: true）
     if (!replay) await c.addInitScript(() => { window.__cgpNoReplay = true; });   // 2026-12-15 逐格重玩：舊流程經過已完成任務格自動跳過；重玩另有專門測試（replay: true）   // 金島劇情另有專門測試（story: true）
     if (!wood) await c.addInitScript(() => { window.__cgpWoodClosed = true; });   // 舊流程以「只有金島」為前提；木島另有專門測試（wood: true）
@@ -1188,6 +1189,86 @@ async function main() {
     await c.close();
     console.log('✔ 木島正式地圖與樹洞結局：100 格與背景、小精靈站位、第 100 格對話 → 5 張第一人稱滑梯 → 木島冒險完成、獎勵不重複、第二次可略過；回金島過場可略過');
   }
+
+  // ---------- 聖誕節特別活動（2026-12-23；docs/XMAS_EVENT_PLAN.md） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', xmas: true });
+    const q = await c.newPage();
+    await q.clock.setFixedTime(new Date('2026-12-24T10:00:00'));
+    q.on('pageerror', (e) => errors.push(e.message));
+    q.on('dialog', (d) => { errors.push('不應出現原生對話框：' + d.message()); d.dismiss(); });
+    await q.goto(url);
+    const [a, b, e] = await q.evaluate(() => { const s = window.__cgpStore, it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      return ['小安', '小樂', '小終'].map((n) => { const c = s.addChild({ name: n }); s.recordItem(c.id, it.id); s.settleToday(c.id); const p = s.getPlayer(c.id); p.tutorial = 'done'; s.save(); return c.id; }); });
+    const shot = async (n) => { if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'xmas-' + n + '.png') }); };
+    const santa = '[data-testid=xmas-santa]';
+    // 每天第一次進地圖：從看得到的最後一格（金島第 100 格）出發
+    await q.evaluate((a) => { const s = window.__cgpStore, p = s.getPlayer(a); s.setPlayerTile(a, 10); p.bag.skates = 3; p.bag.d6 = 1; s.save(); }, a);
+    await q.goto(url + '#map-' + a); await q.waitForSelector(santa);
+    assert.equal(await q.locator(santa).getAttribute('data-pos'), '100', '從最後一格出發');
+    assert.equal(await q.locator(santa + ' img').getAttribute('src'), 'images/xmas/santa.webp');
+    assert.deepEqual(await q.evaluate((a) => { const x = window.__cgpStore.getPlayer(a).xmas; return [x.date, x.pos, x.got]; }, a), ['2026-12-24', 100, false]);
+    // 往回走：放到第 15 格，亂數固定走 1 格；溜冰鞋 10 → 13 沒碰到，他走到第 14 格
+    await q.evaluate((a) => { const s = window.__cgpStore; s.random = () => 0; s.getPlayer(a).xmas.pos = 15; s.save(); }, a);
+    await q.goto(url + '#map-' + b); await q.goto(url + '#map-' + a); await q.waitForSelector(santa + '[data-pos="15"]');
+    await shot('map');
+    await q.locator(santa).click({ force: true });
+    await q.waitForSelector('[data-testid=xmas-say]');
+    assert.match(await q.locator('[data-testid=xmas-say]').innerText(), /我在第 15 格，走過來碰到我/);
+    const closeEv = async () => { await q.waitForTimeout(600); if (await q.locator('[data-testid=event] [data-yes]').count()) await q.click('[data-testid=event] [data-yes]'); };
+    await q.click('[data-action=use-skates]'); await closeEv();
+    await q.waitForFunction((a) => window.__cgpStore.getPlayer(a).xmas.pos === 14, a, { timeout: 8000 });
+    await q.waitForTimeout(900);
+    assert.equal(await q.locator('[data-testid=xmas-gift]').count(), 0, '還沒碰到');
+    // 再溜 13 → 16：經過他那一格＝碰到 → 格子事件跑完才跳禮物盒
+    await q.waitForFunction(() => { const b = document.querySelector('[data-action=use-skates]'); return b && !b.disabled; }, null, { timeout: 8000 });
+    await q.click('[data-action=use-skates]'); await closeEv();
+    await q.waitForSelector('[data-testid=xmas-gift]', { timeout: 10000 });
+    assert.equal(await q.locator('dialog[open]').count(), 0, '格子事件視窗已經關了');
+    assert.match(await q.locator('[data-testid=xmas-gift]').innerText(), /呵呵呵！小安，聖誕快樂！這是送你的神秘禮物，打開看看！/);
+    assert.equal(await q.locator('[data-testid=xmas-got]').count(), 0, '點開之前看不到內容');
+    await shot('box');
+    const st0 = await q.evaluate((a) => window.__cgpStore.getStarBalance(a), a);
+    await q.click('[data-testid=xmas-box]');
+    await q.waitForSelector('[data-testid=xmas-got]:visible', { timeout: 4000 });
+    assert.equal(await q.locator('[data-testid=xmas-got]').innerText(), '能量星星 ×10', '亂數 0 → 7 種的第 1 種');
+    await shot('open');
+    assert.equal(await q.evaluate((a) => window.__cgpStore.getStarBalance(a), a), st0 + 10);
+    assert.ok(await q.evaluate((a) => window.__cgpStore.data.adventure.ledger.some((l) => l.childId === a && l.reason === '聖誕老公公的禮物' && l.delta === 10), a), '星星帳記「聖誕老公公的禮物」');
+    await q.click('[data-xmas-ok]');
+    await q.waitForSelector(santa, { state: 'detached', timeout: 4000 });
+    assert.equal(await q.evaluate((a) => window.__cgpStore.getPlayer(a).xmas.got, a), true);
+    await q.goto(url + '#map-' + b); await q.goto(url + '#map-' + a); await q.waitForSelector('.map-hint'); await q.waitForTimeout(700);
+    assert.equal(await q.locator(santa).count(), 0, '每天 1 次：今天不再出現');
+    // #xmas-test：假裝 12-25 → 神祕寶箱；骰子和前進道具都用完 → 搭雪橇飛到孩子旁邊，點他拿禮物
+    await q.goto(url + '#xmas-test'); await q.waitForSelector('[data-testid=xmas-test]');
+    await q.click('[data-xmas-date$="-12-25"]');
+    await q.waitForFunction(() => /12-25/.test(document.querySelector('[data-testid=xmas-test-date]').textContent));
+    await q.evaluate((b) => { const s = window.__cgpStore, p = s.getPlayer(b); s.setPlayerTile(b, 20); for (let i = 0; i < 3; i++) s.data.adventure.rolls.push({ childId: b, date: s.today(), kind: 'base', value: 1 }); Object.keys(p.bag).forEach((k) => { p.bag[k] = 0; }); s.save(); }, b);
+    await q.goto(url + '#map-' + b); await q.waitForSelector('[data-testid=xmas-banner]');
+    await q.waitForSelector(santa + '[data-beside="sleigh"]', { timeout: 6000 });
+    await q.waitForSelector('[data-testid=xmas-say]');
+    assert.match(await q.locator('[data-testid=xmas-say]').innerText(), /小樂，我搭雪橇趕來了！聖誕快樂！/);
+    await shot('sleigh');
+    await q.locator(santa).click({ force: true });
+    await q.waitForSelector('[data-testid=xmas-gift]');
+    await q.click('[data-testid=xmas-box]');
+    await q.waitForSelector('[data-testid=xmas-got]:visible', { timeout: 4000 });
+    assert.equal(await q.locator('[data-testid=xmas-got]').innerText(), '神祕寶箱 ×1', '12-25～12-30 送神祕寶箱');
+    assert.equal(await q.evaluate((b) => window.__cgpStore.getPlayer(b).bag.giftMysteryChest, b), 1);
+    await q.click('[data-xmas-ok]');
+    // 已經走到終點：最後一格在孩子身後 → 直接站在孩子旁邊
+    await q.evaluate((e) => { const s = window.__cgpStore; s.setPlayerTile(e, 100); s.save(); }, e);
+    await q.goto(url + '#map-' + e); await q.waitForSelector(santa + '[data-beside="end"]');
+    // 取消試玩：回到手機日期（12-24 也是活動日）；__cgpNoXmas 關掉時完全不出現
+    await q.goto(url + '#xmas-test'); await q.click('[data-xmas-date=""]');
+    await q.waitForFunction(() => /照手機日期/.test(document.querySelector('[data-testid=xmas-test-date]').textContent));
+    await q.evaluate(() => { window.__cgpNoXmas = true; });
+    await q.goto(url + '#map-' + e); await q.waitForSelector('.map-hint'); await q.waitForTimeout(600);
+    assert.equal(await q.locator(santa).count(), 0, '活動關掉：不出現');
+    await c.close();
+  }
+  console.log('✔ 聖誕活動：從最後一格出發、點他說在第幾格、往回走 1 格、經過就碰到、格子事件跑完才跳禮物盒、點開才看到（能量星星 ×10、星星帳）、每天 1 次；#xmas-test 12-25 神祕寶箱、用完骰子和道具搭雪橇來、到終點站在旁邊、關掉不出現');
 
   // ---------- 機器貓「點點」出場（2026-12-23；docs/MASCOT_DIANDIAN_PLAN.md） ----------
   {

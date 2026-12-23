@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.23-532';
+  var APP_VERSION = '2026.12.23-533';
   var store;
   try {
     store = new CGP.Store();
@@ -103,6 +103,7 @@
     if (hs === 'trip-test') return { name: 'trip-test', arg: null };
     if (hs === 'wake-test') return { name: 'wake-test', arg: null };   // 2026-12-14 家長試玩幫小齒起床出門上學（js/wake.js，不存檔）
     if (hs === 'tea-test') return { name: 'tea-test', arg: null };
+    if (hs === 'xmas-test') return { name: 'xmas-test', arg: null };   // 2026-12-23 聖誕活動試玩：假裝今天是活動日（js/xmas.js）
     if (hs === 'cook-test') return { name: 'cook-test', arg: null };   // 2026-12-21 家長試玩我的餐廳開店做菜（烤肉、蛋糕、章魚燒；js/cook.js，不存檔）
     if (hs === 'railgame-test') return { name: 'railgame-test', arg: null };
     if (hs === 'woodpecker-test') return { name: 'woodpecker-test', arg: null };
@@ -257,6 +258,8 @@
       if (store.isParentUnlocked() && /^(bonus|penalty|task)$/.test(r.arg || '') && !store.data.flags.rulesSeen) store.setFlag('rulesSeen', true);
     } else if (r.name === 'report') {
       html = renderReport();
+    } else if (r.name === 'xmas-test') {
+      html = XMAS.testPage();
     } else {
       var homeFresh = store.getChildren().map(function (c) { return { child: c, list: store.checkAchievements(c.id) }; });   // 首頁成就欄顯示最新狀態
       html = renderHome();
@@ -728,7 +731,7 @@
     var mini = app.querySelector('.mg-resume'), chest = app.querySelector('.chest-btn:not([disabled])');
     if (!hint.querySelector('.dd-mini')) hint.insertAdjacentHTML('afterbegin', '<img class="dd-mini" src="' + DD.sleep + '" alt="" width="400" height="400" data-testid="dd-mini">');
     if (store.ddNightSeen(child.id)) return;
-    var busy = ui.busy || confirmEl.open || modal.open || document.body.classList.contains('pawn-acting') || document.getElementById('dd-night');
+    var busy = ui.busy || confirmEl.open || modal.open || document.body.classList.contains('pawn-acting') || document.getElementById('dd-night') || document.querySelector('.xmas-say, #xmas-gift');   // 聖誕老公公在說話、送禮時先等
     if (busy) { if ((tries || 0) < 20) setTimeout(function () { if (route().name === 'map') ddNightCheck(child, (tries || 0) + 1); }, 1500); return; }
     var more = mini ? '今天的小遊戲還可以玩一次喔！' : chest ? '背包裡還有寶箱可以打開喔！' : '';
     var el = document.createElement('div');
@@ -2039,6 +2042,7 @@
     var kind = el.getAttribute('data-tap');
     if (kind === 'pick') { collectPick(el); return; }
     if (kind === 'pilot') { pilotTalk(child); return; }
+    if (kind === 'xmas') { XMAS.tap(child, el); return; }   // 2026-12-23 聖誕老公公
     if (kind === 'cross') { crossAsk(child, el.getAttribute('data-way')); return; }
     if (kind === 'house') { houseTap(child, el); return; }
     if (kind === 'folk') { techTalk(child, 3200, FOLK_THANKS[Math.floor(Math.random() * FOLK_THANKS.length)], el); return; }
@@ -2749,7 +2753,7 @@
     var pp = worldXY(region, board.tiles[shownN]), pawnShown = inScene(shownN);
     return pageHeader(board.name, child, 'map') +
       '<main class="page map-page">' +
-      (GAME.WATER_TRIAL || store.isTester(child.id) ? '<p class="trial-banner" data-testid="trial-banner">🧪 試玩模式' + (store.isTester(child.id) ? '・測試孩子不受每日上限' : '・只在這台裝置') + '</p>' : '') +   // 2026-11-18 家長：試玩模式要標明
+      (GAME.WATER_TRIAL || store.isTester(child.id) ? '<p class="trial-banner" data-testid="trial-banner">🧪 試玩模式' + (store.isTester(child.id) ? '・測試孩子不受每日上限' : '・只在這台裝置') + '</p>' : '') + XMAS.testBanner() +   // 2026-11-18 家長：試玩模式要標明
       '<section class="hud">' +
       '<span class="hud-cell"><small>能量星星</small><b class="gold" data-testid="stars">' + STAR_IMG + ' ' + num(store.getStarBalance(child.id)) + '</b></span>' +
       '<span class="hud-cell"><small>今日骰子</small><b data-testid="rolls">' + used + ' / ' + limit + '</b>' + (quota.rolls ? '<small class="hud-bonus">再來 +' + quota.rolls + '</small>' : '') + '</span>' +
@@ -2766,6 +2770,7 @@
         var cp = worldXY(region, board.tiles[c.n]);
         return '<div class="map-chest" data-chest="' + c.n + '" style="left:' + cp.x.toFixed(1) + 'px;top:' + cp.y.toFixed(1) + 'px" title="神祕寶箱"><img src="images/items/mystery_chest.webp" alt="神祕寶箱" width="256" height="256" draggable="false"></div>';
       }).join('') +
+      XMAS.decor(child, board, player, scene, shownN) +
       (pawnShown ? '<div class="pawn" id="pawn" data-char="' + h(characterId(child)) + '" data-pos="' + shownN + '" data-tile="' + h(board.tiles[shownN].id) + '" style="left:' + pp.x.toFixed(1) + 'px;top:' + pp.y.toFixed(1) + 'px">' +
       '<div class="pawn-inner">' + characterArt(child) + '</div>' + (ui.ride === 'drone' ? DRONE_PAWN.replace('pawn-drone"', 'pawn-drone in grab"') : ui.ride ? '<img class="pawn-ride" src="' + WATER_NPC.beluga + '" alt="" aria-hidden="true" draggable="false">' : '') + '</div>' : '') +
       '</div>' +
@@ -3081,6 +3086,7 @@
     if (ui.cam.manual) applyCam(false); else followPawn(false);
     mapBgWait(child, world);
     setTimeout(function () { ddNightCheck(child); }, 300);   // 2026-12-23 點點：骰子和前進道具都用完的晚安提醒
+    setTimeout(function () { XMAS.check(child); }, 450);   // 2026-12-23 聖誕老公公：碰到了跳禮物、沒辦法走了搭雪橇來
     // 撿東西任務進行中地圖被重畫（例如切到別頁再回來）：把還沒撿的東西放回地圖，任務可以接著完成
     if (pickJob) pickJob.els.forEach(function (b) { if (!b.classList.contains('got') && !world.contains(b)) world.appendChild(b); });
     var pts = {}, last = null;
@@ -3146,6 +3152,10 @@
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 2026-12-23 聖誕節特別活動（12-24～1-1；docs/XMAS_EVENT_PLAN.md）：聖誕老公公在地圖上往回走，碰到送神秘禮物盒
+  var XMAS = window.CGPXmas({ store: store, h: h, toast: toast, sleep: sleep, reduceMotion: reduceMotion, GAME: GAME, regionOf: regionOf, route: route, render: render, app: app,
+    ui: function () { return ui; }, MOVE_ACTIONS: DD_MOVE_ACTIONS });
+  app.addEventListener('click', function (e) { if (route().name === 'xmas-test') XMAS.testClick(e); });
 
   /** 角色依序一格一格跳過去，鏡頭跟隨 */
   /** 角色所在格：事件圖示縮小移到角落，避免遮住角色 */
@@ -3387,7 +3397,16 @@
    * （無人機載我的演出在 droneCarry）
    * 移動：kind = 'd6'｜'d12'｜'magic'（擲骰，可能先問命運重骰券）、'skates'、'wings'、'door'（arg＝目的地格號）
    */
+  /** 2026-12-23 聖誕活動：移動前記下位置，移動和格子事件都演完後判斷有沒有碰到聖誕老公公 */
   async function playMove(childId, kind, arg) {
+    var xb = ui.busy ? null : XMAS.before(childId);
+    ui.lastMove = null;
+    await playMoveRun(childId, kind, arg);
+    var mv = ui.lastMove; ui.lastMove = null;
+    var xc = xb && mv && store.getChild(childId);
+    if (xc) await XMAS.after(xc, xb, mv);
+  }
+  async function playMoveRun(childId, kind, arg) {
     if (ui.busy) return;
     var child = store.getChild(childId);
     if (store.pilotOnly(childId)) { earthPilotTalk(child); return; }   // 2026-12-20 全通後土島第 100 格不能擲骰：找阿翔搭專機
@@ -3427,6 +3446,7 @@
       else throw new Error('不明的移動方式');
     } catch (err) { ui.busy = false; toast(err.message, 'neg'); render(); return; }
     var ev = res.event;
+    ui.lastMove = { res: res, kind: kind };   // 聖誕老公公：這次怎麼走的
     if (store.getBoard(childId).scenes) ui.pawnHold = { childId: childId, n: res.travel || res.lap ? 0 : res.from };   // 水島：演出時角色從出發的格子開始走
     try {
       if (res.travel) {   // 通關後前往下一座島：換成新島嶼的地圖，從起點出發
@@ -5360,7 +5380,7 @@
     var earthPreview = GAME.EARTH_OPEN ? '' : '<section class="card water-preview" data-testid="earth-preview"><h2>🏜️ 土島預覽（施工中，只限這台裝置）</h2>' +
       '<p class="muted small">打開後這台裝置的土島會開放：火島通關後下一擲搭火箭降落土島。目前有 4 張正式地圖、沙塵暴、第 0 格前進基地＋第二章、第 20／30／40 格飛行學院、第 45 格遇見萊莫、第 50／55 格萊莫的超市、沿路短句；第 65 格以後的關卡還沒做（先不擋路）。孩子如果也用這台裝置，預覽期間也看得到土島。</p>' +
       // 2026-12-08 家長：試玩入口放進設定（不存檔、不給星星）
-      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁、金島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a><a class="btn small" href="#wake-test">⏰ 幫小齒起床出門試玩（金島頁第 10 格）</a><a class="btn small" href="#tea-test">🧋 做黃金珍珠奶茶試玩（第 97 格第 5 天）</a><a class="btn small" href="#cook-test" data-testid="cook-try">🍳 我的餐廳開店做菜試玩（烤肉、蛋糕、章魚燒）</a><a class="btn small" href="#finale-test" data-testid="finale-try">🎉 綠洲餐廳正式開幕試玩（第 100 格）</a><a class="btn small" href="#railgame-test" data-testid="railgame-try">🚃 礦車轉軌道試玩（金島第 30 格，新遊戲）</a><a class="btn small" href="#gemsort-test" data-testid="gemsort-try">💎 分類寶石試玩（金島第 48 格，新遊戲）</a><a class="btn small" href="#woodpecker-test" data-testid="woodpecker-try">🐦 啄木鳥幫樹抓蟲試玩（木島第 20 格，新遊戲）</a><a class="btn small" href="#chorus-test" data-testid="chorus-try">🎶 森林合唱團試玩（木島第 50 格，新遊戲）</a><a class="btn small" href="#treehouse-test" data-testid="treehouse-try">🏠 疊木頭蓋樹屋試玩（木島第 59 格，新遊戲）</a></div>' +
+      '<div class="wp-grid" data-testid="earth-tryouts"><a class="btn small" href="#academy-test">🛩️ 飛行學院試玩（三項訓練）</a><a class="btn small" href="#market-test">🛒 萊莫的超市試玩（第 50、55、65 格）</a><a class="btn small" href="#kitchen-test">🍲 小莉的料理教室試玩（第 78 格）</a><a class="btn small" href="#resto-test">🍽️ 綠洲餐廳試玩（第 95 格）</a><a class="btn small" href="#trip-test">📖 開幕大餐尋寶書試玩（第 97 格火島頁、水島頁、木島頁、金島頁）</a><a class="btn small" href="#climb-test">🪵 爬樹洞試玩（12 層）</a><a class="btn small" href="#wake-test">⏰ 幫小齒起床出門試玩（金島頁第 10 格）</a><a class="btn small" href="#tea-test">🧋 做黃金珍珠奶茶試玩（第 97 格第 5 天）</a><a class="btn small" href="#xmas-test" data-testid="xmas-try">🎄 聖誕活動試玩（假裝今天是 12-24～1-1）</a><a class="btn small" href="#cook-test" data-testid="cook-try">🍳 我的餐廳開店做菜試玩（烤肉、蛋糕、章魚燒）</a><a class="btn small" href="#finale-test" data-testid="finale-try">🎉 綠洲餐廳正式開幕試玩（第 100 格）</a><a class="btn small" href="#railgame-test" data-testid="railgame-try">🚃 礦車轉軌道試玩（金島第 30 格，新遊戲）</a><a class="btn small" href="#gemsort-test" data-testid="gemsort-try">💎 分類寶石試玩（金島第 48 格，新遊戲）</a><a class="btn small" href="#woodpecker-test" data-testid="woodpecker-try">🐦 啄木鳥幫樹抓蟲試玩（木島第 20 格，新遊戲）</a><a class="btn small" href="#chorus-test" data-testid="chorus-try">🎶 森林合唱團試玩（木島第 50 格，新遊戲）</a><a class="btn small" href="#treehouse-test" data-testid="treehouse-try">🏠 疊木頭蓋樹屋試玩（木島第 59 格，新遊戲）</a></div>' +
       '<button type="button" class="btn block' + (GAME.EARTH_TRIAL ? '' : ' primary') + '" data-action="earth-trial">' + (GAME.EARTH_TRIAL ? '關閉土島預覽' : '打開土島預覽') + '</button>' +
       (GAME.EARTH_TRIAL ? (testers.length ? '' : '<button type="button" class="btn block" data-action="tester-add">＋ 建立測試孩子（⭐1000）</button>') +
         '<div class="wp-grid">' + testers.map(function (c) { return '<button type="button" class="btn small" data-action="earth-teleport" data-id="' + h(c.id) + '">🏜️ 傳送「' + h(c.name) + '」到土島第 0 格（從火箭降落開始）</button>'; }).join('') + '</div>' : '') +

@@ -1,6 +1,6 @@
 # 聖誕節特別活動：聖誕老公公在地圖上送禮物
 
-> 家長 2026-12-23 決定｜狀態：**規劃完成，聖誕老公公圖 `images/xmas/santa.webp` 已交件（第 1 版可用），程式還沒做**｜目標：12-24 上線
+> 家長 2026-12-23 決定｜狀態：**版本 2026.12.23-533 已做好（`js/xmas.js`），12-24 上線**｜試玩 `#xmas-test`
 
 ## 1. 家長決定
 - **活動期間：12-24 到 1-1**（看手機的日期 `store.today()`，含頭尾共 9 天）。期間外完全不出現，也不留任何畫面。
@@ -63,3 +63,14 @@ A jolly chubby Santa Claus walking toward the left in a three-quarter side view:
 - 測試開關：`#xmas-test`（或 `window.__cgpXmasDate = '2026-12-25'`）假裝今天是活動日，方便家長和 E2E 試；E2E 的既有測試要能關掉聖誕老公公（日期不在活動期間就不會出現，測試預設日期要避開 12-24～1-1，或加 `window.__cgpNoXmas`）。
 - 單元測試：活動日期判斷（12-23 否、12-24 是、1-1 是、1-2 否）；碰到判定（停在同格、經過、擦身而過、後退不算）；每天只送 1 次；12-24／12-31／1-1 從 7 種抽、12-25～12-30 送神祕寶箱；最後 1 次後雪橇保證送達。
 - 升 `CACHE` 和 `APP_VERSION`。
+
+## 6. 實作（版本 2026.12.23-533）
+- **存檔邏輯 `js/game.js`**：`xmasActive(date)`、`xmasBigDay(date)`、`XMAS_GIFTS`、`xmasHit(s, from, far, forward)`（純函式）；`store.xmasDate()`（`__cgpXmasDate` 優先）、`xmasOn()`（`__cgpNoXmas` 關掉）、`xmasState(childId, { island, last, pos })`、`xmasAfterMove(childId, { island, from, to, far, forward })`、`xmasSleigh(childId)`、`xmasGive(childId)`。
+- **存檔欄位**：`player.xmas = { date, island, pos, beside: ''|'end'|'sleigh', met, got }`（`store.js` 清理；沒有就是 `null`）。`met`＝碰到了還沒打開禮物（關掉 App 再開，進地圖會再跳）。
+- **往回走**：沒碰到就走 1～3 格；走到孩子那格或走過頭＝擦身而過也算碰到；後退的那一次只走到孩子前一格（不算碰到）。
+- **地圖 `js/xmas.js`**：`renderMap` 畫在格子旁邊（`z-index` 1990，在格子上、棋子下）；面向孩子（圖朝左，孩子在右邊就翻轉）。站在旁邊的狀況：`end`（最後一格在身後或同一格）、`sleigh`（雪橇飛來）、碰到了（`met`）、沒辦法走（劇情暫停 `fireRestToday`、尋寶書 `bookPage`、只搭專機 `pilotOnly`／`flightReady`、任務格 `waterTaskHere`、重玩詢問 `replayHold`）。今日冒險還沒出發不出現。
+- **移動**：`playMove` 先記下位置，`playMoveRun`（原本的流程）記下 `ui.lastMove`，演完再 `XMAS.after`：路徑（含礦車 `extraPath`）往前最遠的格子算經過；傳送門、潛水艇沒有路徑也算往前；換島、新的一輪照新地圖重算。
+- **禮物視窗**：等畫面不忙（事件視窗、劇情對話、點點晚安、通關畫面都關了）才跳；點禮物盒打開（搖一搖、亮光）才看到內容；減少動態效果直接顯示。點點的晚安提醒會等聖誕老公公說完、送完再跳。
+- **說話泡泡**固定在畫面下方（不跟地圖縮放）：點遠處的他「我在第 N 格，走過來碰到我，就送你神秘禮物！」、雪橇飛來「我搭雪橇趕來了！」。
+- **試玩 `#xmas-test`**（設定頁土島試玩列表也有連結）：選 12-24／12-25／12-31／1-1 假裝今天是那天（存在這個分頁的 sessionStorage，關掉 App 恢復）、取消、「今天的聖誕老公公重來（所有孩子）」。禮物會真的放進背包。地圖上方顯示「🎄 聖誕試玩：假裝今天是 12-25」。
+- **測試**：單元測試「聖誕節特別活動」；E2E「聖誕節特別活動」（`xmas: true`，時鐘固定 12-24），其他 E2E 預設 `window.__cgpNoXmas`。

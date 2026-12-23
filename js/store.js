@@ -554,6 +554,9 @@
               Object.keys(v).forEach(function (k) { if (/^[a-z_]{1,16}$/.test(k) && v[k]) o[k] = true; });
               return o;
             })(),
+            xmas: p.xmas && typeof p.xmas === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(p.xmas.date) ? {   // 2026-12-23 聖誕活動：今天的聖誕老公公（只存當天，隔天重來；docs/XMAS_EVENT_PLAN.md）
+              date: p.xmas.date, island: String(p.xmas.island || ''), pos: p.xmas.pos == null ? null : Math.max(0, toInt(p.xmas.pos, 0)),
+              beside: ['end', 'sleigh'].indexOf(p.xmas.beside) >= 0 ? p.xmas.beside : '', met: !!p.xmas.met, got: !!p.xmas.got } : null,
             ddNight: typeof p.ddNight === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.ddNight) ? p.ddNight : '',   // 2026-12-23 點點：骰子和前進道具都用完的晚安提醒，今天跳過的日期（docs/MASCOT_DIANDIAN_PLAN.md 1-D）
             maxReached: Math.max(toInt(p.maxReached, 0), toInt(p.pos, 0)),   // 曾經到過最遠的格子（成就用）
             starterGift: !!p.starterGift,

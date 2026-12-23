@@ -6002,3 +6002,75 @@ test('機器貓點點（2026-12-23）：舊存檔補 flags.ddTips {}、player.dd
   ctx.setDate('2026-12-24T10:00:00');
   assert.equal(store.ddNightSeen(a.id), false, '隔天再跳一次');
 });
+
+test('聖誕節特別活動（2026-12-23）：活動日期、碰到判定、往回走、每天 1 次、7 種抽 1／12-25～12-30 神祕寶箱、雪橇保證送達', () => {
+  // 活動日期
+  assert.equal(G.xmasActive('2026-12-23'), false);
+  assert.equal(G.xmasActive('2026-12-24'), true);
+  assert.equal(G.xmasActive('2026-12-31'), true);
+  assert.equal(G.xmasActive('2027-01-01'), true);
+  assert.equal(G.xmasActive('2027-01-02'), false);
+  assert.deepEqual(['2026-12-24', '2026-12-25', '2026-12-30', '2026-12-31', '2027-01-01'].map(G.xmasBigDay), [false, true, true, false, false]);
+  assert.deepEqual(G.XMAS_GIFTS.map((g) => g.kind + g.qty), ['stars10', 'd61', 'd121', 'skates1', 'magnet1', 'luckyMedal1', 'shield1']);
+  // 碰到判定：停在同格、經過都算；還沒到、後退不算
+  assert.equal(G.xmasHit(15, 10, 15, true), true, '停在同格');
+  assert.equal(G.xmasHit(15, 10, 18, true), true, '經過');
+  assert.equal(G.xmasHit(15, 10, 14, true), false, '還沒到');
+  assert.equal(G.xmasHit(15, 16, 12, false), false, '後退不算');
+  // 活動期間外：沒有聖誕老公公
+  const ctx = makeStore('2026-12-23T10:00:00');
+  const store = ctx.store, a = store.addChild({ name: 'A' });
+  store.getPlayer(a.id).island = 'gold';
+  assert.equal(store.xmasState(a.id, { island: 'gold', last: 100, pos: 10 }), null, '12-23 不出現');
+  ctx.setDate('2026-12-24T10:00:00');
+  store.random = () => 0;   // 往回走 1 格、7 種抽第 1 種
+  const st = store.xmasState(a.id, { island: 'gold', last: 100, pos: 10 });
+  assert.deepEqual([st.date, st.pos, st.beside, st.met, st.got], ['2026-12-24', 100, '', false, false], '從最後一格出發');
+  st.pos = 15;
+  assert.deepEqual(store.xmasAfterMove(a.id, { island: 'gold', from: 10, to: 13, far: 13, forward: true }), { hit: false, from: 15, pos: 14, steps: 1 }, '沒碰到：往回走 1 格');
+  assert.deepEqual(store.xmasAfterMove(a.id, { island: 'gold', from: 13, to: 11, far: 13, forward: false }), { hit: false, from: 14, pos: 13, steps: 1 }, '後退：不算碰到，他照樣走');
+  // 擦身而過：他走到孩子那格或走過頭
+  store.getPlayer(a.id).xmas.pos = 13;
+  const r = store.xmasAfterMove(a.id, { island: 'gold', from: 11, to: 12, far: 12, forward: true });
+  assert.equal(r.hit, true, '擦身而過也算碰到');
+  assert.equal(store.getPlayer(a.id).xmas.met, true);
+  assert.equal(store.xmasAfterMove(a.id, { island: 'gold', from: 12, to: 14, far: 14, forward: true }), null, '碰到之後不再走');
+  // 送禮：12-24 七種抽 1（亂數 0 → 能量星星 10 顆），每天 1 次
+  const s0 = store.getStarBalance(a.id);
+  assert.deepEqual(store.xmasGive(a.id), { kind: 'stars', qty: 10, big: false });
+  assert.equal(store.getStarBalance(a.id), s0 + 10);
+  assert.ok(store.data.adventure.ledger.some((l) => l.reason === '聖誕老公公的禮物' && l.delta === 10));
+  assert.throws(() => store.xmasGive(a.id), /今天已經收過/);
+  // 7 種平均抽：亂數 0.99 → 防護罩；不受同款持有上限
+  ctx.setDate('2026-12-31T10:00:00');
+  store.random = () => 0.99;
+  store.getPlayer(a.id).bag.shield = 5;
+  store.xmasState(a.id, { island: 'gold', last: 100, pos: 14 });
+  assert.deepEqual(store.xmasGive(a.id), { kind: 'shield', qty: 1, big: false });
+  assert.equal(store.getPlayer(a.id).bag.shield, 6, '直接放進背包，不受持有上限');
+  // 12-25～12-30：神祕寶箱；骰子用完沒碰到 → 雪橇飛到旁邊，保證送達
+  ctx.setDate('2026-12-25T10:00:00');
+  store.xmasState(a.id, { island: 'gold', last: 100, pos: 14 });
+  assert.equal(store.xmasSleigh(a.id), true);
+  assert.equal(store.getPlayer(a.id).xmas.beside, 'sleigh');
+  assert.equal(store.xmasSleigh(a.id), false, '已經飛來了');
+  assert.deepEqual(store.xmasGive(a.id), { kind: 'giftMysteryChest', qty: 1, big: true });
+  assert.equal(store.getPlayer(a.id).bag.giftMysteryChest, 1);
+  // 已經到終點：最後一格在身後 → 站在孩子旁邊；換地圖重新從新地圖最後一格出發
+  ctx.setDate('2026-12-26T10:00:00');
+  assert.equal(store.xmasState(a.id, { island: 'gold', last: 100, pos: 100 }).beside, 'end');
+  const b = store.addChild({ name: 'B' });
+  store.xmasState(b.id, { island: 'water', last: 24, pos: 3 });
+  assert.equal(store.getPlayer(b.id).xmas.pos, 24, '分場景的地圖：看得到的最後一格');
+  assert.equal(store.xmasState(b.id, { island: 'fire', last: 20, pos: 0 }).pos, 20, '換了地圖：從新地圖最後一格出發');
+  // 存檔再讀回來：欄位保留；__cgpNoXmas 關掉
+  const m = migrate(JSON.parse(ctx.storage.getItem(STORAGE_KEY)));
+  assert.deepEqual(m.adventure.players[b.id].xmas, { date: '2026-12-26', island: 'fire', pos: 20, beside: '', met: false, got: false });
+  globalThis.__cgpNoXmas = true;
+  try { assert.equal(store.xmasOn(), false); } finally { delete globalThis.__cgpNoXmas; }
+  // #xmas-test：__cgpXmasDate 假裝今天是活動日
+  ctx.setDate('2026-12-20T10:00:00');
+  assert.equal(store.xmasOn(), false);
+  globalThis.__cgpXmasDate = '2026-12-25';
+  try { assert.equal(store.xmasOn(), true); assert.equal(store.xmasDate(), '2026-12-25'); } finally { delete globalThis.__cgpXmasDate; }
+});

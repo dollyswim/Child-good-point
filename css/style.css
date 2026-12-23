@@ -3913,3 +3913,51 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .dd-jar-skip { margin: 0; font-size: .8rem; color: #9a8570; }
 .dd-jar.still, .dd-jar.still .dd-jar-list li { animation: none; }
 @media (prefers-reduced-motion: reduce) { .dd-night, .dd-jar, .dd-jar-list li { animation: none; } .dd-fly { display: none; } }
+
+/* ---------- 2026-12-23 聖誕節特別活動（js/xmas.js；docs/XMAS_EVENT_PLAN.md） ---------- */
+.xmas-santa { position: absolute; width: 14%; max-width: 72px; transform: translate(-50%, -92%); z-index: 2; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: left .3s ease-in-out, top .3s ease-in-out; }
+.xmas-santa img { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 3px rgba(60, 20, 20, .35)); animation: xmasIdle 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.xmas-santa.flip img { transform: scaleX(-1); animation-name: xmasIdleFlip; }
+@keyframes xmasIdle { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-3deg) translateY(-2px); } }
+@keyframes xmasIdleFlip { 0%, 100% { transform: scaleX(-1) rotate(0); } 50% { transform: scaleX(-1) rotate(3deg) translateY(-2px); } }
+.xmas-santa.walking { transition: left .9s linear, top .9s linear; }
+.xmas-santa.walking img { animation: xmasWalk .3s ease-in-out infinite; }
+.xmas-santa.walking.flip img { animation-name: xmasWalkFlip; }
+@keyframes xmasWalk { 50% { transform: translateY(-14%) rotate(-4deg); } }
+@keyframes xmasWalkFlip { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-14%) rotate(4deg); } }
+.xmas-santa .xmas-tap { position: absolute; right: -10px; top: -8px; font-style: normal; font-size: 18px; animation: xmasBob 1s ease-in-out infinite; }
+@keyframes xmasBob { 50% { transform: translateY(-5px) scale(1.12); } }
+.xmas-santa.sleigh-in { animation: xmasSleigh 1.4s ease-out; }
+@keyframes xmasSleigh { 0% { transform: translate(-50%, -92%) translate(-240px, -260px) scale(.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(-50%, -92%); } }
+.xmas-santa .xmas-sled { position: absolute; left: -26px; bottom: -6px; font-style: normal; font-size: 26px; animation: xmasSledOut 1.4s ease-out 1.2s forwards; }
+@keyframes xmasSledOut { to { opacity: 0; transform: translateX(-30px); } }
+.xmas-santa.bye { animation: xmasBye 1s ease-in forwards; pointer-events: none; }
+@keyframes xmasBye { 0% { opacity: 1; } 60% { opacity: 1; transform: translate(-50%, -92%) translateY(-6px); } 100% { opacity: 0; transform: translate(-50%, -92%) translateY(-22px); } }
+.xmas-say { position: fixed; left: 50%; bottom: calc(120px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 130; display: flex; align-items: center; gap: 8px; width: min(420px, calc(100% - 24px)); padding: 8px 12px; border-radius: 18px; background: #fff; color: #7a2418; font-size: 16px; font-weight: 700; line-height: 1.4; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); border: 3px solid #d9433a; pointer-events: none; animation: ddUp .3s ease-out; }
+.xmas-say img { flex: 0 0 48px; width: 48px; height: auto; }
+.xmas-gift { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: 16px; background: rgba(40, 20, 30, .55); animation: ddUp .3s ease-out; }
+.xg-box { position: relative; overflow: hidden; width: min(360px, 100%); padding: 16px 16px 18px; border-radius: 22px; background: linear-gradient(#fff8ee, #fff); border: 4px solid #d9433a; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); text-align: center; }
+.xg-snow { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, rgba(200, 220, 240, .9) 1.5px, transparent 2px); background-size: 34px 34px; opacity: .5; }
+.xg-top { position: relative; display: flex; align-items: center; gap: 8px; text-align: left; }
+.xg-santa { flex: 0 0 86px; width: 86px; height: auto; }
+.xg-line { margin: 0; padding: 10px 12px; border-radius: 16px; background: #fff; border: 2px solid #f1c7a8; font-weight: 700; color: #5a2a1a; line-height: 1.45; }
+.xg-gift { position: relative; display: block; margin: 12px auto 6px; padding: 0; border: 0; background: none; cursor: pointer; }
+.xg-gift img { display: block; width: 170px; height: 170px; object-fit: contain; animation: xmasBox 1.6s ease-in-out infinite; }
+.xg-gift span { display: block; margin-top: 2px; font-weight: 800; color: #b3261e; }
+@keyframes xmasBox { 0%, 100% { transform: rotate(0) scale(1); } 85% { transform: rotate(0) scale(1); } 90% { transform: rotate(-6deg) scale(1.04); } 95% { transform: rotate(6deg) scale(1.04); } }
+.xg-gift.opening img { animation: xmasOpen .9s ease-in forwards; }
+@keyframes xmasOpen { 0% { transform: rotate(0); } 15% { transform: rotate(-10deg); } 30% { transform: rotate(10deg); } 45% { transform: rotate(-10deg); } 60% { transform: rotate(8deg) scale(1.05); } 80% { transform: scale(1.25); filter: brightness(1.6); opacity: 1; } 100% { transform: scale(1.5); filter: brightness(3); opacity: 0; } }
+.xg-got { position: relative; display: grid; justify-items: center; gap: 4px; margin: 12px 0 10px; animation: xmasGot .5s ease-out; }
+.xg-got .xg-item { display: grid; place-items: center; width: 120px; height: 120px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 4px #ffd76a, 0 0 24px 6px rgba(255, 214, 90, .8); }
+.xg-got .xg-item img { width: 92px; height: 92px; object-fit: contain; }
+.xg-got b { font-size: 20px; color: #7a2418; }
+.xg-got small { color: #8a6a5a; }
+@keyframes xmasGot { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+.xmas-banner { background: #fde7e4; color: #a3261d; }
+@media (prefers-reduced-motion: reduce) {
+  .xmas-santa img, .xmas-santa .xmas-tap, .xg-gift img { animation: none; }
+  .xmas-santa.flip img { transform: scaleX(-1); }
+  .xmas-santa.walking { transition: none; }
+  .xmas-santa.sleigh-in, .xmas-santa.bye, .xg-got, .xmas-gift { animation: none; }
+}
+.map-world .xmas-santa { z-index: 1990; }   /* 在格子、地圖角色上面，孩子的棋子（2000）下面 */
