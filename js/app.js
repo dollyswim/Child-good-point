@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.22-528';
+  var APP_VERSION = '2026.12.23-529';
   var store;
   try {
     store = new CGP.Store();
@@ -651,12 +651,101 @@
       }).join('') + '</ol>' +
       '<button type="button" class="onboard-replay" data-action="tour-replay">📖 再看一次玩法介紹</button></section>';
   }
+  // ---------- 2026-12-23 機器貓「點點」出場（docs/MASCOT_DIANDIAN_PLAN.md） ----------
+  var DD = { shop: 'images/mascot/diandian_shop.webp', guide: 'images/mascot/diandian_guide.webp', sleep: 'images/mascot/diandian_sleep.webp', jar: 'images/loading.webp' };
+  /** 自動測試關掉點點（window.__cgpNoDiandian），避免擋住既有流程；點點另有專門測試 */
+  function ddOn() { return !window.__cgpNoDiandian; }
+  /** 點點說一句：頭像＋名字欄「點點」＋台詞（cls：額外樣式；extra：台詞下面的按鈕等） */
+  function ddSay(pose, text, cls, extra, testid) {
+    return '<div class="dd-say ' + (cls || '') + '"' + (testid ? ' data-testid="' + testid + '"' : '') + '><span class="dd-face" aria-hidden="true"><img src="' + DD[pose] + '" alt="" width="400" height="400" decoding="async" draggable="false"></span>' +
+      '<span class="dd-bubble"><b class="dd-who">點點</b><span class="dd-line">' + text + '</span>' + (extra || '') + '</span></div>';
+  }
+  // A. 家長的導遊：設定頁每個分頁第一次打開時說明（說給爸爸媽媽聽，不叫孩子名字）
+  var DD_TIPS = {
+    children: '在這裡新增或修改孩子。每個孩子有自己的點數、星星和冒險進度喔！',
+    bonus: '這些是可以加分的好行為，可以自己新增、改分數。勾「📋 每日任務」的會出現在孩子頁的今日任務。',
+    penalty: '扣分項目放需要提醒的行為。扣分不用太重，重點是讓孩子知道怎麼做會更好。',
+    challenge: '每週挑戰是一週內要達成的目標，例如這週自己整理書包 5 次，完成可以領獎章。',
+    reward: '孩子用點數或能量星星兌換的真實獎勵，例如多看一集卡通、週末去公園。',
+    scale: '依照你們家一天大概會得幾分來選，換星星和獎勵的換算會跟著調整。不確定就先用預設。',
+    limits: '每天的冒險次數和道具上限，還有劇情動畫開關。建議維持預設，冒險才不會玩太久。',
+    blessing: '想額外鼓勵孩子時，可以送寶箱、幸運星或「再來 3 次」，還能寫一句鼓勵的話；不會用到孩子的點數和星星。',
+    backup: '資料只存在這支手機裡。記得定期備份，換手機時才能搬過去喔！'
+  };
+  function ddTipShown(tab) { return !!DD_TIPS[tab] && ddOn() && (ui.ddTipAgain === tab || !(store.data.flags.ddTips || {})[tab]); }
+  function ddTipPanel(tab) {
+    if (!ddTipShown(tab)) return '';
+    return ddSay('guide', h(DD_TIPS[tab]), 'dd-tip', '<button type="button" class="btn small primary dd-ok" data-action="dd-tip-ok" data-tab="' + tab + '">知道了</button>', 'dd-tip');
+  }
+  function ddTipBtn(tab) {
+    if (!DD_TIPS[tab] || !ddOn()) return '<span class="icon-btn"></span>';
+    return '<button type="button" class="icon-btn dd-help" data-action="dd-tip-again" data-tab="' + tab + '" aria-label="點點說明這一頁" data-testid="dd-help"><img src="' + DD.guide + '" alt="" width="400" height="400" decoding="async"><i aria-hidden="true">?</i></button>';
+  }
+  // B. 寶物商店、星星商店的店長（只招呼和說明，價格、件數、上限都不改）
+  function ddShopLine(child, kind, short, soldOut) {
+    if (!ddOn()) return '';
+    var said = ui.ddShop && ui.ddShop.childId === child.id && ui.ddShop.kind === kind && Date.now() - ui.ddShop.t < 15000 ? ui.ddShop.text : '';   // 剛換到東西才說「成交」
+    var text = said ? said + (soldOut ? '<br>這週的寶物都換完囉，下週再來看看吧！' : '') : soldOut ? '這週的寶物都換完囉，下週再來看看吧！' : short ? '還差一點點，再加油存一下！' : '歡迎光臨！' + h(child.name) + '，今天想換什麼寶物？';
+    return ddSay('shop', text, 'dd-shop', '', 'dd-shop');
+  }
+  // C. 進入今日冒險後：點數換成能量星星，存進罐子（約 2 秒，點一下略過；好幾個孩子一個畫面依序列出）
+  function ddJar(rows) {
+    return new Promise(function (resolve) {
+      if (!ddOn() || !rows.length) { resolve(); return; }
+      var still = reduceMotion || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), el = document.createElement('div');
+      el.className = 'dd-jar' + (still ? ' still' : ''); el.id = 'dd-jar'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '存能量星星'); el.setAttribute('data-testid', 'dd-jar');
+      var line = rows.length === 1 ? h(rows[0].name) + '今天存了 ' + rows[0].stars + ' 顆能量星星，出發冒險吧！' : '大家今天都存好能量星星了，出發冒險吧！';
+      el.innerHTML = '<div class="dd-jar-box"><div class="dd-jar-art"><img src="' + DD.jar + '" alt="" width="512" height="512" draggable="false">' +
+        (still ? '' : new Array(6).join('<i class="dd-fly" aria-hidden="true">⭐</i>')) + '</div>' +
+        '<ul class="dd-jar-list">' + rows.map(function (r, i) {
+          return '<li style="--i:' + i + '"><b>' + h(r.name) + '</b><span class="dd-plus" data-n="' + r.stars + '">⭐ +' + (still ? r.stars : 0) + '</span>' + (r.note ? '<small>' + h(r.note) + '</small>' : '') + '</li>';
+        }).join('') + '</ul>' + ddSay('guide', line, 'dd-jar-say') + '<p class="dd-jar-skip">點一下繼續</p></div>';
+      document.body.appendChild(el);
+      var done = false, DUR = window.__cgpFastEnding ? 300 : 2200;
+      function finish() { if (done) return; done = true; el.remove(); resolve(); }
+      el.addEventListener('click', finish);
+      var f0 = null;
+      if (!still) requestAnimationFrame(function tick(ts) {   // 數字跟著跳（用畫面更新的時間，不受改時鐘影響）
+        if (done) return;
+        if (f0 === null) f0 = ts;
+        var k = Math.min(1, (ts - f0) / (DUR * 0.6));
+        el.querySelectorAll('.dd-plus').forEach(function (p) { p.textContent = '⭐ +' + Math.round(+p.getAttribute('data-n') * k); });
+        if (k < 1) requestAnimationFrame(tick);
+      });
+      setTimeout(finish, DUR);
+    });
+  }
+  // D. 骰子和前進道具都用完時的晚安提醒（每天自動跳一次；原本就有專門提示的狀況不跳）
+  var DD_MOVE_ACTIONS = ['roll', 'use-skates', 'beluga-ride', 'pick-shoes', 'use-item', 'pick-door', 'pick-sub', 'pick-drone', 'pilot-call', 'open-book'];
+  function ddNightCheck(child, tries) {
+    if (!ddOn() || route().name !== 'map' || route().arg !== child.id) return;   // 已經換到別的孩子的地圖：不跳
+    var hint = app.querySelector('.map-hint[data-dd-night]');
+    if (!hint) return;
+    var canMove = [].slice.call(app.querySelectorAll('.dice-bar .dice-btn, .item-bar .item-btn, .item-btn')).some(function (b) {
+      return !b.disabled && DD_MOVE_ACTIONS.indexOf(b.getAttribute('data-action')) >= 0;
+    });
+    if (canMove || app.querySelector('[data-action=roll].btn.primary')) return;
+    var mini = app.querySelector('.mg-resume'), chest = app.querySelector('.chest-btn:not([disabled])');
+    if (!hint.querySelector('.dd-mini')) hint.insertAdjacentHTML('afterbegin', '<img class="dd-mini" src="' + DD.sleep + '" alt="" width="400" height="400" data-testid="dd-mini">');
+    if (store.ddNightSeen(child.id)) return;
+    var busy = ui.busy || confirmEl.open || modal.open || document.body.classList.contains('pawn-acting') || document.getElementById('dd-night');
+    if (busy) { if ((tries || 0) < 20) setTimeout(function () { if (route().name === 'map') ddNightCheck(child, (tries || 0) + 1); }, 1500); return; }
+    var more = mini ? '今天的小遊戲還可以玩一次喔！' : chest ? '背包裡還有寶箱可以打開喔！' : '';
+    var el = document.createElement('div');
+    el.className = 'dd-night'; el.id = 'dd-night'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '點點說晚安');
+    el.innerHTML = ddSay('sleep', h(child.name) + '，今天的骰子和前進道具都用完囉！明天再來冒險吧，晚安～' + (more ? '<br>' + more : ''), 'dd-night-say',
+      '<button type="button" class="btn primary small dd-ok" data-dd-ok>好</button>', 'dd-night');
+    document.body.appendChild(el);
+    el.querySelector('[data-dd-ok]').onclick = function () { store.markDdNight(child.id); el.remove(); };
+  }
+
   /** 新增孩子後：引導家長把預設規則改成自己家的（先列出目前有哪些規則） */
   function rulesGuide() {
     if (confirmEl.open || modal.open) return;
     var items = store.data.items, cnt = function (k) { return items.filter(function (i) { return i.kind === k; }).length; };
     var sample = items.filter(function (i) { return i.kind !== 'penalty'; }).slice(0, 3).map(function (i) { return i.name; }).join('、');
     confirmEl.innerHTML = '<div class="confirm-box rules-guide" data-testid="rules-guide"><h2>📋 下一步：設定加分扣分</h2>' +
+      (ddOn() ? ddSay('guide', '爸爸媽媽好！我是點點，住在右上角的漂浮城堡。先把加分扣分改成你們家的習慣吧！', 'dd-rules') : '') +
       '<p class="confirm-msg">已經先幫你準備了常用規則：<br><b>加分 ' + cnt('bonus') + ' 條、每日任務 ' + cnt('task') + ' 條、扣分 ' + cnt('penalty') + ' 條</b>' + (sample ? '<br><small>例如：' + h(sample) + '</small>' : '') +
       '<br><br>照你家的習慣改一改（名稱、點數都能改），孩子會更有感！<br><small>第一次進設定會請你設 4 位數家長密碼。</small></p>' +
       '<div class="modal-actions"><button type="button" class="btn" data-no>先用預設的</button><button type="button" class="btn primary" data-yes>去設定加扣分</button></div></div>';
@@ -2628,7 +2717,7 @@
         (disabled ? ' disabled' : '') + '>' + itemArt(kind, 'dice-icon') + '<b>' + label + '</b><small>背包 ×' + count + (note || '') + '</small></button>';
     }
     var lim = store.getItemLimitsToday(child.id);
-    var ended = store.isAdventureEnded(child.id);
+    var ended = store.isAdventureEnded(child.id), rollsOut = null;
     var reason = ended ? '🏁 今天的冒險已經結束了，明天見！' : !canPlay ? '🔒 今日冒險還沒出發，先回任務頁按「進入今日冒險」'
       : picking ? (ui.pickKind === 'shoes' ? '👟 魔法鞋：點地圖上發亮的格子（前後 3 格內）' : ui.pickKind === 'drone' ? '🚁 無人機載我：點地圖上發亮的格子（往前 1～3 格）' : ui.pickKind === 'sub' ? '🚤 潛水艇：點地圖上的格子選擇要開到哪裡（可以用 ◀ ▶ 換場景）' : '🚪 傳送門：點地圖上的格子選擇要去的地方')
       : store.pilotOnly(child.id) ? '✈️ 綠洲餐廳開幕了！在第 100 格不擲骰，點飛行員阿翔選要坐專機去哪裡（金島、木島、水島、火島，或回土島第 0 格）'
@@ -2639,7 +2728,7 @@
       : store.replayHold(child.id) ? '🔁 要不要重玩「' + store.replayHold(child.id).name + '」？點擲骰回答，回答完會走完剩下的步數'
       : store.waterTaskHere(child.id) ? '⭐ 先完成「' + GAME.STORIES[store.waterTaskHere(child.id)].name + '」才能繼續前進：點擲骰或地圖上的角色開始'
       : atEnd ? (board.tiles[player.pos].type === 'end' ? '🏁 已抵達' + (board.goalName || '終點') + '、通關' + board.name + '！' + (store.flightReady(child.id) ? '飛行員阿翔在城堡旁等你，點他搭「飛行者」前往「' + store.flightReady(child.id).name + '」' : store.crossRoutes(child.id).some(function (r) { return r.way === 'pilot'; }) ? '飛行員阿翔在餐廳旁，每天可以免費載你飛去其他島；或下次出發前往「' + GAME.BOARDS[GAME.nextIsland(player.island)].name + '」' : GAME.nextIsland(player.island) ? '下次出發前往「' + GAME.BOARDS[GAME.nextIsland(player.island)].name + '」' : '下次出發從起點開始新的一輪') : '🚪 已抵達目前開放區域的終點！下次出發從起點開始新的一輪')
-        : noRolls ? '今天的 ' + limit + ' 次骰子用完了，明天再來！' + (lim.move && (bag.skates || bag.wings) ? '（前進道具今天還可以用 ' + lim.move + ' 次）' : '')
+        : noRolls ? (rollsOut = '今天的 ' + limit + ' 次骰子用完了，明天再來！' + (lim.move && (bag.skates || bag.wings) ? '（前進道具今天還可以用 ' + lim.move + ' 次）' : ''))
           : (!bag.d6 && !bag.d12 && !bag.skates ? '背包是空的，點左下角的商店用能量星星購買骰子' : '選一個道具出發吧！');
     var tiles = board.tiles.filter(function (t) { return inScene(t.n); }).map(function (t) {   // 長地圖：所有已開放區域的格子都顯示（水島：目前場景的格子）
       var p = worldXY(region, t);
@@ -2686,7 +2775,7 @@
       '<button type="button" class="map-shop' + (shopCall ? ' call' : '') + '" data-action="open-shop"' + (canPlay ? '' : ' disabled') + ' aria-label="星星商店">' + SHOP_ART + '<b>商店</b>' + (shopCall ? '<i class="shop-call">先到商店買骰子！</i>' : '') + '</button>' +
       '<div class="dice-overlay" id="dice-overlay" hidden><div class="die-face" id="die-face">?</div></div>' +
       '</section>' +
-      '<p class="map-hint">' + reason + '</p>' +
+      '<p class="map-hint"' + (rollsOut !== null && reason === rollsOut && !pending && !picking ? ' data-dd-night' : '') + '>' + reason + '</p>' +
       (picking ? '<button type="button" class="btn block" data-action="cancel-door">' + (ui.pickKind === 'sub' ? '取消潛水艇' : ui.pickKind === 'shoes' ? '取消魔法鞋' : ui.pickKind === 'drone' ? '取消無人機' : '取消傳送門') + '</button>' : '') +
       (canPlay && pending ? '<button type="button" class="btn primary block" data-action="roll" data-kind="' + pending.die + '">🎲 已擲出 ' + pending.value + '，點這裡繼續</button>' : '') +
       (player.medalArmed ? '<p class="medal-on">🥇 好運金牌已啟用：下一個寶箱升級成神祕寶箱、機會格效果 2 次</p>' : '') +
@@ -2991,6 +3080,7 @@
     if (!ui.cam || ui.cam.childId !== child.id) ui.cam = { childId: child.id, z: b.def, cx: 0, cy: 0, manual: false };
     if (ui.cam.manual) applyCam(false); else followPawn(false);
     mapBgWait(child, world);
+    setTimeout(function () { ddNightCheck(child); }, 300);   // 2026-12-23 點點：骰子和前進道具都用完的晚安提醒
     // 撿東西任務進行中地圖被重畫（例如切到別頁再回來）：把還沒撿的東西放回地圖，任務可以接著完成
     if (pickJob) pickJob.els.forEach(function (b) { if (!b.classList.contains('got') && !world.contains(b)) world.appendChild(b); });
     var pts = {}, last = null;
@@ -4541,10 +4631,12 @@
   /** 星星商店（對話框） */
   function openShop(childId) {
     var bonusMsg = '';
+    ui.ddShop = null;
     function draw() {
       var bal = store.getStarBalance(childId);
       var bag = store.getPlayer(childId).bag;
-      confirmEl.innerHTML = '<div class="confirm-box shop-box"><h2>🛒 星星商店</h2>' + (bonusMsg ? '<p class="shop-bonus">' + bonusMsg + '</p>' : '') +
+      var cheapest = GAME.SHOP.reduce(function (m, it) { return Math.min(m, it.price); }, 99);
+      confirmEl.innerHTML = '<div class="confirm-box shop-box"><h2>🛒 星星商店</h2>' + ddShopLine(store.getChild(childId), 'shop', bal < cheapest, false) + (bonusMsg ? '<p class="shop-bonus">' + bonusMsg + '</p>' : '') +
         '<p class="shop-bal">目前有 <b>' + STAR_IMG + ' ' + num(bal) + '</b></p>' +
         GAME.SHOP.map(function (it) {
           var left = store.shopWeeklyLeft(childId, it.id), ok = bal >= it.price && left !== 0;   // 2026-11-25：神奇骰子、飛行翼有每週上限
@@ -4562,7 +4654,8 @@
         '<div class="modal-actions"><button type="button" class="btn" data-no>完成</button></div></div>';
       confirmEl.querySelectorAll('[data-buy]').forEach(function (b) {
         b.onclick = function () {
-          try { var it = store.buyItem(childId, b.getAttribute('data-buy')); if (it.starterBonus) bonusMsg = '🎉 完成新手任務！再送你 1 顆 6 面骰！'; else { bonusMsg = ''; toast('買到 ' + it.name + '！', 'pos'); } if (store.getPlayer(childId).tutorial === 'buy') store.setTutorial(childId, 'roll'); }
+          try { var it = store.buyItem(childId, b.getAttribute('data-buy')); if (it.starterBonus) bonusMsg = '🎉 完成新手任務！再送你 1 顆 6 面骰！'; else { bonusMsg = ''; toast('買到 ' + it.name + '！', 'pos'); }
+            ui.ddShop = { childId: childId, kind: 'shop', text: '成交！' + h(it.name) + '已經放進背包了！', t: Date.now() }; if (store.getPlayer(childId).tutorial === 'buy') store.setTutorial(childId, 'roll'); }
           catch (err) { toast(err.message, 'neg'); }
           draw();
         };
@@ -4634,21 +4727,24 @@
     confirmEl.querySelector('[data-no]').onclick = function () { confirmEl.close(); };
     confirmEl.oncancel = null;
     yes.onclick = function () {
-      var ids = picked(), got = [];
+      var ids = picked(), got = [], jar = [];
       ids.forEach(function (id) {
         var dayEl = confirmEl.querySelector('[data-day-for="' + id + '"] input:checked'), resto = dayEl && dayEl.value === 'resto';
         try {
           var x = store.settleToday(id), msg = store.getChild(id).name + ' ⭐' + x.stars + (x.starterStars ? '＋🎁 新手禮 ⭐' + x.starterStars : '');
-          if (resto) { var rd = store.chooseRestoDay(id); msg += ' → 🍽️ 餐廳日 🪙' + rd.coins + ' 元'; }
-          got.push(msg);
+          var row = { name: store.getChild(id).name, stars: x.stars + (x.starterStars || 0), note: x.starterStars ? '含新手禮 ⭐' + x.starterStars : '' };
+          if (resto) { var rd = store.chooseRestoDay(id); msg += ' → 🍽️ 餐廳日 🪙' + rd.coins + ' 元'; row.note = '🍽️ 餐廳日：換成 🪙' + rd.coins + ' 元'; }
+          got.push(msg); jar.push(row);
         }
         catch (err) { toast(err.message, 'neg'); }
       });
       confirmEl.close();
-      if (got.length) toast('🎉 出發！' + got.join('、'), 'pos');
       // 回到按下按鈕的孩子；若沒勾他，改到第一個出發的孩子
       var target = store.getAdventureStatus(childId).settled ? childId : ids[0];
-      if (target) go('#adventure-' + target); else render();
+      ddJar(jar).then(function () {   // 2026-12-23 點點：點數換成能量星星存進罐子（約 2 秒，點一下略過）
+        if (got.length) toast('🎉 出發！' + got.join('、'), 'pos');
+        if (target) go('#adventure-' + target); else render();
+      });
     };
     if (typeof confirmEl.showModal === 'function') confirmEl.showModal();
     else confirmEl.setAttribute('open', '');
@@ -4984,7 +5080,10 @@
   function treasurePanel(child) {
     var bag = store.getPlayer(child.id).bag;
     var used = store.getTreasureBoughtThisWeek(child.id);
+    var soldOut = used >= GAME.TREASURE_WEEKLY_LIMIT, total = store.getTotal(child.id);
+    var short = !soldOut && !GAME.TREASURES.some(function (t) { return store.canBuyTreasure(child.id, t.id).ok; }) && GAME.TREASURES.some(function (t) { return total < store.treasurePrice(t.id); });
     return '<section class="panel treasure-panel" data-testid="treasure"><h2>🎒 冒險寶物商店 <small>本週已兌換 ' + used + ' / ' + GAME.TREASURE_WEEKLY_LIMIT + ' 件</small></h2>' +
+      ddShopLine(child, 'treasure', short, soldOut) +
       '<div class="treasure-grid">' + GAME.TREASURES.map(function (t) {
         var chk = store.canBuyTreasure(child.id, t.id);
         return '<div class="treasure-card' + (chk.ok ? ' can' : '') + '" data-treasure="' + t.id + '">' +
@@ -5231,9 +5330,9 @@
 
     return '<header class="topbar">' +
       '<a class="icon-btn" href="#home" aria-label="回首頁">‹</a>' +
-      '<h1>計分規則設定</h1><span class="icon-btn"></span></header>' +
+      '<h1>計分規則設定</h1>' + ddTipBtn(tab) + '</header>' +
       '<nav class="tabs">' + tabs + '</nav>' +
-      '<main class="page">' + body + '</main>';
+      '<main class="page">' + ddTipPanel(tab) + body + '</main>';
   }
 
   function settingsChildren() {
@@ -5936,6 +6035,8 @@
         case 'tips-done': store.setFlag('tipsDone', true); render(); break;
         case 'tips-show': store.setFlag('tipsDone', false); toast('首頁會重新顯示新手任務'); render(); break;
         case 'tour-replay': openTour(); break;
+        case 'dd-tip-ok': { var tb = el.getAttribute('data-tab'); ui.ddTipAgain = null; store.setDdTip(tb); render(); break; }   // 2026-12-23 點點：設定頁說明看過了
+        case 'dd-tip-again': ui.ddTipAgain = el.getAttribute('data-tab'); render(); window.scrollTo(0, 0); break;
         case 'coach-replay': store.getChildren().forEach(function (c) { store.setTutorial(c.id, 'stars'); }); toast('下次進冒險地圖會重新教一次'); break;
         case 'water-trial': {   // 水島試玩模式：只存在這台裝置；切換後重新載入，讓島嶼設定生效
           var onNow = GAME.WATER_TRIAL;
@@ -6155,6 +6256,7 @@
             // 防重複：確認視窗的按鈕只會觸發一次；每次兌換前都重新檢查點數、每週件數與持有上限
             store.buyTreasure(childId, id);
             toast('🎒 ' + tr0.name + ' 放進背包了！', 'pos');
+            ui.ddShop = { childId: childId, kind: 'treasure', text: '成交！' + h(tr0.name) + '已經放進背包了！', t: Date.now() };
             ui.pulse = true;
           });
           break;

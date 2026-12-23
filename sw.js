@@ -1,8 +1,8 @@
 /* 親子集點 Service Worker：離線可用。資料存在 localStorage，不受快取影響。 */
-var CACHE = 'cgp-shell-v538';
+var CACHE = 'cgp-shell-v539';
 // 2026-11-09：其他島（木島以後）的大廳插圖、木島劇情圖不預先下載，第一次用到才下載並存進圖片快取（金島小遊戲用的落葉找松果圖保留）
 var SHELL = [
-  'images/loading.webp', 'images/challenge_scroll.webp', 'images/challenge_medal.webp', 'images/challenge_done.webp',
+  'images/loading.webp', 'images/mascot/diandian_shop.webp', 'images/mascot/diandian_guide.webp', 'images/mascot/diandian_sleep.webp', 'images/challenge_scroll.webp', 'images/challenge_medal.webp', 'images/challenge_done.webp',
   'images/plaque/home2.webp', 'images/plaque/child.webp', 'images/plaque/challenge.webp', 'images/plaque/shop.webp', 'images/plaque/report.webp', 'images/plaque/lobby.webp',
   'images/adv_map.webp', 'images/gold/pilot2.webp', 'images/flight/fly.webp', 'images/flight/land.webp',
   'images/nav/nav_wood_bar.webp', 'images/nav/nav_home2.webp', 'images/nav/nav_child2.webp', 'images/nav/nav_challenge2.webp', 'images/nav/nav_rewards2.webp', 'images/nav/nav_records2.webp',

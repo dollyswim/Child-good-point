@@ -5981,3 +5981,24 @@ test('載入畫面（2026-12-22）：App 開啟畫面直接寫在 index.html（�
   const src = fsT.readFileSync(pathT.join(__dirname, '../js/app.js'), 'utf8') + ['earth', 'finale', 'fire', 'water'].map((f) => fsT.readFileSync(pathT.join(__dirname, '../js/' + f + '.js'), 'utf8')).join('\n');
   assert.equal((src.match(/await\s+(Promise\.race\(\[)?A?\.?preloadImages\(/g) || []).length, 0, '被 await 的 preloadImages 都改成載入畫面');
 });
+
+test('機器貓點點（2026-12-23）：舊存檔補 flags.ddTips {}、player.ddNight 空；設定頁說明看過記住；晚安提醒每天一次', () => {
+  const ctx = makeStore('2026-12-23T10:00:00');
+  const store = ctx.store, a = store.addChild({ name: 'A' });
+  assert.deepEqual(store.data.flags.ddTips, {}, '舊存檔補 {}');
+  assert.ok(!store.getPlayer(a.id).ddNight, '還沒跳過晚安提醒');
+  store.setDdTip('bonus');
+  assert.deepEqual(store.data.flags.ddTips, { bonus: true });
+  assert.throws(() => store.setDdTip('../x'), /不明的分頁/);
+  assert.equal(store.ddNightSeen(a.id), false);
+  store.markDdNight(a.id);
+  assert.equal(store.ddNightSeen(a.id), true);
+  // 存檔再讀回來：欄位保留、髒資料清掉
+  const raw = JSON.parse(ctx.storage.getItem(STORAGE_KEY));
+  raw.flags.ddTips.bad = 'x'; raw.flags.ddTips['B!'] = true; raw.adventure.players[a.id].ddNight = 'nope';
+  const m = migrate(raw);
+  assert.deepEqual(m.flags.ddTips, { bonus: true, bad: true });
+  assert.equal(m.adventure.players[a.id].ddNight, '');
+  ctx.setDate('2026-12-24T10:00:00');
+  assert.equal(store.ddNightSeen(a.id), false, '隔天再跳一次');
+});

@@ -1,6 +1,6 @@
 # 機器貓「點點」出場規劃
 
-> 家長 2026-12-22 決定｜狀態：**規劃完成；3 張新動作美術 12-23 審查通過（`images/mascot/diandian_*.webp`），程式還沒做**｜相關：`docs/LOADING_SCREEN_PLAN.md`（存星星插圖 `images/loading.webp`）
+> 家長 2026-12-22 決定｜狀態：**規劃完成；3 張新動作美術 12-23 審查通過（`images/mascot/diandian_*.webp`）；程式 12-23 已做好（版本 2026.12.23-529）**｜相關：`docs/LOADING_SCREEN_PLAN.md`（存星星插圖 `images/loading.webp`）
 
 ## 0. 角色設定
 - **名字：點點**（「集點」的點；家長 12-22 從 5 個候選選定）。程式和舊文件裡叫「機器人吉祥物」（`images/mascot.webp`、`ART.MASCOT`），指的是同一隻。
@@ -95,6 +95,13 @@ The robot cat is sleepy and saying good night: it wears a soft blue nightcap wit
 中文：機器貓想睡覺、說晚安：戴藍色睡帽（帽尖有小黃星星），雙手抱著蓬蓬的奶油色枕頭，打一個可愛的大哈欠；臉螢幕上的眼睛是睏睏的彎線，天線球微微發光；頭旁邊飄著小月亮和 3 顆小星星（不要寫 Zzz 或任何字母）。
 
 ## 3. 程式備註（給工作對話）
+- **12-23 已做（版本 529）**，程式在 `js/app.js` 的「機器貓點點出場」區塊：
+  - 共用 `ddSay(pose, text)`（頭像白卡片＋名字欄「點點」＋台詞）。
+  - A：`ddTipPanel`／`ddTipBtn`（設定頁標題右邊點點頭像「?」），看過記在 `flags.ddTips`（`store.setDdTip`）；`rulesGuide()` 加點點一句。
+  - B：`ddShopLine`（寶物商店 `treasure-panel`、星星商店 `shop-box`）；剛換到東西 15 秒內說「成交！」，本週換完、點數或星星不夠各有一句。
+  - C：`ddJar(rows)`，「進入今日冒險」按出發後播；餐廳日的孩子另外寫換成幾元。
+  - D：`ddNightCheck`：地圖提示是「骰子用完了」那句（其他專門提示優先），而且畫面上沒有能前進的按鈕（骰子、溜冰鞋、小白鯨、魔法鞋、飛行翼、傳送門、潛水艇、無人機）才跳；小遊戲沒玩完或有寶箱沒開多說一句。看過記在 `player.ddNight`（`store.markDdNight`），收起後提示文字前面放點點小頭像。
+  - 3 張圖放進 `SHELL`。自動測試：`window.__cgpNoDiandian` 關掉點點（E2E 預設關，`diandian: true` 才開）。
 - 3 張新圖和 `images/loading.webp` 都很小，在金島就會用到，**放進 `SHELL`**。
 - 存檔：設定頁說明看過的分頁記在 `flags`（例如 `flags.ddTips = { bonus: true, … }`，`migrate()` 補 `{}`）；用完提醒每天跳一次，記在當天的暫存狀態即可（例如 `player.ddNight = '日期'`，`migrate()` 補空值）。
 - 對話框沿用現有的導遊對話樣式（`we-talk`、`talkPortrait`），名字欄「點點」。

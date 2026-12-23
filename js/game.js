@@ -1621,6 +1621,9 @@
   /** 2026-12-22 AI 短影片看過了（播完或略過都算；docs/VIDEO_PLAN.md 2-6、2-7） */
   Store.prototype.videoSeen = function (childId, id) { var v = this.getPlayer(childId).videosSeen; return !!(v && v[id]); };
   Store.prototype.markVideoSeen = function (childId, id) { var p = this.getPlayer(childId); if (!p.videosSeen) p.videosSeen = {}; if (!p.videosSeen[id]) { p.videosSeen[id] = true; this.save(); } };
+  /** 2026-12-23 點點：骰子和前進道具都用完的晚安提醒，每天只自動跳一次 */
+  Store.prototype.ddNightSeen = function (childId) { return this.getPlayer(childId).ddNight === this.today(); };
+  Store.prototype.markDdNight = function (childId) { var p = this.getPlayer(childId); if (p.ddNight !== this.today()) { p.ddNight = this.today(); this.save(); } };
   Store.prototype.markLavaDemo = function (childId) { var p = this.getPlayer(childId); if (!p.lavaDemo) { p.lavaDemo = this.today(); this.save(); } };
   /**
    * 熔岩跳跳路結算（只結算一次）：outcome＝easyRescue／easyClear（過關後選擇結束）／hardRescue／hardClear（過關後選擇結束）／kingRescue／kingClear。

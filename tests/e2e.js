@@ -247,11 +247,12 @@ async function main() {
   // 其他流程測試：成就改用文字提示（不跳星光成就劇場，避免擋住後續點擊）；劇場另有專門測試（theater: true）
   const _newContext = browser.newContext.bind(browser);
   browser.newContext = async (opts = {}) => {
-    const { theater, story, goldGame, earthGame, onboard, wood, water, fire, replay, video, ...rest } = opts;
+    const { theater, story, goldGame, earthGame, onboard, wood, water, fire, replay, video, diandian, ...rest } = opts;
     const c = await _newContext(rest);
     if (!theater) await c.addInitScript(() => { window.__cgpNoTheater = true; });
     if (!story) await c.addInitScript(() => { window.__cgpNoStory = true; });
-    if (!video) await c.addInitScript(() => { window.__cgpNoVideo = true; });   // 2026-12-22 AI 短影片：其他流程走原本的靜態演出；影片另有專門測試（video: true）
+    if (!video) await c.addInitScript(() => { window.__cgpNoVideo = true; });
+    if (!diandian) await c.addInitScript(() => { window.__cgpNoDiandian = true; });   // 2026-12-23 點點：其他流程不跳點點的說明、存星星、晚安；點點另有專門測試（diandian: true）   // 2026-12-22 AI 短影片：其他流程走原本的靜態演出；影片另有專門測試（video: true）
     if (!replay) await c.addInitScript(() => { window.__cgpNoReplay = true; });   // 2026-12-15 逐格重玩：舊流程經過已完成任務格自動跳過；重玩另有專門測試（replay: true）   // 金島劇情另有專門測試（story: true）
     if (!wood) await c.addInitScript(() => { window.__cgpWoodClosed = true; });   // 舊流程以「只有金島」為前提；木島另有專門測試（wood: true）
     if (!water) await c.addInitScript(() => { window.__cgpWaterClosed = true; });   // 2026-11-19 水島正式開放；舊流程以「木島通關回金島」為前提，水島另有專門測試（water: true）
@@ -1187,6 +1188,108 @@ async function main() {
     await c.close();
     console.log('✔ 木島正式地圖與樹洞結局：100 格與背景、小精靈站位、第 100 格對話 → 5 張第一人稱滑梯 → 木島冒險完成、獎勵不重複、第二次可略過；回金島過場可略過');
   }
+
+  // ---------- 機器貓「點點」出場（2026-12-23；docs/MASCOT_DIANDIAN_PLAN.md） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], serviceWorkers: 'block', diandian: true });
+    const q = await c.newPage();
+    await q.clock.setFixedTime(new Date('2026-12-23T10:00:00'));
+    q.on('pageerror', (e) => errors.push(e.message));
+    q.on('dialog', (d) => { errors.push('不應出現原生對話框：' + d.message()); d.dismiss(); });
+    await q.goto(url);
+    const [a, b, poor] = await q.evaluate(() => { const s = window.__cgpStore;
+      return [s.addChild({ name: '小安', startPoints: 250 }).id, s.addChild({ name: '小樂', startPoints: 150 }).id, s.addChild({ name: '小窮', startPoints: 5 }).id]; });
+    // A. 設定頁導遊：每個分頁第一次打開才出現，按「知道了」收起；? 按鈕可以再看
+    await q.goto(url + '#rules-bonus'); await passPin(q);
+    await q.waitForSelector('[data-testid=dd-tip]');
+    assert.match(await q.locator('[data-testid=dd-tip]').innerText(), /點點[\s\S]*每日任務/);
+    assert.equal(await q.locator('[data-testid=dd-tip] img').getAttribute('src'), 'images/mascot/diandian_guide.webp');
+    assert.equal(await q.evaluate(() => getComputedStyle(document.querySelector('.dd-face img')).objectFit), 'contain');
+    if (process.env.SHOT_DIR) await q.screenshot({ path: path.join(process.env.SHOT_DIR, 'dd-tip.png') });
+    await q.click('[data-action=dd-tip-ok]');
+    await q.waitForSelector('[data-testid=dd-tip]', { state: 'detached' });
+    assert.deepEqual(await q.evaluate(() => window.__cgpStore.data.flags.ddTips), { bonus: true });
+    await q.goto(url + '#rules-penalty'); await q.waitForSelector('.tabs');
+    assert.match(await q.locator('[data-testid=dd-tip]').innerText(), /扣分不用太重/, '另一個分頁第一次也說明');
+    await q.goto(url + '#rules-bonus'); await q.waitForSelector('.tabs');
+    assert.equal(await q.locator('[data-testid=dd-tip]').count(), 0, '看過的分頁不再自動出現');
+    await q.click('[data-testid=dd-help]');
+    await q.waitForSelector('[data-testid=dd-tip]');
+    await q.click('[data-action=dd-tip-ok]');
+    await q.waitForSelector('[data-testid=dd-tip]', { state: 'detached' });
+    // rulesGuide 改由點點說
+    await q.evaluate(() => { window.__cgpStore.addChild({ name: '小新' }); });
+    // B. 寶物商店店長
+    await q.goto(url + '#shop-' + a); await q.waitForSelector('[data-testid=treasure] [data-testid=dd-shop]');
+    assert.match(await q.locator('[data-testid=dd-shop]').innerText(), /點點\s*歡迎光臨！小安，今天想換什麼寶物？/);
+    assert.equal(await q.locator('[data-testid=dd-shop] img').getAttribute('src'), 'images/mascot/diandian_shop.webp');
+    for (const t of ['shield', 'skates', 'wings']) {
+      await q.click('[data-treasure=' + t + '] [data-action=buy-treasure]'); await q.click('#confirm [data-yes]');
+      await q.waitForFunction((t) => /背包 ×1/.test(document.querySelector('[data-treasure=' + t + ']').textContent), t);
+    }
+    assert.match(await q.locator('[data-testid=dd-shop]').innerText(), /成交！飛行翼已經放進背包了！\s*這週的寶物都換完囉，下週再來看看吧！/);
+    await q.goto(url + '#shop-' + poor); await q.waitForSelector('[data-testid=dd-shop]');
+    assert.match(await q.locator('[data-testid=dd-shop]').innerText(), /還差一點點，再加油存一下！/);
+    // C. 存星星：一個畫面依序列出每個孩子，點一下略過
+    await q.evaluate(([a, b]) => { const s = window.__cgpStore, it = s.addItem({ kind: 'bonus', name: '點點測試', points: 50 }); s.recordItem(a, it.id); s.recordItem(b, it.id); }, [a, b]);
+    await q.goto(url + '#adventure-' + a); await q.click('[data-action=enter-adventure]'); await q.waitForSelector('.go-box');
+    await q.click('.go-box [data-yes]');
+    await q.waitForSelector('[data-testid=dd-jar]');
+    const jar = await q.evaluate(() => ({ rows: [...document.querySelectorAll('.dd-jar-list li b')].map((x) => x.textContent), say: document.querySelector('.dd-jar .dd-line').textContent, img: document.querySelector('.dd-jar-art img').getAttribute('src') }));
+    assert.deepEqual(jar, { rows: ['小安', '小樂'], say: '大家今天都存好能量星星了，出發冒險吧！', img: 'images/loading.webp' });
+    await q.waitForFunction(() => /⭐ \+[1-9]/.test(document.querySelector('.dd-plus').textContent));
+    if (process.env.SHOT_DIR) await q.screenshot({ path: path.join(process.env.SHOT_DIR, 'dd-jar.png') });
+    await q.click('[data-testid=dd-jar]');
+    await q.waitForSelector('[data-testid=dd-jar]', { state: 'detached' });
+    await q.waitForFunction(() => location.hash.startsWith('#adventure-'));
+    const stars = await q.evaluate((a) => window.__cgpStore.getSettlement(a).stars, a);
+    // 一個孩子：說孩子名字和顆數；減少動態效果直接顯示顆數，2 秒後自己收起
+    await q.emulateMedia({ reducedMotion: 'reduce' });
+    const solo = await q.evaluate(() => { const s = window.__cgpStore, c = s.addChild({ name: '小一' }), it = s.addItem({ kind: 'bonus', name: '點點一個', points: 50 }); s.recordItem(c.id, it.id); return c.id; });
+    await q.goto(url + '#adventure-' + solo); await q.click('[data-action=enter-adventure]'); await q.waitForSelector('.go-box');
+    await q.evaluate((solo) => { document.querySelectorAll('.go-row.ready input').forEach((i) => { if (i.value !== solo) { i.checked = false; i.dispatchEvent(new Event('change')); } }); }, solo);
+    await q.click('.go-box [data-yes]');
+    await q.waitForSelector('[data-testid=dd-jar].still');
+    const st1 = await q.evaluate((solo) => window.__cgpStore.getSettlement(solo).stars, solo);
+    assert.equal(await q.locator('.dd-jar .dd-line').textContent(), '小一今天存了 ' + st1 + ' 顆能量星星，出發冒險吧！');
+    assert.equal(await q.locator('.dd-plus').textContent(), '⭐ +' + st1, '減少動態效果：直接顯示顆數');
+    assert.equal(await q.locator('.dd-fly').count(), 0);
+    await q.waitForSelector('[data-testid=dd-jar]', { state: 'detached', timeout: 4000 });
+    await q.emulateMedia({ reducedMotion: 'no-preference' });
+    // B. 星星商店店長
+    await q.goto(url + '#map-' + a); await q.waitForSelector('[data-action=open-shop]');
+    await q.click('[data-action=open-shop]'); await q.waitForSelector('.shop-box [data-testid=dd-shop]');
+    assert.match(await q.locator('.shop-box [data-testid=dd-shop]').innerText(), /歡迎光臨！小安/);
+    await q.click('.shop-box [data-buy=d6]');
+    await q.waitForFunction(() => /成交！6 面骰已經放進背包了！/.test(document.querySelector('.shop-box [data-testid=dd-shop]').textContent));
+    await q.click('.shop-box [data-no]');
+    // D. 晚安提醒：還有骰子不跳
+    await q.waitForTimeout(700);
+    assert.equal(await q.locator('[data-testid=dd-night]').count(), 0, '還能擲骰：不跳');
+    // 骰子用完，但還有溜冰鞋（前進次數還有）→ 不跳
+    await q.evaluate((a) => { const s = window.__cgpStore, p = s.getPlayer(a); for (let i = 0; i < 3; i++) s.data.adventure.rolls.push({ childId: a, date: s.today(), kind: 'base', value: 1 }); p.bag.d6 = 1; p.bag.skates = 1; p.bag.shield = 0; p.bag.wings = 0; s.save(); }, a);
+    await q.goto(url + '#map-' + b); await q.goto(url + '#map-' + a); await q.waitForSelector('.map-hint');
+    await q.waitForTimeout(900);
+    assert.equal(await q.locator('[data-testid=dd-night]').count(), 0, '還能用前進道具：不跳');
+    assert.match(await q.locator('.map-hint').innerText(), /骰子用完了/);
+    // 前進道具也沒了 → 跳一次
+    await q.evaluate((a) => { const s = window.__cgpStore, p = s.getPlayer(a); p.bag.skates = 0; s.save(); }, a);
+    await q.goto(url + '#map-' + b); await q.goto(url + '#map-' + a);
+    await q.waitForSelector('[data-testid=dd-night]');
+    assert.match(await q.locator('[data-testid=dd-night]').innerText(), /點點\s*小安，今天的骰子和前進道具都用完囉！明天再來冒險吧，晚安～/);
+    assert.equal(await q.locator('[data-testid=dd-night] img').getAttribute('src'), 'images/mascot/diandian_sleep.webp');
+    if (process.env.SHOT_DIR) await q.screenshot({ path: path.join(process.env.SHOT_DIR, 'dd-night.png') });
+    await q.click('[data-testid=dd-night] [data-dd-ok]');
+    await q.waitForSelector('[data-testid=dd-night]', { state: 'detached' });
+    assert.equal(await q.evaluate((a) => window.__cgpStore.getPlayer(a).ddNight, a), '2026-12-23');
+    assert.equal(await q.locator('.map-hint [data-testid=dd-mini]').count(), 1, '收起後提示文字旁有點點小頭像');
+    await q.goto(url + '#map-' + b); await q.goto(url + '#map-' + a); await q.waitForSelector('.map-hint [data-testid=dd-mini]');
+    await q.waitForTimeout(900);
+    assert.equal(await q.locator('[data-testid=dd-night]').count(), 0, '每天只自動跳一次');
+    assert.ok(stars > 0);
+    await c.close();
+  }
+  console.log('✔ 機器貓點點：設定頁每個分頁第一次說明、看過不再出現、? 再看；寶物商店、星星商店店長招呼、成交、換完、不夠；存星星一個畫面列出每個孩子、點一下略過、減少動態效果直接顯示；骰子和前進道具都用完才跳晚安、每天一次、收起後留小頭像');
 
   // ---------- 載入畫面「準備中」與 App 開啟畫面（2026-12-22；docs/LOADING_SCREEN_PLAN.md） ----------
   {

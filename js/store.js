@@ -105,7 +105,7 @@
   function safeColor(v) { return /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(v || '')) ? String(v) : '#ffd166'; }
   function emptyData() {
     return { schemaVersion: SCHEMA_VERSION, children: [], items: [], rewards: [], records: [], challenges: [], specialTasks: [], parentPin: null, achievements: {}, carry: {}, backup: { lastExportAt: 0, since: 0, snoozeUntil: '' },
-      settings: { limits: {} }, flags: { tourSeen: false, tipsDone: false, rulesSeen: false },   // 新安裝：要看新手導覽與新手任務
+      settings: { limits: {} }, flags: { tourSeen: false, tipsDone: false, rulesSeen: false, ddTips: {} },   // 新安裝：要看新手導覽與新手任務
       milestones: {}, graduation: {}, adventure: { settlements: [], ledger: [], rolls: [], minigames: [], bonusQuota: [], mapChests: [], dayEnds: [], blessings: [], itemLog: [], limitResets: [], players: {} } };
   }
 
@@ -241,7 +241,12 @@
     d.flags.tourSeen = 'tourSeen' in oldFlags ? !!oldFlags.tourSeen : d.children.length > 0;
     d.flags.tipsDone = 'tipsDone' in oldFlags ? !!oldFlags.tipsDone : d.children.length > 0;
     d.flags.rulesSeen = 'rulesSeen' in oldFlags ? !!oldFlags.rulesSeen : d.children.length > 0;   // 看過加扣分設定
-    d.flags.scaleAsked = 'scaleAsked' in oldFlags ? !!oldFlags.scaleAsked : d.children.length > 0;   // 2026-11-24：新家庭新增第一個孩子時問一次點數尺度；舊使用者不問
+    d.flags.scaleAsked = 'scaleAsked' in oldFlags ? !!oldFlags.scaleAsked : d.children.length > 0;
+    d.flags.ddTips = (function () {   // 2026-12-23 點點：設定頁哪些分頁的說明看過了（docs/MASCOT_DIANDIAN_PLAN.md 1-A），舊存檔補 {}
+      var v = oldFlags.ddTips && typeof oldFlags.ddTips === 'object' ? oldFlags.ddTips : {}, o = {};
+      Object.keys(v).forEach(function (k) { if (/^[a-z]{1,16}$/.test(k) && v[k]) o[k] = true; });
+      return o;
+    })();   // 2026-11-24：新家庭新增第一個孩子時問一次點數尺度；舊使用者不問
     if (!d.flags.starRewardSeeded) {
       d.rewards.push({ id: uid(), name: STAR_REWARD_DEFAULT.name, cost: STAR_REWARD_DEFAULT.cost, currency: 'stars', createdAt: Date.now() });
       d.flags.starRewardSeeded = true;
@@ -549,6 +554,7 @@
               Object.keys(v).forEach(function (k) { if (/^[a-z_]{1,16}$/.test(k) && v[k]) o[k] = true; });
               return o;
             })(),
+            ddNight: typeof p.ddNight === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.ddNight) ? p.ddNight : '',   // 2026-12-23 點點：骰子和前進道具都用完的晚安提醒，今天跳過的日期（docs/MASCOT_DIANDIAN_PLAN.md 1-D）
             maxReached: Math.max(toInt(p.maxReached, 0), toInt(p.pos, 0)),   // 曾經到過最遠的格子（成就用）
             starterGift: !!p.starterGift,
             starterBuy: !!p.starterBuy,   // 新手任務「去商店買 1 顆 6 面骰」已完成（送過 1 顆）
@@ -794,6 +800,13 @@
   Store.prototype.setFlag = function (name, value) {
     if (['tourSeen', 'tipsDone', 'rulesSeen'].indexOf(name) < 0) throw new Error('不明的旗標');
     this.data.flags[name] = !!value;
+    this.save();
+  };
+  /** 2026-12-23 點點：設定頁這個分頁的說明看過了 */
+  Store.prototype.setDdTip = function (tab) {
+    if (!/^[a-z]{1,16}$/.test(tab)) throw new Error('不明的分頁');
+    if (!this.data.flags.ddTips) this.data.flags.ddTips = {};
+    this.data.flags.ddTips[tab] = true;
     this.save();
   };
   Store.prototype.save = function () {
