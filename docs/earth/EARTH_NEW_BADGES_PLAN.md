@@ -1,6 +1,6 @@
 # 土島新玩法成就（8 個）：尋寶書、小小職人、我的餐廳
 
-> 家長 2026-12-23 定案｜狀態：**8 張徽章 12-24 審查通過、已轉好 `images/badges/badge_<代碼>.webp`，程式還沒做**
+> 家長 2026-12-23 定案｜狀態：**版本 2026.12.24-534 已做好**（8 張徽章 12-24 審查通過、已接進 `BADGE_IMG`）
 > 接續 `docs/earth/EARTH_BADGES_ART_PROMPTS.md`（土島原本 12 個成就，12-20 已上線）。本對話只整理規格，**程式由工作對話照這份文件做**。
 > 交件請放 `art_inbox/earth/badges2/`，檔名用表格裡的名字。
 
@@ -85,3 +85,16 @@ A round achievement badge for a children's mobile game, matte clay-like 3D style
 > - 客滿啦：桌上的菜是一般菜色（不是餐廳那 5 道），縮小後看不出差別，保留。
 > - 米其林餐廳：外框上多了幾顆小星星，比其他張華麗一點，符合「比較華麗」的要求。
 
+
+## 四、實作（版本 2026.12.24-534）
+- 成就定義在 `js/game.js` 的 `NEW_EARTH_ACH`，只在 `earthOn` 時加入（土島目前 `EARTH_OPEN = false`，家長試玩或正式開放後才看得到）。
+- 新紀錄 `p.stats.jobKinds`（`payJob` 發薪時記職業代號，就是 `JOB.PLACES` 的 key）、`p.stats.restoSold`（`bizSettle` 時 `sold[d] > 0` 就記）、`p.stats.restoProfit`（`bizSettle` 加上 `profit`）。`migrate()` 補預設，`store.js` 清理保留。
+- 判斷條件：
+  - 美食之旅：`story.trip1～trip4` 都有，或看過正式開幕（`story.opening`／`allClear`）。
+  - 叫醒小齒：`p.earth.wakeBest` 有值，或 `story.trip4`（金島頁要先叫醒小齒才走得完）。
+  - 第一天上工：`jobKinds` 至少 1 種；全能小職人：5 種（舊存檔從 `jobCount` 補算）。
+  - 小老闆開張：`p.bizLast` 有值或今天營業結算過。
+  - 客滿啦：今天的營業結算 `buyers` ≥ 5（結算後回到畫面就檢查）。
+  - 米其林餐廳：`restoSold` 有 `BIZ.ORDER` 的 5 樣；生意興隆：`restoProfit` ≥ 300。後面三個從這版開始記、不補算。
+- 徽章圖 `images/badges/badge_<代碼>.webp` 加進 `BADGE_IMG`，不放 `SHELL`。
+- 單元測試「土島新玩法成就 8 個（2026-12-24）」。

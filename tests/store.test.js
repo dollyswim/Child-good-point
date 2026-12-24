@@ -5146,6 +5146,70 @@ test('土島成就（2026-12-20）：火星奇遇看 story.earthBase（只蓋基
   } finally { delete G.BOARDS.fire; delete G.BOARDS.earth; }
 });
 
+test('土島新玩法成就 8 個（2026-12-24）：只在 earthOn 加入；美食之旅、叫醒小齒、第一天上工、小老闆開張補算舊存檔；全能小職人 5 種；客滿啦 5 位；米其林 5 樣累計；生意興隆 300 元', () => {
+  globalThis.__cgpEarthOpen = true; delete globalThis.__cgpWaterClosed; delete require.cache[require.resolve('../js/game.js')];
+  const GE = require('../js/game.js');
+  delete globalThis.__cgpEarthOpen; globalThis.__cgpWaterClosed = true; delete require.cache[require.resolve('../js/game.js')];
+  const ids = ['foodTrip', 'wakeGear', 'proFirst', 'proAll', 'restoOpen', 'restoFull', 'michelin', 'restoRich'];
+  const ach = (id) => GE.ACHIEVEMENTS.find((x) => x.id === id);
+  assert.deepEqual(ids.map((k) => ach(k).cat), ['adventure', 'adventure', 'collect', 'collect', 'collect', 'collect', 'collect', 'collect'], '冒險綠框 2 個、收集紫框 6 個');
+  assert.ok(!G.ACHIEVEMENTS.find((x) => ids.includes(x.id)), '土島沒開放：不加入');
+  assert.deepEqual(G.BIZ.ORDER, ['bbq', 'cake', 'tako', 'tea', 'soup']);
+  // 舊存檔：沒有新欄位 → migrate 補預設；jobCount 有打工 → 補算做過的職業
+  const ctx = makeStore('2026-12-24T10:00:00');
+  const store = ctx.store, a = store.addChild({ name: 'A' }), b = store.addChild({ name: 'B' });
+  store.getPlayer(a.id); store.getPlayer(b.id); store.save();
+  const raw = JSON.parse(ctx.storage.getItem(STORAGE_KEY));
+  const pa = raw.adventure.players[a.id], pb = raw.adventure.players[b.id];
+  pa.stats = { chests: 3, mystery: 1 };
+  pb.stats = { chests: 0, mystery: 0 }; pb.jobCount = { market: 2, fish: 1 };
+  pb.earth.wakeBest = { t: 420, refused: 0 }; pb.bizLast = { date: '2026-12-22', profit: 40, income: 45, guests: 4 };
+  ['trip1', 'trip2', 'trip3', 'trip4'].forEach((k) => { pb.story[k] = '2026-12-10'; });
+  ctx.storage.setItem(STORAGE_KEY, JSON.stringify(raw));
+  const s2 = new Store({ storage: ctx.storage, seed: false, now: () => new Date('2026-12-24T10:00:00') });
+  const qa = s2.getPlayer(a.id), qb = s2.getPlayer(b.id);
+  assert.deepEqual(qa.stats, { chests: 3, mystery: 1, jobKinds: {}, restoSold: {}, restoProfit: 0 }, 'migrate 補預設');
+  assert.deepEqual(qb.stats.jobKinds, { market: true, fish: true }, '職業種類從打工次數補算');
+  const chk = (s, c) => ids.filter((k) => ach(k).check(s, c));
+  assert.deepEqual(chk(s2, a.id), [], '什麼都沒做');
+  assert.deepEqual(chk(s2, b.id), ['foodTrip', 'wakeGear', 'proFirst', 'restoOpen'], '舊存檔補算 4 個；客滿、米其林、生意興隆不補算');
+  // 美食之旅：少一頁不算；看過正式開幕也算
+  delete qa.story.trip1; qa.story.trip2 = qa.story.trip3 = qa.story.trip4 = '2026-12-11';
+  assert.deepEqual(chk(s2, a.id), ['wakeGear'], '3 頁不算美食之旅；金島頁走完＝叫醒過小齒');
+  qa.story.opening = '2026-12-12';
+  assert.ok(ach('foodTrip').check(s2, a.id), '做完第 97 格之後的劇情（正式開幕）也算');
+  // 打工發薪：記職業；5 種才算全能小職人
+  s2.recordItem(a.id, s2.addItem({ kind: 'bonus', name: '小', points: 50 }).id); s2.settleToday(a.id);
+  const pay = (place, day) => { qa.job = { date: s2.today(), place, kind: G.JOB.PLACES[place].kinds[0], paid: false }; s2.payJob(a.id); };
+  pay('market'); pay('market');
+  assert.deepEqual(qa.stats.jobKinds, { market: true });
+  assert.deepEqual(chk(s2, a.id).filter((k) => k.startsWith('pro')), ['proFirst'], '第一天上工');
+  pay('fish'); pay('train'); pay('gearmom');
+  assert.ok(!ach('proAll').check(s2, a.id), '4 種還不算');
+  pay('pilot');
+  assert.ok(ach('proAll').check(s2, a.id), '5 種不同的職業');
+  // 餐廳結算：記賣出過的料理、profit 累計；5 位都出餐＝客滿
+  const settle = (menu, served, income) => {
+    const guests = served.map((dish) => ({ dish, served: !!dish, n: 1, price: 10, paid: 10 }));
+    qa.biz = { date: s2.today(), menu, guests, at: guests.length, income, done: false };
+    return s2.bizSettle(a.id);
+  };
+  let r = settle({ bbq: { n: 3, cost: 0 }, soup: { n: 2, cost: 0 } }, ['bbq', 'bbq', 'soup', null], 30);
+  assert.deepEqual([r.buyers, r.profit], [3, 25]);
+  assert.deepEqual([qa.stats.restoSold, qa.stats.restoProfit], [{ bbq: true, soup: true }, 25]);
+  assert.deepEqual(chk(s2, a.id).filter((k) => k.startsWith('resto') || k === 'michelin'), ['restoOpen'], '小老闆開張；3 位不算客滿');
+  qa.stats.restoProfit = 260;
+  r = settle({ cake: { n: 2, cost: 0 }, tako: { n: 2, cost: 0 }, tea: { n: 2, cost: 0 } }, ['cake', 'cake', 'tako', 'tea', 'tea'], 50);
+  assert.equal(r.buyers, 5);
+  assert.deepEqual(Object.keys(qa.stats.restoSold).sort(), ['bbq', 'cake', 'soup', 'tako', 'tea'], '分兩天累計 5 樣');
+  assert.equal(qa.stats.restoProfit, 305);
+  assert.deepEqual(chk(s2, a.id).filter((k) => k.startsWith('resto') || k === 'michelin'), ['restoOpen', 'restoFull', 'michelin', 'restoRich']);
+  // 拿到就保留：存檔重開，紀錄還在
+  const s3 = new Store({ storage: ctx.storage, seed: false, now: () => new Date('2026-12-24T10:00:00') });
+  assert.deepEqual(s3.getPlayer(a.id).stats.jobKinds, { market: true, fish: true, train: true, gearmom: true, pilot: true });
+  assert.equal(s3.getPlayer(a.id).stats.restoProfit, 305);
+});
+
 test('金島專機：全通前只去木島；全通後多「回土島」；原本往下一島的出口還在', () => {
   const { store, a } = fiveStore();
   try {

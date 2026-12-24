@@ -484,6 +484,12 @@
     p.job = jobClean(p.job);   // 2026-12-12 小小職人：今天的打工 {date, place, kind, paid}（沒有＝null）
     var jc = p.jobCount && typeof p.jobCount === 'object' ? p.jobCount : {};
     p.jobCount = {}; Object.keys(JOB.PLACES).forEach(function (k) { p.jobCount[k] = Math.max(0, Math.floor(Number(jc[k])) || 0); });   // 各職業打工總次數
+    // 2026-12-24 土島新玩法成就（docs/earth/EARTH_NEW_BADGES_PLAN.md）：jobKinds＝做過的職業 {market: true, …}（舊存檔從 jobCount 補算）、
+    // restoSold＝賣出過的料理 {bbq: true, …}、restoProfit＝餐廳營業 profit 累計（這兩個從現在開始記，不補算）
+    var st0 = p.stats, jk = st0.jobKinds && typeof st0.jobKinds === 'object' ? st0.jobKinds : {}, rs = st0.restoSold && typeof st0.restoSold === 'object' ? st0.restoSold : {};
+    st0.jobKinds = {}; Object.keys(JOB.PLACES).forEach(function (k) { if (jk[k] || p.jobCount[k] > 0) st0.jobKinds[k] = true; });
+    st0.restoSold = {}; BIZ.ORDER.forEach(function (d) { if (rs[d]) st0.restoSold[d] = true; });
+    st0.restoProfit = Math.max(0, Math.floor(Number(st0.restoProfit)) || 0);
     p.tools = toolsClean(p.tools);   // 2026-12-20 小小職人買的工具 ['flightCap', …]
     if (!p.earth.split) {   // 拆天以前的存檔（只做一次）：整關做完的兩天都算完成；料理教室做到第 3 步以後的，第 1 天算完成（不補星星）
       // （2026-12-19 拿掉「market65 做完 → list65 也算完成」：第 65 格拆開後陸龜奶奶在前面的第 59 格）
@@ -1284,6 +1290,32 @@
     { id: 'marketKing', cat: 'collect', icon: '⚡', name: '快手店長', desc: '「萊莫的快手補貨」王者挑戰，單局拿對 12 樣以上', check: earthBest('marketKing') },
     { id: 'restoEasy', cat: 'collect', icon: '🍽️', name: '午餐小幫手', desc: '「小莉的忙碌午餐」一般挑戰，3 關全過', check: earthBest('restoEasy') },
     { id: 'restoKing', cat: 'collect', icon: '👩‍🍳', name: '午餐救星', desc: '「小莉的忙碌午餐」王者挑戰，單局 12 份以上', check: earthBest('restoKing') });
+  // 2026-12-24 家長（docs/earth/EARTH_NEW_BADGES_PLAN.md）：土島新玩法成就 8 個（尋寶書、小小職人、我的餐廳）。
+  // 美食之旅、叫醒小齒、第一天上工、小老闆開張可以從舊存檔補算；客滿啦、米其林餐廳、生意興隆從現在開始記
+  var NEW_EARTH_ACH = [
+    { id: 'foodTrip', cat: 'adventure', icon: '📖', name: '美食之旅', desc: '開幕大餐尋寶書 4 頁（火、水、木、金）全部走完', check: function (s, c) {
+      var p = s.getPlayer(c);
+      return !!p.story.opening || !!p.allClear || BOOK.PAGES.every(function (P) { return !!p.story[P.story]; }); } },
+    { id: 'wakeGear', cat: 'adventure', icon: '⏰', name: '叫醒小齒', desc: '尋寶書金島頁幫小齒起床、出門上學', check: function (s, c) {
+      var p = s.getPlayer(c);
+      return !!p.earth.wakeBest || !!p.story.trip4; } },   // 金島頁要先叫醒小齒才走得完
+    { id: 'proFirst', cat: 'collect', icon: '🧑‍🍳', name: '第一天上工', desc: '第一次完成小小職人打工，拿到薪水', check: function (s, c) {
+      return Object.keys(s.getPlayer(c).stats.jobKinds).length >= 1; } },
+    { id: 'proAll', cat: 'collect', icon: '🎒', name: '全能小職人', desc: '做過 5 種不同的小小職人職業', check: function (s, c) {
+      return Object.keys(s.getPlayer(c).stats.jobKinds).length >= 5; } },
+    { id: 'restoOpen', cat: 'collect', icon: '🍽️', name: '小老闆開張', desc: '第一次完成「開餐廳日」營業', check: function (s, c) {
+      var p = s.getPlayer(c);
+      return !!p.bizLast || !!(p.biz && p.biz.done); } },
+    { id: 'restoFull', cat: 'collect', icon: '🎉', name: '客滿啦！', desc: '同一天營業招待 5 位客人，每位都有出餐', check: function (s, c) {
+      var b = s.getPlayer(c).biz;
+      return !!(b && b.done && b.result && b.result.buyers >= 5); } },
+    { id: 'michelin', cat: 'collect', icon: '⭐', name: '米其林餐廳', desc: '火燒石板烤肉、森林榛果蛋糕、深海章魚燒、黃金珍珠奶茶、土島田園蔬菜湯都賣出過（可以分好幾天）', check: function (s, c) {
+      var sold = s.getPlayer(c).stats.restoSold;
+      return BIZ.ORDER.every(function (d) { return !!sold[d]; }); } },
+    { id: 'restoRich', cat: 'collect', icon: '💰', name: '生意興隆', desc: '餐廳營業累計賺 300 島嶼幣（收入扣掉水電瓦斯）', check: function (s, c) {
+      return s.getPlayer(c).stats.restoProfit >= 300; } }
+  ];
+  if (earthOn) Array.prototype.push.apply(ACHIEVEMENTS, NEW_EARTH_ACH);
   if (earthOn) ACHIEVEMENTS.push({ id: 'flightCadet', cat: 'adventure', icon: '🪪', name: '飛行學員', desc: '在土島飛行學院完成三項入門訓練，拿到飛行學員證', check: function (s, c) { return (s.getPlayer(c).bag.flightPass || 0) > 0; } });
   if (BOARDS.fire || flagRoot.__cgpFireOpen) ACHIEVEMENTS.push({ id: 'dongdongFriend', cat: 'adventure', icon: '🪨', name: '咚咚的朋友', desc: '在火山峭壁向岩石巨怪道歉，幫牠取名「咚咚」', check: function (s, c) { return !!s.getPlayer(c).fire.friend; } });
   /** 「抓住星星」單局最多抓到幾顆 */
@@ -2973,6 +3005,9 @@
       buyers: b.guests.filter(function (x) { return x.served; }).length, soldout: soldout, pricey: pricey, tip: tip, coins: p.coins,
       vsLast: last ? profit - last.profit : null };
     b.done = true; b.result = res;
+    // 2026-12-24 米其林餐廳、生意興隆：賣出過的料理、營業 profit 累計
+    Object.keys(sold).forEach(function (d) { if (sold[d] > 0) p.stats.restoSold[d] = true; });
+    p.stats.restoProfit += profit;
     p.bizLast = { date: b.date, profit: profit, income: b.income, guests: b.guests.length };
     this._logItem(childId, 'grant', 'coins', profit, '餐廳營業', '收入 ' + b.income + '－水電瓦斯 ' + fee);
     this.save();
@@ -3706,6 +3741,7 @@
     if (j.paid) throw new Error('今天的薪水已經領過了！');
     var pay = JOB.PLACES[j.place].pay || JOB.PAY;
     j.paid = true; p.coins += pay; p.jobCount[j.place] = (p.jobCount[j.place] || 0) + 1;
+    p.stats.jobKinds[j.place] = true;   // 2026-12-24 全能小職人：做過的職業
     if (j.kind === 'clerk') p.earth.clerk.n += 2;   // 小店員：前 4 位客人依序
     this.save();
     return { pay: pay, coins: p.coins, kind: j.kind };

@@ -562,7 +562,11 @@
             starterGift: !!p.starterGift,
             starterBuy: !!p.starterBuy,   // 新手任務「去商店買 1 顆 6 面骰」已完成（送過 1 顆）
             tutorial: ['stars', 'shop', 'buy', 'roll', 'move', 'done'].indexOf(p.tutorial) >= 0 ? p.tutorial : '',   // 2026-11-19 冒險新手引導進度   // 2026-11-19 第一次出發的新手禮（6 面骰 ×2）已送過
-            stats: { chests: Math.max(0, toInt(p.stats && p.stats.chests, 0)), mystery: Math.max(0, toInt(p.stats && p.stats.mystery, 0)) },   // 開過的一般寶箱／神祕寶箱數
+            stats: { chests: Math.max(0, toInt(p.stats && p.stats.chests, 0)), mystery: Math.max(0, toInt(p.stats && p.stats.mystery, 0)),
+              // 2026-12-24 土島新玩法成就：做過的職業、賣出過的料理、餐廳營業 profit 累計
+              jobKinds: p.stats && p.stats.jobKinds && typeof p.stats.jobKinds === 'object' ? JSON.parse(JSON.stringify(p.stats.jobKinds)) : {},
+              restoSold: p.stats && p.stats.restoSold && typeof p.stats.restoSold === 'object' ? JSON.parse(JSON.stringify(p.stats.restoSold)) : {},
+              restoProfit: Math.max(0, toInt(p.stats && p.stats.restoProfit, 0)) },   // 開過的一般寶箱／神祕寶箱數
             bag: BAG_KEYS.reduce(function (o, k) { o[k] = Math.max(0, toInt(bag[k], 0)); return o; }, {})
           };
         });
