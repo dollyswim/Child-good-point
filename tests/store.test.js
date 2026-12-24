@@ -6241,3 +6241,13 @@ test('聖誕賀卡（2026-12-24 家長）：第一次開禮物盒一起收到、
   const m2 = migrate(old);
   assert.deepEqual([m2.settings.xmasCardMsg, m2.adventure.players[a].xmasCards], [{}, []]);
 });
+
+test('聖誕活動（2026-12-24 修正）：碰到後沒開禮物盒、隔幾天才開，同一天不會再出現第二次', () => {
+  const ctx = makeStore('2026-12-28T10:00:00'); const { store } = ctx;
+  const id = store.addChild({ name: 'A' }).id; store.getPlayer(id).island = 'gold'; store.setPlayerTile(id, 5);
+  const open = (day, met) => { ctx.setDate(day + 'T10:00:00'); store.getPlayer(id).xmas = { pos: 5, island: 'gold', metDate: met, count: 0, gift: true }; store.xmasGive(id); return [store.xmasState(id), store.getPlayer(id).xmas.metDate]; };
+  assert.deepEqual(open('2026-12-28', '2026-12-26'), [null, '2026-12-28']);
+  assert.deepEqual(open('2026-12-25', '2026-12-24'), [null, '2026-12-25'], '12-24 碰到、12-25 才開：當天也只有 1 次');
+  assert.deepEqual(open('2026-12-27', '2026-12-26'), [null, '2026-12-26'], '隔天開：休息日照原本算，12-28 就出現');
+  assert.deepEqual(open('2027-12-24', '2027-01-01'), [null, '2027-12-24'], '去年沒開的');
+});

@@ -1756,7 +1756,8 @@
     if (g.kind === 'stars') this._ledger(childId, g.qty, '聖誕老公公的禮物');
     else { p.bag[g.kind] = (p.bag[g.kind] || 0) + g.qty; this._logItem(childId, 'grant', g.kind, g.qty, '聖誕老公公的禮物', '神秘禮物盒'); }
     var st = p.xmas;
-    if (!st.gift) st.metDate = d;   // 站在旁邊直接點他拿：今天也算碰到
+    // 站在旁邊直接點他拿：今天也算碰到；之前碰到、隔了幾天才打開禮物盒：改算今天碰到，不然今天會再出現、一天拿到兩次（2026-12-24 修正）
+    if (!st.gift || !xmasResting({ metDate: st.metDate }, d)) st.metDate = d;
     st.gift = false; st.count = (st.count || 0) + 1; st.pos = null;
     this._xmasMakeCard(childId, g.kind);   // 今年第一次碰到：賀卡一起放進存檔（看過才算 seen）
     this.save();
