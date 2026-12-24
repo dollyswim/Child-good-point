@@ -1,6 +1,6 @@
 # 土島新玩法成就（8 個）：尋寶書、小小職人、我的餐廳
 
-> 家長 2026-12-23 定案｜狀態：**規格與提示詞完成，美術 8 張待交件，程式還沒做**
+> 家長 2026-12-23 定案｜狀態：**8 張徽章 12-24 審查通過、已轉好 `images/badges/badge_<代碼>.webp`，程式還沒做**
 > 接續 `docs/earth/EARTH_BADGES_ART_PROMPTS.md`（土島原本 12 個成就，12-20 已上線）。本對話只整理規格，**程式由工作對話照這份文件做**。
 > 交件請放 `art_inbox/earth/badges2/`，檔名用表格裡的名字。
 
@@ -79,3 +79,9 @@ A round achievement badge for a children's mobile game, matte clay-like 3D style
 | badge_restoFull | 客滿啦！ | 紫 |
 | badge_michelin | 米其林餐廳 | 紫 |
 | badge_restoRich | 生意興隆 | 紫 |
+
+> **收件進度（2026-12-24）**：**8 張全部收齊、審查通過**。原圖存 `art_inbox/earth/badges2/badge_<代碼>.jpg`（1024×1024、純白背景）。已照既有徽章規格處理：只去除和外框相連的白底、裁白邊、徽章佔畫面約 95%、縮成 256×256 → `images/badges/badge_<代碼>.webp`（每張 17～21 KB）。**還沒接進 `BADGE_IMG`**，由工作對話做程式時加；土島圖不放 `SHELL`。
+> - 美食之旅：尋寶書＋火山岩板、章魚、榛果、紅茶包、黃金珍珠都有。
+> - 客滿啦：桌上的菜是一般菜色（不是餐廳那 5 道），縮小後看不出差別，保留。
+> - 米其林餐廳：外框上多了幾顆小星星，比其他張華麗一點，符合「比較華麗」的要求。
+
