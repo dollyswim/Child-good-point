@@ -164,7 +164,7 @@
       el.className = 'xmas-card'; el.id = 'xmas-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '聖誕賀卡'); el.setAttribute('data-testid', 'xmas-card');
       el.innerHTML = (o.title ? '<h2 class="xc-title">' + h(o.title) + '</h2>' : '') +
         '<div class="xc-paper"><div class="xc-text" tabindex="0">' +
-        '<p class="xc-to">親愛的 ' + h(child.name) + '：</p>' +
+        '<p class="xc-to">親愛的' + h(child.name) + '：</p>' +
         '<p class="xc-msg" data-testid="xmas-card-msg">' + h(msg || A.GAME.XMAS_CARD.msg) + '</p>' +
         '<ul class="xc-best" data-testid="xmas-card-lines">' + card.lines.map(function (x) { return '<li><span aria-hidden="true">⭐</span><span>' + h(x) + '</span></li>'; }).join('') + '</ul>' +
         '<p>' + h(A.GAME.XMAS_CARD.end) + '</p>' +

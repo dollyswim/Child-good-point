@@ -156,6 +156,6 @@ A Christmas greeting card for a children's mobile game, cute matte clay-like 3D 
 - **存檔邏輯 `js/game.js`**：`xmasYear(date)`（1-1 算前一年）、`XMAS_CARD`（預設的話、結尾、鼓勵句）、`xmasBestLines(childId, year)`、`xmasGive` 時一起做賀卡、`xmasCardDue`（進地圖要不要補寄）、`xmasOpenCard`、`markXmasCardSeen`、`getXmasCards`、`setXmasCardMsg`（要家長密碼）、`xmasCardPreview`。
 - **和規格不同**：存檔用陣列 `player.xmasCards = [{ year, date, lines, gift, seen }]`，不是單一 `xmasCard`，明年的賀卡才不會蓋掉今年的。`seen`＝看過了；禮物盒打開後還沒看賀卡就關掉 App，下次進地圖會再寄。補寄的賀卡 `gift` 是空白（不知道當時抽到什麼）。
 - **3 件事的算法**：「連續做到」「最常做的好事」只算同一條加分規則或每日任務，不含特殊任務和挑戰獎勵；「好事總數」含特殊任務、不含挑戰獎勵。最棒的一天同分取比較近的那天。好習慣超過 3 個只列前 3 個加「……」。湊不滿 3 件用 3 句鼓勵的話依序補。
-- **畫面 `js/xmas.js` 的 `openCard`**：文字區上 18%、左右 15%、下 15.5%；字從 17px 起自動縮小到最小 12.5px，再放不下才捲動。按返回鍵會一起關掉。
+- **畫面 `js/xmas.js` 的 `openCard`**：文字區上 18%、左右 15%、下 15.5%（避開左下角鈴鐺），署名和日期靠右（照示意圖）；字從 17px 起自動縮小到最小 12.5px，再放不下才捲動。按返回鍵會一起關掉。
 - **試玩**：`#xmas-test` 的「賀卡重來」清掉所有孩子今年的賀卡（真的賀卡也會清掉）。
 - **測試**：單元測試「聖誕賀卡」；E2E 接在「聖誕節特別活動」那一段。

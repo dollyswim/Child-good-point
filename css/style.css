@@ -3961,8 +3961,8 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .xc-text .xc-msg { white-space: pre-line; }
 .xc-best { display: grid; gap: .25em; margin: 0 0 .5em; padding: 0; list-style: none; }
 .xc-best li { display: flex; gap: .3em; }
-.xc-text .xc-sign { margin: 0; color: #c0281f; }
-.xc-sign small { display: block; font-size: .85em; }
+.xc-text .xc-sign { margin: 0; color: #c0281f; text-align: right; }
+.xc-sign small { display: block; font-size: .85em; color: #7a5a44; }
 .xc-ok { min-width: 180px; }
 @keyframes xcOpen { 0% { transform: rotateY(-90deg) scale(.8); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .memo-btn img.fit { object-fit: contain; background: none; }

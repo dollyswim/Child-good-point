@@ -1244,7 +1244,7 @@ async function main() {
     await q.waitForSelector(card); await q.waitForTimeout(800);
     await shot('card');
     const cardText = await q.locator(card).innerText();
-    assert.match(cardText, /親愛的 小安：[\s\S]*我在北極一直看著你喔[\s\S]*12 月 24 日那天，你一天就得了 100 分！[\s\S]*你最常做的好事是「大」，一共 1 次！[\s\S]*你今年一共做了 1 件好事！[\s\S]*明年也要繼續加油[\s\S]*聖誕老公公[\s\S]*2026 年 12 月 24 日/);
+    assert.match(cardText, /親愛的小安：[\s\S]*我在北極一直看著你喔[\s\S]*12 月 24 日那天，你一天就得了 100 分！[\s\S]*你最常做的好事是「大」，一共 1 次！[\s\S]*你今年一共做了 1 件好事！[\s\S]*明年也要繼續加油[\s\S]*聖誕老公公[\s\S]*2026 年 12 月 24 日/);
     assert.ok(await q.locator('.xc-text').evaluate((t) => t.scrollHeight <= t.clientHeight + 1), '賀卡文字都在安全區裡、不用捲');
     await q.click('[data-xmas-card-ok]');
     await q.waitForSelector(card, { state: 'detached' });
@@ -1288,7 +1288,7 @@ async function main() {
     // 賀卡補寄：賀卡上線前就碰過的孩子進地圖直接打開；看過就不再跳
     await q.evaluate((e) => { const s = window.__cgpStore; Object.assign(s.getPlayer(e).xmas, { count: 1, metDate: '2026-12-26', gift: false, pos: null }); s.save(); }, e);
     await reload(e); await q.waitForSelector('[data-testid=xmas-card]', { timeout: 8000 });
-    assert.match(await q.locator('[data-testid=xmas-card]').innerText(), /聖誕老公公寄來一張賀卡！[\s\S]*親愛的 小終/);
+    assert.match(await q.locator('[data-testid=xmas-card]').innerText(), /聖誕老公公寄來一張賀卡！[\s\S]*親愛的小終/);
     await shot('card-mail');
     await q.click('[data-xmas-card-ok]');
     await reload(e); await q.waitForTimeout(1300);
