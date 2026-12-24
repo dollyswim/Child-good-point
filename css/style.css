@@ -3949,11 +3949,31 @@ button.wk-tick:not([disabled]) { animation: tp3Glow 1.2s ease-in-out infinite; }
 .xg-got b { font-size: 20px; color: #7a2418; }
 .xg-got small { color: #8a6a5a; }
 @keyframes xmasGot { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+.xg-card { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; padding: 8px 10px; border: 3px solid #d9433a; border-radius: 16px; background: #fff; font: inherit; font-weight: 800; color: #7a2418; text-align: left; line-height: 1.4; cursor: pointer; }
+.xg-card img { flex: 0 0 48px; width: 48px; height: auto; }
+.xg-card em { display: block; font-style: normal; font-size: 14px; color: #b3261e; }
+/* 2026-12-24 聖誕賀卡：底圖 600×821，文字安全區 上 18%、左右 15%、下 15.5%（避開左下角鈴鐺） */
+.xmas-card { position: fixed; inset: 0; z-index: 160; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; background: rgba(40, 20, 30, .7); perspective: 1200px; }
+.xc-title { margin: 0; color: #fff; font-size: 20px; text-align: center; }
+.xc-paper { position: relative; flex: none; width: min(440px, 100%, calc((100vh - 140px) * 600 / 821)); width: min(440px, 100%, calc((100dvh - 140px) * 600 / 821)); aspect-ratio: 600 / 821; background: url("../images/xmas/card.webp") center / 100% 100% no-repeat; animation: xcOpen .7s ease-out; }
+.xc-text { position: absolute; inset: 18% 15% 15.5%; overflow-y: auto; color: #5a321e; font-size: 17px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; outline: none; }
+.xc-text p { margin: 0 0 .45em; }
+.xc-text .xc-msg { white-space: pre-line; }
+.xc-best { display: grid; gap: .25em; margin: 0 0 .5em; padding: 0; list-style: none; }
+.xc-best li { display: flex; gap: .3em; }
+.xc-text .xc-sign { margin: 0; color: #c0281f; }
+.xc-sign small { display: block; font-size: .85em; }
+.xc-ok { min-width: 180px; }
+@keyframes xcOpen { 0% { transform: rotateY(-90deg) scale(.8); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.memo-btn img.fit { object-fit: contain; background: none; }
+.xmas-set-kid { margin-top: 12px; }
+.xmas-set-kid textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 2px solid #f1c7a8; border-radius: 12px; font-size: 16px; line-height: 1.5; resize: vertical; }
+.xmas-set-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .xmas-banner { background: #fde7e4; color: #a3261d; }
 @media (prefers-reduced-motion: reduce) {
   .xmas-santa img, .xmas-santa .xmas-tap, .xg-gift img { animation: none; }
   .xmas-santa.flip img { transform: scaleX(-1); }
   .xmas-santa.walking { transition: none; }
-  .xmas-santa.bye, .xg-got, .xmas-gift { animation: none; }
+  .xmas-santa.bye, .xg-got, .xmas-gift, .xc-paper { animation: none; }
 }
 .map-world .xmas-santa { z-index: 1990; }   /* 在格子、地圖角色上面，孩子的棋子（2000）下面 */

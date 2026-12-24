@@ -95,7 +95,7 @@ A jolly chubby Santa Claus walking toward the left in a three-quarter side view:
 - **試玩 `#xmas-test`**（設定頁土島試玩列表也有連結）：選 12-24／12-25／12-26／12-31／1-1 假裝今天是那天（存在這個分頁的 sessionStorage，關掉 App 恢復）、取消、「聖誕老公公重來（清掉所有孩子的位置和休息日）」。禮物會真的放進背包。地圖上方顯示「🎄 聖誕試玩：假裝今天是 12-25」。
 - **測試**：單元測試「聖誕節特別活動（2026-12-23 家長改版）」；E2E「聖誕節特別活動」（`xmas: true`，時鐘固定 12-24），其他 E2E 預設 `window.__cgpNoXmas`。
 
-## 7. 聖誕賀卡（家長 2026-12-24 決定，還沒做）
+## 7. 聖誕賀卡（家長 2026-12-24 決定；版本 2026.12.24-535 已做好，實作見 7-8）
 
 ### 7-1. 什麼時候拿到
 - 每個孩子**一張**：活動期間**第一次碰到聖誕老公公**，打開神秘禮物盒時**一起收到**（家長 12-24）。
@@ -151,3 +151,11 @@ A jolly chubby Santa Claus walking toward the left in a three-quarter side view:
 A Christmas greeting card for a children's mobile game, cute matte clay-like 3D style, soft warm lighting, vertical portrait 3:4. The card is cream-colored paper with slightly rounded corners, decorated only around the edges: holly leaves with red berries, small golden bells, tiny pine branches, little snowflakes and golden stars along the border, a small red ribbon bow at the top center, and a tiny Santa hat peeking from one bottom corner. The large center area of the card is completely blank and plain cream (at least 65% of the card), ready for writing. No text, no letters, no numbers anywhere, no "Merry Christmas" words. Plain white background around the card, no shadow on the ground.
 ```
 中文：Q 版黏土 3D 風、直式。米白色卡片，只有四周有裝飾：冬青葉和紅果子、小金鈴鐺、松枝、雪花和金色小星星，上方中間一個紅色蝴蝶結，右下角探出一頂小聖誕帽。**中間大片空白**（至少佔 65%），留給程式寫字。圖上不要任何文字（也不要 Merry Christmas）。
+
+### 7-8. 實作（版本 2026.12.24-535）
+- **存檔邏輯 `js/game.js`**：`xmasYear(date)`（1-1 算前一年）、`XMAS_CARD`（預設的話、結尾、鼓勵句）、`xmasBestLines(childId, year)`、`xmasGive` 時一起做賀卡、`xmasCardDue`（進地圖要不要補寄）、`xmasOpenCard`、`markXmasCardSeen`、`getXmasCards`、`setXmasCardMsg`（要家長密碼）、`xmasCardPreview`。
+- **和規格不同**：存檔用陣列 `player.xmasCards = [{ year, date, lines, gift, seen }]`，不是單一 `xmasCard`，明年的賀卡才不會蓋掉今年的。`seen`＝看過了；禮物盒打開後還沒看賀卡就關掉 App，下次進地圖會再寄。補寄的賀卡 `gift` 是空白（不知道當時抽到什麼）。
+- **3 件事的算法**：「連續做到」「最常做的好事」只算同一條加分規則或每日任務，不含特殊任務和挑戰獎勵；「好事總數」含特殊任務、不含挑戰獎勵。最棒的一天同分取比較近的那天。好習慣超過 3 個只列前 3 個加「……」。湊不滿 3 件用 3 句鼓勵的話依序補。
+- **畫面 `js/xmas.js` 的 `openCard`**：文字區上 18%、左右 15%、下 15.5%；字從 17px 起自動縮小到最小 12.5px，再放不下才捲動。按返回鍵會一起關掉。
+- **試玩**：`#xmas-test` 的「賀卡重來」清掉所有孩子今年的賀卡（真的賀卡也會清掉）。
+- **測試**：單元測試「聖誕賀卡」；E2E 接在「聖誕節特別活動」那一段。

@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.24-534';
+  var APP_VERSION = '2026.12.24-535';
   var store;
   try {
     store = new CGP.Store();
@@ -731,7 +731,7 @@
     var mini = app.querySelector('.mg-resume'), chest = app.querySelector('.chest-btn:not([disabled])');
     if (!hint.querySelector('.dd-mini')) hint.insertAdjacentHTML('afterbegin', '<img class="dd-mini" src="' + DD.sleep + '" alt="" width="400" height="400" data-testid="dd-mini">');
     if (store.ddNightSeen(child.id)) return;
-    var busy = ui.busy || confirmEl.open || modal.open || document.body.classList.contains('pawn-acting') || document.getElementById('dd-night') || document.querySelector('.xmas-say, #xmas-gift');   // 聖誕老公公在說話、送禮時先等
+    var busy = ui.busy || confirmEl.open || modal.open || document.body.classList.contains('pawn-acting') || document.getElementById('dd-night') || document.querySelector('.xmas-say, #xmas-gift, #xmas-card');   // 聖誕老公公在說話、送禮時先等
     if (busy) { if ((tries || 0) < 20) setTimeout(function () { if (route().name === 'map') ddNightCheck(child, (tries || 0) + 1); }, 1500); return; }
     var more = mini ? '今天的小遊戲還可以玩一次喔！' : chest ? '背包裡還有寶箱可以打開喔！' : '';
     var el = document.createElement('div');
@@ -3677,13 +3677,12 @@
     return !!((p.islandClears || {}).earth || p.allClear);   // 第 100 格開幕 3 支
   }
   function memoryPanel(child) {
-    if (!window.CGPVideo) return '';
-    var list = VIDEO_LIVE.filter(function (id) { return videoUnlocked(child, id); });
-    if (!list.length) return '';
+    var list = window.CGPVideo ? VIDEO_LIVE.filter(function (id) { return videoUnlocked(child, id); }) : [], cards = XMAS.memoryButtons(child);   // 2026-12-24 聖誕賀卡也放這裡
+    if (!list.length && !cards.length) return '';
     return '<section class="panel" data-testid="memories"><h2>🎬 冒險回憶</h2><div class="memo-list">' + list.map(function (id) {
       var it = CGPVideo.LIST[id];
       return '<button type="button" class="memo-btn" data-action="memory-play" data-video-id="' + id + '"><img src="' + it.poster + '" alt="" aria-hidden="true">' + it.icon + ' ' + h(it.name) + ' ▶</button>';
-    }).join('') + '</div></section>';
+    }).concat(cards).join('') + '</div></section>';
   }
 
   /** 撤銷／刪除會收回成就時先提醒；沒有影響就直接執行 */
@@ -4910,7 +4909,7 @@
           '<small>' + (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') +
           (x.message ? '・「' + h(x.message) + '」' : '') + (x.revoked ? '・' + revokedText(x) : x.seen ? '・已領取' : '・尚未打開') + '</small></span>' +
           (!x.revoked && x.date === store.today() ? '<button class="btn small" data-action="blessing-revoke" data-id="' + h(x.id) + '">收回</button>' : '') + '</li>';
-      }).join('') + '</ul>' : '<p class="muted small">還沒有發送紀錄</p>') + '</section>' +
+      }).join('') + '</ul>' : '<p class="muted small">還沒有發送紀錄</p>') + '</section>' + XMAS.settingsHtml() +
       '<section class="card"><h2>🔐 家長密碼</h2><button class="btn block" data-action="pin-change">更換家長密碼</button></section>';
   }
   function revokedText(x) {
@@ -6260,6 +6259,9 @@
         case 'pin-change': ui.pinMode = 'reset'; render(); break;
         case 'blessing-send': sendBlessingFromForm(); break;
         case 'blessing-revoke': revokeBlessing(id); break;
+        case 'xmas-card': XMAS.openMemory(store.getChild(childId), Number(el.getAttribute('data-year'))); break;
+        case 'xmas-card-preview': XMAS.preview(el, store.getChild(id)); break;
+        case 'xmas-card-save': XMAS.saveMsg(el, store.getChild(id)); break;
         case 'restore-snap': {
           var sn = store.getSnapshots().find(function (x) { return x.id === id; });
           var what = sn.kind === 'before' ? '還原前的狀態' : shortDate(sn.date) + ' 開始時的狀態';

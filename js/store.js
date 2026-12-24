@@ -255,7 +255,12 @@
     d.settings = (function () {
       var src = d.settings && typeof d.settings === 'object' && d.settings.limits && typeof d.settings.limits === 'object' ? d.settings.limits : {}, lim = {};
       Object.keys(DEFAULT_LIMITS).forEach(function (k) { if (src[k] != null && src[k] !== '') lim[k] = Math.max(0, Math.min(LIMIT_MAX, toInt(src[k], DEFAULT_LIMITS[k]))); });
-      return { limits: lim, typicalDay: normTypicalDay(d.settings && d.settings.typicalDay), tunnelUnlock: !!(d.settings && d.settings.tunnelUnlock) };   // tunnelUnlock：2026-12-03 家長先解鎖火山隧道快車   // 舊資料沒有 typicalDay → 200（倍率 1）
+      return { limits: lim, typicalDay: normTypicalDay(d.settings && d.settings.typicalDay), tunnelUnlock: !!(d.settings && d.settings.tunnelUnlock),
+        xmasCardMsg: (function () {   // 2026-12-24 聖誕賀卡：家長寫給每個孩子的話 { 孩子 id: 文字 }，舊存檔補 {}
+          var v = d.settings && d.settings.xmasCardMsg, o = {};
+          if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { var t = typeof v[k] === 'string' ? v[k].trim().slice(0, 150) : ''; if (t) o[k] = t; });
+          return o;
+        })() };   // tunnelUnlock：2026-12-03 家長先解鎖火山隧道快車   // 舊資料沒有 typicalDay → 200（倍率 1）
     })();
 
     var records = Array.isArray(d.records) ? d.records : [];
@@ -557,6 +562,11 @@
             xmas: p.xmas && typeof p.xmas === 'object' && ('metDate' in p.xmas || 'count' in p.xmas) ? {   // 2026-12-23 聖誕活動（家長改版）：位置跨天保留；metDate＝最後碰到的日期（隔天休息）；gift＝碰到了、禮物盒還沒打開（docs/XMAS_EVENT_PLAN.md）
               pos: p.xmas.pos == null ? null : Math.max(0, toInt(p.xmas.pos, 0)), island: String(p.xmas.island || ''),
               metDate: /^\d{4}-\d{2}-\d{2}$/.test(p.xmas.metDate) ? p.xmas.metDate : '', count: Math.max(0, toInt(p.xmas.count, 0)), gift: !!p.xmas.gift } : null,
+            xmasCards: (Array.isArray(p.xmasCards) ? p.xmasCards : []).filter(function (c) {   // 2026-12-24 聖誕賀卡：每年一張、永久保留（docs/XMAS_EVENT_PLAN.md 第 7 節），舊存檔補 []
+              return c && typeof c === 'object' && toInt(c.year, 0) > 2000 && /^\d{4}-\d{2}-\d{2}$/.test(c.date) && Array.isArray(c.lines);
+            }).map(function (c) {
+              return { year: toInt(c.year, 0), date: c.date, lines: c.lines.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 3), gift: String(c.gift || '').slice(0, 30), seen: !!c.seen };
+            }),
             ddNight: typeof p.ddNight === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.ddNight) ? p.ddNight : '',   // 2026-12-23 點點：骰子和前進道具都用完的晚安提醒，今天跳過的日期（docs/MASCOT_DIANDIAN_PLAN.md 1-D）
             maxReached: Math.max(toInt(p.maxReached, 0), toInt(p.pos, 0)),   // 曾經到過最遠的格子（成就用）
             starterGift: !!p.starterGift,
@@ -910,6 +920,7 @@
     adv.blessings = adv.blessings.filter(function (x) { return x.childId !== id; });
     adv.itemLog = adv.itemLog.filter(function (x) { return x.childId !== id; });
     delete adv.players[id];
+    if (this.data.settings && this.data.settings.xmasCardMsg) delete this.data.settings.xmasCardMsg[id];
     this.data.items.concat(this.data.challenges).forEach(function (i) {
       if (Array.isArray(i.childIds)) i.childIds = i.childIds.filter(function (cid) { return cid !== id; });
     });

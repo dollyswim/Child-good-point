@@ -1236,6 +1236,19 @@ async function main() {
     await shot('open');
     assert.equal(await q.evaluate((a) => window.__cgpStore.getStarBalance(a), a), st0 + 10);
     assert.ok(await q.evaluate((a) => window.__cgpStore.data.adventure.ledger.some((l) => l.childId === a && l.reason === '聖誕老公公的禮物' && l.delta === 10), a), '星星帳記「聖誕老公公的禮物」');
+    // 聖誕賀卡（2026-12-24）：第一次一起收到，看完才出現「謝謝聖誕老公公」
+    const card = '[data-testid=xmas-card]';
+    assert.equal(await q.locator('[data-xmas-ok]').isVisible(), false, '先看賀卡');
+    assert.match(await q.locator('[data-testid=xmas-card-open]').innerText(), /還有一張聖誕老公公寫給你的賀卡！/);
+    await q.click('[data-testid=xmas-card-open]');
+    await q.waitForSelector(card); await q.waitForTimeout(800);
+    await shot('card');
+    const cardText = await q.locator(card).innerText();
+    assert.match(cardText, /親愛的 小安：[\s\S]*我在北極一直看著你喔[\s\S]*12 月 24 日那天，你一天就得了 100 分！[\s\S]*你最常做的好事是「大」，一共 1 次！[\s\S]*你今年一共做了 1 件好事！[\s\S]*明年也要繼續加油[\s\S]*聖誕老公公[\s\S]*2026 年 12 月 24 日/);
+    assert.ok(await q.locator('.xc-text').evaluate((t) => t.scrollHeight <= t.clientHeight + 1), '賀卡文字都在安全區裡、不用捲');
+    await q.click('[data-xmas-card-ok]');
+    await q.waitForSelector(card, { state: 'detached' });
+    assert.equal(await q.locator('[data-testid=xmas-card-open]').count(), 0);
     await q.click('[data-xmas-ok]');
     await q.waitForSelector('[data-testid=xmas-say]');
     assert.match(await q.locator('[data-testid=xmas-say]').innerText(), /我回北極裝禮物囉/);
@@ -1260,6 +1273,7 @@ async function main() {
     await q.waitForSelector('[data-testid=xmas-got]:visible', { timeout: 4000 });
     assert.equal(await q.locator('[data-testid=xmas-got]').innerText(), '神祕寶箱 ×1', '12-25～12-30 送神祕寶箱');
     assert.equal(await q.evaluate((b) => window.__cgpStore.getPlayer(b).bag.giftMysteryChest, b), 1);
+    await q.click('[data-testid=xmas-card-open]'); await q.waitForSelector('[data-testid=xmas-card]'); await q.click('[data-xmas-card-ok]');
     await q.click('[data-xmas-ok]');
     // 12-26：12-25 碰到的孩子休息；平常日用完骰子不會走過來
     await q.goto(url + '#xmas-test'); await q.click('[data-xmas-date$="-12-26"]');
@@ -1271,6 +1285,35 @@ async function main() {
     // 已經在區域最後一格 → 站在孩子旁邊，點他拿禮物
     await q.evaluate((e) => { const s = window.__cgpStore; s.setPlayerTile(e, 30); s.save(); }, e);
     await reload(e); await q.waitForSelector(santa + '[data-beside="end"]');
+    // 賀卡補寄：賀卡上線前就碰過的孩子進地圖直接打開；看過就不再跳
+    await q.evaluate((e) => { const s = window.__cgpStore; Object.assign(s.getPlayer(e).xmas, { count: 1, metDate: '2026-12-26', gift: false, pos: null }); s.save(); }, e);
+    await reload(e); await q.waitForSelector('[data-testid=xmas-card]', { timeout: 8000 });
+    assert.match(await q.locator('[data-testid=xmas-card]').innerText(), /聖誕老公公寄來一張賀卡！[\s\S]*親愛的 小終/);
+    await shot('card-mail');
+    await q.click('[data-xmas-card-ok]');
+    await reload(e); await q.waitForTimeout(1300);
+    assert.equal(await q.locator('[data-testid=xmas-card]').count(), 0, '看過就不再寄');
+    // 家長設定：改成自己的話、先預覽再儲存；冒險回憶的賀卡跟著改
+    await q.goto(url + '#rules-blessing'); await passPin(q);
+    await q.waitForSelector('[data-testid=xmas-card-settings]');
+    const kidBox = '.xmas-set-kid[data-kid="' + e + '"]', long = '爸爸媽媽好愛你！'.repeat(18) + '聖誕快樂喔！';
+    assert.equal(long.length, 150);
+    await q.fill(kidBox + ' textarea', long);
+    await q.click(kidBox + ' [data-action=xmas-card-preview]');
+    await q.waitForSelector('[data-testid=xmas-card]'); await q.waitForTimeout(800);
+    assert.equal(await q.locator('[data-testid=xmas-card-msg]').innerText(), long, '預覽用還沒儲存的字');
+    await shot('card-150');
+    assert.ok(await q.locator('.xc-text').evaluate((t) => t.scrollHeight <= t.clientHeight + 1), '150 字也放得下');
+    await q.click('[data-xmas-card-ok]');
+    await q.locator(kidBox).scrollIntoViewIfNeeded(); await shot('card-settings');
+    await q.click(kidBox + ' [data-action=xmas-card-save]');
+    assert.equal(await q.evaluate((e) => window.__cgpStore.getXmasCardMsg(e), e), long);
+    await q.goto(url + '#child-' + e);
+    await q.locator('[data-testid=xmas-card-memory]').scrollIntoViewIfNeeded();
+    assert.match(await q.locator('[data-testid=memories]').innerText(), /🎄 2026 聖誕賀卡/); await shot('card-memory');
+    await q.click('[data-testid=xmas-card-memory]');
+    assert.equal(await q.locator('[data-testid=xmas-card-msg]').innerText(), long, '冒險回憶的賀卡跟著改');
+    await q.goto(url + '#home'); await q.waitForSelector('[data-testid=xmas-card]', { state: 'detached' });   // 換頁就關掉
     // 取消試玩：回到手機日期（12-24 也是活動日）；__cgpNoXmas 關掉時完全不出現
     await q.goto(url + '#xmas-test'); await q.click('[data-xmas-date=""]');
     await q.waitForFunction(() => /照手機日期/.test(document.querySelector('[data-testid=xmas-test-date]').textContent));
@@ -1279,7 +1322,7 @@ async function main() {
     assert.equal(await q.locator(santa).count(), 0, '活動關掉：不出現');
     await c.close();
   }
-  console.log('✔ 聖誕活動（改版）：前方 10 格出發、點他說在第幾格、往回走 1 格、經過就碰到、格子事件跑完才跳禮物盒、點開才看到（能量星星 ×10、星星帳）、回北極；12-25 照常出現、用完骰子走到身邊送神祕寶箱；12-26 休息、平常日不保證；區域最後一格站在旁邊、關掉不出現');
+  console.log('✔ 聖誕活動（改版）：前方 10 格出發、點他說在第幾格、往回走 1 格、經過就碰到、格子事件跑完才跳禮物盒、點開才看到（能量星星 ×10、星星帳）、回北極；12-25 照常出現、用完骰子走到身邊送神祕寶箱；12-26 休息、平常日不保證；區域最後一格站在旁邊、關掉不出現；聖誕賀卡：開禮物盒一起收到、補寄、家長改話和預覽（150 字放得下）、冒險回憶再看');
 
   // ---------- 機器貓「點點」出場（2026-12-23；docs/MASCOT_DIANDIAN_PLAN.md） ----------
   {

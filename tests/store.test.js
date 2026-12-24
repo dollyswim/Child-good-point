@@ -6171,3 +6171,73 @@ test('聖誕節特別活動（2026-12-23 家長改版）：活動日期、碰到
   globalThis.__cgpXmasDate = '2026-12-25';
   try { assert.equal(store.xmasOn(), true); assert.equal(store.xmasDate(), '2026-12-25'); } finally { delete globalThis.__cgpXmasDate; }
 });
+
+test('聖誕賀卡（2026-12-24 家長）：第一次開禮物盒一起收到、今年最棒的 3 件事、已經碰過的補寄、每年一張、家長的話、存檔保留', () => {
+  const ctx = makeStore('2026-12-24T10:00:00'); const { store } = ctx;
+  assert.deepEqual(['2026-12-24', '2026-12-31', '2027-01-01'].map(G.xmasYear), [2026, 2026, 2026], '1-1 收到也算前一年');
+  store.random = () => 0;
+  const kid = (n) => { const c = store.addChild({ name: n }); store.getPlayer(c.id).island = 'gold'; store.setPlayerTile(c.id, 1); return c.id; };
+  const it = (n, p) => store.addItem({ kind: 'bonus', name: n, points: p });
+  const bag = it('自己整理書包', 5), big = it('大好事', 135), bowl = it('幫忙擺碗筷', 2);
+  const add = (id, i, d) => store.addRecordOn(id, i.id, d);
+  // 沒有紀錄：3 句都用鼓勵的話
+  const a = kid('A');
+  assert.deepEqual(store.xmasBestLines(a, 2026), G.XMAS_CARD.fill);
+  // 只有少少幾筆：最常做＋總數＋補 1 句
+  add(a, bowl, '2026-12-20'); add(a, bowl, '2026-12-22');
+  assert.deepEqual(store.xmasBestLines(a, 2026), ['你最常做的好事是「幫忙擺碗筷」，一共 2 次！', '你今年一共做了 2 件好事！', G.XMAS_CARD.fill[0]]);
+  // 去年的不算；連續 5 天才寫；最棒的一天要滿 100 分（照點數尺度）
+  const b = kid('B');
+  for (let d = 5; d <= 8; d++) add(b, bag, '2026-12-0' + d);
+  add(b, big, '2025-12-03');
+  assert.equal(store.xmasBestLines(b, 2026)[0], '你最常做的好事是「自己整理書包」，一共 4 次！');
+  add(b, bag, '2026-12-09'); add(b, big, '2026-12-03');
+  assert.deepEqual(store.xmasBestLines(b, 2026), ['12 月 3 日那天，你一天就得了 135 分！', '你連續 5 天都做到「自己整理書包」！', '你最常做的好事是「自己整理書包」，一共 5 次！']);
+  // 每週挑戰排在最常做前面，挑戰的獎勵不算好事次數（挑戰刪掉也一樣）
+  store.data.records.push({ id: 'ch', childId: b, type: 'bonus', refId: 'gone', name: '🏆 本週挑戰', points: 20, stars: 0, date: '2026-12-10', ts: 1 });
+  assert.equal(store.xmasBestLines(b, 2026)[2], '你完成了 1 次每週挑戰！');
+  // 好習慣畢業最優先
+  const real = store.getHabitBadges;
+  store.getHabitBadges = () => [{ itemName: '自己刷牙', date: '2026-05-01' }, { itemName: '舊的', date: '2025-05-01' }];
+  assert.equal(store.xmasBestLines(b, 2026)[0], '你把「自己刷牙」練成高手，好習慣畢業了！');
+  store.getHabitBadges = () => ['自己刷牙', '整理書包', '早睡早起'].map((n) => ({ itemName: n, date: '2026-05-01' }));
+  assert.equal(store.xmasBestLines(b, 2026)[0], '你有 3 個好習慣畢業了：自己刷牙、整理書包、早睡早起！');
+  store.getHabitBadges = real;
+  // 還沒碰過：沒有賀卡；第一次開禮物盒一起收到，之後的紀錄不影響
+  assert.equal(store.xmasCardDue(b), false); assert.equal(store.xmasOpenCard(b), null);
+  store.getPlayer(b).xmas = { pos: 1, island: 'gold', metDate: '2026-12-24', count: 0, gift: true };
+  assert.equal(store.xmasCardDue(b), false, '禮物盒還沒打開：等打開一起給');
+  store.xmasGive(b);
+  const card = store.xmasOpenCard(b), lines = card.lines.slice();
+  assert.deepEqual([card.year, card.date, card.gift, card.seen, lines.length], [2026, '2026-12-24', 'stars', false, 3]);
+  assert.equal(store.xmasCardDue(b), true, '沒看就關掉：進地圖再寄');
+  store.markXmasCardSeen(b, 2026); assert.equal(store.xmasCardDue(b), false);
+  for (let d = 10; d <= 20; d++) add(b, bag, '2026-12-' + d);
+  assert.deepEqual(store.xmasCard(b, 2026).lines, lines, '收到後不變');
+  ctx.setDate('2026-12-26T10:00:00'); store.getPlayer(b).xmas.gift = true; store.xmasGive(b);
+  assert.equal(store.getXmasCards(b).length, 1, '一年只有一張');
+  // 賀卡上線前就碰過：補寄；去年碰過的不算；活動期間以外不寄
+  store.getPlayer(a).xmas = { pos: null, island: 'gold', metDate: '2025-12-30', count: 2, gift: false };
+  assert.equal(store.xmasCardDue(a), false, '去年碰過、今年還沒');
+  store.getPlayer(a).xmas.metDate = '2026-12-24';
+  assert.equal(store.xmasCardDue(a), true);
+  ctx.setDate('2027-01-02T10:00:00'); assert.equal(store.xmasCardDue(a), false); assert.equal(store.xmasOpenCard(a), null);
+  ctx.setDate('2027-01-01T10:00:00'); assert.equal(store.xmasOpenCard(a).year, 2026);
+  // 明年再一張，照年份排
+  ctx.setDate('2027-12-24T10:00:00');
+  store.getPlayer(b).xmas = { pos: 1, island: 'gold', metDate: '2027-12-24', count: 1, gift: true }; store.xmasGive(b);
+  assert.deepEqual(store.getXmasCards(b).map((c) => c.year), [2026, 2027]);
+  // 家長的話：要家長密碼、最多 150 字、空白用預設；刪孩子一起刪
+  assert.throws(() => store.setXmasCardMsg(b, 'x'), /家長密碼/);
+  store._parentUnlocked = true;
+  store.setXmasCardMsg(b, '  ' + '好'.repeat(200)); assert.equal(store.getXmasCardMsg(b).length, 150);
+  store.setXmasCardMsg(a, '爸爸愛你'); store.setXmasCardMsg(a, ' '); assert.equal(store.getXmasCardMsg(a), '');
+  const m = migrate(JSON.parse(ctx.storage.getItem(STORAGE_KEY)));
+  assert.deepEqual(m.adventure.players[b].xmasCards, store.getPlayer(b).xmasCards);
+  assert.equal(m.settings.xmasCardMsg[b].length, 150);
+  store.deleteChild(b); assert.equal(store.data.settings.xmasCardMsg[b], undefined);
+  // 舊存檔、壞資料
+  const old = JSON.parse(ctx.storage.getItem(STORAGE_KEY)); delete old.settings.xmasCardMsg; old.adventure.players[a].xmasCards = [{ year: 'x' }, null];
+  const m2 = migrate(old);
+  assert.deepEqual([m2.settings.xmasCardMsg, m2.adventure.players[a].xmasCards], [{}, []]);
+});
