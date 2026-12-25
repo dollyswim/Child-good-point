@@ -1247,6 +1247,9 @@ body.mg-open { overflow: hidden; }
 .treasure-own { color: var(--muted); }
 .treasure-buy { min-width: 64px; white-space: nowrap; }
 .treasure-buy:disabled { font-size: .72rem; padding-inline: 6px; }
+/* 2026-12-25 小遊戲還沒解鎖的道具：圖變灰、按鈕寫「完成第 N 格後才能買」（可換行） */
+.treasure-card.locked .treasure-art { filter: grayscale(1); opacity: .55; }
+.treasure-card.locked .treasure-buy { width: 88px; white-space: normal; line-height: 1.3; text-wrap: balance; }
 /* 冒險大廳的背包 */
 .bag-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .bag-item { display: grid; justify-items: center; gap: 2px; text-align: center; }

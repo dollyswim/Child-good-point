@@ -82,6 +82,13 @@
     { id: 'lavaShoes', name: '熔岩跳鞋', icon: '🌋', img: 'images/fire/tiles/hazard_lava.webp', price: 50, desc: '馬上玩一局「熔岩跳跳路」（不占每天 1 次，每天最多用 1 個）', island: 'fire' },
     // 2026-12-20 家長（docs/earth/EARTH_BADGES_ART_PROMPTS.md 第一節）：土島小遊戲道具，自己選快手補貨或忙碌午餐（要先解鎖）
     { id: 'lemoBasket', name: '萊莫的購物籃', icon: '🧺', img: 'images/earth/market/basket.webp', price: 50, desc: '馬上玩一局「萊莫的快手補貨」或「小莉的忙碌午餐」，自己選（要先在土島解鎖；不占每天 1 次，每天最多用 1 個）', island: 'earth' },
+    // 2026-12-25 家長（docs/MINIGAME_ITEMS_PLAN.md）：每個小遊戲各 1 個道具；還沒解鎖的遊戲看得到但不能買（EXTRA_GAMES 的 tile）
+    { id: 'railLever', name: '彩色轉轍桿', icon: '🎛️', img: 'images/items/railLever.webp', price: 50, desc: '馬上玩一局金島「礦車轉軌道」（不占每天 1 次，每天最多用 1 個）', island: 'gold' },
+    { id: 'gemPouch', name: '寶石小布袋', icon: '💎', img: 'images/items/gemPouch.webp', price: 50, desc: '馬上玩一局金島「分類寶石」（不占每天 1 次，每天最多用 1 個）', island: 'gold' },
+    { id: 'birdWhistle', name: '啄木鳥哨子', icon: '🐦', img: 'images/items/birdWhistle.webp', price: 50, desc: '馬上玩一局木島「啄木鳥幫樹抓蟲」（不占每天 1 次，每天最多用 1 個）', island: 'wood' },
+    { id: 'chorusBaton', name: '小精靈指揮棒', icon: '🎵', img: 'images/items/chorusBaton.webp', price: 50, desc: '馬上玩一局木島「森林合唱團」（不占每天 1 次，每天最多用 1 個）', island: 'wood' },
+    { id: 'woodKit', name: '樹屋積木箱', icon: '🪵', img: 'images/items/woodKit.webp', price: 50, desc: '馬上玩一局木島「疊木頭蓋樹屋」（不占每天 1 次，每天最多用 1 個）', island: 'wood' },
+    { id: 'trainTicket', name: '隧道快車車票', icon: '🎫', img: 'images/items/trainTicket.webp', price: 50, desc: '馬上玩一局火島「火山隧道快車」（不占每天 1 次，每天最多用 1 個）', island: 'fire' },
     { id: 'door', name: '傳送門', icon: '🚪', img: 'images/items/magic_door.webp', price: 200, desc: '傳送到本島指定的格子（水島不能用）' },
     { id: 'submarine', name: '潛水艇', icon: '🚤', img: 'images/items/submarine.webp', price: 200, hold: 3, desc: '只能在水島用：從第 25 格以後直接開到水中的指定格子', island: 'water' }   // 2026-11-16 新增（2026-11-17 正式圖 E-30 驗收通過）
   ];
@@ -389,6 +396,7 @@
       regions: EARTH_SCENES, tiles: tiles, npcSpots: EARTH_DATA.npcSpots };
   }
   if (earthOn) BOARDS.earth = buildEarth();
+  if (!woodOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'wood'; });
   if (!waterOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'water'; });
   if (!fireOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'fire'; });   // 火島還沒開放：不賣熔岩跳鞋   // 水島還沒開放：商店先不賣潛水艇
   if (!earthOn) TREASURES = TREASURES.filter(function (t) { return t.island !== 'earth'; });   // 土島還沒開放：不賣萊莫的購物籃
@@ -627,15 +635,34 @@
     { id: 'starCall', name: '星星呼喚', icon: '🌠', weight: 50 }, { id: 'pineHide', name: '松果躲躲', icon: '🌰', weight: 50 },
     { id: 'bubbleNet', name: '泡泡網', icon: '🫧', weight: 50, island: 'water' }, { id: 'lavaShoes', name: '熔岩跳鞋', icon: '🌋', weight: 50, island: 'fire' },
     { id: 'lemoBasket', name: '萊莫的購物籃', icon: '🧺', weight: 50, island: 'earth' },   // 2026-12-20 家長：土島開放後才會開出
+    { id: 'railLever', name: '彩色轉轍桿', icon: '🎛️', weight: 50, island: 'gold' },
+    { id: 'gemPouch', name: '寶石小布袋', icon: '💎', weight: 50, island: 'gold' },
+    { id: 'birdWhistle', name: '啄木鳥哨子', icon: '🐦', weight: 50, island: 'wood' },
+    { id: 'chorusBaton', name: '小精靈指揮棒', icon: '🎵', weight: 50, island: 'wood' },
+    { id: 'woodKit', name: '樹屋積木箱', icon: '🪵', weight: 50, island: 'wood' },
+    { id: 'trainTicket', name: '隧道快車車票', icon: '🎫', weight: 50, island: 'fire' },
     { id: 'wings', name: '飛行翼', icon: '🪽', weight: 70 }, { id: 'door', name: '傳送門', icon: '🚪', weight: 30 },
     { id: 'airplane', name: '呼叫專機', icon: '✈️', weight: 40 }
   ];
+  /** 小遊戲道具合起來的權重：每座島都開放時 250，土島還沒開放時 200（和 2026-12-25 以前一樣） */
+  var MYSTERY_GAME_WEIGHT = earthOn ? 250 : 200;
+  function isGameItem(id) { return id === 'starCall' || id === 'pineHide' || id === 'lemoBasket' || !!EXTRA_GAMES[id]; }
+  /** 這個小遊戲道具，孩子現在用得到嗎（島開放了、遊戲也解鎖了） */
+  Store.prototype.gameItemReady = function (childId, id) {
+    if (!isGameItem(id)) return false;
+    if ((id === 'bubbleNet' && !waterOn) || (id === 'lavaShoes' && !fireOn) || (id === 'trainTicket' && !fireOn)) return false;
+    if (id === 'lemoBasket') return earthOn && this.basketGames(childId).length > 0;
+    return !this.extraGameLock(childId, id);
+  };
   Store.prototype._rollMysteryChest = function (childId) {
     this.getPlayer(childId).stats.mystery++;
     // 呼叫專機：飛行學院訓練三完成才會開出（2026-11-09 家長決定：用不到的不給；12-15 五島全通規格 3-3）；其餘依原本權重比例分配
     var AIRPLANE_READY = this.airplaneReady(childId);
     // 還沒開放的島，它的小遊戲道具不會開出（機率自動依比例分給其他寶物）
-    var item = pickWeighted(this.random, MYSTERY_POOL.filter(function (x) { return (AIRPLANE_READY || x.id !== 'airplane') && !(x.island === 'water' && !waterOn) && !(x.island === 'fire' && !fireOn) && !(x.island === 'earth' && !earthOn); }));
+    // 2026-12-25 家長：小遊戲道具只開出這個孩子用得到的；合起來的權重固定（MYSTERY_GAME_WEIGHT），由用得到的平分，道具變多也不會稀釋其他寶物
+    var self = this, games = MYSTERY_POOL.filter(function (x) { return self.gameItemReady(childId, x.id); }).length;
+    var item = pickWeighted(this.random, MYSTERY_POOL.filter(function (x) { return (AIRPLANE_READY || x.id !== 'airplane') && !(x.island === 'water' && !waterOn) && !(x.island === 'fire' && !fireOn) && !(x.island === 'earth' && !earthOn) && (!isGameItem(x.id) || self.gameItemReady(childId, x.id)); })
+      .map(function (x) { return isGameItem(x.id) ? Object.assign({}, x, { weight: MYSTERY_GAME_WEIGHT / games }) : x; }));
     this.getPlayer(childId).bag[item.id]++;
     var items = {}; items[item.id] = 1;
     return { stars: 0, items: items, item: item.id, text: '得到 ' + item.icon + ' ' + item.name + '！' };
@@ -889,6 +916,8 @@
   Store.prototype.canBuyTreasure = function (childId, itemId) {
     var item = TREASURES.find(function (x) { return x.id === itemId; });
     if (!item) return { ok: false, reason: '沒有這個寶物' };
+    var lock = this.extraGameLock(childId, itemId);   // 2026-12-25 小遊戲還沒解鎖：先不賣
+    if (lock) return { ok: false, locked: true, reason: lock + '才能買' };
     if (this.getTreasureBoughtThisWeek(childId) >= TREASURE_WEEKLY_LIMIT) return { ok: false, reason: '本週已兌換 ' + TREASURE_WEEKLY_LIMIT + ' 件' };
     if ((this.getPlayer(childId).bag[itemId] || 0) >= treasureHold(itemId)) return { ok: false, reason: '已持有 ' + treasureHold(itemId) + ' 件' };
     var lack = this.treasurePrice(itemId) - this.getTotal(childId);
@@ -2334,14 +2363,31 @@
     this.save();
     return mg;
   };
-  /** 泡泡網、熔岩跳鞋（2026-12-02）：馬上玩一局撈魚／熔岩跳跳路（額外一局，不占每天 1 次；每天各最多用 1 個） */
-  var EXTRA_GAMES = { bubbleNet: { game: 'fish', name: '泡泡網', log: '額外一局珊瑚灣撈魚趣' }, lavaShoes: { game: 'lava', name: '熔岩跳鞋', log: '額外一局熔岩跳跳路' } };
+  /**
+   * 泡泡網、熔岩跳鞋（2026-12-02）：馬上玩一局撈魚／熔岩跳跳路（額外一局，不占每天 1 次；每天各最多用 1 個）。
+   * 2026-12-25 家長：金島 2、木島 3、火島 1 個新道具，有 tile 的要先解鎖那個遊戲（完成那一格的劇情）才能買、才會從神祕寶箱開出。
+   */
+  var EXTRA_GAMES = { bubbleNet: { game: 'fish', name: '泡泡網', icon: '🫧', title: '珊瑚灣撈魚趣', log: '額外一局珊瑚灣撈魚趣' }, lavaShoes: { game: 'lava', name: '熔岩跳鞋', icon: '🌋', title: '熔岩跳跳路', log: '額外一局熔岩跳跳路' },
+    railLever: { game: 'rail', name: '彩色轉轍桿', icon: '🎛️', title: '礦車轉軌道', log: '額外一局礦車轉軌道', island: '金島', tile: 30 },
+    gemPouch: { game: 'gem', name: '寶石小布袋', icon: '💎', title: '分類寶石', log: '額外一局分類寶石', island: '金島', tile: 48 },
+    birdWhistle: { game: 'woodpecker', name: '啄木鳥哨子', icon: '🐦', title: '啄木鳥幫樹抓蟲', log: '額外一局啄木鳥幫樹抓蟲', island: '木島', tile: 20 },
+    chorusBaton: { game: 'chorus', name: '小精靈指揮棒', icon: '🎵', title: '森林合唱團', log: '額外一局森林合唱團', island: '木島', tile: 50 },
+    woodKit: { game: 'treehouse', name: '樹屋積木箱', icon: '🪵', title: '疊木頭蓋樹屋', log: '額外一局疊木頭蓋樹屋', island: '木島', tile: 59 },
+    trainTicket: { game: 'tunnel', name: '隧道快車車票', icon: '🎫', title: '火山隧道快車', log: '額外一局火山隧道快車', island: '火島', tile: 80 } };
+  /** 小遊戲道具還沒解鎖的原因（''＝可以用，或不是這類道具） */
+  Store.prototype.extraGameLock = function (childId, id) {
+    var g = EXTRA_GAMES[id];
+    if (!g || !g.tile) return '';
+    var ok = g.game === 'tunnel' ? this.tunnelUnlocked(childId) : this.goldGames(childId).concat(this.woodGames(childId)).indexOf(g.game) >= 0;
+    return ok ? '' : '完成' + g.island + '第 ' + g.tile + ' 格後';
+  };
   Store.prototype.useExtraGame = function (childId, id) {
     var g = EXTRA_GAMES[id];
     if (!g) throw new Error('沒有這個道具');
     this._requirePlay(childId);
     var p = this.getPlayer(childId);
     if (!(p.bag[id] > 0)) throw new Error('背包裡沒有' + g.name);
+    if (this.extraGameLock(childId, id)) throw new Error(this.extraGameLock(childId, id) + '才能使用' + g.name);
     if (this.getPendingMinigame(childId)) throw new Error('先把還沒玩完的小遊戲玩完');
     if (this._usesToday(childId, [id]) >= this.getLimits(childId)[id]) throw new Error(g.name + '每天只能用 ' + this.getLimits(childId)[id] + ' 個，明天再用！');
     p.bag[id]--;

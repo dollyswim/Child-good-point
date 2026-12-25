@@ -6150,7 +6150,7 @@ async function main() {
     await q.waitForSelector('[data-testid=treasure]');
     await q.waitForFunction(() => [...document.querySelectorAll('.treasure-art img')].every((i) => i.complete && i.naturalWidth === 256));
     const cards = await q.$$eval('.treasure-card', (cs) => cs.map((c) => [c.dataset.treasure, c.querySelector('.treasure-price').textContent.trim()]));
-    assert.deepEqual(cards, [['skates', '點10 點'], ['shield', '點10 點'], ['luckyMedal', '點100 點'], ['wings', '點100 點'], ['starCall', '點50 點'], ['pineHide', '點50 點'], ['door', '點200 點']]);
+    assert.deepEqual(cards, [['skates', '點10 點'], ['shield', '點10 點'], ['luckyMedal', '點100 點'], ['wings', '點100 點'], ['starCall', '點50 點'], ['pineHide', '點50 點'], ['railLever', '點50 點'], ['gemPouch', '點50 點'], ['door', '點200 點']]);
     assert.equal(await q.evaluate(() => getComputedStyle(document.querySelector('.treasure-art img')).objectFit), 'contain');
     // 兌換防護罩
     await q.click('[data-treasure=shield] [data-action=buy-treasure]');
@@ -6166,7 +6166,7 @@ async function main() {
       await q.waitForFunction((t) => /背包 ×1/.test(document.querySelector('[data-treasure=' + t + ']').textContent), t);
     }
     const btns = await q.$$eval('.treasure-buy', (bs) => bs.map((b) => [b.disabled, b.textContent]));
-    assert.ok(btns.every(([d, t]) => d && t === '本週已兌換 3 件'), JSON.stringify(btns));
+    assert.ok(btns.every(([d, t]) => d && (t === '本週已兌換 3 件' || /後才能買$/.test(t))), JSON.stringify(btns));
     // 另一位孩子不受影響；點數不足顯示還差幾點
     await q.goto(url + '#shop-' + id2);
     await q.waitForSelector('[data-testid=treasure]');
@@ -8466,6 +8466,55 @@ async function main() {
     assert.ok(await q.locator('[data-action=use-airplane]').isDisabled(), '每天只能用 1 個');
     await c.close();
     console.log('✔ 五島全通第 1 批：大廳稱號、土島第 100 格只搭阿翔專機（主動來問、新五島地圖選島（島框、頭像、飛機游標、出發）、每天第 1 次免費、加班 300 元確認卡、錢不夠變灰、回第 0 格免費）、金島專機回土島、呼叫專機飛去過的島');
+  }
+
+  // ---------- 2026-12-25 小遊戲道具補齊：6 個新道具（商店沒解鎖變灰、解鎖後能買；背包點一下 → 確認 → 開對的遊戲） ----------
+  {
+    const c = await browser.newContext({ ...devices['Pixel 5'], viewport: { width: 360, height: 740 }, serviceWorkers: 'block', wood: true, water: true, fire: true });
+    await c.addInitScript(() => { window.__cgpFireOpen = true; });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errors.push(e.message));
+    await q.goto(url);
+    const kid = await q.evaluate(() => { const s = window.__cgpStore, a = s.addChild({ name: '小具', startPoints: 900 }), it = s.addItem({ kind: 'bonus', name: '大', points: 100 });
+      s.data.flags.tourSeen = true; s.data.flags.tipsDone = true;
+      s.recordItem(a.id, it.id); s.settleToday(a.id); const p = s.getPlayer(a.id); p.tutorial = 'done'; p.story.rail = '2026-12-01'; s.save(); return a.id; });
+    const NEW = ['railLever', 'gemPouch', 'birdWhistle', 'chorusBaton', 'woodKit', 'trainTicket'];
+    await q.goto(url + '#shop-' + kid);
+    await q.waitForSelector('[data-treasure=trainTicket]');
+    assert.deepEqual(await q.$$eval('.treasure-card.locked', (cs) => cs.map((x) => x.dataset.treasure)), NEW.slice(1), '只有礦車轉軌道解鎖');
+    assert.equal(await q.locator('[data-treasure=trainTicket] .treasure-buy').innerText(), '完成火島第 80 格後才能買');
+    assert.ok(await q.locator('[data-treasure=trainTicket] .treasure-buy').isDisabled());
+    await q.waitForFunction((ids) => ids.every((id) => { const i = document.querySelector('[data-treasure=' + id + '] img'); return i.complete && i.naturalWidth === 256; }), NEW);
+    assert.equal(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, '寬 360 不會左右捲');
+    if (SHOT_DIR) { await q.locator('[data-treasure=pineHide]').evaluate((n) => n.scrollIntoView()); await q.screenshot({ path: path.join(SHOT_DIR, 'items-shop.png') }); }
+    await q.click('[data-treasure=railLever] [data-action=buy-treasure]');
+    await q.waitForSelector('#confirm [data-yes]'); await q.click('#confirm [data-yes]');
+    await q.waitForFunction((cid) => window.__cgpStore.getPlayer(cid).bag.railLever === 1, kid);
+    // 背包：沒解鎖的（這裡直接塞進背包）不能按、寫第幾格後；解鎖後全部能玩
+    await q.evaluate(([cid, ids]) => { const s = window.__cgpStore, p = s.getPlayer(cid); ids.forEach((id) => { p.bag[id] = 1; }); s.save(); }, [kid, NEW]);
+    await q.goto(url + '#map-' + kid);
+    await q.waitForSelector('.item-btn[data-kind=woodKit]');
+    assert.ok(await q.locator('.item-btn[data-kind=woodKit]').isDisabled());
+    assert.match(await q.locator('.item-btn[data-kind=woodKit]').innerText(), /樹屋積木箱[\s\S]*完成木島第 59 格後/);
+    await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); ['gemsort', 'woodpecker', 'chorus', 'treehouse'].forEach((k) => { p.story[k] = '2026-12-01'; }); p.tunnelUnlocked = '2026-12-01'; s.save(); }, kid);
+    for (const [id, game, title] of [['railLever', 'rail', '礦車轉軌道'], ['gemPouch', 'gem', '分類寶石'], ['birdWhistle', 'woodpecker', '啄木鳥幫樹抓蟲'], ['chorusBaton', 'chorus', '森林合唱團'], ['woodKit', 'treehouse', '疊木頭蓋樹屋'], ['trainTicket', 'tunnel', '火山隧道快車']]) {
+      await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid);
+      await q.waitForSelector('.item-btn[data-kind=' + id + ']:not([disabled])');
+      if (SHOT_DIR && id === 'railLever') { await q.locator('[data-testid=item-bar]').evaluate((n) => n.scrollIntoView()); await q.screenshot({ path: path.join(SHOT_DIR, 'items-bag.png') }); }
+      await q.click('.item-btn[data-kind=' + id + ']');
+      assert.ok((await q.locator('#confirm').innerText()).includes('「' + title + '」（不占今天的 1 次小遊戲'), title);
+      await q.click('#confirm [data-yes]');
+      await q.waitForSelector('button[data-mode=king]:visible', { timeout: 15000 });
+      assert.deepEqual(await q.evaluate((cid) => { const m = window.__cgpStore.getPendingMinigame(cid); return [m.game, m.bonus]; }, kid), [game, true]);
+      assert.equal(await q.evaluate(([cid, k]) => window.__cgpStore.getPlayer(cid).bag[k], [kid, id]), 0);
+      assert.ok((await q.locator('body').innerText()).includes('額外一局，不占今天的 1 次小遊戲'), id + '：開始畫面寫不占今天的 1 次');
+      await q.click('button[data-mode=""]:visible');
+      await q.waitForSelector('button[data-mode=king]', { state: 'detached' });
+      await q.evaluate((cid) => { const s = window.__cgpStore; s.data.adventure.minigames = s.data.adventure.minigames.filter((m) => m.childId !== cid); s.save(); }, kid);
+    }
+    assert.equal(await q.evaluate((cid) => window.__cgpStore.getMinigamesToday(cid).length, kid), 0, '不占今天的 1 次');
+    console.log('✔ 小遊戲道具補齊：6 個新道具沒解鎖變灰、解鎖後能買、各自開對的遊戲');
+    await c.close();
   }
 
   // ---------- 2026-12-20 土島小遊戲道具：萊莫的購物籃（選快手補貨／忙碌午餐，額外一局）、飛行學員證（每天多飛 1 次，不會用掉） ----------

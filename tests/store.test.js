@@ -1192,9 +1192,9 @@ function tsStore(startPoints = 1000, dateStr = '2026-11-06T10:00:00') {   // 202
   return Object.assign(ctx, { a, b });
 }
 
-test('寶物商店：7 款商品與價格（2026-11-25 神奇骰子移到星星商店）', () => {
+test('寶物商店：商品與價格（2026-11-25 神奇骰子移到星星商店；2026-12-25 加金島 2、木島 3 個小遊戲道具）', () => {
   assert.deepEqual(G.TREASURES.map(t => [t.id, t.price]),
-    [['skates', 10], ['shield', 10], ['luckyMedal', 100], ['wings', 100], ['starCall', 50], ['pineHide', 50], ['door', 200]]);
+    [['skates', 10], ['shield', 10], ['luckyMedal', 100], ['wings', 100], ['starCall', 50], ['pineHide', 50], ['railLever', 50], ['gemPouch', 50], ['birdWhistle', 50], ['chorusBaton', 50], ['woodKit', 50], ['door', 200]]);
   assert.ok(!G.TREASURES.some(t => t.id === 'airplane'), '呼叫專機不放商店');
   assert.deepEqual([G.TREASURE_WEEKLY_LIMIT, G.TREASURE_HOLD_LIMIT], [3, 2]);
 });
@@ -1397,7 +1397,7 @@ test('寶箱庫存：一般寶箱沿用地圖寶箱內容；神諭祝福的神�
   assert.equal(store.data.adventure.itemLog.filter(x => x.action === 'open').length, 6);
   // 2026-12-02 家長：一般道具 4×17.5%、小遊戲道具 4×5%、飛行翼 7%、傳送門 3%（呼叫專機另外加，還沒開放先不開出）
   const w = Object.fromEntries(G.MYSTERY_POOL.map(x => [x.id, x.weight]));
-  assert.equal(G.MYSTERY_POOL.filter(x => x.id !== 'airplane' && x.island !== 'earth').reduce((s, x) => s + x.weight, 0), 1000);   // 2026-12-20 土島的購物籃（權重 50）另外加，其他道具權重不變
+  assert.equal(G.MYSTERY_POOL.filter(x => x.id !== 'airplane' && !['earth', 'gold', 'wood'].includes(x.island) && x.id !== 'trainTicket').reduce((s, x) => s + x.weight, 0), 1000);   // 2026-12-20 土島的購物籃（權重 50）另外加，其他道具權重不變
   assert.deepEqual([w.skates, w.magicDice, w.luckyMedal, w.shield, w.starCall, w.pineHide, w.bubbleNet, w.lavaShoes, w.wings, w.door], [175, 175, 175, 175, 50, 50, 50, 50, 70, 30]);
 });
 
@@ -2591,6 +2591,44 @@ test('泡泡網、熔岩跳鞋（2026-12-02）：馬上玩一局撈魚／熔岩�
   assert.throws(() => store.useExtraGame(a.id, 'magicDice'), /沒有這個道具/);
 });
 
+test('小遊戲道具補齊（2026-12-25）：6 個新道具要解鎖才能買、才能用；馬上玩一局對的遊戲、每天各 1 個；神祕寶箱只開出用得到的，合計權重不變', () => {
+  const { store, a } = p3Store();
+  const p = store.getPlayer(a.id), bag = p.bag;
+  G.TREASURES.push({ id: 'trainTicket', name: '隧道快車車票', price: 50 });   // 測試環境火島沒開放，補回商店
+  try {
+    const list = [['railLever', 'rail', 'rail', '金島第 30 格'], ['gemPouch', 'gem', 'gemsort', '金島第 48 格'], ['birdWhistle', 'woodpecker', 'woodpecker', '木島第 20 格'],
+      ['chorusBaton', 'chorus', 'chorus', '木島第 50 格'], ['woodKit', 'treehouse', 'treehouse', '木島第 59 格'], ['trainTicket', 'tunnel', '', '火島第 80 格']];
+    for (const [id, game, story, where] of list) {
+      const chk = store.canBuyTreasure(a.id, id);
+      assert.deepEqual([chk.ok, chk.locked, chk.reason], [false, true, '完成' + where + '後才能買'], id);
+      assert.throws(() => store.buyTreasure(a.id, id), /後才能買/);
+      bag[id] = 2;
+      assert.throws(() => store.useExtraGame(a.id, id), /後才能使用/);
+      assert.equal(bag[id], 2, '沒解鎖不會用掉');
+      assert.equal(store.gameItemReady(a.id, id), false);
+      if (story) p.story[story] = '2026-11-01'; else p.tunnelUnlocked = '2026-11-01';
+      assert.notEqual(store.canBuyTreasure(a.id, id).locked, true);
+      const mg = store.useExtraGame(a.id, id);
+      assert.deepEqual([mg.game, mg.bonus, bag[id], store.getMinigamesToday(a.id).length], [game, true, 1, 0], id + '：額外一局，不占每天 1 次');
+      if (game === 'tunnel') store.finishTunnel(a.id, { mode: 'challenge', stars: 2 });
+      else if (G.GOLD_GAMES[game]) store.finishGoldGame(a.id, game, { mode: 'challenge', levels: 3 });
+      else store.finishWoodGame(a.id, game, { mode: 'challenge', levels: 3, scores: [80, 80, 80] });
+      assert.throws(() => store.useExtraGame(a.id, id), /每天只能用 1 個/);
+    }
+    // 神祕寶箱：什麼都沒解鎖的孩子開不出要解鎖的；其他寶物的機率和用得到幾個無關
+    const b = store.addChild({ name: '小測' });
+    const roll = (kid, n) => { const c = {}, pl = store.getPlayer(kid); for (let i = 0; i < n; i++) { store.random = () => (i + 0.5) / n; pl.bag.giftMysteryChest = 1; const k = store.openChest(kid, 'giftMysteryChest').item; c[k] = (c[k] || 0) + 1; } return c; };
+    const cb = roll(b.id, 2000), ca = roll(a.id, 2000);
+    list.forEach(([id]) => assert.ok(!cb[id], '沒解鎖不開出 ' + id));
+    ['railLever', 'gemPouch', 'birdWhistle', 'chorusBaton', 'woodKit'].forEach((id) => assert.ok(ca[id] > 0, '解鎖後會開出 ' + id));
+    assert.ok(!ca.lemoBasket && !ca.airplane && !cb.lemoBasket);
+    ['skates', 'magicDice', 'luckyMedal', 'shield', 'wings', 'door'].forEach((k) => assert.ok(Math.abs(ca[k] - cb[k]) <= 2, k + ' 的機率不變：' + ca[k] + ' / ' + cb[k]));
+    // 舊存檔補 0
+    const old = migrate({ children: [{ id: 'c', name: 'B' }], adventure: { players: { c: { bag: { skates: 1 } } } } });
+    assert.deepEqual(list.map(([id]) => old.adventure.players.c.bag[id]), [0, 0, 0, 0, 0, 0]);
+  } finally { G.TREASURES.pop(); }
+});
+
 test('餵小白鯨（2026-12-02）：水島、當過朋友才能餵；每天 1 次、一次 5 條；每餵 10 次送一般寶箱；魚桶最多 99 條、存檔保留', () => {
   const { store, a, storage } = p3Store();
   const p = store.getPlayer(a.id);
@@ -2691,7 +2729,7 @@ test('加分時另外給能量星星：馬上入帳、只限加分、上限 20�
 
 test('冒險每日上限：全部孩子共用、0～10、要家長密碼；擲骰、小遊戲、前進道具、傳送門、神奇骰子、星星呼喚、松果躲躲都照設定', () => {
   const { store, a, push } = p3Store();
-  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, lemoBasket: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增；遙控器 2026-12-03）');
+  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, lemoBasket: 1, railLever: 1, gemPouch: 1, birdWhistle: 1, chorusBaton: 1, woodKit: 1, trainTicket: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增；遙控器 2026-12-03）');
   assert.throws(() => store.setLimits({ dice: 5 }), /家長密碼/);
   store.allowPinReset();
   assert.equal(store.setLimits({ dice: 99, minigame: -3 }).dice, 10, '最多 10');
@@ -3473,7 +3511,7 @@ test('點數尺度：typicalDay = 20 → 星星、寶物價格、里程碑、特
   assert.deepEqual([1, 25, 50].map(n => S.starsForNetAt(n, 50)), [1, 20, 40], '中額制：除數 5×0.25＝1.25');
   assert.deepEqual([1, 3, 4].map(n => S.starsForNetAt(n, 400)), [1, 1, 1], '大於 200 也正常（除數 10）');
   // 寶物價格：10→1、50→5、100→10、200→20
-  assert.deepEqual(G.TREASURES.map(t => store.treasurePrice(t.id)), [1, 1, 10, 10, 5, 5, 20]);
+  assert.deepEqual(G.TREASURES.map(t => store.treasurePrice(t.id)), [1, 1, 10, 10, 5, 5, 5, 5, 5, 5, 5, 20]);
   G.TREASURES.forEach(t => { const v = store.treasurePrice(t.id); assert.ok(Number.isInteger(v) && v >= 1); });
   // 小數點 / 0 檢查：各種原始值與尺度
   [1, 7, 13, 33, 77, 199].forEach(td => [1, 3, 5, 10, 20, 50, 100, 500, 1000].forEach(x => {

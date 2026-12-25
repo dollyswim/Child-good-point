@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.24-536';
+  var APP_VERSION = '2026.12.25-537';
   var store;
   try {
     store = new CGP.Store();
@@ -4207,7 +4207,7 @@
   function openTunnelGame(childId, subtitle) {
     if (document.getElementById('tunnel-game') || !window.CGPTunnel) return;
     document.body.classList.add('mg-open');
-    window.CGPTunnel.chooseMode(subtitle).then(function (mode) {
+    window.CGPTunnel.chooseMode(subtitle, !!(store.getPendingMinigame(childId) || {}).bonus).then(function (mode) {
       if (!mode) { document.body.classList.remove('mg-open'); toast('火山隧道快車留著，等一下再玩'); render(); return null; }
       return window.CGPTunnel.open({ mode: mode, sound: soundOn() }).then(function (res) {
         document.body.classList.remove('mg-open');
@@ -5047,10 +5047,10 @@
     if (bag.luckyMedal) btn('luckyMedal', 'activate-medal', '好運金牌', player.medalArmed ? '已啟用・×' + bag.luckyMedal : '×' + bag.luckyMedal + '・點我啟用', !!player.medalArmed);
     var L = store.getLimits(child.id);
     if (bag.pineHide) { var phUsed = store._usesToday(child.id, ['pineHide']) >= L.pineHide; btn('pineHide', 'use-pinehide', '松果躲躲', phUsed ? '今天已用・×' + bag.pineHide : '×' + bag.pineHide + '・玩一局', busy || phUsed || !!store.getPendingMinigame(child.id)); }
-    [['bubbleNet', 'use-bubblenet', '泡泡網'], ['lavaShoes', 'use-lavashoes', '熔岩跳鞋']].forEach(function (x) {   // 2026-12-02 水島、火島小遊戲道具
-      if (!bag[x[0]]) return;
-      var used = store._usesToday(child.id, [x[0]]) >= L[x[0]];
-      btn(x[0], x[1], x[2], used ? '今天已用・×' + bag[x[0]] : '×' + bag[x[0]] + '・玩一局', busy || used || !!store.getPendingMinigame(child.id));
+    Object.keys(GAME.EXTRA_GAMES).forEach(function (id) {   // 2026-12-02 水島、火島小遊戲道具；2026-12-25 金島、木島、隧道快車共 6 個
+      if (!bag[id]) return;
+      var used = store._usesToday(child.id, [id]) >= L[id], lock = store.extraGameLock(child.id, id);
+      btn(id, 'use-extragame', GAME.EXTRA_GAMES[id].name, used ? '今天已用・×' + bag[id] : lock ? '×' + bag[id] + '・' + lock : '×' + bag[id] + '・玩一局', busy || used || !!lock || !!store.getPendingMinigame(child.id));
     });
     if (bag.lemoBasket) {   // 2026-12-20 土島小遊戲道具：自己選快手補貨或忙碌午餐（要先解鎖）
       var lbUsed = store._usesToday(child.id, ['lemoBasket']) >= L.lemoBasket, lbGames = store.basketGames(child.id);
@@ -5106,7 +5106,7 @@
       ddShopLine(child, 'treasure', short, soldOut) +
       '<div class="treasure-grid">' + GAME.TREASURES.map(function (t) {
         var chk = store.canBuyTreasure(child.id, t.id);
-        return '<div class="treasure-card' + (chk.ok ? ' can' : '') + '" data-treasure="' + t.id + '">' +
+        return '<div class="treasure-card' + (chk.ok ? ' can' : chk.locked ? ' locked' : '') + '" data-treasure="' + t.id + '">' +
           '<span class="item-art treasure-art">' + (t.img ? '<img src="' + t.img + '" alt="" aria-hidden="true" width="256" height="256" decoding="async" draggable="false">' : '<span class="bag-emoji">' + t.icon + '</span>') + '</span>' +
           '<span class="treasure-main"><b>' + h(t.name) + '</b><small>' + h(t.desc) + '</small>' +
           '<span class="treasure-meta"><span class="treasure-price"><i class="coin" aria-hidden="true">點</i>' + store.treasurePrice(t.id) + ' 點</span><span class="treasure-own">背包 ×' + (bag[t.id] || 0) + '</span></span></span>' +
@@ -5139,6 +5139,12 @@
     bubbleNet: { name: '泡泡網', img: 'images/water/items/fish_bucket.webp', note: '地圖上使用' },   // 2026-12-02
     lavaShoes: { name: '熔岩跳鞋', img: 'images/fire/tiles/hazard_lava.webp', note: '地圖上使用' },
     lemoBasket: { name: '萊莫的購物籃', img: 'images/earth/market/basket.webp', note: '地圖上使用・自己選快手補貨或忙碌午餐' },   // 2026-12-20
+    railLever: { name: '彩色轉轍桿', img: 'images/items/railLever.webp', note: '地圖上使用・玩一局礦車轉軌道' },
+    gemPouch: { name: '寶石小布袋', img: 'images/items/gemPouch.webp', note: '地圖上使用・玩一局分類寶石' },
+    birdWhistle: { name: '啄木鳥哨子', img: 'images/items/birdWhistle.webp', note: '地圖上使用・玩一局啄木鳥幫樹抓蟲' },
+    chorusBaton: { name: '小精靈指揮棒', img: 'images/items/chorusBaton.webp', note: '地圖上使用・玩一局森林合唱團' },
+    woodKit: { name: '樹屋積木箱', img: 'images/items/woodKit.webp', note: '地圖上使用・玩一局疊木頭蓋樹屋' },
+    trainTicket: { name: '隧道快車車票', img: 'images/items/trainTicket.webp', note: '地圖上使用・玩一局火山隧道快車' },
     fishBucket: { name: '魚桶', img: 'images/water/items/fish_bucket.webp', note: '撈到的魚存在這裡' },
     fish: { name: '魚', img: 'images/water/items/fish.webp', note: '餵小白鯨用' },
     chest: { name: '一般寶箱', img: 'images/tiles/chest.webp', open: true },
@@ -5559,6 +5565,12 @@
     ['bubbleNet', '🫧 泡泡網（撈魚）', ''],
     ['lavaShoes', '🌋 熔岩跳鞋（熔岩跳跳路）', '火島開放後才買得到'],
     ['lemoBasket', '🧺 萊莫的購物籃（快手補貨／忙碌午餐）', '土島開放後才買得到'],   // 2026-12-20
+    ['railLever', '🎛️ 彩色轉轍桿（礦車轉軌道）', '完成金島第 30 格後才買得到'],
+    ['gemPouch', '💎 寶石小布袋（分類寶石）', '完成金島第 48 格後才買得到'],
+    ['birdWhistle', '🐦 啄木鳥哨子（啄木鳥幫樹抓蟲）', '完成木島第 20 格後才買得到'],
+    ['chorusBaton', '🎵 小精靈指揮棒（森林合唱團）', '完成木島第 50 格後才買得到'],
+    ['woodKit', '🪵 樹屋積木箱（疊木頭蓋樹屋）', '完成木島第 59 格後才買得到'],
+    ['trainTicket', '🎫 隧道快車車票（火山隧道快車）', '完成火島第 80 格後才買得到'],
     ['beluga', '🐳 小白鯨載著前進（水島）', '餵過小白鯨後才有，不用骰子、不算擲骰次數'],
     ['sub', '🚤 潛水艇（水島）', ''],
     ['shoes', '👟 魔法鞋（自選 1～6 步）', '不占擲骰和前進道具次數'],
@@ -6414,10 +6426,8 @@
             setTimeout(function () { openMinigame(childId, '🌰 松果躲躲：額外一局'); }, 0);
           });
           break;
-        case 'use-bubblenet':
-        case 'use-lavashoes': {
-          var xid = action === 'use-bubblenet' ? 'bubbleNet' : 'lavaShoes';
-          var xtxt = xid === 'bubbleNet' ? ['🫧 泡泡網', '珊瑚灣撈魚趣'] : ['🌋 熔岩跳鞋', '熔岩跳跳路'];
+        case 'use-extragame': {
+          var xid = el.getAttribute('data-kind'), xg = GAME.EXTRA_GAMES[xid], xtxt = [xg.icon + ' ' + xg.name, xg.title];
           confirmThen('使用 ' + xtxt[0] + '？\n馬上玩一局「' + xtxt[1] + '」（不占今天的 1 次小遊戲，每天最多用 1 個）。', '開始玩', false, function () {
             store.useExtraGame(childId, xid);
             setTimeout(function () { openMinigame(childId, xtxt[0] + '：額外一局'); }, 0);

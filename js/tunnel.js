@@ -467,7 +467,7 @@
   }
 
   /** 正式遊戲的開始畫面：選一般挑戰版或王者挑戰版（2026-12-03 家長：開始畫面可切換）；回傳 'challenge'／'king'／null（等一下再玩） */
-  function chooseMode(subtitle) {
+  function chooseMode(subtitle, bonus) {
     injectStyle();
     return new Promise(function (resolve) {
       var el = document.createElement('div'); el.id = 'tunnel-game';
@@ -475,7 +475,7 @@
         '<p>閃過障礙、收集星星，安全抵達村莊！</p>' +
         '<button type="button" data-mode="challenge">一般挑戰版</button>' +
         '<button type="button" data-mode="king">👑 王者挑戰版</button>' +
-        '<button type="button" class="sub" data-mode="">等一下再玩</button><p class="small">兩種都算今天的 1 次小遊戲</p></div>';
+        '<button type="button" class="sub" data-mode="">等一下再玩</button><p class="small">' + (bonus ? '額外一局，不占今天的 1 次小遊戲' : '兩種都算今天的 1 次小遊戲') + '</p></div>';
       document.body.appendChild(el);
       el.addEventListener('click', function (e) { var b = e.target.closest('[data-mode]'); if (!b) return; el.remove(); resolve(b.getAttribute('data-mode') || null); });
     });
