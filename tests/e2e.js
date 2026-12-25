@@ -71,8 +71,7 @@ async function chAuto(q, o = {}) {
   let wrongs = 0, wrongLeft = o.wrong ? 1 : 0;
   for (let k = 0; k < 3000; k++) {
     if (await q.$('[data-testid=ch-end]:visible')) break;
-    if (o.stopAtNext && await q.$('[data-testid=ch-next]:visible')) break;
-    if (await q.$('[data-testid=ch-next]:visible')) { await q.click('[data-testid=ch-next]'); continue; }
+    if (await q.$('[data-testid=ch-next]:visible')) { if (o.stopAtNext) break; await q.click('[data-testid=ch-next]'); continue; }   // 只查一次：查兩次時卡片剛好在中間出現，會誤按下一關
     const p = await q.evaluate(() => window.CGPChorus.peek());
     if (!p || p.phase !== 'input') { await q.waitForTimeout(40); continue; }
     let id = p.seq[p.pos];
