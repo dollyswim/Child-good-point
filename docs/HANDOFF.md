@@ -1218,7 +1218,7 @@
 - 大人版航線、金環、判定與原型完全相同（單元測試逐點比對 `labs/flight-v03/flight.js`）。
 
 ### 2026-12-05：飛行螺旋槳轉快（版本 2026.12.05-337）
-- 端端回饋「螺旋槳要轉快一點，現在看起來快故障」：`js/flight/aircraft.js` 轉速 23 → 52 弧度／秒（約每秒 8 圈），加半透明旋轉殘影圓盤。原因：手機每秒 115 格以上時每格只轉 11 度，看起來慢吞吞。`labs/flight-v03/` 保持原樣（原型對照）。
+- 孩子 A回饋「螺旋槳要轉快一點，現在看起來快故障」：`js/flight/aircraft.js` 轉速 23 → 52 弧度／秒（約每秒 8 圈），加半透明旋轉殘影圓盤。原因：手機每秒 115 格以上時每格只轉 11 度，看起來慢吞吞。`labs/flight-v03/` 保持原樣（原型對照）。
 
 ### 2026-12-05：飛行學院土島版試玩 `#flight-test`（版本 2026.12.05-336）
 - 試玩網址：https://dollyswim.github.io/Child-good-point/#flight-test（加 `?test=1` 顯示 FPS 面板和「匯出紀錄」：https://dollyswim.github.io/Child-good-point/?test=1#flight-test）。**不寫存檔、不給星星、沒有入口**，結束時 toast 顯示「小遊戲版會得到幾顆星」。
@@ -1232,7 +1232,7 @@
 - 還沒做：訓練二（分心事件）、訓練三（長航線）、小遊戲格接上、土島入口；等 V0.3 實機驗收結果再調。
 
 ### 2026-12-05：飛行學院 V0.3 原型放進 labs（版本 2026.12.05-335）
-- 家長提供 V0.2、V0.3 原始碼（ZIP）。V0.3 的 `dist/` 原樣放進 `labs/flight-v03/`（說明 `labs/README.md`、原始說明 `labs/flight-v03/README_SOURCE.md`），給端端、波妞實機驗收：https://dollyswim.github.io/Child-good-point/labs/flight-v03/?test=1
+- 家長提供 V0.2、V0.3 原始碼（ZIP）。V0.3 的 `dist/` 原樣放進 `labs/flight-v03/`（說明 `labs/README.md`、原始說明 `labs/flight-v03/README_SOURCE.md`），給孩子 A、孩子 B實機驗收：https://dollyswim.github.io/Child-good-point/labs/flight-v03/?test=1
 - `sw.js` 的 fetch 對 `/labs/` 直接放行（不快取、不影響 App）；App 程式不讀 labs。
 - 原型的 Three.js 和 App 的 `js/vendor/three-0.160.1.module.min.js` 完全相同（sha256 一樣）。評估見 `docs/earth/EARTH_ISLAND_PLAN.md`（飛行一節）。
 - 家長決定：飛行改寫成 App 模組（比照 `CGPTunnel.open`），先做土島版試玩 `#flight-test`。
