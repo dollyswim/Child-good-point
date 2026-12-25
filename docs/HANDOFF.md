@@ -10,6 +10,7 @@
 ### ★ 目前待辦（2026-12-25 更新）
 1. **手機驗收**：聖誕活動與賀卡（`ACCEPTANCE_CHECKLIST` 0-140、0-142），活動到 1-1；小遊戲道具（0-143）。iPhone 沒有機器，先跳過。
 2. **土島開放：預計 2027-1-1**（家長 12-25）。1-1 上午 9 點 Claude 主動問家長，家長說好才開；**不預告、不倒數、不跳通知**。開放前家長照 `ACCEPTANCE_CHECKLIST` 最上面的「土島開放前重點驗收」走一遍。
+   - 12-25 已模擬開放（`EARTH_OPEN = true`、版本 537）跑過完整 E2E，三段全過；E2E 開放前後都能跑。
    - 開放步驟：`js/game.js` 的 `EARTH_OPEN = true`、`tests/store.test.js`「土島第 0 批骨架」裡 `G.EARTH_OPEN` 的檢查改 true、升 `CACHE`／`APP_VERSION`、更新文件、完整 E2E、推分支和 `main`。
 3. **爬樹洞一般／王者挑戰**（`docs/earth/CLIMB_CHALLENGE_PLAN.md`）：只有規劃，等五島全通。
 4. **我的家園**（`docs/earth/MY_HOME_PLAN.md`）：只有規劃，先做水島。
