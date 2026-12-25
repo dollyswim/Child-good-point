@@ -257,6 +257,8 @@ async function main() {
     if (!wood) await c.addInitScript(() => { window.__cgpWoodClosed = true; });   // 舊流程以「只有金島」為前提；木島另有專門測試（wood: true）
     if (!water) await c.addInitScript(() => { window.__cgpWaterClosed = true; });   // 2026-11-19 水島正式開放；舊流程以「木島通關回金島」為前提，水島另有專門測試（water: true）
     if (water && !fire) await c.addInitScript(() => { window.__cgpFireClosed = true; });   // 2026-12-06 火島正式開放；水島舊流程以「水島通關回金島」為前提，火島另有專門測試（fire: true）
+    // 2027-1-1 土島開放：舊流程以「火島通關回金島」為前提，沒有設 __cgpEarthOpen 的情境一律當作土島還沒開放（開放前後都能跑）
+    await c.addInitScript(() => { Object.defineProperty(window, '__cgpEarthClosed', { configurable: true, get: () => !window.__cgpEarthOpen }); });
     if (!onboard) await c.addInitScript(() => { window.__cgpNoOnboard = true; window.__cgpNoStarter = true; });   // 新手禮也另有專門測試   // 新手導覽、新手任務另有專門測試（onboard: true）
     // 金島小遊戲（木島上線前各 1/2 機率）：其他流程固定抓住星星；落葉找松果另有專門測試（goldGame: 'leaf'）
     await c.addInitScript((g) => { window.__cgpGoldGame = g; }, goldGame || 'stars');
@@ -4787,16 +4789,20 @@ async function main() {
     await q2.waitForFunction(() => document.querySelector('#pawn').getAttribute('data-tile').endsWith('-007'), null, { timeout: 10000 });
     // 家長設定：土島預覽區（還沒正式開放）
     await q2.goto(url + '#rules-children'); await passPin(q2);
-    await q2.waitForSelector('[data-testid=earth-preview]');
-    assert.match(await q2.locator('[data-testid=earth-preview]').innerText(), /土島預覽[\s\S]*打開土島預覽/);
+    const pre = await q2.evaluate(() => !window.CGPGame.EARTH_OPEN);   // 正式開放後設定裡不再有預覽區，試玩改用網址
+    if (pre) {
+      await q2.waitForSelector('[data-testid=earth-preview]');
+      assert.match(await q2.locator('[data-testid=earth-preview]').innerText(), /土島預覽[\s\S]*打開土島預覽/);
+    } else { await q2.waitForSelector('[data-action=add-child]'); assert.equal(await q2.locator('[data-testid=earth-preview]').count(), 0, '開放後沒有預覽區'); }
     // 2026-12-08 家長：設定裡有飛行學院、超市試玩入口；飛行學院有完整版（三項連著玩，中途離開就停）
     await q2.reload(); await passPin(q2);   // 地圖上的尼尼短句框會留著，重新整理再測試玩入口
-    assert.match(await q2.locator('[data-testid=earth-tryouts]').innerText(), /飛行學院試玩[\s\S]*萊莫的超市試玩/);
-    await q2.click('[data-testid=earth-tryouts] a[href="#market-test"]');
+    const tryout = (id) => (pre ? q2.click('[data-testid=earth-tryouts] a[href="#' + id + '"]') : q2.goto(url + '#' + id));
+    if (pre) assert.match(await q2.locator('[data-testid=earth-tryouts]').innerText(), /飛行學院試玩[\s\S]*萊莫的超市試玩/);
+    await tryout('market-test');
     await q2.waitForSelector('#market-menu [data-part=all]');
     await q2.click('#market-menu [data-part=exit]');
     await q2.goto(url + '#rules-children'); await passPin(q2);
-    await q2.click('[data-testid=earth-tryouts] a[href="#academy-test"]');
+    await tryout('academy-test');
     await q2.waitForSelector('#academy-menu [data-part=all]');
     await q2.click('#academy-menu [data-part=all]');
     await q2.waitForSelector('#academy-maint', { timeout: 15000 });
