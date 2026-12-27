@@ -1532,6 +1532,14 @@ async function main() {
     await q.waitForFunction(() => { const v = document.querySelector('#flight .cgv video'); return v && v.src.startsWith('blob:') && v.currentTime > 0.3 && !v.paused; }, null, { timeout: 4000 });
     assert.deepEqual(await q.evaluate(() => { const v = document.querySelector('#flight .cgv video'); return [v.muted, v.playsInline, v.hasAttribute('controls'), v.loop, v.videoWidth, v.videoHeight, getComputedStyle(v).objectFit]; }), [true, true, false, false, 720, 1280, 'cover'], '靜音、playsinline、沒有控制列、不循環、720×1280、cover');
     assert.equal(await q.locator('#flight [data-trip-skip]').count(), 0, '第一次飛行不能略過整段');
+    // 2026-12-27 後座坐著孩子的角色：畫布跟著影片時間重畫，後座的位置真的有畫到
+    const kidDraw = () => q.evaluate(() => { const k = document.querySelector('.cgv .cgv-kid'); if (!k) return null;
+      const d = k.getContext('2d').getImageData(0, 0, 720, 1280).data; let n = 0, out = 0; for (let y = 0; y < 1280; y += 4) for (let x = 0; x < 720; x += 4) if (d[(y * 720 + x) * 4 + 3] > 200) { n++; if (x < 100 || x > 420 || y < 380 || y > 680) out++; }
+      return { id: k.dataset.kid, t: Number(k.dataset.t), n, out }; });
+    const kd1 = await kidDraw();
+    assert.equal(kd1.id, await q.evaluate((cid) => { const s = window.__cgpStore.getChild(cid); return window.CGP.isCharacter && window.CGP.isCharacter(s.avatar) ? s.avatar : document.querySelector('.cgv-kid').dataset.kid; }, kid));
+    assert.ok(kd1.n > 200 && kd1.out === 0, '角色畫在後座：' + JSON.stringify(kd1));
+    await q.waitForFunction((t) => Number(document.querySelector('.cgv-kid').dataset.t) > t, kd1.t, { timeout: 2000 });
     assert.ok(await q.locator('#flight .fl-msg').isVisible(), '「起飛，前往木島」文字疊在影片上');
     if (SHOT_DIR) await q.screenshot({ path: path.join(SHOT_DIR, 'video-flight.png') });
     await q.waitForSelector('#flight [data-video-skip]', { timeout: 2000 });
@@ -1547,6 +1555,7 @@ async function main() {
     const before = await q.evaluate(() => localStorage.getItem(window.CGP.STORAGE_KEY) || '');
     await q.click('[data-action=memory-play][data-video-id=flight]');
     await q.waitForSelector('.cgv-full video', { timeout: 3000 });
+    await q.waitForSelector('.cgv-full .cgv-kid[data-t]', { timeout: 3000 });   // 重看也坐著孩子的角色
     await q.waitForSelector('.cgv-full [data-video-skip]', { timeout: 3000 });
     await q.click('.cgv-full [data-video-skip]');
     await q.waitForFunction(() => !document.querySelector('.cgv'));
@@ -1612,6 +1621,11 @@ async function main() {
     await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 4000 });
     assert.equal(await q.locator('.cgv').count(), 0, '抵達時影片已收掉');
     await q.click('[data-fl-ok]');
+    // 飛行圖（影片不能播時）：8 種角色都能畫進後座；不認得的角色用原圖
+    assert.deepEqual(await q.evaluate(async () => { const src = 'images/earth/trip/pilot_fly.webp', out = [];
+      for (const id of Object.keys(window.CGPVideo.KID)) { const u = await window.CGPVideo.seatedStill(src, id); out.push(u.startsWith('blob:')); URL.revokeObjectURL(u); }
+      return [Object.keys(window.CGPVideo.KID).sort().join(), out.every(Boolean), (await window.CGPVideo.seatedStill(src, 'nobody')) === src]; }),
+    [await q.evaluate(() => window.CGPGame.CHARACTERS.map((x) => x.id).sort().join()), true, true]);
     // 設定頁關掉「播放劇情動畫」：不播
     await q.goto(url + '#rules-limits'); await passPin(q);
     await q.waitForSelector('[data-testid=video-setting]');

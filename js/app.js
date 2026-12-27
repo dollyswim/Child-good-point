@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.25-537';
+  var APP_VERSION = '2026.12.27-538';
   var store;
   try {
     store = new CGP.Store();
@@ -3924,9 +3924,14 @@
       document.body.appendChild(el);
       document.body.classList.add('pawn-acting');
       toastEl.hidden = true;
+      var kid = charIdOf(child), flyUrl = '';   // 2026-12-27 後座坐著孩子的角色
       var ready = loadWait([art.start, art.fly, art.land].filter(Boolean), { child: child, island: fl.island, videos: window.CGPVideo && CGPVideo.can() ? ['flight'] : [] });
       (async function () {
         await ready;
+        if (art.fly === PILOT_FLY && window.CGPVideo) {
+          flyUrl = await CGPVideo.seatedStill(PILOT_FLY, kid);
+          el.querySelector('.fl-fly').style.backgroundImage = 'url(' + flyUrl + ')';
+        }
         render();   // 背後的地圖先換成新島嶼
         if (art.start) {   // 金島小機場：先停一下再起飛
           el.classList.add('start');
@@ -3936,7 +3941,7 @@
         }
         // 2026-11-16 家長調整：第一、二段都是飛行圖，鏡頭從左邊的金島慢慢移到右邊的木島；第三段才換成降落圖
         // 2026-12-22 AI 短影片 V4：飛行中這段改播阿翔專機影片（每次搭都播；不能播就照原本的飛行圖）
-        var vid = !trip.skipped() && window.CGPVideo && CGPVideo.can() ? CGPVideo.open('flight', { host: el, skip: !repeat }) : null;
+        var vid = !trip.skipped() && window.CGPVideo && CGPVideo.can() ? CGPVideo.open('flight', { host: el, skip: !repeat, kid: kid }) : null;
         if (vid && repeat) el.querySelector('[data-trip-skip]').addEventListener('click', function () { vid.close(); });
         if (vid && !(await vid.ready)) vid = null;
         el.classList.add('go');
@@ -3957,7 +3962,7 @@
         el.insertAdjacentHTML('beforeend', '<div class="fl-card" data-testid="flight-arrive"><h2>🛬 抵達' + h(fl.name) + '，降落！</h2>' +
           '<p>' + h(child.name) + (fl.way === 'home' ? ' 回到土島第 0 格的前進基地了。<br>再走一次土島吧！' : ' 來到' + h(fl.name) + '的起點了。<br>新的冒險開始囉！') + '</p>' +
           '<button type="button" class="btn primary block" data-fl-ok>開始' + h(fl.name) + '冒險！</button></div>');
-        el.querySelector('[data-fl-ok]').onclick = function () { if (vid) vid.close(); el.remove(); document.body.classList.remove('pawn-acting'); render(); resolve(); };
+        el.querySelector('[data-fl-ok]').onclick = function () { if (vid) vid.close(); el.remove(); if (flyUrl.indexOf('blob:') === 0) URL.revokeObjectURL(flyUrl); document.body.classList.remove('pawn-acting'); render(); resolve(); };
       })();
     });
   }
@@ -6358,7 +6363,7 @@
           try { kid = store.getChild(route().arg) || null; } catch (e) { kid = null; }
           el.disabled = true;
           loadWait([], { child: kid, videos: [vid], maxMs: 20000 }).then(function () {
-            return CGPVideo.play(vid, { force: true, sound: soundOn(), wait: 4000 });
+            return CGPVideo.play(vid, { force: true, sound: soundOn(), wait: 4000, kid: kid && charIdOf(kid) });
           }).then(function (ok) { el.disabled = false; if (!ok) toast('影片現在不能播放，請連上網路後再試一次'); });
         })(); break;
         case 'ach-info': {

@@ -21,6 +21,57 @@
   Object.keys(LIST).forEach(function (id) { LIST[id].src = 'video/' + id + '_v' + (LIST[id].ver || 1) + '.mp4'; LIST[id].poster = 'video/' + id + '_v1.webp'; });   // 換新影片升 ver（同檔名換檔不會立刻生效）；poster 畫面一樣就沿用
   var WAIT = 1500, SKIP_AT = 1000;
 
+  /**
+   * 2026-12-27 孩子問「為什麼專機後座沒有人」：把孩子自己的角色畫進後座（影片 flight、飛行圖 pilot_fly.webp），不用每種角色重做影片。
+   * TRACK：影片每 1/8 秒後座開口的位置 [中心 x, y, 半寬, 半高, 傾斜度, 大小]（影片 720×1280 的座標；換影片要重量）。
+   * KID：8 種角色圖（座標以寬 390 計）：x, y＝坐進去後貼著座位前緣的點、s＝縮放、chin＝下巴（以上整個畫出來，以下才藏進座位）、w＝沒有脖子的角色身體半寬（用圓弧收進座位）、show＝要畫的範圍（去掉尾巴、泡泡）、over＝可以露在座位外面的部分（兔耳、翅膀）。
+   */
+  var TRACK = [[232.5,567.5,39.0,28.5,-10,1.0],[232.9,569.5,39.0,28.5,-10,1.0],[232.5,572.7,39.0,28.5,-10,1.0],[232.6,575.6,39.0,28.5,-10,1.0],[232.2,577.9,39.0,28.5,-10,1.0],[232.4,580.2,39.0,28.5,-10,1.0],[232.7,583.2,39.2,28.5,-10,1.0],[233.3,585.9,39.5,28.5,-10,1.0],[234.2,586.7,39.7,28.5,-10,1.0],[236.0,585.1,39.8,28.5,-10,1.0],[238.7,582.0,39.8,28.5,-10,1.0],[239.5,577.4,39.8,28.5,-10,1.0],[238.7,571.3,40.1,28.5,-9,1.0],[238.0,565.2,40.4,28.5,-8,1.0],[237.9,561.3,40.5,28.3,-8,1.0],[238.6,560.3,40.5,28.0,-8,1.0],[238.6,561.6,40.5,27.8,-8,1.0],[239.2,563.6,40.8,27.5,-8,1.0],[240.2,568.4,41.1,27.2,-8,1.0],[241.0,576.1,41.4,26.9,-8,1.0],[242.0,586.5,42.0,26.6,-7,1.0],[242.2,596.6,42.6,26.3,-6,1.0],[242.3,604.7,43.3,25.9,-6,1.0],[243.1,609.2,44.2,25.3,-5,1.0],[244.4,610.7,45.0,24.9,-4,1.0],[244.8,611.0,46.1,25.0,-4,1.0],[245.0,610.4,47.2,25.3,-3,1.0],[247.1,610.4,48.2,25.6,-3,1.0],[250.9,611.1,48.8,25.9,-3,1.0],[254.6,610.9,49.3,26.1,-3,1.0],[258.2,609.7,49.9,25.9,-3,1.0],[262.6,607.6,50.4,25.3,-3,1.0],[266.2,605.9,50.8,24.9,-3,1.0],[269.0,605.2,49.9,25.0,-5,0.99],[272.8,604.4,48.8,25.3,-7,0.98],[276.4,603.1,47.4,25.7,-8,0.97],[280.6,602.5,45.8,26.2,-10,0.96],[285.8,600.6,44.1,26.8,-11,0.94],[291.4,597.7,42.4,26.8,-12,0.92],[297.0,594.3,40.7,26.5,-12,0.9],[303.8,590.1,39.0,26.1,-12,0.87],[312.8,585.8,37.0,25.1,-12,0.84],[321.1,582.2,35.1,24.0,-12,0.82],[326.0,577.8,33.3,23.2,-12,0.79],[329.5,573.4,31.9,22.9,-12,0.77],[332.6,568.6,30.5,22.6,-12,0.74],[334.7,563.4,29.3,22.2,-12,0.72],[335.9,557.7,28.3,21.7,-12,0.7],[336.4,553.6,27.3,21.2,-12,0.69],[336.0,553.25,27.0,21.0,-12.0,0.68]];
+  var STILL = [295, 505, 40, 21, -10, 1];   // images/earth/trip/pilot_fly.webp（810×1085）的後座
+  var KID = {
+    roundear: { x: 225, y: 285, s: .42, chin: 222, show: [[40, 0], [390, 0], [390, 400], [125, 400], [125, 215], [95, 200], [40, 130]] },
+    longear: { x: 230, y: 285, s: .42, chin: 218, over: [[[0, 0], [100, 0], [85, 225], [80, 300], [0, 300]], [[330, 0], [390, 0], [390, 290], [310, 290], [300, 215], [320, 180]]] },
+    horn: { x: 225, y: 285, s: .42, chin: 212 },
+    wing: { x: 225, y: 290, s: .42, chin: 222, over: [[[0, 150], [120, 200], [140, 310], [0, 310]], [[290, 220], [320, 150], [390, 150], [390, 310], [290, 310]]] },
+    drop: { x: 200, y: 300, s: .39, w: 135, show: [[140, 0], [180, 0], [240, 70], [290, 130], [330, 165], [390, 165], [390, 235], [335, 400], [20, 400], [20, 215], [60, 205], [75, 165], [95, 110]] },
+    sprout: { x: 225, y: 300, s: .42, chin: 255 },
+    flame: { x: 245, y: 300, s: .4, chin: 255, show: [[60, 0], [350, 0], [350, 400], [110, 400], [110, 225], [60, 200]] },
+    stone: { x: 215, y: 305, s: .39, w: 140, show: [[60, 0], [345, 0], [345, 400], [80, 400], [70, 215], [60, 190]] }
+  };
+  function seatAt(t) {
+    var f = Math.max(0, Math.min(TRACK.length - 1, t * 8)), i = Math.floor(f), a = TRACK[i], b = TRACK[Math.min(i + 1, TRACK.length - 1)];
+    return a.map(function (n, k) { return n + (b[k] - n) * (f - i); });
+  }
+  function poly(c, pts) { c.beginPath(); pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath(); }
+  /** 把角色畫進後座：座位前緣以下的身體用開口的形狀遮住，看起來坐在裡面；sway＝輕輕左右晃（弧度） */
+  function drawKid(c, img, id, seat, sway) {
+    var K = KID[id];
+    if (!K || !img.naturalWidth) return;
+    var rot = seat[4] * Math.PI / 180, s = K.s * seat[5], rx = K.w ? Math.max(seat[2], K.w * s) : seat[2];
+    function sprite() {
+      c.translate(seat[0], seat[1] + seat[3]); c.rotate(sway || 0); c.scale(s, s); c.translate(-K.x, -K.y);
+    }
+    function put(clip) { if (clip) { poly(c, clip); c.clip(); } c.drawImage(img, 0, 0, 390, 390 * img.naturalHeight / img.naturalWidth); }
+    c.save();
+    c.translate(seat[0], seat[1]); c.rotate(rot);
+    c.beginPath(); c.moveTo(-400, -600); c.lineTo(400, -600); c.lineTo(400, 0); c.lineTo(rx, 0); c.ellipse(0, 0, rx, seat[3], 0, 0, Math.PI); c.lineTo(-400, 0); c.closePath(); c.clip();
+    c.rotate(-rot); c.translate(-seat[0], -seat[1]);
+    sprite(); put(K.show); c.restore();
+    if (K.chin) { c.save(); sprite(); c.beginPath(); c.rect(0, -10, 390, K.chin + 10); c.clip(); put(K.show); c.restore(); }   // 頭完整露出來，不會被座位邊緣切掉臉頰
+    (K.over || []).forEach(function (pts) { c.save(); sprite(); put(pts); c.restore(); });
+  }
+  function kidSrc(id) { return 'images/characters/v2/' + id + '.webp'; }
+  function loadImg(src) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = src; }); }
+  /** 飛行圖（影片不能播時用）：把角色畫進後座，回傳新圖的網址（用完要 revokeObjectURL）；失敗回傳原圖 */
+  function seatedStill(src, id) {
+    if (!KID[id]) return Promise.resolve(src);
+    return Promise.all([loadImg(src), loadImg(kidSrc(id))]).then(function (r) {
+      var cv = document.createElement('canvas'); cv.width = r[0].naturalWidth; cv.height = r[0].naturalHeight;
+      var c = cv.getContext('2d'); c.drawImage(r[0], 0, 0); drawKid(c, r[1], id, STILL, 0);
+      return new Promise(function (ok) { cv.toBlob(function (b) { ok(b ? URL.createObjectURL(b) : src); }, 'image/webp', .9); });
+    }).catch(function () { return src; });
+  }
+
   function enabled() { try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; } }
   function setEnabled(on) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) { /* 無法儲存時本次有效 */ } }
   /** 這台裝置適不適合播（不看設定開關）：減少動態效果、記憶體小、省流量都不播 */
@@ -91,6 +142,19 @@
    * o.skip === false：不出現略過按鈕（例如分段停的中間）；o.onSkip：按略過時通知
    * o.sound：有音軌的影片（LIST 的 sound）要不要出聲（呼叫的人傳 App 的音效開關）；先靜音開始播，再試著打開聲音，瀏覽器不准就退回靜音繼續播
    */
+  /** 影片上面疊一層畫布，跟著影片時間把角色畫在後座；回傳停止的函式 */
+  function seatKid(box, v, id) {
+    var cv = document.createElement('canvas'), c = cv.getContext('2d'), off = false, raf = 0, img = null;
+    cv.width = 720; cv.height = 1280; cv.className = 'cgv-kid'; cv.setAttribute('data-kid', id); cv.setAttribute('aria-hidden', 'true');
+    box.appendChild(cv);
+    function draw(t) { c.clearRect(0, 0, 720, 1280); drawKid(c, img, id, seatAt(t), Math.sin(t * 2.6) * .035); cv.setAttribute('data-t', t.toFixed(2)); }
+    // 有 requestVideoFrameCallback 就用正在顯示的那一格的時間，角色才不會比飛機快或慢
+    var byFrame = typeof v.requestVideoFrameCallback === 'function';
+    function next() { if (off) return; if (byFrame) v.requestVideoFrameCallback(function (now, m) { if (off) return; draw(m.mediaTime); next(); }); else raf = requestAnimationFrame(function () { if (off) return; draw(v.currentTime || 0); next(); }); }
+    loadImg(kidSrc(id)).then(function (im) { if (off) return; img = im; draw(v.currentTime || 0); next(); }).catch(function () { /* 沒有角色圖：照原本的影片 */ });
+    return function () { off = true; cancelAnimationFrame(raf); };
+  }
+
   function open(id, o) {
     o = o || {};
     var it = LIST[id], url = null, closed = false, isSkipped = false, wake = null, fin = null;
@@ -99,7 +163,8 @@
     box.setAttribute('data-video', id);
     box.style.backgroundImage = 'url(' + it.poster + ')';
     box.innerHTML = '<video muted playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>';
-    var v = box.firstChild, cues = [];
+    var v = box.firstChild, cues = [], stopKid = null;
+    if (id === 'flight' && KID[o.kid]) stopKid = seatKid(box, v, o.kid);
     v.addEventListener('timeupdate', function () { cues.forEach(function (c) { if (!c.done && v.currentTime >= c.t) { c.done = true; try { c.fn(); } catch (e) { /* */ } } }); });
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('poster', it.poster);
     (o.host || document.body).appendChild(box);
@@ -126,6 +191,7 @@
     }
     function close() {
       if (closed) return; closed = true;
+      if (stopKid) stopKid();
       clearTimeout(skipTimer);
       if (wake) { var w = wake; wake = null; w('skip'); }
       try { v.pause(); } catch (e) { /* */ }
@@ -205,5 +271,5 @@
     });
   }
 
-  window.CGPVideo = { LIST: LIST, can: can, deviceOk: deviceOk, enabled: enabled, setEnabled: setEnabled, prefetch: prefetch, fetchOne: fetchOne, open: open, play: play };
+  window.CGPVideo = { LIST: LIST, can: can, deviceOk: deviceOk, enabled: enabled, setEnabled: setEnabled, seatedStill: seatedStill, KID: KID, prefetch: prefetch, fetchOne: fetchOne, open: open, play: play };
 })();
