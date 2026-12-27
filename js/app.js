@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.27-538';
+  var APP_VERSION = '2026.12.27-539';
   var store;
   try {
     store = new CGP.Store();
@@ -3941,7 +3941,7 @@
         }
         // 2026-11-16 家長調整：第一、二段都是飛行圖，鏡頭從左邊的金島慢慢移到右邊的木島；第三段才換成降落圖
         // 2026-12-22 AI 短影片 V4：飛行中這段改播阿翔專機影片（每次搭都播；不能播就照原本的飛行圖）
-        var vid = !trip.skipped() && window.CGPVideo && CGPVideo.can() ? CGPVideo.open('flight', { host: el, skip: !repeat, kid: kid }) : null;
+        var vid = !trip.skipped() && window.CGPVideo && CGPVideo.can() ? CGPVideo.open('flight', { host: el, skip: !repeat, kid: kid, sound: soundOn() }) : null;
         if (vid && repeat) el.querySelector('[data-trip-skip]').addEventListener('click', function () { vid.close(); });
         if (vid && !(await vid.ready)) vid = null;
         el.classList.add('go');

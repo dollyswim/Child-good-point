@@ -1530,7 +1530,8 @@ async function main() {
     await q.click('[data-pilot=next]'); await q.click('[data-pilot=go]');
     await q.waitForSelector('#flight .cgv video', { timeout: 5000 });
     await q.waitForFunction(() => { const v = document.querySelector('#flight .cgv video'); return v && v.src.startsWith('blob:') && v.currentTime > 0.3 && !v.paused; }, null, { timeout: 4000 });
-    assert.deepEqual(await q.evaluate(() => { const v = document.querySelector('#flight .cgv video'); return [v.muted, v.playsInline, v.hasAttribute('controls'), v.loop, v.videoWidth, v.videoHeight, getComputedStyle(v).objectFit]; }), [true, true, false, false, 720, 1280, 'cover'], '靜音、playsinline、沒有控制列、不循環、720×1280、cover');
+    await q.waitForFunction(() => { const v = document.querySelector('#flight .cgv video'); return v && !v.muted; }, null, { timeout: 2000 });   // 2026-12-27 有聲版：音效開著，開始播之後打開聲音
+    assert.deepEqual(await q.evaluate(() => { const v = document.querySelector('#flight .cgv video'); return [v.muted, v.playsInline, v.hasAttribute('controls'), v.loop, v.videoWidth, v.videoHeight, getComputedStyle(v).objectFit]; }), [false, true, false, false, 720, 1280, 'cover'], '靜音、playsinline、沒有控制列、不循環、720×1280、cover');
     assert.equal(await q.locator('#flight [data-trip-skip]').count(), 0, '第一次飛行不能略過整段');
     // 2026-12-27 後座坐著孩子的角色：畫布跟著影片時間重畫，後座的位置真的有畫到
     const kidDraw = () => q.evaluate(() => { const k = document.querySelector('.cgv .cgv-kid'); if (!k) return null;
@@ -1578,7 +1579,7 @@ async function main() {
       await q.unroute('**/video/rocket_v2.mp4');
     }
     // 第二次飛：影片檔不見（離線、檔案壞掉）→ 1.5 秒內改回原本的飛行圖，照樣抵達
-    await q.route('**/video/flight_v1.mp4', (r) => r.fulfill({ status: 404, body: '' }));
+    await q.route('**/video/flight_v2.mp4', (r) => r.fulfill({ status: 404, body: '' }));
     await q.evaluate(() => caches.delete('cgp-img-v1'));
     await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.islands.wood = { laps: 0, maxReached: 30 }; p.island = 'gold'; s.setPlayerTile(cid, 100); s.save(); }, kid);
     await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
@@ -1592,7 +1593,7 @@ async function main() {
     assert.ok(Date.now() - t0 < 4500, '影片不能播：很快改回靜態飛行圖');
     assert.equal(await q.locator('.cgv').count(), 0);
     await q.click('[data-fl-ok]');
-    await q.unroute('**/video/flight_v1.mp4');
+    await q.unroute('**/video/flight_v2.mp4');
     // 去過的島再飛：影片播放時按「略過 ›」整段跳過（影片一起收掉）
     await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'gold'; s.setPlayerTile(cid, 100); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
@@ -1607,6 +1608,7 @@ async function main() {
     await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 3000 });
     assert.equal(await q.locator('.cgv').count(), 0);
     await q.click('[data-fl-ok]');
+    await q.evaluate(() => localStorage.setItem('cgp-ach-sound', 'off'));   // 音效關掉：影片安靜播完
     // 不按略過、自然播完：降落圖淡入後收掉影片，接抵達卡片
     await q.evaluate((cid) => { const s = window.__cgpStore, p = s.getPlayer(cid); p.island = 'gold'; s.setPlayerTile(cid, 100); s.save(); }, kid);
     await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
@@ -1618,6 +1620,8 @@ async function main() {
     await q.waitForFunction(() => /飛過雲海/.test(document.querySelector('#flight .fl-msg').textContent), null, { timeout: 6000 });
     await q.waitForFunction(() => document.querySelector('#flight.near'), null, { timeout: 8000 });
     assert.equal(await q.locator('#flight .cgv').count(), 1, '降落圖淡入時影片還在最上面（停在最後一格）');
+    assert.equal(await q.evaluate(() => document.querySelector('#flight .cgv video').muted), true, '音效關掉時影片沒有聲音');
+    await q.evaluate(() => localStorage.removeItem('cgp-ach-sound'));
     await q.waitForSelector('[data-testid=flight-arrive]', { timeout: 4000 });
     assert.equal(await q.locator('.cgv').count(), 0, '抵達時影片已收掉');
     await q.click('[data-fl-ok]');

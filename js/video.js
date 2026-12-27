@@ -2,7 +2,7 @@
  * 5 支一次性劇情過場（Google Vids 生成，已去音軌、壓成 H.264）：
  *   flight（V4 通用專機飛行，9:16 全螢幕）、rocket（V3 火島火箭，4:3）、fn_open／fn_laugh／fn_gather（第 100 格 F1～F3，16:9 放進 4:3 劇情框 cover）。
  * 播放方式（iPhone 相容）：fetch 整個 mp4（先找圖片快取 cgp-img-v1）→ blob → URL.createObjectURL 播放；muted＋playsinline＋autoplay，不加 controls、loop。
- * 2026-12-23：rocket 換成有聲版 rocket_v2.mp4（o.sound 打開時，開始播之後才取消靜音）；其他 4 支照舊無音軌。
+ * 2026-12-23：rocket 換成有聲版 rocket_v2.mp4（o.sound 打開時，開始播之後才取消靜音）；2026-12-27：flight 也接回原本的聲音 flight_v2.mp4；F1～F3 照舊無音軌。
  * 1 秒後出現「略過 ▶」，點畫面任何地方也能略過；1.5 秒內還不能播（或出錯、離線、iPhone 省電模式擋自動播放）就放棄，呼叫的人改演原本的靜態劇情。
  * 不播的情況：設定頁關掉「播放劇情動畫」（存在這台裝置）、系統「減少動態效果」、deviceMemory < 2、省流量模式、自動測試 __cgpNoVideo。
  * 放完依序釋放：pause → removeAttribute('src') → load() → 移除元素 → revokeObjectURL。
@@ -12,7 +12,7 @@
   'use strict';
   var IMG_CACHE = 'cgp-img-v1', KEY = 'cgp-video';
   var LIST = {
-    flight: { name: '阿翔專機飛行', icon: '✈️', ratio: '9:16' },
+    flight: { name: '阿翔專機飛行', icon: '✈️', ratio: '9:16', ver: 2, sound: true },
     rocket: { name: '火島火箭發射', icon: '🚀', ratio: '4:3', ver: 2, sound: true },   // 2026-12-23 家長：換有聲版（去掉指揮官人聲，只留點火、引擎、音樂）
     fn_open: { name: '綠洲餐廳開幕：火箭降落', icon: '🎉', ratio: '16:9' },
     fn_laugh: { name: '大家笑成一團', icon: '😆', ratio: '16:9' },
