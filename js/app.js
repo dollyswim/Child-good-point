@@ -4,7 +4,7 @@
 
   var CGP = window.CGP;
   /** 每次發布更新時修改，方便在「設定 → 備份」確認手機上是不是新版 */
-  var APP_VERSION = '2026.12.27-539';
+  var APP_VERSION = '2026.12.27-540';
   var store;
   try {
     store = new CGP.Store();
@@ -5077,7 +5077,7 @@
     }
     if (bag.goldenKey) btn('goldenKey', 'item-info', '黃金鑰匙', '×' + bag.goldenKey + '・開神祕寶箱', false);
     if (player.island === 'fire' && bag.droneRemote) { var ds = store.droneState(child.id); btn('droneRemote', 'use-drone', '無人機遙控器', ds.open ? '還沒玩完・接著玩' : ds.left ? '回收垃圾・玩一局' : '遙控器充電中，明天再來', !st.canPlay || st.pending || st.picking || (!ds.left && !ds.open)); }   // 2026-12-03 第 5 批
-    if (player.island === 'fire' && bag.droneRide) btn('droneRide', 'pick-drone', '無人機載我', '×' + bag.droneRide + '・往前 1～3 格', busy || store.fireRestToday(child.id));
+    if (player.island === 'fire' && bag.droneRide) btn('droneRide', 'pick-drone', '無人機載我', '×' + bag.droneRide + (lim.droneRide ? '・今天剩 ' + lim.droneRide + ' 次' : '・今天已用完'), busy || !lim.droneRide || store.fireRestToday(child.id));
     if (bag.stoneShard) btn('stoneShard', 'item-info', '古老石門碎片', '紀念品', false);
     if (bag.flightPass) btn('flightPass', 'item-info', '飛行學員證', '紀念品', false);
     if (bag.lemoDiary) btn('lemoDiary', 'item-info', '萊莫的小板板', '紀念品', false);
@@ -5157,7 +5157,7 @@
     mysteryChest: { name: '神祕寶箱（要鑰匙）', img: 'images/items/mystery_chest.webp', open: true },
     blackBlock: { name: '奇怪的黑塊', img: 'images/fire/items/black_block.webp', note: '故事物品' },   // 火島第 30 格（不能使用）
     droneRemote: { name: '無人機遙控器', img: 'images/fire/items/drone_remote.webp', note: '只能在火島用・每天 1 次' },   // 2026-12-03 第 5 批
-    droneRide: { name: '無人機載我', img: 'images/fire/items/drone_body.webp', note: '只能在火島用' },
+    droneRide: { name: '無人機載我', img: 'images/fire/items/drone_body.webp', note: '只能在火島用・每天 2 次' },
     stoneShard: { name: '古老石門碎片', img: 'images/fire/items/stone_shard.webp', note: '紀念品' },   // 2026-12-04 火島第 6 批
     flightPass: { name: '飛行學員證', icon: '🪪', note: '在土島每天多玩 1 次飛行學院（不會用掉）' },   // 2026-12-07 土島第 1 批（還沒有圖，先用圖示）
     lemoBoard2: { name: '萊莫的小板板（二）', icon: '📋', img: 'images/earth/market/lemo_board2.webp', note: '紀念品' },   // 2026-12-08 土島第 3 批；2026-12-09 換成配合第 4～6 頁的新圖 lemo_board2
@@ -5579,7 +5579,8 @@
     ['beluga', '🐳 小白鯨載著前進（水島）', '餵過小白鯨後才有，不用骰子、不算擲骰次數'],
     ['sub', '🚤 潛水艇（水島）', ''],
     ['shoes', '👟 魔法鞋（自選 1～6 步）', '不占擲骰和前進道具次數'],
-    ['remote', '🚁 無人機遙控器（火島）', '第 80 格第 2 天拿到；和小遊戲格分開算']   // 2026-12-03 第 5 批
+    ['remote', '🚁 無人機遙控器（火島）', '第 80 格第 2 天拿到；和小遊戲格分開算'],   // 2026-12-03 第 5 批
+    ['droneRide', '🚁 無人機載我（火島）', '無人機遊戲過關得到；沒用完的留在背包']   // 2026-12-27 家長
   ];
   function settingsLimits() {
     var L = store.getLimits(), D = window.CGP.DEFAULT_LIMITS, max = window.CGP.LIMIT_MAX;

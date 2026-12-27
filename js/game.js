@@ -1709,11 +1709,11 @@
     return !g.__cgpNoXmas && xmasActive(this.xmasDate());
   };
   function xmasYesterday(d) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() - 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
-  /** 碰到後休息隔天（12-25 聖誕節照常出現）；今天已經碰到也不再出現 */
-  function xmasResting(st, d) { return !!st && !st.gift && !!st.metDate && (st.metDate === d || (st.metDate === xmasYesterday(d) && d.slice(5) !== '12-25')); }
+  /** 今天已經碰到、收過禮物：今天不再出現；隔天照常出現（2026-12-27 家長：取消休息日，每天最多 1 次） */
+  function xmasResting(st, d) { return !!st && !st.gift && !!st.metDate && st.metDate === d; }
   XMAS_RULES.yesterday = xmasYesterday; XMAS_RULES.resting = xmasResting;
   /**
-   * 2026-12-23 家長改版：今天的聖誕老公公（活動期間外、休息日回傳 null）。
+   * 2026-12-23 家長改版：今天的聖誕老公公（活動期間外、今天已經收過禮物回傳 null）。
    * 存檔 player.xmas = { pos, island, metDate, count, gift }（gift＝碰到了、禮物盒還沒打開）。
    * 還沒放、換島、換區域（場景）、跑到孩子後面 → 重新放在孩子前方 10～14 格（不超過孩子目前區域的最後一格）；
    * 孩子已經在區域最後一格 → 站在孩子旁邊（beside: 'end'）。位置跨天保留。
@@ -1774,7 +1774,7 @@
   };
   /**
    * 收下神秘禮物盒：12-25～12-30 神祕寶箱，其他天 7 種平均抽 1。碰到了（gift）或孩子沒辦法走、站在旁邊時才能收。
-   * 收完 count＋1、位置清掉（隔天休息，再下一天重新放）。不算寶物商店件數、不受同款持有上限。回傳 { kind, qty, big }
+   * 收完 count＋1、位置清掉（隔天重新放）。不算寶物商店件數、不受同款持有上限。回傳 { kind, qty, big }
    */
   Store.prototype.xmasGive = function (childId) {
     if (!this.xmasOn()) throw new Error('聖誕活動還沒開始');
@@ -2221,7 +2221,8 @@
     return { move: Math.max(0, L.move - this._usesToday(childId, ['skates', 'wings'])),
       door: Math.max(0, L.door - this._usesToday(childId, ['door'])),
       beluga: Math.max(0, L.beluga - this._usesToday(childId, ['beluga'])),   // 水島：小白鯨載著前進
-      sub: Math.max(0, L.sub - this._usesToday(childId, ['submarine'])) };
+      sub: Math.max(0, L.sub - this._usesToday(childId, ['submarine'])),
+      droneRide: Math.max(0, L.droneRide - this._usesToday(childId, ['droneRide'])) };   // 2026-12-27 家長：無人機載我每天最多 2 次
   };
   Store.prototype._useMoveItem = function (childId, item) {
     this._requirePlay(childId);
@@ -3537,7 +3538,7 @@
     return { score: score, stars: stars, rides: rides, pass: pass };
   };
   /**
-   * 無人機載我：往前 1～3 格（像魔法鞋選格子，只能往前；任務格擋住）；只能在火島用；不占擲骰、溜冰鞋／飛行翼、魔法鞋的次數。
+   * 無人機載我：往前 1～3 格（像魔法鞋選格子，只能往前；任務格擋住）；只能在火島用；每天 limits.droneRide 次（2026-12-27 家長，預設 2），不占擲骰、溜冰鞋／飛行翼、魔法鞋的次數。
    */
   Store.prototype.droneRideOptions = function (childId) {
     var o = this.magicShoesOptions(childId), p = this.getPlayer(childId);
@@ -3550,6 +3551,7 @@
     if (p.pendingRoll) throw new Error('先完成上一次擲骰');
     if (p.island !== 'fire') throw new Error('無人機載我只能在火島用喔！');
     if (!(p.bag.droneRide > 0)) throw new Error('背包裡沒有無人機載我');
+    if (!this.getItemLimitsToday(childId).droneRide) throw new Error('無人機載我每天只能用 ' + this.getLimits(childId).droneRide + ' 次，明天再用！');
     n = Math.floor(Number(n));
     var opt = this.droneRideOptions(childId);
     if (opt.targets.indexOf(n) < 0) throw new Error(opt.forwardMax ? '無人機只能往前載 1～' + opt.forwardMax + ' 格' + (opt.reason ? '（' + opt.reason + '）' : '') : '前面' + (opt.reason || '沒有可以去的格子') + '，現在不能飛');

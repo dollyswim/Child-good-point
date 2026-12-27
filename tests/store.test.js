@@ -1602,7 +1602,7 @@ test('飛行翼：前進 20 格、到第 30 格就停、落點觸發事件、不
   assert.equal(store.getPlayer(a.id).pos, END, '42 → 62 → 82 → 100：最後一格就停');
   assert.equal(store.getRollsToday(a.id), 0);
   bag.wings = 1; bag.skates = 1;
-  assert.deepEqual(store.getItemLimitsToday(a.id), { move: 0, door: 1, beluga: 3, sub: 1 }, '今天已用 5 次前進道具');
+  assert.deepEqual(store.getItemLimitsToday(a.id), { move: 0, door: 1, beluga: 3, sub: 1, droneRide: 2 }, '今天已用 5 次前進道具');
   assert.throws(() => store.useWings(a.id), /已經用了 5 次/, '前進類每天最多 5 次');
   assert.throws(() => store.useSkates(a.id), /已經用了 5 次/, '溜冰鞋和飛行翼合計');
   assert.deepEqual([bag.wings, bag.skates], [1, 1], '超過上限不消耗');
@@ -2364,14 +2364,14 @@ test('家長重置今天的次數上限：骰子、小遊戲、前進道具、�
   if (!store.getMinigameToday(a.id)) store.data.adventure.minigames.push({ id: 'daily', childId: a.id, date: store.today(), status: 'done', caught: 3, stars: 1, ts: 1 });
   store.useStarCall(a.id); store.finishMinigame(a.id, 3);
   assert.equal(store.getRollsLeft(a.id), 0);
-  assert.deepEqual(store.getItemLimitsToday(a.id), { move: 0, door: 0, beluga: 3, sub: 1 });
+  assert.deepEqual(store.getItemLimitsToday(a.id), { move: 0, door: 0, beluga: 3, sub: 1, droneRide: 2 });
   assert.ok(store.magicUsedToday(a.id) && store.getMinigameToday(a.id));
   const bag = JSON.stringify(p.bag);
   assert.throws(() => store.resetDailyLimits(a.id), /家長密碼/);
   store.allowPinReset();
   store.resetDailyLimits(a.id);
   assert.equal(store.getRollsLeft(a.id), 3, '骰子 3 次重新計算');
-  assert.deepEqual(store.getItemLimitsToday(a.id), { move: 5, door: 1, beluga: 3, sub: 1 });
+  assert.deepEqual(store.getItemLimitsToday(a.id), { move: 5, door: 1, beluga: 3, sub: 1, droneRide: 2 });
   assert.ok(!store.magicUsedToday(a.id), '神奇骰子可以再用');
   assert.equal(store.getMinigameToday(a.id), null, '小遊戲可以再玩 1 次');
   assert.equal(store._usesToday(a.id, ['starCall']), 0, '星星呼喚可以再用');
@@ -2729,7 +2729,7 @@ test('加分時另外給能量星星：馬上入帳、只限加分、上限 20�
 
 test('冒險每日上限：全部孩子共用、0～10、要家長密碼；擲骰、小遊戲、前進道具、傳送門、神奇骰子、星星呼喚、松果躲躲都照設定', () => {
   const { store, a, push } = p3Store();
-  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, lemoBasket: 1, railLever: 1, gemPouch: 1, birdWhistle: 1, chorusBaton: 1, woodKit: 1, trainTicket: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增；遙控器 2026-12-03）');
+  assert.deepEqual(store.getLimits(), { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, lemoBasket: 1, railLever: 1, gemPouch: 1, birdWhistle: 1, chorusBaton: 1, woodKit: 1, trainTicket: 1, beluga: 3, sub: 1, shoes: 1, remote: 1, droneRide: 2 }, '預設＝原本的規則（魔法鞋 2026-11-25 新增；遙控器 2026-12-03）');
   assert.throws(() => store.setLimits({ dice: 5 }), /家長密碼/);
   store.allowPinReset();
   assert.equal(store.setLimits({ dice: 99, minigame: -3 }).dice, 10, '最多 10');
@@ -4146,6 +4146,15 @@ test('火島無人機遙控器（2026-12-03 第 5 批）：只在火島、每天
     r = store.useDroneRide(a.id, 63);
     assert.deepEqual([r.from, p.pos, p.bag.droneRide], [60, 63, 1]);
     assert.equal(store.getItemLimitsToday(a.id).move, lim0, '不占前進道具次數');
+    // 2026-12-27 家長：每天最多 2 次，沒用完的留在背包，隔天可以再用
+    p.bag.droneRide = 3;
+    store.useDroneRide(a.id, 64);
+    assert.equal(store.getItemLimitsToday(a.id).droneRide, 0);
+    const at = p.pos;
+    assert.throws(() => store.useDroneRide(a.id, at + 1), /每天只能用 2 次/);
+    assert.deepEqual([p.pos, p.bag.droneRide], [at, 2], '擋下來時不扣道具、不前進');
+    store.now = () => new Date('2026-11-09T10:00:00'); store.recordItem(a.id, big.id); store.settleToday(a.id);
+    assert.equal(store.getItemLimitsToday(a.id).droneRide, 2, '隔天重新算');
     store.setPlayerTile(a.id, 79);
     assert.deepEqual(store.droneRideOptions(a.id).targets, [80], '第 80 格任務擋住');
     assert.throws(() => store.useDroneRide(a.id, 81), /往前載 1～1 格/);
@@ -6105,7 +6114,7 @@ test('機器貓點點（2026-12-23）：舊存檔補 flags.ddTips {}、player.dd
   assert.equal(store.ddNightSeen(a.id), false, '隔天再跳一次');
 });
 
-test('聖誕節特別活動（2026-12-23 家長改版）：活動日期、碰到判定、前方 10～14 格、留在原地跨天、碰到後休息隔天（12-25 例外）、12-25 走到身邊、7 種抽 1／神祕寶箱', () => {
+test('聖誕節特別活動（2026-12-23 家長改版）：活動日期、碰到判定、前方 10～14 格、留在原地跨天、每天最多 1 次、隔天重新出現、12-25 走到身邊、7 種抽 1／神祕寶箱', () => {
   // 活動日期
   assert.equal(G.xmasActive('2026-12-23'), false);
   assert.equal(G.xmasActive('2026-12-24'), true);
@@ -6157,11 +6166,9 @@ test('聖誕節特別活動（2026-12-23 家長改版）：活動日期、碰到
   assert.deepEqual([store.getPlayer(a.id).xmas.count, store.getPlayer(a.id).xmas.pos, store.getPlayer(a.id).bag.giftMysteryChest], [1, null, 1]);
   assert.equal(store.xmasState(a.id), null, '今天已經收過：不再出現');
   assert.throws(() => store.xmasGive(a.id), /今天已經收過/);
-  // 碰到後隔天休息，再下一天重新出現在前方 10～14 格
+  // 2026-12-27 家長取消休息日：碰到後隔天就重新出現在前方 10～14 格
   ctx.setDate('2026-12-26T10:00:00');
-  assert.equal(store.xmasState(a.id), null, '12-26 休息');
-  ctx.setDate('2026-12-27T10:00:00');
-  assert.equal(store.xmasState(a.id).pos, 14, '12-27 重新出現（孩子第 4 格 → 第 14 格）');
+  assert.equal(store.xmasState(a.id).pos, 14, '12-26 重新出現（孩子第 4 格 → 第 14 格）');
   // 12-24 碰到，12-25 聖誕節照常出現
   const b = store.addChild({ name: 'B' });
   store.getPlayer(b.id).island = 'gold'; store.setPlayerTile(b.id, 1);
@@ -6286,6 +6293,6 @@ test('聖誕活動（2026-12-24 修正）：碰到後沒開禮物盒、隔幾天
   const open = (day, met) => { ctx.setDate(day + 'T10:00:00'); store.getPlayer(id).xmas = { pos: 5, island: 'gold', metDate: met, count: 0, gift: true }; store.xmasGive(id); return [store.xmasState(id), store.getPlayer(id).xmas.metDate]; };
   assert.deepEqual(open('2026-12-28', '2026-12-26'), [null, '2026-12-28']);
   assert.deepEqual(open('2026-12-25', '2026-12-24'), [null, '2026-12-25'], '12-24 碰到、12-25 才開：當天也只有 1 次');
-  assert.deepEqual(open('2026-12-27', '2026-12-26'), [null, '2026-12-26'], '隔天開：休息日照原本算，12-28 就出現');
+  assert.deepEqual(open('2026-12-27', '2026-12-26'), [null, '2026-12-27'], '隔天開：改算當天，一天只有 1 次，12-28 再出現');
   assert.deepEqual(open('2027-12-24', '2027-01-01'), [null, '2027-12-24'], '去年沒開的');
 });

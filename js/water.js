@@ -89,11 +89,12 @@
         var i = 0, el = document.createElement('div');
         el.className = 'pilot-talk water-talk'; el.id = 'water-talk'; el.setAttribute('role', 'dialog');
         // 2026-12-06 家長：L.passive＝不用按「好」、不擋點擊（孩子正在點泡泡、選人物時用）；L.auto＝幾毫秒後自動下一句，沒給就一直顯示到被移除
-        var timer = 0;
+        // 2026-12-27：L.tap＝自己帶過的台詞也可以點畫面直接換下一句（剛出現 0.35 秒內不算，免得連點跳過）
+        var timer = 0, shownAt = 0;
         function next() { if (i < lines.length - 1) { i++; draw(); } else { el.remove(); resolve(true); } }
         function draw() {
           var L = lines[i], last = i === lines.length - 1, ch = L.passive ? [] : L.choices || [{ label: last ? '好！' : '繼續', val: true, primary: true }];
-          el.classList.toggle('passive', !!L.passive);
+          el.classList.toggle('passive', !!L.passive); el.classList.toggle('tap', !!L.tap); shownAt = Date.now();
           clearTimeout(timer); if (L.passive && L.auto) timer = setTimeout(next, L.auto);
           if (L.onShow) L.onShow();   // 2026-12-03：每一句出現時通知（火島第 2 天：輪到伊格尼說話才站上場景）
           el.setAttribute('aria-label', L.who || '對話');
@@ -102,7 +103,7 @@
         }
         el.addEventListener('click', function (e) {
           var b = e.target.closest('[data-talk]');
-          if (!b) return;
+          if (!b) { if (lines[i].tap && Date.now() - shownAt > 350) { clearTimeout(timer); next(); } return; }
           var c = (lines[i].choices || [{ val: true }])[Number(b.getAttribute('data-talk'))];
           if (i < lines.length - 1 && !lines[i].choices) { i++; draw(); return; }
           el.remove(); resolve(c.val);
@@ -110,6 +111,7 @@
         draw(); document.body.appendChild(el);
       });
     }
+    window.__cgpTalkSeq = talkSeq;   // 自動測試用
     var WHO = {
       fisher: function () { return { who: '漁夫爺爺', img: WATER_NPC.fisherman }; },
       beluga: function () { return { who: '小白鯨', img: WATER_NPC.beluga }; },

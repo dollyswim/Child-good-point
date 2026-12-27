@@ -1568,12 +1568,13 @@
         }
         box.insertAdjacentHTML('beforeend', '<p class="f6-go-big" data-testid="f6-go-big">發射許可：GO！</p>');
         beep(3, 1560);
-        await tick(1400);
+        await tick(1000);
         V.play.innerHTML = '';
       })();
     }
-    /** 2026-12-23 家長：發射這段不用一直按「好」——台詞自己帶過（照字數停一下），孩子只要點 GO、按發射鈕 */
-    function autoLine(L) { return Object.assign({}, L, { passive: true, auto: launchFast() ? 60 : Math.min(4200, 1100 + 160 * String(L.text || '').length) }); }
+    /** 2026-12-23 家長：發射這段不用一直按「好」——台詞自己帶過（照字數停一下），孩子只要點 GO、按發射鈕。
+     *  2026-12-27 家長：停留太久 → 每句約少 1／3，點畫面可以直接換下一句 */
+    function autoLine(L) { return Object.assign({}, L, { passive: true, tap: true, auto: launchFast() ? 60 : Math.min(2800, 800 + 100 * String(L.text || '').length) }); }
     /** 洛洛的無線電台詞（前後各一聲嗶） */
     function radio(text) { return line({ who: '洛洛（無線電）', img: FIRE_NPC.loloHappy, radio: true }, text); }
     /** 啟動發射程序：點透明保護蓋 → 長按發射鈕 2 秒（伊格尼也伸手按下）；放開會停住 */
@@ -1736,7 +1737,7 @@
               capOff(); talk([Object.assign({}, CAPS[ci][1], { passive: true })]);   // 字幕：不用按、一直顯示到換下一句
             }
             await seg;
-            if (film()) await tick(1800);   // 停在最後一格，讓孩子看完最後一句
+            if (film()) await tick(1200);   // 停在最後一格，讓孩子看完最後一句
             capOff();
           } else await seg;
           if (rv) rv.el.classList.remove('on');

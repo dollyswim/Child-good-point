@@ -1276,10 +1276,10 @@ async function main() {
     assert.equal(await q.evaluate((b) => window.__cgpStore.getPlayer(b).bag.giftMysteryChest, b), 1);
     await q.click('[data-testid=xmas-card-open]'); await q.waitForSelector('[data-testid=xmas-card]'); await q.click('[data-xmas-card-ok]');
     await q.click('[data-xmas-ok]');
-    // 12-26：12-25 碰到的孩子休息；平常日用完骰子不會走過來
+    // 12-26：12-25 碰到的孩子隔天就重新出現（2026-12-27 家長取消休息日）；平常日用完骰子不會走過來
     await q.goto(url + '#xmas-test'); await q.click('[data-xmas-date$="-12-26"]');
-    await reload(b); await q.waitForTimeout(900);
-    assert.equal(await q.locator(santa).count(), 0, '碰到後隔天休息');
+    await reload(b); await q.waitForSelector(santa + '[data-pos="15"]');
+    assert.equal(await q.locator('[data-testid=xmas-gift]').count(), 0, '隔天重新出現在前方，還沒碰到');
     await q.evaluate((e) => { const s = window.__cgpStore, p = s.getPlayer(e); s.setPlayerTile(e, 12); for (let i = 0; i < 3; i++) s.data.adventure.rolls.push({ childId: e, date: s.today(), kind: 'base', value: 1 }); Object.keys(p.bag).forEach((k) => { p.bag[k] = 0; }); s.save(); }, e);
     await reload(e); await q.waitForSelector(santa + '[data-pos="22"]'); await q.waitForTimeout(1200);
     assert.equal(await q.locator('[data-testid=xmas-gift]').count(), 0, '平常日沒有保證，留在原地隔天接著走');
@@ -1323,7 +1323,7 @@ async function main() {
     assert.equal(await q.locator(santa).count(), 0, '活動關掉：不出現');
     await c.close();
   }
-  console.log('✔ 聖誕活動（改版）：前方 10 格出發、點他說在第幾格、往回走 1 格、經過就碰到、格子事件跑完才跳禮物盒、點開才看到（能量星星 ×10、星星帳）、回北極；12-25 照常出現、用完骰子走到身邊送神祕寶箱；12-26 休息、平常日不保證；區域最後一格站在旁邊、關掉不出現；聖誕賀卡：開禮物盒一起收到、補寄、家長改話和預覽（150 字放得下）、冒險回憶再看');
+  console.log('✔ 聖誕活動（改版）：前方 10 格出發、點他說在第幾格、往回走 1 格、經過就碰到、格子事件跑完才跳禮物盒、點開才看到（能量星星 ×10、星星帳）、回北極；12-25 照常出現、用完骰子走到身邊送神祕寶箱；12-26 隔天照常出現、平常日不保證；區域最後一格站在旁邊、關掉不出現；聖誕賀卡：開禮物盒一起收到、補寄、家長改話和預覽（150 字放得下）、冒險回憶再看');
 
   // ---------- 機器貓「點點」出場（2026-12-23；docs/MASCOT_DIANDIAN_PLAN.md） ----------
   {
@@ -5506,6 +5506,11 @@ async function main() {
     await shot('drone-carry');
     await q.waitForFunction(() => !document.querySelector('#pawn .pawn-drone') && !document.body.classList.contains('pawn-acting'), null, { timeout: 15000 });
     assert.equal(await q.evaluate((cid) => window.__cgpStore.getPlayer(cid).bag.droneRide, kid), 1);
+    // 2026-12-27 家長：每天最多 2 次，用完按鈕變灰、寫「今天已用完」
+    await q.evaluate((cid) => { const s = window.__cgpStore; s.getPlayer(cid).bag.droneRide = 2; s._logItem(cid, 'use', 'droneRide', 1, '背包', ''); s.save(); }, kid);
+    await q.goto(url + '#child-' + kid); await q.goto(url + '#map-' + kid); await q.waitForSelector('#pawn');
+    const dr = q.locator('[data-action=pick-drone]');
+    assert.equal(await dr.isDisabled(), true); assert.match(await dr.innerText(), /今天已用完/);
     console.log('✔ 火島第 5 批：第 2 天快車（主線星星、解鎖）→ 廣場道歉（選對米斯說的話）→ 收下遙控器 → 監控螢幕找紅色管線 → 奧提斯和祖傳石門 ⭐3＋神奇骰子、劇情日；無人機遙控器每天 1 局；第 3 天石門傳送按鈕、安全檢查 ⭐3 解鎖；無人機載我往前');
     await c.close();
   }
@@ -5606,6 +5611,13 @@ async function main() {
     await talkUntil('[data-testid=f6-go-0]:not([disabled])'); await shot('go');
     assert.equal(await q.locator('#fire-s5').getAttribute('data-bg'), 'mission_control');
     assert.deepEqual((await said()).slice(-2), ['這裡是控制中心！開始發射許可確認！', '天氣組？'], '洛洛點名自己帶過');
+    // 2026-12-27 家長：自己帶過的台詞也可以點畫面直接換下一句（剛出現的 0.35 秒不算）；沒有 tap 的不受影響
+    assert.deepEqual(await q.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = [];
+      const w = window.__cgpTalkSeq([{ who: 'x', text: '一', passive: true, tap: true, auto: 9000 }, { who: 'x', text: '二', passive: true, auto: 9000 }]);
+      const el = document.getElementById('water-talk'), t = () => el.querySelector('.we-line').textContent;
+      out.push(getComputedStyle(el).pointerEvents); el.click(); out.push(t()); await wait(420); el.click(); out.push(t(), getComputedStyle(el).pointerEvents); await wait(420); el.click(); out.push(t()); el.remove(); return out;
+    }), ['auto', '一', '二', 'none', '二']);
     for (let i = 0; i < 5; i++) {
       await q.waitForSelector('[data-testid=f6-go-' + i + ']:not([disabled])');
       assert.equal(await q.locator('#water-talk [data-talk]').count(), 0, '點名、喊 GO 都不用按「好」');

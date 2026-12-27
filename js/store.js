@@ -46,7 +46,7 @@
   var ITEM_KINDS = ['bonus', 'penalty', 'task'];
   var SCORE_TYPES = ['bonus', 'penalty', 'task']; // 計入今日淨得分的紀錄類型
   // 2026-11-09 家長決定：冒險世界每日使用上限的預設值（設定裡可調 0～LIMIT_MAX）
-  var DEFAULT_LIMITS = { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, lemoBasket: 1, railLever: 1, gemPouch: 1, birdWhistle: 1, chorusBaton: 1, woodKit: 1, trainTicket: 1, beluga: 3, sub: 1, shoes: 1, remote: 1 };   // remote：火島無人機遙控器（2026-12-03 第 5 批）   // bubbleNet／lavaShoes：水島、火島小遊戲道具（2026-12-02）   // shoes：魔法鞋（2026-11-25）   // beluga／sub：水島小白鯨、潛水艇（2026-11-16）
+  var DEFAULT_LIMITS = { dice: 3, minigame: 1, move: 5, door: 1, magic: 1, starCall: 1, pineHide: 1, bubbleNet: 1, lavaShoes: 1, lemoBasket: 1, railLever: 1, gemPouch: 1, birdWhistle: 1, chorusBaton: 1, woodKit: 1, trainTicket: 1, beluga: 3, sub: 1, shoes: 1, remote: 1, droneRide: 2 };   // remote：火島無人機遙控器（2026-12-03 第 5 批）   // bubbleNet／lavaShoes：水島、火島小遊戲道具（2026-12-02）   // shoes：魔法鞋（2026-11-25）   // beluga／sub：水島小白鯨、潛水艇（2026-11-16）
   var LIMIT_MAX = 10;
   // 2026-11-24 家長：家庭點數尺度。typicalDay＝「表現不錯的一天大約拿幾分」，倍率 scale＝typicalDay / 200（我們家 200＝倍率 1，行為完全不變）
   var TYPICAL_DAY_DEFAULT = 200, TYPICAL_DAY_MIN = 1, TYPICAL_DAY_MAX = 100000;

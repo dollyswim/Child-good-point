@@ -1,7 +1,7 @@
 /* 親子集點 — 聖誕節特別活動（2026-12-23 家長；規格：docs/XMAS_EVENT_PLAN.md）
  * 12-24～1-1（家長 12-23 改版）：聖誕老公公出現在孩子前方 10～14 格（不超過目前區域或場景的最後一格），孩子每前進一次他往回走 1～3 格；
  * 停在同格、經過、擦身而過都算碰到（後退不算）。碰到時等格子事件跑完再跳神秘禮物盒視窗。沒碰到就留在原地，隔天接著走。
- * 碰到後隔天休息不出現（12-25 例外），再下一天重新出現。12-25 當天骰子和前進道具都用完還沒碰到：他走到孩子身邊送禮。
+ * 碰到後當天不再出現，隔天重新出現在前方（2026-12-27 家長：取消休息日，每天最多 1 次）。12-25 當天骰子和前進道具都用完還沒碰到：他走到孩子身邊送禮。
  * 劇情暫停、尋寶書、只搭專機、任務格擋路、已經在區域最後一格：直接站在孩子旁邊，點他拿禮物。
  * 存檔邏輯在 js/game.js（xmasState／xmasAfterMove／xmasWalkToKid／xmasGive），這裡只管地圖上的樣子和視窗。
  * 2026-12-24 聖誕賀卡（第 7 節）：今年第一次打開禮物盒時一起收到；openCard 給禮物視窗、進地圖補寄、冒險回憶、家長預覽共用。
@@ -267,7 +267,7 @@
         '<p>目前：<b data-testid="xmas-test-date">' + (cur ? h(cur) : '照手機日期（' + h(store.today()) + '）') + '</b></p>' +
         '<div class="wp-grid">' + days.map(function (x) { return '<button type="button" class="btn small" data-xmas-date="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
         '<button type="button" class="btn small" data-xmas-date="">取消試玩（照手機日期）</button>' +
-        '<button type="button" class="btn small" data-xmas-reset>聖誕老公公重來（清掉所有孩子的位置和休息日）</button>' +
+        '<button type="button" class="btn small" data-xmas-reset>聖誕老公公重來（清掉所有孩子的位置和碰到的紀錄）</button>' +
         '<button type="button" class="btn small" data-xmas-reset-card>賀卡重來（清掉所有孩子今年的賀卡）</button></div>' +
         '<p><a class="btn primary block" href="#home">回首頁，進孩子的地圖試試看</a></p></section></main>';
     }
